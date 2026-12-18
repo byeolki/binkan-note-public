@@ -1,7 +1,23 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+const DEFAULT_PORT = 4173;
+
+/**
+ * Port for the preview server. Parallel worktrees on one machine each get their own port from
+ * RUNNER_PORT or E2E_PORT, so one run never tests another worktree's dist/.
+ */
+export function resolvePort(env: Record<string, string | undefined>): number {
+  const raw = env['RUNNER_PORT'] ?? env['E2E_PORT'];
+  if (raw === undefined || raw === '') return DEFAULT_PORT;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+    throw new Error(`invalid e2e port: ${raw}`);
+  }
+  return port;
+}
+
+const PORT = resolvePort(process.env);
+const BASE_URL = `http://127.0.0.1:${String(PORT)}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -22,11 +38,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], headless: true, viewport: { width: 390, height: 844 } },
     },
   ],
-  // Serves the already-built dist/ so e2e tests check exactly what gets deployed.
+  // Serves the already-built dist/ so e2e tests check exactly what gets deployed. Never reuse a
+  // running server: it could belong to another worktree.
   webServer: {
-    command: `astro preview --host 127.0.0.1 --port ${PORT}`,
+    command: `astro preview --host 127.0.0.1 --port ${String(PORT)}`,
     url: BASE_URL,
-    reuseExistingServer: !process.env['CI'],
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });

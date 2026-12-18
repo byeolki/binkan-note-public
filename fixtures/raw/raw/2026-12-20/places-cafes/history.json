@@ -1,0 +1,385 @@
+{
+  "schemaVersion": 2,
+  "key": "categories/places-cafes/history",
+  "data": {
+    "meta": {
+      "api_version": "v2",
+      "language": "ko",
+      "scope": "national",
+      "region_id": null,
+      "methodology_version": "7.1",
+      "week_start": "2026-12-13",
+      "measured_at": null,
+      "generated_at": "2026-12-18T03:43:55.574Z"
+    },
+    "category": {
+      "key": "places-cafes",
+      "name_ko": "카페 및 베이커리",
+      "name_en": "Cafes & Bakeries",
+      "level": 2,
+      "geo_mode": null
+    },
+    "weeks": [
+      {
+        "week_start": "2026-10-25",
+        "methodology_version": "4.0"
+      },
+      {
+        "week_start": "2026-11-01",
+        "methodology_version": "4.2"
+      },
+      {
+        "week_start": "2026-11-08",
+        "methodology_version": "4.2"
+      },
+      {
+        "week_start": "2026-11-15",
+        "methodology_version": "4.3"
+      },
+      {
+        "week_start": "2026-11-22",
+        "methodology_version": "4.3"
+      },
+      {
+        "week_start": "2026-11-29",
+        "methodology_version": "4.3"
+      },
+      {
+        "week_start": "2026-12-06",
+        "methodology_version": "7.0"
+      },
+      {
+        "week_start": "2026-12-13",
+        "methodology_version": "7.1"
+      }
+    ],
+    "entities": [
+      {
+        "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "slug": "컴포즈커피",
+        "name": "컴포즈커피",
+        "current_rank": 1
+      },
+      {
+        "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "slug": "투썸",
+        "name": "투썸",
+        "current_rank": 2
+      },
+      {
+        "id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "slug": "빽다방",
+        "name": "빽다방",
+        "current_rank": 3
+      },
+      {
+        "id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+        "slug": "메가커피",
+        "name": "메가커피",
+        "current_rank": 4
+      },
+      {
+        "id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+        "slug": "폴바셋",
+        "name": "폴바셋",
+        "current_rank": 12
+      },
+      {
+        "id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+        "slug": "텐퍼센트스페셜티커피",
+        "name": "텐퍼센트스페셜티커피",
+        "current_rank": 18
+      }
+    ],
+    "points": [
+      {
+        "week_start": "2026-10-25",
+        "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "rank": 1,
+        "score": 174.5676
+      },
+      {
+        "week_start": "2026-10-25",
+        "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "rank": 2,
+        "score": 168.8727
+      },
+      {
+        "week_start": "2026-10-25",
+        "entity_id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+        "rank": 3,
+        "score": 137.6941
+      },
+      {
+        "week_start": "2026-10-25",
+        "entity_id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "rank": 4,
+        "score": 119.5871
+      },
+      {
+        "week_start": "2026-10-25",
+        "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+        "rank": 6,
+        "score": 93.0009
+      },
+      {
+        "week_start": "2026-10-25",
+        "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+        "rank": 203,
+        "score": 3
+      },
+      {
+        "week_start": "2026-11-01",
+        "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "rank": 1,
+        "score": 181.9614
+      },
+      {
+        "week_start": "2026-11-01",
+        "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "rank": 2,
+        "score": 171.9039
+      },
+      {
+        "week_start": "2026-11-01",
+        "entity_id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+        "rank": 3,
+        "score": 166.6661
+      },
+      {
+        "week_start": "2026-11-01",
+        "entity_id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "rank": 4,
+        "score": 122.4101
+      },
+      {
+        "week_start": "2026-11-01",
+        "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+        "rank": 5,
+        "score": 91.4501
+      },
+      {
+        "week_start": "2026-11-01",
+        "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+        "rank": 25,
+        "score": 24.9266
+      },
+      {
+        "week_start": "2026-11-08",
+        "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "rank": 1,
+        "score": 186.2489
+      },
+      {
+        "week_start": "2026-11-08",
+        "entity_id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+        "rank": 2,
+        "score": 182.4034
+      },
+      {
+        "week_start": "2026-11-08",
+        "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "rank": 3,
+        "score": 163.3224
+      },
+      {
+        "week_start": "2026-11-08",
+        "entity_id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "rank": 4,
+        "score": 125.24
+      },
+      {
+        "week_start": "2026-11-08",
+        "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+        "rank": 5,
+        "score": 96.2537
+      },
+      {
+        "week_start": "2026-11-08",
+        "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+        "rank": 16,
+        "score": 37.231
+      },
+      {
+        "week_start": "2026-11-15",
+        "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "rank": 1,
+        "score": 196.1722
+      },
+      {
+        "week_start": "2026-11-15",
+        "entity_id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+        "rank": 2,
+        "score": 194.8529
+      },
+      {
+        "week_start": "2026-11-15",
+        "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "rank": 3,
+        "score": 167.3677
+      },
+      {
+        "week_start": "2026-11-15",
+        "entity_id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "rank": 4,
+        "score": 123.6278
+      },
+      {
+        "week_start": "2026-11-15",
+        "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+        "rank": 9,
+        "score": 79.3999
+      },
+      {
+        "week_start": "2026-11-15",
+        "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+        "rank": 26,
+        "score": 21.2275
+      },
+      {
+        "week_start": "2026-11-22",
+        "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "rank": 1,
+        "score": 196.1191
+      },
+      {
+        "week_start": "2026-11-22",
+        "entity_id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+        "rank": 2,
+        "score": 184.5004
+      },
+      {
+        "week_start": "2026-11-22",
+        "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "rank": 3,
+        "score": 175.1404
+      },
+      {
+        "week_start": "2026-11-22",
+        "entity_id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "rank": 4,
+        "score": 121.9054
+      },
+      {
+        "week_start": "2026-11-22",
+        "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+        "rank": 8,
+        "score": 83.8611
+      },
+      {
+        "week_start": "2026-11-22",
+        "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+        "rank": 17,
+        "score": 34.3534
+      },
+      {
+        "week_start": "2026-11-29",
+        "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "rank": 1,
+        "score": 190.4744
+      },
+      {
+        "week_start": "2026-11-29",
+        "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "rank": 2,
+        "score": 175.2288
+      },
+      {
+        "week_start": "2026-11-29",
+        "entity_id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+        "rank": 3,
+        "score": 156.7054
+      },
+      {
+        "week_start": "2026-11-29",
+        "entity_id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "rank": 4,
+        "score": 118.3763
+      },
+      {
+        "week_start": "2026-11-29",
+        "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+        "rank": 8,
+        "score": 84.5598
+      },
+      {
+        "week_start": "2026-11-29",
+        "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+        "rank": 18,
+        "score": 34.8861
+      },
+      {
+        "week_start": "2026-12-06",
+        "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "rank": 1,
+        "score": 184.7234
+      },
+      {
+        "week_start": "2026-12-06",
+        "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "rank": 2,
+        "score": 182.6792
+      },
+      {
+        "week_start": "2026-12-06",
+        "entity_id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+        "rank": 3,
+        "score": 132.1067
+      },
+      {
+        "week_start": "2026-12-06",
+        "entity_id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "rank": 4,
+        "score": 117.9605
+      },
+      {
+        "week_start": "2026-12-06",
+        "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+        "rank": 10,
+        "score": 76.0748
+      },
+      {
+        "week_start": "2026-12-06",
+        "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+        "rank": 20,
+        "score": 28.2048
+      },
+      {
+        "week_start": "2026-12-13",
+        "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "rank": 1,
+        "score": 187.4094
+      },
+      {
+        "week_start": "2026-12-13",
+        "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "rank": 2,
+        "score": 180.6911
+      },
+      {
+        "week_start": "2026-12-13",
+        "entity_id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "rank": 3,
+        "score": 122.6081
+      },
+      {
+        "week_start": "2026-12-13",
+        "entity_id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+        "rank": 4,
+        "score": 114.4359
+      },
+      {
+        "week_start": "2026-12-13",
+        "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+        "rank": 12,
+        "score": 74.7963
+      },
+      {
+        "week_start": "2026-12-13",
+        "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+        "rank": 18,
+        "score": 32.3375
+      }
+    ]
+  }
+}

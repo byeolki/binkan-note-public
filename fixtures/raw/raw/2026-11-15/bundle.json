@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "week": "2026-11-15",
+  "runId": "deb4d192-e876-44c1-8481-13e5288f0f22",
+  "methodologyVersion": "4.3",
+  "globals": [],
+  "categories": {},
+  "questions": {
+    "cafes-best-general-6": {
+      "key": "questions/cafes-best-general-6/results?week=2026-11-15",
+      "file": "raw/2026-11-15/questions/cafes-best-general-6.json",
+      "outcome": "ok",
+      "meta": {
+        "route": "/questions/cafes-best-general-6/results",
+        "params": {
+          "language": "ko",
+          "week": "2026-11-15"
+        },
+        "fetchedAt": "2026-12-18T03:43:47.754Z",
+        "status": 200,
+        "errorCode": null,
+        "etag": "W/\"Jfverbvalaw7YTn8jQ_zObB1\"",
+        "staleAt": null,
+        "quotaRemaining": 23,
+        "quotaMonthRemaining": 923
+      }
+    }
+  },
+  "sealed": true,
+  "sealedAt": "2026-12-18T03:50:00Z"
+}

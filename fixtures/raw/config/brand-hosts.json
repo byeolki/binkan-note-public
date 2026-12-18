@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "brands": {
+    "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b": {
+      "hosts": ["tenpercent-coffee.example"],
+      "pathPrefixes": [
+        {
+          "host": "blog.naver.com",
+          "prefix": "/sample-tenpercent"
+        }
+      ]
+    },
+    "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf": {
+      "hosts": ["paul-bassett.example"],
+      "pathPrefixes": [
+        {
+          "host": "smartstore.naver.com",
+          "prefix": "/sample-paul-store"
+        },
+        {
+          "host": "www.instagram.com",
+          "prefix": "/sample_paul"
+        }
+      ]
+    }
+  }
+}

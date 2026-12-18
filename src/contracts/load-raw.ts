@@ -1,16 +1,28 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { readVersionedJson } from './read-json.ts';
+import { EntityReadSchema } from './api-schemas.ts';
+import { entityKey, fileKeyOf } from './raw-keys.ts';
+import { StoreFileError, readVersionedJson } from './read-json.ts';
 import {
+  EntityFileSchema,
   IdAliasFileSchema,
   ManifestSchema,
   RawResponseFileSchema,
   RawWeekBundleSchema,
   WeekStartSchema,
 } from './store-schemas.ts';
-import type { EntityId, RawRequestRecord, RawStore, RawWeekBundle, WeekStart } from './types.ts';
+import type {
+  EntityId,
+  RawRequestRecord,
+  RawStore,
+  RawWeekBundle,
+  StoredEntity,
+  WeekStart,
+} from './types.ts';
 
+// Real GenRank entity ids are UUIDs; this only guards the file path built from an id.
 const ENTITY_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+const HTTP_MOVED_PERMANENTLY = 301;
 
 /** Resolves a store-relative path and refuses anything that would escape the store. */
 function resolveInside(root: string, path: string): string {
@@ -22,19 +34,38 @@ function resolveInside(root: string, path: string): string {
   return target;
 }
 
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+}
+
+function parseAt<T>(path: string, schema: { parse(x: unknown): T }, value: unknown): T {
+  try {
+    return schema.parse(value);
+  } catch (error) {
+    throw new StoreFileError(path, { cause: error });
+  }
+}
+
 /**
  * Opens the raw store at `dir` read-only.
  *
  * Layout: `manifest.json`, `raw/{week}/bundle.json` with per-request files named by each
  * record's `file` (relative to `dir`), `raw/entities/{id}.json` and `raw/idAlias.json`.
  * The manifest and alias map are read eagerly; week bundles and response files on first use.
+ * The manifest and bundles are returned deeply frozen.
  *
  * @throws SchemaVersionMismatchError when any file read carries another schemaVersion.
- * @throws StoreFileError when a file is missing or does not match its schema.
+ * @throws StoreFileError when a file is missing, does not match its schema, or its envelope key
+ *   does not match the record that points at it.
+ * @throws Error from week() when a week listed in the manifest is not sealed.
  */
 export function loadRaw(dir: string): RawStore {
   const root = resolve(dir);
-  const manifest = readVersionedJson(join(root, 'manifest.json'), ManifestSchema);
+  const manifest = deepFreeze(readVersionedJson(join(root, 'manifest.json'), ManifestSchema));
   const aliasPath = join(root, 'raw', 'idAlias.json');
   const aliases = existsSync(aliasPath)
     ? readVersionedJson(aliasPath, IdAliasFileSchema).aliases
@@ -46,9 +77,12 @@ export function loadRaw(dir: string): RawStore {
     if (cached) return cached;
     const validWeek = WeekStartSchema.parse(weekStart);
     const path = join(root, 'raw', validWeek, 'bundle.json');
-    const bundle = readVersionedJson(path, RawWeekBundleSchema);
+    const bundle = deepFreeze(readVersionedJson(path, RawWeekBundleSchema));
     if (bundle.week !== validWeek) {
       throw new Error(`${path}: bundle week ${bundle.week} does not match its folder ${validWeek}`);
+    }
+    if (manifest.weeks.includes(validWeek) && !bundle.sealed) {
+      throw new Error(`${path}: week ${validWeek} is listed in the manifest but not sealed`);
     }
     bundles.set(validWeek, bundle);
     return bundle;
@@ -56,16 +90,35 @@ export function loadRaw(dir: string): RawStore {
 
   function read<T>(record: RawRequestRecord, schema: { parse(x: unknown): T }): T | null {
     if (record.file === null) return null;
-    const file = readVersionedJson(resolveInside(root, record.file), RawResponseFileSchema);
+    const path = resolveInside(root, record.file);
+    const file = readVersionedJson(path, RawResponseFileSchema);
+    const expectedKey = fileKeyOf(record.key);
+    if (file.key !== expectedKey) {
+      throw new StoreFileError(path, {
+        cause: new Error(`file key ${file.key} does not match record key ${record.key}`),
+      });
+    }
     if (file.data === null) return null;
-    return schema.parse(file.data);
+    return parseAt(path, schema, file.data);
   }
 
-  function entity(id: EntityId): unknown {
+  function entity(id: EntityId): StoredEntity | null {
     if (!ENTITY_ID_PATTERN.test(id)) throw new Error(`invalid entity id: ${id}`);
     const path = join(root, 'raw', 'entities', `${id}.json`);
     if (!existsSync(path)) return null;
-    return readVersionedJson(path, RawResponseFileSchema).data;
+    const file = readVersionedJson(path, EntityFileSchema);
+    if (file.key !== entityKey(id)) {
+      throw new StoreFileError(path, {
+        cause: new Error(`file key ${file.key} is not ${entityKey(id)}`),
+      });
+    }
+    const data = parseAt(path, EntityReadSchema, file.data);
+    if ((file.meta.status === HTTP_MOVED_PERMANENTLY) !== 'redirected_to' in data) {
+      throw new StoreFileError(path, {
+        cause: new Error('a 301 entity read must hold a redirect body, and only a 301 may'),
+      });
+    }
+    return { data, meta: file.meta };
   }
 
   return {

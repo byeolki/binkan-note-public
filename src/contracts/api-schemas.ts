@@ -2,10 +2,15 @@
  * Lenient Zod schemas for the GenRank API v2 responses the pipeline stores.
  *
  * Unknown fields pass through (looseObject) so an additive API change never breaks a stored
- * week, and fields that are not needed to identify a row accept null or absence. Identifiers
- * (ids, slugs, keys, model ids) stay required because every join depends on them.
+ * week. Fields that are not needed to identify a row accept null or absence. Identifiers
+ * (ids, slugs, keys, model ids) stay required because every join depends on them. Fields no
+ * part of the project reads are not declared at all, so a change in their shape cannot make a
+ * whole file unreadable.
+ *
+ * Shapes follow the saved probe responses where they differ from the API reference.
  */
 import { z } from 'zod';
+import type { EntityRedirect } from './types.ts';
 
 const str = z.string().nullish();
 const num = z.number().nullish();
@@ -18,15 +23,22 @@ export const ApiResponseMetaSchema = z
   .looseObject({
     generated_at: str,
     methodology_version: str,
+    week_start: str,
   })
   .nullish();
+
+/** Every error body: `{ error, code }`. The pipeline copies `code` into `ApiMeta.errorCode`. */
+export const ApiErrorBodySchema = z.looseObject({
+  error: str,
+  code: z.string(),
+});
+export type ApiErrorBody = z.infer<typeof ApiErrorBodySchema>;
 
 export const CategoryRefSchema = z.looseObject({
   key: z.string(),
   name_ko: str,
   name_en: str,
   level: int,
-  geo_mode: str,
 });
 export type CategoryRef = z.infer<typeof CategoryRefSchema>;
 
@@ -38,18 +50,9 @@ const EntityRefSchema = z.looseObject({
 
 const WindowSchema = z.looseObject({
   from_week: str,
-  to_week: z.string(),
+  to_week: str,
   weeks: int,
 });
-
-const ScoreSummarySchema = z
-  .looseObject({
-    inclusion_rate_4w: num,
-    trials_4w: int,
-    mentions_4w: int,
-    questions: int,
-  })
-  .nullish();
 
 // ---- /runs ----
 export const RunSchema = z.looseObject({
@@ -57,14 +60,15 @@ export const RunSchema = z.looseObject({
   week_start: z.string(),
   scope: str,
   language: str,
-  trigger_type: str,
   status: z.string(),
   questions_total: int,
   questions_completed: int,
-  started_at: str,
   completed_at: str,
-  routes: z.looseObject({ batch: int, direct: int, openrouter: int }).nullish(),
 });
+/**
+ * `/runs`. One week can list several completed runs (week 2026-10-18 has four), so a run id is
+ * not unique per week; the pipeline takes the completed run with the most questions.
+ */
 export const RunsResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
   runs: z.array(RunSchema),
@@ -76,6 +80,7 @@ export const ModelSchema = z.looseObject({
   model_id: z.string(),
   name: str,
   provider: str,
+  /** A fraction (0.25). */
   weight: num,
   effective_from: str,
   web_search: bool,
@@ -103,8 +108,6 @@ export const CategoryListItemSchema = CategoryRefSchema.extend({
   questions: int,
   regional_questions: int,
   brands: int,
-  leaders: z.array(EntityRefSchema.extend({ score: num })).nullish(),
-  match: z.looseObject({ kind: str, score: num }).nullish(),
 });
 export const CategoriesResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
@@ -117,11 +120,11 @@ export type CategoriesResponse = z.infer<typeof CategoriesResponseSchema>;
 export const CategoryQuestionSchema = z.looseObject({
   id: z.string(),
   slug: z.string(),
-  text: z.string(),
+  text: str,
   intent: str,
   topic: str,
   region_id: str,
-  status: z.string(),
+  status: str,
   retired_at: str,
   replaced_by: str,
   rank: z
@@ -130,18 +133,10 @@ export const CategoryQuestionSchema = z.looseObject({
       search_component: num,
       estimate_component: num,
       basis: str,
-      computed_at: str,
-      signals: z
-        .looseObject({ naver_pc: int, naver_mobile: int, google: int, fetched_at: str })
-        .nullish(),
-      estimates: z.array(z.looseObject({ model_id: z.string(), rank: int })).nullish(),
     })
     .nullish(),
   first_measured_week: str,
   weeks_measured: int,
-  gate: z
-    .looseObject({ published: bool, entities: int, models_agreeing: int, weeks: int })
-    .nullish(),
 });
 export const CategoryQuestionsResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
@@ -155,7 +150,7 @@ export type CategoryQuestionsResponse = z.infer<typeof CategoryQuestionsResponse
 export const CategoryRankingsResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
   category: CategoryRefSchema,
-  week_start: z.string(),
+  week_start: str,
   previous_week: str,
   methodology_version: str,
   total: int,
@@ -174,8 +169,16 @@ export type CategoryRankingsResponse = z.infer<typeof CategoryRankingsResponseSc
 export const CategoryMatrixResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
   category: CategoryRefSchema,
-  window: WindowSchema,
-  surfaces: z.array(z.looseObject({ model_id: z.string(), name: str, role: str, weight: num })),
+  window: WindowSchema.nullish(),
+  surfaces: z.array(
+    z.looseObject({
+      model_id: z.string(),
+      name: str,
+      role: str,
+      /** An integer percent (25), unlike the fraction on `/models`. */
+      weight: int,
+    }),
+  ),
   rows: z.array(
     EntityRefSchema.extend({
       rank: int,
@@ -188,12 +191,6 @@ export const CategoryMatrixResponseSchema = z.looseObject({
 export type CategoryMatrixResponse = z.infer<typeof CategoryMatrixResponseSchema>;
 
 // ---- /categories/{key}/citations ----
-const ByModelSchema = z.looseObject({
-  model_id: z.string(),
-  responses: int,
-  questions: int,
-  answers: int,
-});
 export const CategoryCitationsResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
   category: CategoryRefSchema,
@@ -209,9 +206,6 @@ export const CategoryCitationsResponseSchema = z.looseObject({
       }),
     )
     .nullish(),
-  types: z
-    .array(z.looseObject({ type: z.string(), by_model: z.array(ByModelSchema).nullish() }))
-    .nullish(),
   domains: z.array(
     z.looseObject({
       domain: z.string(),
@@ -219,25 +213,23 @@ export const CategoryCitationsResponseSchema = z.looseObject({
       responses: int,
       questions: int,
       models: int,
-      by_model: z.array(ByModelSchema).nullish(),
-      urls: z.array(z.looseObject({ url: z.string(), title: str, responses: int })).nullish(),
+      urls: z
+        .array(z.looseObject({ url: z.string().min(1), title: str, responses: int }))
+        .nullish(),
     }),
   ),
 });
 export type CategoryCitationsResponse = z.infer<typeof CategoryCitationsResponseSchema>;
 
 // ---- /categories/{key}/history ----
+/** `points` is one flat list keyed by `entity_id`, not nested under each entity. */
 export const CategoryHistoryResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
   category: CategoryRefSchema,
   weeks: z.array(z.looseObject({ week_start: z.string(), methodology_version: str })),
-  entities: z.array(
-    EntityRefSchema.extend({
-      current_rank: int,
-      points: z.array(
-        z.looseObject({ week_start: z.string(), entity_id: str, rank: int, score: num }),
-      ),
-    }),
+  entities: z.array(EntityRefSchema.extend({ current_rank: int })),
+  points: z.array(
+    z.looseObject({ week_start: z.string(), entity_id: z.string(), rank: int, score: num }),
   ),
 });
 export type CategoryHistoryResponse = z.infer<typeof CategoryHistoryResponseSchema>;
@@ -246,19 +238,8 @@ export type CategoryHistoryResponse = z.infer<typeof CategoryHistoryResponseSche
 export const CategoryGraphResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
   category: CategoryRefSchema,
-  window: WindowSchema,
+  window: WindowSchema.nullish(),
   nodes: z.array(EntityRefSchema.extend({ rank: int, answers: int })),
-  edges: z
-    .array(
-      z.looseObject({
-        a: z.string(),
-        b: z.string(),
-        answers: int,
-        questions: int,
-        surfaces: int,
-      }),
-    )
-    .nullish(),
   sources: z
     .looseObject({
       domains: z.array(z.looseObject({ domain: z.string(), type: str, answers: int })).nullish(),
@@ -272,8 +253,9 @@ export const CategoryGraphResponseSchema = z.looseObject({
 export type CategoryGraphResponse = z.infer<typeof CategoryGraphResponseSchema>;
 
 // ---- /questions/{slug}/results and /questions/results ----
+/** A citation; `url` may be null, and the analysis drops and counts such citations. */
 export const CitationSchema = z.looseObject({
-  url: z.string(),
+  url: z.string().min(1).nullish(),
   domain: str,
   title: str,
   type: str,
@@ -283,57 +265,51 @@ export const QuestionResponseSchema = z.looseObject({
   measured_at: str,
   week_start: str,
   route: str,
-  search_location: z.unknown(),
+  search_location: z.unknown().optional(),
   response_text: str,
   entities: z.array(EntityRefSchema.extend({ rank: int, role: str })).nullish(),
   citations: z.array(CitationSchema).nullish(),
   status: z.string(),
 });
+/**
+ * Four-week counts per (entity, surface). Always the latest window, even on a `?week=` read.
+ * Cells can include retired surfaces when the window straddles a panel change, and list every
+ * entity named in the window on every surface (`mentions: 0` where not named).
+ */
 export const Cells4wSchema = z
   .looseObject({
     from_week: str,
     to_week: str,
     cells: z.array(
       z.looseObject({
+        entity_id: z.string(),
         model_id: z.string(),
         trials: int,
         mentions: int,
         mean_rank: num,
         cited: int,
-        entity_id: z.string(),
       }),
     ),
-    entities: z.array(EntityRefSchema).nullish(),
   })
   .nullish();
+/** One question's results; `week_start` and `methodology_version` sit beside `question`. */
 export const QuestionResultSchema = z.looseObject({
   question: z.looseObject({
     id: z.string(),
     slug: z.string(),
-    text: z.string(),
-    status: z.string(),
+    text: str,
+    status: str,
     replaced_by: str,
     region_id: str,
     intent: str,
     topic: str,
     categories: strList,
-    week_start: z.string(),
-    methodology_version: str,
   }),
-  models: z
-    .array(
-      z.looseObject({
-        model_id: z.string(),
-        name: str,
-        provider: str,
-        weight: num,
-        web_search: bool,
-        collection: str,
-      }),
-    )
-    .nullish(),
+  week_start: z.string(),
+  methodology_version: str,
   responses: z.array(QuestionResponseSchema),
   cells_4w: Cells4wSchema,
+  entities: z.array(EntityRefSchema).nullish(),
 });
 export type QuestionResult = z.infer<typeof QuestionResultSchema>;
 export const QuestionResultsResponseSchema = QuestionResultSchema.extend({
@@ -350,63 +326,40 @@ export type BulkResultsResponse = z.infer<typeof BulkResultsResponseSchema>;
 
 // ---- /entities/{id} and /entities/search ----
 const EntityCoreSchema = EntityRefSchema.extend({
+  /** Free text (`coffee shop chain`, `organization`, `place`). */
   type: str,
   aliases: strList,
   website: str,
   region_id: str,
   parent_entity_id: str,
   categories: z.array(CategoryRefSchema).nullish(),
-  score_summary: ScoreSummarySchema,
 });
 export const EntityDetailResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
-  entity: EntityCoreSchema.extend({
-    description: str,
-    region: z.looseObject({ id: z.string() }).nullish(),
-    parent: EntityRefSchema.nullish(),
-  }),
-  questions: z
-    .array(
-      z.looseObject({
-        slug: z.string(),
-        text: str,
-        status: str,
-        from_week: str,
-        to_week: str,
-        inclusion_rate_4w: num,
-        mean_rank: num,
-        models: z
-          .array(
-            z.looseObject({
-              model_id: z.string(),
-              trials: int,
-              mentions: int,
-              mean_rank: num,
-              cited: int,
-            }),
-          )
-          .nullish(),
-      }),
-    )
-    .nullish(),
-  peers: z
-    .array(EntityRefSchema.extend({ category_key: str, rank: int, inclusion_rate_4w: num }))
-    .nullish(),
+  entity: EntityCoreSchema,
 });
 export type EntityDetailResponse = z.infer<typeof EntityDetailResponseSchema>;
 
-/** Body of a 301 on an entity route: the entity was merged into `redirected_to`. */
 export const EntityRedirectSchema = z.looseObject({
   redirected_to: z.looseObject({ id: z.string(), slug: z.string() }),
 });
-export type EntityRedirect = z.infer<typeof EntityRedirectSchema>;
+
+/** A stored entity body: either the detail or, after a 301, the merge redirect. */
+export const EntityReadSchema = z.union([EntityRedirectSchema, EntityDetailResponseSchema]);
 
 export const EntitySearchResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
-  entities: z.array(
-    EntityCoreSchema.extend({
-      match: z.looseObject({ kind: str, score: num }).nullish(),
-    }),
-  ),
+  entities: z.array(EntityCoreSchema),
 });
 export type EntitySearchResponse = z.infer<typeof EntitySearchResponseSchema>;
+
+type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+type AssertTrue<T extends true> = T;
+type WithoutIndex<T> = { [K in keyof T as string extends K ? never : K]: T[K] };
+/** Fails `tsc` if the redirect schema drifts from the hand-written EntityRedirect contract. */
+export type RedirectMatchesContract = AssertTrue<
+  Exact<
+    { redirected_to: WithoutIndex<z.infer<typeof EntityRedirectSchema>['redirected_to']> },
+    EntityRedirect
+  >
+>;

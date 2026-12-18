@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 2,
+  "week": "2026-12-20",
+  "runId": "00000000-0000-4000-8000-000000001220",
+  "methodologyVersion": "7.1",
+  "globals": [
+    {
+      "key": "runs",
+      "file": "raw/2026-12-20/runs.json",
+      "outcome": "ok",
+      "meta": {
+        "route": "/runs",
+        "params": {
+          "language": "ko",
+          "weeks": "12"
+        },
+        "fetchedAt": "2026-12-21T20:10:00Z",
+        "status": 200,
+        "errorCode": null,
+        "etag": null,
+        "staleAt": null,
+        "quotaRemaining": 950,
+        "quotaMonthRemaining": 9100
+      }
+    },
+    {
+      "key": "models",
+      "file": "raw/2026-12-13/models.json",
+      "outcome": "not_modified",
+      "meta": {
+        "route": "/models",
+        "params": {
+          "language": "ko"
+        },
+        "fetchedAt": "2026-12-21T20:10:00Z",
+        "status": 304,
+        "errorCode": null,
+        "etag": "W/\"ew4mUo2qYV4mXPcFQAX7Kr-P\"",
+        "staleAt": null,
+        "quotaRemaining": null,
+        "quotaMonthRemaining": null
+      }
+    }
+  ],
+  "categories": {
+    "places-cafes": [
+      {
+        "key": "categories/places-cafes/questions",
+        "file": "raw/2026-12-13/places-cafes/questions.json",
+        "outcome": "not_modified",
+        "meta": {
+          "route": "/categories/places-cafes/questions",
+          "params": {
+            "language": "ko"
+          },
+          "fetchedAt": "2026-12-18T03:45:14.504Z",
+          "status": 304,
+          "errorCode": null,
+          "etag": "\"aVfKB1H73KURtnH5tdXpAWQR\"",
+          "staleAt": null,
+          "quotaRemaining": null,
+          "quotaMonthRemaining": null
+        }
+      },
+      {
+        "key": "categories/places-cafes/rankings",
+        "file": null,
+        "outcome": "failed",
+        "meta": {
+          "route": "/categories/places-cafes/rankings",
+          "params": {
+            "language": "ko",
+            "limit": "100"
+          },
+          "fetchedAt": "2026-12-21T20:10:00Z",
+          "status": 503,
+          "errorCode": "UNAVAILABLE",
+          "etag": null,
+          "staleAt": null,
+          "quotaRemaining": null,
+          "quotaMonthRemaining": null
+        }
+      },
+      {
+        "key": "categories/places-cafes/history",
+        "file": "raw/2026-12-20/places-cafes/history.json",
+        "outcome": "stale",
+        "meta": {
+          "route": "/categories/places-cafes/history",
+          "params": {
+            "language": "ko",
+            "weeks": "26",
+            "top": "50"
+          },
+          "fetchedAt": "2026-12-21T20:10:00Z",
+          "status": 200,
+          "errorCode": null,
+          "etag": null,
+          "staleAt": "2026-12-14T06:30:00Z",
+          "quotaRemaining": 950,
+          "quotaMonthRemaining": 9100
+        }
+      }
+    ]
+  },
+  "questions": {
+    "cafes-best-general": {
+      "key": "questions/results#cafes-best-general",
+      "file": "raw/2026-12-20/questions-results.json",
+      "outcome": "ok",
+      "meta": {
+        "route": "/questions/results",
+        "params": {
+          "language": "ko",
+          "slugs": "cafes-best-general,cafes-best-general-2,cafes-best-general-9",
+          "updated_since": "2026-12-19T16:30:00Z"
+        },
+        "fetchedAt": "2026-12-21T20:10:00Z",
+        "status": 200,
+        "errorCode": null,
+        "etag": "W/\"synthetic-bulk-1220\"",
+        "staleAt": null,
+        "quotaRemaining": 950,
+        "quotaMonthRemaining": 9100
+      }
+    },
+    "cafes-best-general-2": {
+      "key": "questions/results#cafes-best-general-2",
+      "file": "raw/2026-12-20/questions-results.json",
+      "outcome": "ok",
+      "meta": {
+        "route": "/questions/results",
+        "params": {
+          "language": "ko",
+          "slugs": "cafes-best-general,cafes-best-general-2,cafes-best-general-9",
+          "updated_since": "2026-12-19T16:30:00Z"
+        },
+        "fetchedAt": "2026-12-21T20:10:00Z",
+        "status": 200,
+        "errorCode": null,
+        "etag": "W/\"synthetic-bulk-1220\"",
+        "staleAt": null,
+        "quotaRemaining": 950,
+        "quotaMonthRemaining": 9100
+      }
+    },
+    "cafes-best-general-9": {
+      "key": "questions/results#cafes-best-general-9",
+      "file": null,
+      "outcome": "missing",
+      "meta": {
+        "route": "/questions/results",
+        "params": {
+          "language": "ko",
+          "slugs": "cafes-best-general,cafes-best-general-2,cafes-best-general-9",
+          "updated_since": "2026-12-19T16:30:00Z"
+        },
+        "fetchedAt": "2026-12-21T20:10:00Z",
+        "status": 200,
+        "errorCode": null,
+        "etag": "W/\"synthetic-bulk-1220\"",
+        "staleAt": null,
+        "quotaRemaining": 950,
+        "quotaMonthRemaining": 9100
+      }
+    },
+    "cafes-best-general-6": {
+      "key": "questions/cafes-best-general-6/results?week=2026-12-20",
+      "file": null,
+      "outcome": "failed",
+      "meta": {
+        "route": "/questions/cafes-best-general-6/results",
+        "params": {
+          "language": "ko",
+          "week": "2026-12-20"
+        },
+        "fetchedAt": "2026-12-21T20:10:00Z",
+        "status": 404,
+        "errorCode": "WEEK_NOT_MEASURED",
+        "etag": null,
+        "staleAt": null,
+        "quotaRemaining": 950,
+        "quotaMonthRemaining": 9100
+      }
+    }
+  },
+  "sealed": false,
+  "sealedAt": null
+}

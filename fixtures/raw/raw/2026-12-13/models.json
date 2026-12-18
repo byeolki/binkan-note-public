@@ -3,77 +3,101 @@
   "key": "models",
   "data": {
     "meta": {
-      "generated_at": "2026-12-14T19:00:00Z",
-      "methodology_version": "7.1"
+      "api_version": "v2",
+      "language": "ko",
+      "scope": "national",
+      "region_id": null,
+      "methodology_version": "7.1",
+      "week_start": null,
+      "measured_at": null,
+      "generated_at": "2026-12-18T03:34:38.302Z"
     },
     "models": [
       {
-        "model_id": "sample/surface-a",
-        "name": "AI 서비스 A",
-        "provider": "sample-provider-a",
+        "model_id": "openai/gpt-6-luna",
+        "name": "GPT-6 Luna",
+        "provider": "OpenAI",
         "weight": 0.25,
-        "effective_from": "2026-12-06",
+        "effective_from": "2026-12-05T15:00:00+00:00",
         "web_search": true,
         "collection": "api"
       },
       {
-        "model_id": "sample/surface-b",
-        "name": "AI 서비스 B",
-        "provider": "sample-provider-b",
-        "weight": 0.2,
-        "effective_from": "2026-12-06",
+        "model_id": "serpapi/naver-ai-overview",
+        "name": "Naver AI Briefing",
+        "provider": "Naver",
+        "weight": 0.23,
+        "effective_from": "2026-12-05T15:00:00+00:00",
+        "web_search": true,
+        "collection": "serp"
+      },
+      {
+        "model_id": "anthropic/claude-haiku-5.5",
+        "name": "Claude Haiku 5.5",
+        "provider": "Anthropic",
+        "weight": 0.19,
+        "effective_from": "2026-12-05T15:00:00+00:00",
         "web_search": true,
         "collection": "api"
       },
       {
-        "model_id": "sample/surface-c",
-        "name": "AI 서비스 C",
-        "provider": "sample-provider-c",
-        "weight": 0.18,
-        "effective_from": "2026-12-06",
+        "model_id": "google/gemini-3.5-flash-lite",
+        "name": "Gemini 3.5 Flash-Lite",
+        "provider": "Google",
+        "weight": 0.16,
+        "effective_from": "2026-12-05T15:00:00+00:00",
         "web_search": true,
         "collection": "api"
       },
       {
-        "model_id": "sample/surface-d",
-        "name": "AI 서비스 D",
-        "provider": "sample-provider-d",
-        "weight": 0.15,
-        "effective_from": "2026-12-06",
+        "model_id": "serpapi/google-ai-overview",
+        "name": "Google AI Overviews",
+        "provider": "Google",
+        "weight": 0.09,
+        "effective_from": "2026-10-22T07:33:55.524+00:00",
         "web_search": true,
-        "collection": "api"
+        "collection": "serp"
       },
       {
-        "model_id": "sample/surface-e",
-        "name": "AI 서비스 E",
-        "provider": "sample-provider-e",
-        "weight": 0.12,
-        "effective_from": "2026-12-06",
-        "web_search": true,
-        "collection": "api"
-      },
-      {
-        "model_id": "sample/surface-f",
-        "name": "AI 서비스 F",
-        "provider": "sample-provider-f",
-        "weight": 0.1,
-        "effective_from": "2026-12-06",
+        "model_id": "serpapi/naver-ai-mode",
+        "name": "Naver AI Tab",
+        "provider": "Naver",
+        "weight": 0.08,
+        "effective_from": "2026-12-05T15:00:00+00:00",
         "web_search": true,
         "collection": "serp"
       }
     ],
     "retired": [
       {
-        "model_id": "sample/surface-g",
-        "name": "AI 서비스 G",
-        "provider": "sample-provider-g",
-        "retired_at": "2026-12-06"
+        "model_id": "serpapi/google-ai-mode",
+        "name": "Google AI Mode",
+        "provider": "Google",
+        "retired_at": "2026-12-05T15:00:00+00:00"
       },
       {
-        "model_id": "sample/surface-h",
-        "name": "AI 서비스 H",
-        "provider": "sample-provider-h",
-        "retired_at": "2026-12-06"
+        "model_id": "serpapi/bing-copilot",
+        "name": "Microsoft Copilot",
+        "provider": "Microsoft",
+        "retired_at": "2026-12-05T15:00:00+00:00"
+      },
+      {
+        "model_id": "google/gemini-3.6-flash",
+        "name": "Gemini 3.6 Flash",
+        "provider": "Google",
+        "retired_at": "2026-11-14T15:00:00+00:00"
+      },
+      {
+        "model_id": "anthropic/claude-sonnet-4.5",
+        "name": "Claude Sonnet 4.5",
+        "provider": "Anthropic",
+        "retired_at": null
+      },
+      {
+        "model_id": "deepseek/deepseek-chat-v3-0324",
+        "name": "DeepSeek V3 0324",
+        "provider": "DeepSeek",
+        "retired_at": null
       }
     ]
   }

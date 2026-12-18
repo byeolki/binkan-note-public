@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "week": "2026-12-13",
-  "runId": "run-sample-20261213",
+  "runId": "a0aba8c1-56bf-4bb3-9eff-51318b0c1ac3",
   "methodologyVersion": "7.1",
   "globals": [
     {
@@ -14,12 +14,13 @@
           "language": "ko",
           "weeks": "12"
         },
-        "fetchedAt": "2026-12-14T20:10:00Z",
+        "fetchedAt": "2026-12-18T03:34:29.912Z",
         "status": 200,
-        "etag": "\"sample--runs\"",
+        "errorCode": null,
+        "etag": "W/\"qqIoVwAZSSJrikiePeZGfjDu\"",
         "staleAt": null,
-        "quotaRemaining": 900,
-        "quotaMonthRemaining": 9500
+        "quotaRemaining": 98,
+        "quotaMonthRemaining": 998
       }
     },
     {
@@ -31,177 +32,195 @@
         "params": {
           "language": "ko"
         },
-        "fetchedAt": "2026-12-14T20:10:00Z",
+        "fetchedAt": "2026-12-18T03:34:38.350Z",
         "status": 200,
-        "etag": "\"sample--models\"",
+        "errorCode": null,
+        "etag": "W/\"ew4mUo2qYV4mXPcFQAX7Kr-P\"",
         "staleAt": null,
-        "quotaRemaining": 900,
-        "quotaMonthRemaining": 9500
+        "quotaRemaining": 97,
+        "quotaMonthRemaining": 997
       }
     }
   ],
   "categories": {
-    "sample-bakery-cafe": [
+    "places-cafes": [
       {
-        "key": "categories/sample-bakery-cafe/questions",
-        "file": "raw/2026-12-13/sample-bakery-cafe/questions.json",
+        "key": "categories/places-cafes/questions",
+        "file": "raw/2026-12-13/places-cafes/questions.json",
         "outcome": "ok",
         "meta": {
-          "route": "/categories/sample-bakery-cafe/questions",
+          "route": "/categories/places-cafes/questions",
           "params": {
             "language": "ko"
           },
-          "fetchedAt": "2026-12-14T20:10:00Z",
+          "fetchedAt": "2026-12-18T03:36:31.201Z",
           "status": 200,
-          "etag": "\"sample--categories-sample-bakery-cafe-questions\"",
+          "errorCode": null,
+          "etag": "W/\"aVfKB1H73KURtnH5tdXpAWQR\"",
           "staleAt": null,
-          "quotaRemaining": 900,
-          "quotaMonthRemaining": 9500
+          "quotaRemaining": 87,
+          "quotaMonthRemaining": 987
         }
       },
       {
-        "key": "categories/sample-bakery-cafe/rankings",
-        "file": "raw/2026-12-13/sample-bakery-cafe/rankings.json",
+        "key": "categories/places-cafes/rankings",
+        "file": "raw/2026-12-13/places-cafes/rankings.json",
         "outcome": "ok",
         "meta": {
-          "route": "/categories/sample-bakery-cafe/rankings",
+          "route": "/categories/places-cafes/rankings",
           "params": {
-            "language": "ko"
+            "language": "ko",
+            "limit": "100"
           },
-          "fetchedAt": "2026-12-14T20:10:00Z",
+          "fetchedAt": "2026-12-18T03:36:38.584Z",
           "status": 200,
-          "etag": "\"sample--categories-sample-bakery-cafe-rankings\"",
+          "errorCode": null,
+          "etag": "W/\"SCZsC4Ua9xv6AKPtV_nLjhBW\"",
           "staleAt": null,
-          "quotaRemaining": 900,
-          "quotaMonthRemaining": 9500
+          "quotaRemaining": 86,
+          "quotaMonthRemaining": 986
         }
       },
       {
-        "key": "categories/sample-bakery-cafe/matrix",
-        "file": "raw/2026-12-13/sample-bakery-cafe/matrix.json",
+        "key": "categories/places-cafes/matrix",
+        "file": "raw/2026-12-13/places-cafes/matrix.json",
         "outcome": "ok",
         "meta": {
-          "route": "/categories/sample-bakery-cafe/matrix",
+          "route": "/categories/places-cafes/matrix",
           "params": {
-            "language": "ko"
+            "language": "ko",
+            "limit": "50"
           },
-          "fetchedAt": "2026-12-14T20:10:00Z",
+          "fetchedAt": "2026-12-18T03:40:01.671Z",
           "status": 200,
-          "etag": "\"sample--categories-sample-bakery-cafe-matrix\"",
+          "errorCode": null,
+          "etag": "W/\"RHoLbmJOdKQsh3U9Z2mshOT2\"",
           "staleAt": null,
-          "quotaRemaining": 900,
-          "quotaMonthRemaining": 9500
+          "quotaRemaining": 62,
+          "quotaMonthRemaining": 962
         }
       },
       {
-        "key": "categories/sample-bakery-cafe/citations",
-        "file": "raw/2026-12-13/sample-bakery-cafe/citations.json",
+        "key": "categories/places-cafes/citations",
+        "file": "raw/2026-12-13/places-cafes/citations.json",
         "outcome": "ok",
         "meta": {
-          "route": "/categories/sample-bakery-cafe/citations",
+          "route": "/categories/places-cafes/citations",
           "params": {
-            "language": "ko"
+            "language": "ko",
+            "limit": "50",
+            "urls": "10"
           },
-          "fetchedAt": "2026-12-14T20:10:00Z",
+          "fetchedAt": "2026-12-18T03:39:54.299Z",
           "status": 200,
-          "etag": "\"sample--categories-sample-bakery-cafe-citations\"",
+          "errorCode": null,
+          "etag": "W/\"0Ja2M9eMlcX8uM-hjbwljqHg\"",
           "staleAt": null,
-          "quotaRemaining": 900,
-          "quotaMonthRemaining": 9500
+          "quotaRemaining": 63,
+          "quotaMonthRemaining": 963
         }
       },
       {
-        "key": "categories/sample-bakery-cafe/history",
-        "file": "raw/2026-12-13/sample-bakery-cafe/history.json",
+        "key": "categories/places-cafes/history",
+        "file": "raw/2026-12-13/places-cafes/history.json",
         "outcome": "ok",
         "meta": {
-          "route": "/categories/sample-bakery-cafe/history",
+          "route": "/categories/places-cafes/history",
           "params": {
-            "language": "ko"
+            "language": "ko",
+            "weeks": "26",
+            "top": "50",
+            "entity": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b"
           },
-          "fetchedAt": "2026-12-14T20:10:00Z",
+          "fetchedAt": "2026-12-18T03:43:55.642Z",
           "status": 200,
-          "etag": "\"sample--categories-sample-bakery-cafe-history\"",
+          "errorCode": null,
+          "etag": "W/\"tn3JjaWox7FlAM7sIAp_fcb7\"",
           "staleAt": null,
-          "quotaRemaining": 900,
-          "quotaMonthRemaining": 9500
+          "quotaRemaining": 22,
+          "quotaMonthRemaining": 922
         }
       },
       {
-        "key": "categories/sample-bakery-cafe/graph",
-        "file": "raw/2026-12-13/sample-bakery-cafe/graph.json",
+        "key": "categories/places-cafes/graph",
+        "file": "raw/2026-12-13/places-cafes/graph.json",
         "outcome": "ok",
         "meta": {
-          "route": "/categories/sample-bakery-cafe/graph",
+          "route": "/categories/places-cafes/graph",
           "params": {
-            "language": "ko"
+            "language": "ko",
+            "domains": "30"
           },
-          "fetchedAt": "2026-12-14T20:10:00Z",
+          "fetchedAt": "2026-12-18T03:41:15.359Z",
           "status": 200,
-          "etag": "\"sample--categories-sample-bakery-cafe-graph\"",
+          "errorCode": null,
+          "etag": "W/\"Qjb5W0ke7mGDACh2xYfsWp0c\"",
           "staleAt": null,
-          "quotaRemaining": 900,
-          "quotaMonthRemaining": 9500
+          "quotaRemaining": 52,
+          "quotaMonthRemaining": 952
         }
       }
     ]
   },
   "questions": {
-    "sample-bakery-best": {
-      "key": "questions/results#sample-bakery-best",
+    "cafes-best-general": {
+      "key": "questions/results#cafes-best-general",
       "file": "raw/2026-12-13/questions-results.json",
       "outcome": "ok",
       "meta": {
         "route": "/questions/results",
         "params": {
           "language": "ko",
-          "slugs": "sample-bakery-best,sample-bakery-salt-bread,sample-bakery-study"
+          "slugs": "cafes-best-general,cafes-best-general-5,cafes-transactional-general,cafes-best-general-3,cafes-best-general-4,cafes-best-general-7,cafes-best-general-6,cafes-best-general-2"
         },
-        "fetchedAt": "2026-12-14T20:10:00Z",
+        "fetchedAt": "2026-12-18T03:41:39.077Z",
         "status": 200,
-        "etag": "\"sample--questions-results\"",
+        "errorCode": null,
+        "etag": "W/\"regrNgWX2esBi44ql1ZQixye\"",
         "staleAt": null,
-        "quotaRemaining": 900,
-        "quotaMonthRemaining": 9500
+        "quotaRemaining": 35,
+        "quotaMonthRemaining": 935
       }
     },
-    "sample-bakery-salt-bread": {
-      "key": "questions/results#sample-bakery-salt-bread",
+    "cafes-best-general-2": {
+      "key": "questions/results#cafes-best-general-2",
       "file": "raw/2026-12-13/questions-results.json",
       "outcome": "ok",
       "meta": {
         "route": "/questions/results",
         "params": {
           "language": "ko",
-          "slugs": "sample-bakery-best,sample-bakery-salt-bread,sample-bakery-study"
+          "slugs": "cafes-best-general,cafes-best-general-5,cafes-transactional-general,cafes-best-general-3,cafes-best-general-4,cafes-best-general-7,cafes-best-general-6,cafes-best-general-2"
         },
-        "fetchedAt": "2026-12-14T20:10:00Z",
+        "fetchedAt": "2026-12-18T03:41:39.077Z",
         "status": 200,
-        "etag": "\"sample--questions-results\"",
+        "errorCode": null,
+        "etag": "W/\"regrNgWX2esBi44ql1ZQixye\"",
         "staleAt": null,
-        "quotaRemaining": 900,
-        "quotaMonthRemaining": 9500
+        "quotaRemaining": 35,
+        "quotaMonthRemaining": 935
       }
     },
-    "sample-bakery-study": {
-      "key": "questions/results#sample-bakery-study",
+    "cafes-best-general-6": {
+      "key": "questions/results#cafes-best-general-6",
       "file": "raw/2026-12-13/questions-results.json",
       "outcome": "ok",
       "meta": {
         "route": "/questions/results",
         "params": {
           "language": "ko",
-          "slugs": "sample-bakery-best,sample-bakery-salt-bread,sample-bakery-study"
+          "slugs": "cafes-best-general,cafes-best-general-5,cafes-transactional-general,cafes-best-general-3,cafes-best-general-4,cafes-best-general-7,cafes-best-general-6,cafes-best-general-2"
         },
-        "fetchedAt": "2026-12-14T20:10:00Z",
+        "fetchedAt": "2026-12-18T03:41:39.077Z",
         "status": 200,
-        "etag": "\"sample--questions-results\"",
+        "errorCode": null,
+        "etag": "W/\"regrNgWX2esBi44ql1ZQixye\"",
         "staleAt": null,
-        "quotaRemaining": 900,
-        "quotaMonthRemaining": 9500
+        "quotaRemaining": 35,
+        "quotaMonthRemaining": 935
       }
     }
   },
   "sealed": true,
-  "sealedAt": "2026-12-14T20:30:00Z"
+  "sealedAt": "2026-12-18T03:50:00Z"
 }

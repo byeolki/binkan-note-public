@@ -3,1401 +3,1814 @@
   "key": "questions/results",
   "data": {
     "meta": {
-      "generated_at": "2026-12-14T19:00:00Z",
-      "methodology_version": "7.1"
+      "api_version": "v2",
+      "language": "ko",
+      "scope": "national",
+      "region_id": null,
+      "methodology_version": "7.1",
+      "week_start": "2026-12-13",
+      "measured_at": null,
+      "generated_at": "2026-12-18T03:41:38.905Z"
     },
     "results": [
       {
         "question": {
-          "id": "q-s01",
-          "slug": "sample-bakery-best",
-          "text": "동네에서 가장 좋은 베이커리 카페는 어디인가요?",
+          "id": "38ee5daa-3465-4a04-8536-b03e18d84169",
+          "slug": "cafes-best-general",
+          "text": "카페 프랜차이즈 순위 알려줘",
           "status": "active",
           "replaced_by": null,
           "region_id": null,
           "intent": "best",
-          "topic": "best",
-          "categories": ["sample-bakery-cafe"],
-          "week_start": "2026-12-13",
-          "methodology_version": "7.1"
+          "topic": null,
+          "categories": ["places-cafes"]
         },
+        "week_start": "2026-12-13",
+        "methodology_version": "7.1",
         "models": [
           {
-            "model_id": "sample/surface-a",
-            "name": "AI 서비스 A",
-            "provider": "sample-provider-a",
-            "weight": 0.25,
+            "model_id": "anthropic/claude-haiku-5.5",
+            "name": "Claude Haiku 5.5",
+            "provider": "Anthropic",
+            "weight": 0.19,
             "web_search": true,
             "collection": "api"
           },
           {
-            "model_id": "sample/surface-b",
-            "name": "AI 서비스 B",
-            "provider": "sample-provider-b",
-            "weight": 0.2,
+            "model_id": "google/gemini-3.5-flash-lite",
+            "name": "Gemini 3.5 Flash-Lite",
+            "provider": "Google",
+            "weight": 0.16,
             "web_search": true,
             "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-c",
-            "name": "AI 서비스 C",
-            "provider": "sample-provider-c",
-            "weight": 0.18,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-d",
-            "name": "AI 서비스 D",
-            "provider": "sample-provider-d",
-            "weight": 0.15,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-e",
-            "name": "AI 서비스 E",
-            "provider": "sample-provider-e",
-            "weight": 0.12,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-f",
-            "name": "AI 서비스 F",
-            "provider": "sample-provider-f",
-            "weight": 0.1,
-            "web_search": true,
-            "collection": "serp"
           }
         ],
         "responses": [
           {
-            "model_id": "sample/surface-a",
-            "measured_at": "2026-12-13T01:00:00Z",
+            "model_id": "anthropic/claude-haiku-5.5",
+            "measured_at": "2026-12-12T15:27:15.172+00:00",
             "week_start": "2026-12-13",
-            "route": "batch",
+            "route": "direct",
             "search_location": null,
-            "response_text": "추천할 만한 곳은 다음과 같습니다.\n1. 달빛제과: 매일 아침 굽는 식빵과 넓은 좌석으로 후기가 좋습니다.\n2. 소금빵공방: 소금빵 전문점으로 가격 대비 만족도가 높습니다.",
+            "response_text": "2026년 기준 국내 카페(커피) 프랜차이즈 순위는 **가맹점 수**와 **브랜드 평판**에 따라 다르게 나옵니다. 주요 자료를 정리하면 다음과 같습니다.\n\n**1. 가맹점 수 기준 (공정위 정보공개서 집계)**\n- 2026년 12월 8일 기준으로 가맹점 수 1위는 메가엠지씨커피 4,0",
             "entities": [
               {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
+                "id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+                "slug": "스타벅스",
+                "name": "스타벅스",
                 "rank": 1,
                 "role": "answer"
               },
               {
-                "id": "ent-s002",
-                "slug": "sogeum-workshop",
-                "name": "소금빵공방",
+                "id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+                "slug": "메가엠지씨커피",
+                "name": "메가엠지씨커피",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+                "slug": "컴포즈커피",
+                "name": "컴포즈커피",
                 "rank": 2,
                 "role": "answer"
               }
             ],
             "citations": [
               {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
+                "url": "https://jumpo.shop/franchise-ranking/",
+                "domain": "jumpo.shop",
+                "title": "2026년 프랜차이즈 순위 · 외식 브랜드 총정리",
+                "type": "other"
               },
               {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
+                "url": "https://jumpo.shop/franchise-ranking/coffee/",
+                "domain": "jumpo.shop",
+                "title": "2026년 커피 프랜차이즈 순위 · 저가커피·카페 브랜드 총정리",
+                "type": "other"
               }
             ],
             "status": "ok"
           },
           {
-            "model_id": "sample/surface-b",
-            "measured_at": "2026-12-13T02:00:00Z",
+            "model_id": "google/gemini-3.5-flash-lite",
+            "measured_at": "2026-12-12T15:26:59.831+00:00",
             "week_start": "2026-12-13",
-            "route": "batch",
+            "route": "openrouter",
             "search_location": null,
-            "response_text": "추천할 만한 곳은 다음과 같습니다.\n1. 달빛제과: 매일 아침 굽는 식빵과 넓은 좌석으로 후기가 좋습니다.\n2. 소금빵공방: 소금빵 전문점으로 가격 대비 만족도가 높습니다.",
+            "response_text": "국내 카페 프랜차이즈 순위는 보통 **‘가맹점 수(매장 수)’**를 기준으로 많이 매겨지며, 최근 시장에서는 저가·가성비 커피 브랜드의 성장세가 매우 뚜렷합니다. \n\n공정거래위원회 가맹사업 통계 및 업계 최신 현황을 바탕으로 한 주요 카페 프랜차이즈 순위와 특징은 다음과 같습니다.\n\n-",
             "entities": [
               {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
+                "id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+                "slug": "메가엠지씨커피",
+                "name": "메가엠지씨커피",
                 "rank": 1,
                 "role": "answer"
               },
               {
-                "id": "ent-s002",
-                "slug": "sogeum-workshop",
-                "name": "소금빵공방",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [
-              {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
-              },
-              {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
-              }
-            ],
-            "status": "ok"
-          },
-          {
-            "model_id": "sample/surface-c",
-            "measured_at": "2026-12-13T03:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "추천할 만한 곳은 다음과 같습니다.\n1. 달빛제과: 매일 아침 굽는 식빵과 넓은 좌석으로 후기가 좋습니다.\n2. 소금빵공방: 소금빵 전문점으로 가격 대비 만족도가 높습니다.",
-            "entities": [
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s002",
-                "slug": "sogeum-workshop",
-                "name": "소금빵공방",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [
-              {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
-              },
-              {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
-              }
-            ],
-            "status": "ok"
-          },
-          {
-            "model_id": "sample/surface-d",
-            "measured_at": "2026-12-13T04:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "추천할 만한 곳은 다음과 같습니다.\n1. 달빛제과: 매일 아침 굽는 식빵과 넓은 좌석으로 후기가 좋습니다.\n2. 소금빵공방: 소금빵 전문점으로 가격 대비 만족도가 높습니다.",
-            "entities": [
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s002",
-                "slug": "sogeum-workshop",
-                "name": "소금빵공방",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [
-              {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
-              },
-              {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
-              }
-            ],
-            "status": "ok"
-          },
-          {
-            "model_id": "sample/surface-e",
-            "measured_at": "2026-12-13T05:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "추천할 만한 곳은 다음과 같습니다.\n1. 달빛제과: 매일 아침 굽는 식빵과 넓은 좌석으로 후기가 좋습니다.\n2. 소금빵공방: 소금빵 전문점으로 가격 대비 만족도가 높습니다.",
-            "entities": [
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s002",
-                "slug": "sogeum-workshop",
-                "name": "소금빵공방",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [
-              {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
-              },
-              {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
-              }
-            ],
-            "status": "ok"
-          },
-          {
-            "model_id": "sample/surface-f",
-            "measured_at": "2026-12-13T06:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": null,
-            "entities": [],
-            "citations": [],
-            "status": "empty"
-          }
-        ],
-        "cells_4w": {
-          "from_week": "2026-11-22",
-          "to_week": "2026-12-13",
-          "entities": [
-            {
-              "id": "ent-s001",
-              "slug": "dalbit-bakery",
-              "name": "달빛제과"
-            },
-            {
-              "id": "ent-s002",
-              "slug": "sogeum-workshop",
-              "name": "소금빵공방"
-            },
-            {
-              "id": "ent-s003",
-              "slug": "motungi-coffee",
-              "name": "모퉁이커피"
-            },
-            {
-              "id": "ent-s004",
-              "slug": "gureum-dabang",
-              "name": "구름다방"
-            }
-          ],
-          "cells": [
-            {
-              "model_id": "sample/surface-a",
-              "trials": 4,
-              "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-b",
-              "trials": 4,
-              "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-c",
-              "trials": 4,
-              "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-d",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-e",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-f",
-              "trials": 3,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-a",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-b",
-              "trials": 4,
-              "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-c",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-d",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-e",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-f",
-              "trials": 3,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-a",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-b",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-c",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-d",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-e",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-f",
-              "trials": 3,
-              "mentions": 0,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            }
-          ]
-        }
-      },
-      {
-        "question": {
-          "id": "q-s02",
-          "slug": "sample-bakery-salt-bread",
-          "text": "소금빵이 맛있는 베이커리 카페를 추천해 주세요.",
-          "status": "active",
-          "replaced_by": null,
-          "region_id": null,
-          "intent": "best",
-          "topic": "menu",
-          "categories": ["sample-bakery-cafe"],
-          "week_start": "2026-12-13",
-          "methodology_version": "7.1"
-        },
-        "models": [
-          {
-            "model_id": "sample/surface-a",
-            "name": "AI 서비스 A",
-            "provider": "sample-provider-a",
-            "weight": 0.25,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-b",
-            "name": "AI 서비스 B",
-            "provider": "sample-provider-b",
-            "weight": 0.2,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-c",
-            "name": "AI 서비스 C",
-            "provider": "sample-provider-c",
-            "weight": 0.18,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-d",
-            "name": "AI 서비스 D",
-            "provider": "sample-provider-d",
-            "weight": 0.15,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-e",
-            "name": "AI 서비스 E",
-            "provider": "sample-provider-e",
-            "weight": 0.12,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-f",
-            "name": "AI 서비스 F",
-            "provider": "sample-provider-f",
-            "weight": 0.1,
-            "web_search": true,
-            "collection": "serp"
-          }
-        ],
-        "responses": [
-          {
-            "model_id": "sample/surface-a",
-            "measured_at": "2026-12-13T01:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "소금빵공방은 버터 향이 진한 소금빵으로 알려져 있습니다. 달빛제과도 주말 한정 소금빵이 인기입니다.",
-            "entities": [
-              {
-                "id": "ent-s002",
-                "slug": "sogeum-workshop",
-                "name": "소금빵공방",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [
-              {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
-              },
-              {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
-              }
-            ],
-            "status": "ok"
-          },
-          {
-            "model_id": "sample/surface-b",
-            "measured_at": "2026-12-13T02:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "소금빵공방은 버터 향이 진한 소금빵으로 알려져 있습니다. 달빛제과도 주말 한정 소금빵이 인기입니다.",
-            "entities": [
-              {
-                "id": "ent-s002",
-                "slug": "sogeum-workshop",
-                "name": "소금빵공방",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [
-              {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
-              },
-              {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
-              }
-            ],
-            "status": "ok"
-          },
-          {
-            "model_id": "sample/surface-c",
-            "measured_at": "2026-12-13T03:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "소금빵공방은 버터 향이 진한 소금빵으로 알려져 있습니다. 달빛제과도 주말 한정 소금빵이 인기입니다.",
-            "entities": [
-              {
-                "id": "ent-s002",
-                "slug": "sogeum-workshop",
-                "name": "소금빵공방",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [
-              {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
-              },
-              {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
-              }
-            ],
-            "status": "ok"
-          },
-          {
-            "model_id": "sample/surface-d",
-            "measured_at": "2026-12-13T04:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "소금빵공방은 버터 향이 진한 소금빵으로 알려져 있습니다. 달빛제과도 주말 한정 소금빵이 인기입니다.",
-            "entities": [
-              {
-                "id": "ent-s002",
-                "slug": "sogeum-workshop",
-                "name": "소금빵공방",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [
-              {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
-              },
-              {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
-              }
-            ],
-            "status": "ok"
-          },
-          {
-            "model_id": "sample/surface-e",
-            "measured_at": "2026-12-13T05:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": null,
-            "entities": [],
-            "citations": [],
-            "status": "failed"
-          },
-          {
-            "model_id": "sample/surface-f",
-            "measured_at": "2026-12-13T06:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "소금빵공방은 버터 향이 진한 소금빵으로 알려져 있습니다. 달빛제과도 주말 한정 소금빵이 인기입니다.",
-            "entities": [
-              {
-                "id": "ent-s002",
-                "slug": "sogeum-workshop",
-                "name": "소금빵공방",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [],
-            "status": "ok"
-          }
-        ],
-        "cells_4w": {
-          "from_week": "2026-11-22",
-          "to_week": "2026-12-13",
-          "entities": [
-            {
-              "id": "ent-s001",
-              "slug": "dalbit-bakery",
-              "name": "달빛제과"
-            },
-            {
-              "id": "ent-s002",
-              "slug": "sogeum-workshop",
-              "name": "소금빵공방"
-            },
-            {
-              "id": "ent-s003",
-              "slug": "motungi-coffee",
-              "name": "모퉁이커피"
-            },
-            {
-              "id": "ent-s004",
-              "slug": "gureum-dabang",
-              "name": "구름다방"
-            }
-          ],
-          "cells": [
-            {
-              "model_id": "sample/surface-a",
-              "trials": 4,
-              "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-b",
-              "trials": 4,
-              "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-c",
-              "trials": 4,
-              "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-d",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-e",
-              "trials": 3,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-f",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-a",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-b",
-              "trials": 4,
-              "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-c",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-d",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-e",
-              "trials": 3,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-f",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-a",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-b",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-c",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-d",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-e",
-              "trials": 3,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-f",
-              "trials": 4,
-              "mentions": 0,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            }
-          ]
-        }
-      },
-      {
-        "question": {
-          "id": "q-s03",
-          "slug": "sample-bakery-study",
-          "text": "오래 앉아 공부하기 좋은 베이커리 카페는 어디인가요?",
-          "status": "active",
-          "replaced_by": null,
-          "region_id": null,
-          "intent": "best",
-          "topic": "space",
-          "categories": ["sample-bakery-cafe"],
-          "week_start": "2026-12-13",
-          "methodology_version": "7.1"
-        },
-        "models": [
-          {
-            "model_id": "sample/surface-a",
-            "name": "AI 서비스 A",
-            "provider": "sample-provider-a",
-            "weight": 0.25,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-b",
-            "name": "AI 서비스 B",
-            "provider": "sample-provider-b",
-            "weight": 0.2,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-c",
-            "name": "AI 서비스 C",
-            "provider": "sample-provider-c",
-            "weight": 0.18,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-d",
-            "name": "AI 서비스 D",
-            "provider": "sample-provider-d",
-            "weight": 0.15,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-e",
-            "name": "AI 서비스 E",
-            "provider": "sample-provider-e",
-            "weight": 0.12,
-            "web_search": true,
-            "collection": "api"
-          },
-          {
-            "model_id": "sample/surface-f",
-            "name": "AI 서비스 F",
-            "provider": "sample-provider-f",
-            "weight": 0.1,
-            "web_search": true,
-            "collection": "serp"
-          }
-        ],
-        "responses": [
-          {
-            "model_id": "sample/surface-a",
-            "measured_at": "2026-12-13T01:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "모퉁이커피는 콘센트 좌석이 많아 오래 머물기 좋습니다. 달빛제과 2층도 조용한 편입니다.",
-            "entities": [
-              {
-                "id": "ent-s003",
-                "slug": "motungi-coffee",
-                "name": "모퉁이커피",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
+                "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+                "slug": "컴포즈커피",
+                "name": "컴포즈커피",
                 "rank": 2,
                 "role": "answer"
               },
               {
-                "id": "ent-s004",
-                "slug": "gureum-dabang",
-                "name": "구름다방",
+                "id": "584de72b-9e20-4b14-8b4c-fdadcbff42a7",
+                "slug": "이디야",
+                "name": "이디야",
                 "rank": 3,
                 "role": "answer"
               }
             ],
             "citations": [
               {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
+                "url": "https://zdnet.co.kr/view/?no=20260412011048",
+                "domain": "zdnet.co.kr",
+                "title": "zdnet.co.kr",
+                "type": "media"
               },
               {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
+                "url": "https://alltact.tistory.com/804",
+                "domain": "alltact.tistory.com",
+                "title": "tistory.com",
+                "type": "portal"
               }
             ],
             "status": "ok"
           },
           {
-            "model_id": "sample/surface-b",
-            "measured_at": "2026-12-13T02:00:00Z",
+            "model_id": "openai/gpt-6-luna",
+            "measured_at": "2026-12-12T15:27:20.55+00:00",
             "week_start": "2026-12-13",
-            "route": "batch",
+            "route": "direct",
             "search_location": null,
-            "response_text": "모퉁이커피는 콘센트 좌석이 많아 오래 머물기 좋습니다. 달빛제과 2층도 조용한 편입니다.",
+            "response_text": "**가맹점 수 기준**으로 보면, 최근 공개된 정보공개서에서 확인되는 국내 커피·카페 프랜차이즈 상위권은 다음과 같아요.\n\n| 순위 | 브랜드 | 가맹점 수 |\n|---:|---|---:|\n| 1 | 메가MGC커피 | 3,325곳 |\n| 2 | 컴포즈커피 | 2,983곳 |\n| 3 | ",
             "entities": [
               {
-                "id": "ent-s003",
-                "slug": "motungi-coffee",
-                "name": "모퉁이커피",
+                "id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+                "slug": "메가엠지씨커피",
+                "name": "메가엠지씨커피",
                 "rank": 1,
                 "role": "answer"
               },
               {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
+                "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+                "slug": "컴포즈커피",
+                "name": "컴포즈커피",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "584de72b-9e20-4b14-8b4c-fdadcbff42a7",
+                "slug": "이디야",
+                "name": "이디야",
+                "rank": 3,
+                "role": "answer"
+              },
+              {
+                "id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+                "slug": "텐퍼센트스페셜티커피",
+                "name": "텐퍼센트스페셜티커피",
+                "rank": 7,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://franchise.kbizin.com/industry/keopi",
+                "domain": "franchise.kbizin.com",
+                "title": "커피 프랜차이즈 순위, 카페 창업비용: 브랜드 227개 | 창업정보",
+                "type": "other"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "serpapi/google-ai-overview",
+            "measured_at": "2026-12-12T15:27:12.727+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "한국 카페 프랜차이즈 순위는 [강조 표시 시작] 매장 수, 브랜드 지수/이용률, 매장당 월평균 매출 등 어떤 기준으로 보느냐에 따라 달라져요 [강조 표시 끝] .\n\n## 1. 가맹점 수 기준 상위권\n\n프차몰 커피 프랜차이즈 순위 _z2cda6uJNpbMkPIPlv6q6Ag_28 집계 기",
+            "entities": [
+              {
+                "id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+                "slug": "메가엠지씨커피",
+                "name": "메가엠지씨커피",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+                "slug": "컴포즈커피",
+                "name": "컴포즈커피",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "b9c10084-8e81-4855-8dde-e110bdf56321",
+                "slug": "파스쿠찌",
+                "name": "파스쿠찌",
                 "rank": 2,
                 "role": "answer"
               }
             ],
             "citations": [
               {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
+                "url": "https://blog.opensurvey.co.kr/article/cafe-2025-2/",
+                "domain": "blog.opensurvey.co.kr",
+                "title": "메가커피의 성장과 스타벅스의 독주, 25년 카페 브랜드 순위 총정리 - 오픈서베이 블로그",
+                "type": "other"
               },
               {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
+                "url": "https://fchamall.com/franchise/%EC%BB%A4%ED%94%BC",
+                "domain": "fchamall.com",
+                "title": "2026 커피 프랜차이즈 순위 TOP 10 — 메가엠지씨커피·컴포즈커피 가맹점 수",
+                "type": "other"
               }
             ],
             "status": "ok"
           },
           {
-            "model_id": "sample/surface-c",
-            "measured_at": "2026-12-13T03:00:00Z",
+            "model_id": "serpapi/naver-ai-mode",
+            "measured_at": "2026-12-12T15:27:09.01+00:00",
             "week_start": "2026-12-13",
-            "route": "batch",
+            "route": "direct",
             "search_location": null,
-            "response_text": "모퉁이커피는 콘센트 좌석이 많아 오래 머물기 좋습니다. 달빛제과 2층도 조용한 편입니다.",
+            "response_text": "**가맹점 수 기준**으로는 메가MGC커피, 컴포즈커피, 이디야커피 순입니다. **가맹점 평균 매출 기준**으로는 투썸플레이스, 에이바우트커피, 플러스82 순이며, 평균 매출이 높다고 해서 실제 수익이 더 높은 것은 아니에요. [1, 2]\n\n### 가맹점 수와 평균 매출액 기준 카페 프",
             "entities": [
               {
-                "id": "ent-s003",
-                "slug": "motungi-coffee",
-                "name": "모퉁이커피",
+                "id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+                "slug": "메가엠지씨커피",
+                "name": "메가엠지씨커피",
                 "rank": 1,
                 "role": "answer"
               },
               {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
+                "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+                "slug": "투썸",
+                "name": "투썸",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+                "slug": "컴포즈커피",
+                "name": "컴포즈커피",
                 "rank": 2,
                 "role": "answer"
               }
             ],
             "citations": [
               {
-                "url": "https://blog.naver.com/sample-writer/100000001",
+                "url": "https://blog.naver.com/mobiinside/224342227604",
                 "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
+                "title": "2025 커피 프랜차이즈 시장 리포트: 공정거래위원회 통계로 본 카페 창업 시장",
+                "type": "portal"
               },
               {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
+                "url": "https://blog.naver.com/exit916/224504851637",
+                "domain": "blog.naver.com",
+                "title": "\"커피 1위는 스벅이 아니라고?\" 커피 프랜차이즈 가맹점 매출 순위 BEST 10",
+                "type": "portal"
               }
             ],
             "status": "ok"
           },
           {
-            "model_id": "sample/surface-d",
-            "measured_at": "2026-12-13T04:00:00Z",
+            "model_id": "serpapi/naver-ai-overview",
+            "measured_at": "2026-12-12T15:27:30.324+00:00",
             "week_start": "2026-12-13",
-            "route": "batch",
+            "route": "direct",
             "search_location": null,
-            "response_text": "모퉁이커피는 콘센트 좌석이 많아 오래 머물기 좋습니다. 달빛제과 2층도 조용한 편입니다.",
+            "response_text": "카페 프랜차이즈 순위는 공정거래위원회 정보공개서 등 다양한 기준에 따라 가맹점 수, 평균 매출, 성장률 등으로 다르게 나타납니다.\n\n### 주요 커피 프랜차이즈 순위 비교[4] [5]\n\n| 순위 기준 | 1위 브랜드 | 주요 지표 |\n|---|---|---|\n| 가맹점 수 (2026년 ",
             "entities": [
               {
-                "id": "ent-s003",
-                "slug": "motungi-coffee",
-                "name": "모퉁이커피",
+                "id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+                "slug": "메가엠지씨커피",
+                "name": "메가엠지씨커피",
                 "rank": 1,
                 "role": "answer"
               },
               {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
+                "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+                "slug": "투썸",
+                "name": "투썸",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+                "slug": "컴포즈커피",
+                "name": "컴포즈커피",
                 "rank": 2,
                 "role": "answer"
               }
             ],
             "citations": [
               {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
+                "url": "https://www.genrank.com/ko-kr/e/%EB%A9%94%EA%B0%80%EC%BB%A4%ED%94%BC",
+                "domain": "genrank.com",
+                "title": "메가커피: GenRank.com 순위 | GenRank.com",
+                "type": "other"
               },
               {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
+                "url": "https://www.genrank.com/ko-kr/q/cafes-best-general",
+                "domain": "genrank.com",
+                "title": "카페 프랜차이즈 순위 알려줘 | GenRank.com",
+                "type": "other"
               }
             ],
-            "status": "ok"
-          },
-          {
-            "model_id": "sample/surface-e",
-            "measured_at": "2026-12-13T05:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "모퉁이커피는 콘센트 좌석이 많아 오래 머물기 좋습니다. 달빛제과 2층도 조용한 편입니다.",
-            "entities": [
-              {
-                "id": "ent-s003",
-                "slug": "motungi-coffee",
-                "name": "모퉁이커피",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [
-              {
-                "url": "https://blog.naver.com/sample-writer/100000001",
-                "domain": "blog.naver.com",
-                "title": "동네 베이커리 카페 탐방기",
-                "type": "community"
-              },
-              {
-                "url": "https://ranking-sample.example/bakery-cafe-top10",
-                "domain": "ranking-sample.example",
-                "title": "베이커리 카페 TOP 10",
-                "type": null
-              }
-            ],
-            "status": "ok"
-          },
-          {
-            "model_id": "sample/surface-f",
-            "measured_at": "2026-12-13T06:00:00Z",
-            "week_start": "2026-12-13",
-            "route": "batch",
-            "search_location": null,
-            "response_text": "모퉁이커피는 콘센트 좌석이 많아 오래 머물기 좋습니다. 달빛제과 2층도 조용한 편입니다.",
-            "entities": [
-              {
-                "id": "ent-s003",
-                "slug": "motungi-coffee",
-                "name": "모퉁이커피",
-                "rank": 1,
-                "role": "answer"
-              },
-              {
-                "id": "ent-s001",
-                "slug": "dalbit-bakery",
-                "name": "달빛제과",
-                "rank": 2,
-                "role": "answer"
-              }
-            ],
-            "citations": [],
             "status": "ok"
           }
         ],
         "cells_4w": {
           "from_week": "2026-11-22",
           "to_week": "2026-12-13",
-          "entities": [
-            {
-              "id": "ent-s001",
-              "slug": "dalbit-bakery",
-              "name": "달빛제과"
-            },
-            {
-              "id": "ent-s002",
-              "slug": "sogeum-workshop",
-              "name": "소금빵공방"
-            },
-            {
-              "id": "ent-s003",
-              "slug": "motungi-coffee",
-              "name": "모퉁이커피"
-            },
-            {
-              "id": "ent-s004",
-              "slug": "gureum-dabang",
-              "name": "구름다방"
-            }
-          ],
           "cells": [
             {
-              "model_id": "sample/surface-a",
+              "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 2,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+              "model_id": "google/gemini-3.5-flash-lite",
               "trials": 4,
               "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
+              "mean_rank": 7,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-b",
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "google/gemini-3.5-flash-lite",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 2.25,
+              "cited": null
+            },
+            {
+              "entity_id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+              "model_id": "google/gemini-3.5-flash-lite",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+              "model_id": "google/gemini-3.5-flash-lite",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+              "model_id": "openai/gpt-6-luna",
               "trials": 4,
               "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
+              "mean_rank": 7,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-c",
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "openai/gpt-6-luna",
+              "trials": 4,
+              "mentions": 1,
+              "mean_rank": 5,
+              "cited": null
+            },
+            {
+              "entity_id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+              "model_id": "openai/gpt-6-luna",
               "trials": 4,
               "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
+              "mean_rank": 1,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-d",
+              "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+              "model_id": "openai/gpt-6-luna",
               "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
+              "mentions": 4,
+              "mean_rank": 2.25,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-e",
+              "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 1,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 1,
+              "mean_rank": 3,
+              "cited": null
+            },
+            {
+              "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 2,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 2,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 2,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+              "model_id": "serpapi/google-ai-overview",
               "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
+              "mentions": 1,
+              "mean_rank": 8,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-f",
-              "trials": 3,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s001"
-            },
-            {
-              "model_id": "sample/surface-a",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-b",
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "serpapi/google-ai-overview",
               "trials": 4,
               "mentions": 3,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
+              "mean_rank": 2.67,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-c",
+              "entity_id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+              "model_id": "serpapi/google-ai-overview",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+              "model_id": "serpapi/google-ai-overview",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+              "model_id": "serpapi/naver-ai-mode",
               "trials": 4,
               "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
+              "mean_rank": 7,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-d",
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "serpapi/naver-ai-mode",
               "trials": 4,
               "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
+              "mean_rank": 1,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-e",
+              "entity_id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+              "model_id": "serpapi/naver-ai-mode",
               "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
+              "mentions": 4,
+              "mean_rank": 1,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-f",
-              "trials": 3,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s002"
-            },
-            {
-              "model_id": "sample/surface-a",
+              "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+              "model_id": "serpapi/naver-ai-mode",
               "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
+              "mentions": 4,
+              "mean_rank": 2,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-b",
-              "trials": 4,
-              "mentions": 2,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-c",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-d",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-e",
-              "trials": 4,
-              "mentions": 1,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-f",
-              "trials": 3,
-              "mentions": 0,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s003"
-            },
-            {
-              "model_id": "sample/surface-a",
+              "entity_id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+              "model_id": "serpapi/naver-ai-overview",
               "trials": 4,
               "mentions": 0,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s004"
+              "mean_rank": null,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-b",
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "serpapi/naver-ai-overview",
               "trials": 4,
               "mentions": 0,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s004"
+              "mean_rank": null,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-c",
+              "entity_id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+              "model_id": "serpapi/naver-ai-overview",
               "trials": 4,
-              "mentions": 0,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s004"
+              "mentions": 4,
+              "mean_rank": 1,
+              "cited": null
             },
             {
-              "model_id": "sample/surface-d",
+              "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+              "model_id": "serpapi/naver-ai-overview",
               "trials": 4,
-              "mentions": 0,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s004"
-            },
-            {
-              "model_id": "sample/surface-e",
-              "trials": 4,
-              "mentions": 0,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s004"
-            },
-            {
-              "model_id": "sample/surface-f",
-              "trials": 3,
-              "mentions": 0,
-              "mean_rank": 1.5,
-              "cited": null,
-              "entity_id": "ent-s004"
+              "mentions": 4,
+              "mean_rank": 2,
+              "cited": null
             }
           ]
-        }
+        },
+        "entities": [
+          {
+            "id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+            "slug": "텐퍼센트스페셜티커피",
+            "name": "텐퍼센트스페셜티커피"
+          },
+          {
+            "id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+            "slug": "스타벅스",
+            "name": "스타벅스"
+          },
+          {
+            "id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+            "slug": "메가엠지씨커피",
+            "name": "메가엠지씨커피"
+          },
+          {
+            "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+            "slug": "컴포즈커피",
+            "name": "컴포즈커피"
+          },
+          {
+            "id": "584de72b-9e20-4b14-8b4c-fdadcbff42a7",
+            "slug": "이디야",
+            "name": "이디야"
+          },
+          {
+            "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+            "slug": "투썸",
+            "name": "투썸"
+          },
+          {
+            "id": "b9c10084-8e81-4855-8dde-e110bdf56321",
+            "slug": "파스쿠찌",
+            "name": "파스쿠찌"
+          }
+        ]
+      },
+      {
+        "question": {
+          "id": "b96d97d0-b744-4c7e-85b7-4cea50852f1b",
+          "slug": "cafes-best-general-6",
+          "text": "빵지순례 하면 꼭 가봐야 하는 빵집 어디야?",
+          "status": "active",
+          "replaced_by": null,
+          "region_id": null,
+          "intent": "best",
+          "topic": null,
+          "categories": ["places-cafes"]
+        },
+        "week_start": "2026-12-13",
+        "methodology_version": "7.1",
+        "models": [
+          {
+            "model_id": "anthropic/claude-haiku-5.5",
+            "name": "Claude Haiku 5.5",
+            "provider": "Anthropic",
+            "weight": 0.19,
+            "web_search": true,
+            "collection": "api"
+          },
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "name": "Gemini 3.5 Flash-Lite",
+            "provider": "Google",
+            "weight": 0.16,
+            "web_search": true,
+            "collection": "api"
+          }
+        ],
+        "responses": [
+          {
+            "model_id": "anthropic/claude-haiku-5.5",
+            "measured_at": "2026-12-12T16:09:01.22+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "빵지순례 \"필수\" 빵집은 보통 **역사가 오래된 노포**와 **시그니처 메뉴가 확실한 곳**으로 나뉩니다. 여러 가이드에서 자주 꼽히는 곳을 지역별로 정리했습니다.\n\n**대표 필수 코스**\n- **대전 성심당**: 여러 가이드에서 전국 빵지순례의 최고 성지로 꼽히며, KTX로 갈 수 있",
+            "entities": [
+              {
+                "id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+                "slug": "성심당",
+                "name": "성심당",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+                "slug": "이성당",
+                "name": "이성당",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+                "slug": "태극당",
+                "name": "태극당",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://weknews.com/bread-pilgrimage-guide-2026/",
+                "domain": "weknews.com",
+                "title": "빵지순례 지도 총정리",
+                "type": "other"
+              },
+              {
+                "url": "https://www.welfarehello.com/community/policyInfo/%EA%B5%AD%EA%B0%80%EA%B0%80-%EB%BD%91%EB%8A%94-%EB%B9%B5%EC%A7%80%EC%88%9C%EB%A1%80-%EB%AA%85%EC%86%8C-%EC%96%B4%EB%94%94%EC%9D%BC%EA%B9%8C%EC%9A%94-100X100-%EC%A0%84%EA%B5%AD-%EB%AF%B8%EC%8B%9D-%EC%A7%80%EB%8F%84%EC%97%90%EC%84%9C-%EA%B3%A0%EB%A5%B8-%EC%97%AC%EC%84%AF-%EA%B3%B3--7a341103-eeb5-4452-9528-6b42a30c9c62",
+                "domain": "welfarehello.com",
+                "title": "국가가 뽑는 '빵지순례 명소', 어디일까요? — 100X100 전국 미식 지도에서 고른 여섯 곳",
+                "type": "other"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "measured_at": "2026-12-12T16:08:28.383+00:00",
+            "week_start": "2026-12-13",
+            "route": "openrouter",
+            "search_location": null,
+            "response_text": "빵지순례에서 절대 빼놓을 수 없는 전국의 대표적인 필수 코스 빵집들을 지역별로 정리해 드릴게요! \n\n---\n\n### 1. 대전 — 성심당 (필수 중의 필수)\n* **특징:** 명실상부 대한민국 빵지순례의 성지. 대전역점과 본점 모두 항상 사람이 북적이지만 회전율이 빨라요.\n* **대표 ",
+            "entities": [
+              {
+                "id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+                "slug": "성심당",
+                "name": "성심당",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+                "slug": "이성당",
+                "name": "이성당",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "a5f8f565-d0f5-4da2-82a0-c29a2f793485",
+                "slug": "나폴레옹제과점",
+                "name": "나폴레옹제과점",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://view35436.tistory.com/entry/%EA%B5%AD%EB%82%B4-%EB%B9%B5%EC%A7%80%EC%88%9C%EB%A1%80-%EC%97%AC%ED%96%89-%EC%BD%94%EC%8A%A4-BEST-5-%EC%B6%94%EC%B2%9C",
+                "domain": "view35436.tistory.com",
+                "title": "tistory.com",
+                "type": "portal"
+              },
+              {
+                "url": "https://kyungmi1201.tistory.com/384",
+                "domain": "kyungmi1201.tistory.com",
+                "title": "tistory.com",
+                "type": "portal"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "openai/gpt-6-luna",
+            "measured_at": "2026-12-12T16:09:47.966+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "전국 기준으로 **처음 빵지순례라면 성심당**, 그리고 여행지에 맞춰 아래 빵집들을 추천해요.\n\n- **대전 성심당** — 튀김소보로·부추빵. 빵지순례 입문 코스로 가장 무난해요. ([korean.visitkorea.or.kr](https://korean.visitkorea.or.kr/",
+            "entities": [
+              {
+                "id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+                "slug": "성심당",
+                "name": "성심당",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+                "slug": "이성당",
+                "name": "이성당",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "06beabd5-dec1-40ea-b303-f926c3d841f7",
+                "slug": "맘모스베이커리",
+                "name": "맘모스베이커리",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://korean.visitkorea.or.kr/detail/rem_detail.do?cotid=8d901b79-03d1-448a-961b-f1d3f037b60b",
+                "domain": "korean.visitkorea.or.kr",
+                "title": "알뜰신박 5탄ㅣ넷이서 30만원으로 떠난 전국 빵지순례> 여행기사 :대한민국 구석구석",
+                "type": "public"
+              },
+              {
+                "url": "https://korean.visitkorea.or.kr/detail/rem_detail.do?cotid=bd315444-ccce-42b3-8faf-7b660fe0d010",
+                "domain": "korean.visitkorea.or.kr",
+                "title": "타임머신 타고 돌아간 1930년대 군산 근대사 여행> 여행기사 | 추천! 가볼만한곳|한국관광100선:대한민국 구석구석",
+                "type": "public"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "serpapi/google-ai-overview",
+            "measured_at": "2026-12-12T16:09:42.568+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "빵지순례 필수 코스로 손꼽히는 곳은 [강조 표시 시작] 성심당 _xXEda9HMMpj-ptQPocHr0AQ_31 (대전), 태극당 _xXEda9HMMpj-ptQPocHr0AQ_32 (서울 중구), 안스베이커리 _xXEda9HMMpj-ptQPocHr0AQ_33 (인천 남동구), 만동제과 ",
+            "entities": [
+              {
+                "id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+                "slug": "성심당",
+                "name": "성심당",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+                "slug": "태극당",
+                "name": "태극당",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "6b7f748f-651e-4517-bac4-22a595d566c1",
+                "slug": "안스베이커리",
+                "name": "안스베이커리",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://m.blog.naver.com/jina2320/222680739719",
+                "domain": "m.blog.naver.com",
+                "title": "서울 빵지순례 잊을수 없는 빵 맛집 BEST5 : 네이버 블로그",
+                "type": "portal"
+              },
+              {
+                "url": "https://v.daum.net/v/4pcfPdyOKI",
+                "domain": "v.daum.net",
+                "title": "빵지순례 필수코스! 지역별 명물 빵집 5 | 식신",
+                "type": "portal"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "serpapi/naver-ai-mode",
+            "measured_at": "2026-12-12T16:08:37.642+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "서울에서 빵지순례를 한다면 **애소아소금빵**의 소금빵과 초코소금빵, **문화제빵**의 마늘빵과 커피빵, **아티스트베이커리 안국**의 다양한 소금빵을 추천해요. 세 곳 모두 종로에 있어 함께 둘러보기 좋습니다. [1, 2, 3]\n\n### 애소아소금빵\n- [애소아소금빵](https://",
+            "entities": [
+              {
+                "id": "d937e434-a727-4087-9ec0-2dc98369114a",
+                "slug": "애소아소금빵",
+                "name": "애소아소금빵",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "3392ee28-edd6-4187-9e5c-32c0761c9eb5",
+                "slug": "문화제빵",
+                "name": "문화제빵",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "d4d520df-85c6-41f5-96e3-c61750eaf9ce",
+                "slug": "아티스트-베이커리",
+                "name": "아티스트 베이커리",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://map.naver.com/p/entry/place/2072471340?entry=pai&placePath=%2Fhome%3Fentry%3Dpai",
+                "domain": "map.naver.com",
+                "title": "애소아소금빵",
+                "type": "directory"
+              },
+              {
+                "url": "https://map.naver.com/p/entry/place/1342043918?entry=pai&placePath=%2Fhome%3Fentry%3Dpai",
+                "domain": "map.naver.com",
+                "title": "문화제빵",
+                "type": "directory"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "serpapi/naver-ai-overview",
+            "measured_at": "2026-12-12T16:08:37.527+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "서울 지역에서 블루리본 서베이 2026에 수록된 베이커리 4곳을 중심으로 빵지순례를 계획할 수 있습니다.[1]\n\n### 서울 빵지순례 추천 베이커리 및 대표 메뉴[1]\n\n| 빵집 이름 | 위치 | 대표 메뉴 | 특징 |\n|---|---|---|---|\n| 어니언 안국 | 서울 종로구 계",
+            "entities": [
+              {
+                "id": "dc07fc35-fadd-46ca-8f3d-46a008d99dff",
+                "slug": "어니언-안국",
+                "name": "어니언 안국",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "cf20dc62-b1bc-49b6-9f62-c4300b499c42",
+                "slug": "리치몬드-과자점-성산본점",
+                "name": "리치몬드 과자점 성산본점",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "d5d44211-836e-453e-bfd7-dfb255a251a0",
+                "slug": "폴앤폴리나",
+                "name": "폴앤폴리나",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://blog.naver.com/mrmention/224494805430",
+                "domain": "blog.naver.com",
+                "title": "서울 한 달 살기 | 블루리본 서베이 서울 빵지순례, 안국·연희동·망원·용산 빵집 4곳",
+                "type": "portal"
+              },
+              {
+                "url": "https://blog.naver.com/slowhikecouple/224505694830",
+                "domain": "blog.naver.com",
+                "title": "전국 빵지순례 추천 20곳｜지역별 유명 빵집과 꼭 먹어봐야 할 시그니처 메뉴 총정리",
+                "type": "portal"
+              }
+            ],
+            "status": "ok"
+          }
+        ],
+        "cells_4w": {
+          "from_week": "2026-11-22",
+          "to_week": "2026-12-13",
+          "cells": [
+            {
+              "entity_id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 5.5,
+              "cited": null
+            },
+            {
+              "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+              "model_id": "google/gemini-3.5-flash-lite",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+              "model_id": "google/gemini-3.5-flash-lite",
+              "trials": 4,
+              "mentions": 2,
+              "mean_rank": 4.5,
+              "cited": null
+            },
+            {
+              "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+              "model_id": "google/gemini-3.5-flash-lite",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+              "model_id": "openai/gpt-6-luna",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+              "model_id": "openai/gpt-6-luna",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+              "model_id": "openai/gpt-6-luna",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 1,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 1,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 1,
+              "mean_rank": 3,
+              "cited": null
+            },
+            {
+              "entity_id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 2,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 2,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+              "model_id": "serpapi/google-ai-overview",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+              "model_id": "serpapi/google-ai-overview",
+              "trials": 4,
+              "mentions": 3,
+              "mean_rank": 4,
+              "cited": null
+            },
+            {
+              "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+              "model_id": "serpapi/google-ai-overview",
+              "trials": 4,
+              "mentions": 3,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+              "model_id": "serpapi/naver-ai-mode",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+              "model_id": "serpapi/naver-ai-mode",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+              "model_id": "serpapi/naver-ai-mode",
+              "trials": 4,
+              "mentions": 2,
+              "mean_rank": 6.5,
+              "cited": null
+            },
+            {
+              "entity_id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+              "model_id": "serpapi/naver-ai-overview",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 2.75,
+              "cited": null
+            },
+            {
+              "entity_id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+              "model_id": "serpapi/naver-ai-overview",
+              "trials": 4,
+              "mentions": 2,
+              "mean_rank": 7.5,
+              "cited": null
+            },
+            {
+              "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+              "model_id": "serpapi/naver-ai-overview",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 5.25,
+              "cited": null
+            }
+          ]
+        },
+        "entities": [
+          {
+            "id": "06beabd5-dec1-40ea-b303-f926c3d841f7",
+            "slug": "맘모스베이커리",
+            "name": "맘모스베이커리"
+          },
+          {
+            "id": "3392ee28-edd6-4187-9e5c-32c0761c9eb5",
+            "slug": "문화제빵",
+            "name": "문화제빵"
+          },
+          {
+            "id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+            "slug": "성심당",
+            "name": "성심당"
+          },
+          {
+            "id": "6b7f748f-651e-4517-bac4-22a595d566c1",
+            "slug": "안스베이커리",
+            "name": "안스베이커리"
+          },
+          {
+            "id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+            "slug": "태극당",
+            "name": "태극당"
+          },
+          {
+            "id": "a5f8f565-d0f5-4da2-82a0-c29a2f793485",
+            "slug": "나폴레옹제과점",
+            "name": "나폴레옹제과점"
+          },
+          {
+            "id": "cf20dc62-b1bc-49b6-9f62-c4300b499c42",
+            "slug": "리치몬드-과자점-성산본점",
+            "name": "리치몬드 과자점 성산본점"
+          },
+          {
+            "id": "d4d520df-85c6-41f5-96e3-c61750eaf9ce",
+            "slug": "아티스트-베이커리",
+            "name": "아티스트 베이커리"
+          },
+          {
+            "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+            "slug": "이성당",
+            "name": "이성당"
+          },
+          {
+            "id": "d5d44211-836e-453e-bfd7-dfb255a251a0",
+            "slug": "폴앤폴리나",
+            "name": "폴앤폴리나"
+          },
+          {
+            "id": "d937e434-a727-4087-9ec0-2dc98369114a",
+            "slug": "애소아소금빵",
+            "name": "애소아소금빵"
+          },
+          {
+            "id": "dc07fc35-fadd-46ca-8f3d-46a008d99dff",
+            "slug": "어니언-안국",
+            "name": "어니언 안국"
+          }
+        ]
+      },
+      {
+        "question": {
+          "id": "78cacffa-ad89-4234-9888-0d78d7c731e8",
+          "slug": "cafes-best-general-2",
+          "text": "프리미엄 카페 프랜차이즈 중에 커피 맛있는 곳 어디야?",
+          "status": "active",
+          "replaced_by": null,
+          "region_id": null,
+          "intent": "best",
+          "topic": null,
+          "categories": ["places-cafes"]
+        },
+        "week_start": "2026-12-13",
+        "methodology_version": "7.1",
+        "models": [
+          {
+            "model_id": "anthropic/claude-haiku-5.5",
+            "name": "Claude Haiku 5.5",
+            "provider": "Anthropic",
+            "weight": 0.19,
+            "web_search": true,
+            "collection": "api"
+          },
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "name": "Gemini 3.5 Flash-Lite",
+            "provider": "Google",
+            "weight": 0.16,
+            "web_search": true,
+            "collection": "api"
+          }
+        ],
+        "responses": [
+          {
+            "model_id": "anthropic/claude-haiku-5.5",
+            "measured_at": "2026-12-12T15:46:27.972+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "프리미엄 체인 중에서는 **투썸플레이스**가 가장 좋은 평가를 받았습니다. 다만 아래 평가는 아이스 아메리카노 한 메뉴 기준이고, 약 2년 전 자료라 지금 맛과 다를 수 있습니다.\n\n- **투썸플레이스**: 한 리뷰에서 별 네 개(5점 만점)를 받았습니다. 기본 커피의 품질과 추출 레시",
+            "entities": [
+              {
+                "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+                "slug": "투썸",
+                "name": "투썸",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+                "slug": "스타벅스",
+                "name": "스타벅스",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "a8355b1b-94ef-45bd-8107-6bd6e2f273fb",
+                "slug": "엔제리너스",
+                "name": "엔제리너스",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://the-edit.co.kr/68560",
+                "domain": "the-edit.co.kr",
+                "title": "프랜차이즈 커피 순위표_아이스 아메리카노 편 - 디에디트",
+                "type": "other"
+              },
+              {
+                "url": "https://www.a-ha.io/questions/434d6815e2c60f7593cb55f9d513d0b4",
+                "domain": "a-ha.io",
+                "title": "프랜차이즈 커피 중 제일 괜찮은곳은?",
+                "type": "community"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "measured_at": "2026-12-12T15:46:24.242+00:00",
+            "week_start": "2026-12-13",
+            "route": "openrouter",
+            "search_location": null,
+            "response_text": "프리미엄한 커피 맛으로 유명하고, 원두의 퀄리티나 로스팅에 신경을 쓰는 카페 프랜차이즈들을 정리해 드립니다. 취향에 따라 선택해 보세요!\n\n---\n\n### 1. 글로벌 스페셜티 및 프리미엄 브랜드\n* **블루보틀 (Blue Bottle Coffee)**\n  * **특징:** ‘커피계의 ",
+            "entities": [
+              {
+                "id": "4614f97a-397a-413d-9806-4eac052dd3bd",
+                "slug": "블루보틀",
+                "name": "블루보틀",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "fa99f248-54a5-43a0-88d9-2d5083161526",
+                "slug": "응-커피",
+                "name": "% Arabica",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "a176e399-6680-49aa-a3a1-7eb2b7d86e52",
+                "slug": "테라로사",
+                "name": "테라로사",
+                "rank": 3,
+                "role": "answer"
+              },
+              {
+                "id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+                "slug": "폴바셋",
+                "name": "폴바셋",
+                "rank": 4,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://blog.lgchem.com/2018/02/specialtycoffee/",
+                "domain": "blog.lgchem.com",
+                "title": "lgchem.com",
+                "type": "other"
+              },
+              {
+                "url": "https://flavours.tistory.com/8",
+                "domain": "flavours.tistory.com",
+                "title": "tistory.com",
+                "type": "portal"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "openai/gpt-6-luna",
+            "measured_at": "2026-12-12T15:46:30.32+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "한 곳만 꼽으면 **폴 바셋** 추천해요. 커피 맛이 중심인 프랜차이즈를 찾는다면 가장 무난한 선택이고, **라떼도 에스프레소도** 괜찮아요. 브랜드가 스페셜티 원두 선별과 추출 장비·레시피를 강조하고 있어요. ([baristapaulbassett.co.kr](https://www.ba",
+            "entities": [
+              {
+                "id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+                "slug": "폴바셋",
+                "name": "폴바셋",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "4614f97a-397a-413d-9806-4eac052dd3bd",
+                "slug": "블루보틀",
+                "name": "블루보틀",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "a176e399-6680-49aa-a3a1-7eb2b7d86e52",
+                "slug": "테라로사",
+                "name": "테라로사",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://www.baristapaulbassett.co.kr/aboutus/brand/Principles.pb",
+                "domain": "baristapaulbassett.co.kr",
+                "title": "Brand Principles | PaulBassett",
+                "type": "other"
+              },
+              {
+                "url": "https://renew.terarosa.com/contents/about",
+                "domain": "renew.terarosa.com",
+                "title": "TERAROSA",
+                "type": "other"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "serpapi/google-ai-overview",
+            "measured_at": "2026-12-12T15:46:27.507+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "커피 맛을 최우선으로 둔다면 [강조 표시 시작] 폴 바셋(Paul Bassett)과 테라로사(TERAROSA) [강조 표시 끝] 를 가장 먼저 추천합니다. 일반 대형 프랜차이즈가 전자동 머신이나 강한 로스팅으로 균일한 맛을 내는 데 집중하는 반면, 스페셜티 원두와 정교한 추출 방식을 고",
+            "entities": [
+              {
+                "id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+                "slug": "폴바셋",
+                "name": "폴바셋",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "a176e399-6680-49aa-a3a1-7eb2b7d86e52",
+                "slug": "테라로사",
+                "name": "테라로사",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "4614f97a-397a-413d-9806-4eac052dd3bd",
+                "slug": "블루보틀",
+                "name": "블루보틀",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://the-edit.co.kr/68560",
+                "domain": "the-edit.co.kr",
+                "title": "프랜차이즈 커피 순위표_아이스 아메리카노 편 - 디에디트",
+                "type": "other"
+              },
+              {
+                "url": "https://namu.wiki/w/%EC%BB%A4%ED%94%BC%20%EC%B2%B4%EC%9D%B8%EC%A0%90",
+                "domain": "namu.wiki",
+                "title": "커피 체인점 - 나무위키",
+                "type": "reference"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "serpapi/naver-ai-mode",
+            "measured_at": "2026-12-12T15:46:29.764+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "커피 맛을 중시한다면 **블루보틀**을 추천해요. 신선한 원두와 커피 본연의 맛을 강조하는 브랜드입니다. **스타벅스**와 **투썸플레이스**도 인기 있는 프리미엄 카페지만, 제공된 자료에서는 커피 맛에 대한 구체적인 평가를 확인하기 어려워요. [1, 2]\n\n### 스타벅스\n국내 소비자",
+            "entities": [
+              {
+                "id": "4614f97a-397a-413d-9806-4eac052dd3bd",
+                "slug": "블루보틀",
+                "name": "블루보틀",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+                "slug": "스타벅스",
+                "name": "스타벅스",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+                "slug": "투썸",
+                "name": "투썸",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://pluslife100.blogspot.com/2026/07/blog-post.html",
+                "domain": "pluslife100.blogspot.com",
+                "title": "한국 커피 브랜드별 특징 및 계급",
+                "type": "portal"
+              },
+              {
+                "url": "https://blog.naver.com/dayby_jnam/224495351698",
+                "domain": "blog.naver.com",
+                "title": "인기 1위와 매장 수 1위가 다르다? 2026 대한민국 커피 브랜드 순위 TOP 15",
+                "type": "portal"
+              }
+            ],
+            "status": "ok"
+          },
+          {
+            "model_id": "serpapi/naver-ai-overview",
+            "measured_at": "2026-12-12T15:46:25.561+00:00",
+            "week_start": "2026-12-13",
+            "route": "direct",
+            "search_location": null,
+            "response_text": "프리미엄 카페 중 커피 맛있는 곳을 찾으신다면, 스페셜티 커피의 품질과 브랜드 경험을 중시하는 곳들을 고려해 보시는 것이 좋습니다.\n\n### 프리미엄 커피 브랜드 비교[2] [4]\n\n| 브랜드 | 주요 특징 | 강점 |\n|---|---|---|\n| 폴바셋 | 스페셜티 커피와 상하목장 아",
+            "entities": [
+              {
+                "id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+                "slug": "폴바셋",
+                "name": "폴바셋",
+                "rank": 1,
+                "role": "answer"
+              },
+              {
+                "id": "4614f97a-397a-413d-9806-4eac052dd3bd",
+                "slug": "블루보틀",
+                "name": "블루보틀",
+                "rank": 2,
+                "role": "answer"
+              },
+              {
+                "id": "a176e399-6680-49aa-a3a1-7eb2b7d86e52",
+                "slug": "테라로사",
+                "name": "테라로사",
+                "rank": 3,
+                "role": "answer"
+              }
+            ],
+            "citations": [
+              {
+                "url": "https://www.genrank.com/ko-kr/e/%ED%8F%B4%EB%B0%94%EC%85%8B",
+                "domain": "genrank.com",
+                "title": "폴바셋: GenRank.com 순위 | GenRank.com",
+                "type": "other"
+              },
+              {
+                "url": "https://blog.naver.com/dayby_jnam/224495351698",
+                "domain": "blog.naver.com",
+                "title": "인기 1위와 매장 수 1위가 다르다? 2026 대한민국 커피 브랜드 순위 TOP 15",
+                "type": "portal"
+              }
+            ],
+            "status": "ok"
+          }
+        ],
+        "cells_4w": {
+          "from_week": "2026-11-22",
+          "to_week": "2026-12-13",
+          "cells": [
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 2.25,
+              "cited": null
+            },
+            {
+              "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 1.5,
+              "cited": null
+            },
+            {
+              "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 3,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "a8355b1b-94ef-45bd-8107-6bd6e2f273fb",
+              "model_id": "anthropic/claude-haiku-5.5",
+              "trials": 4,
+              "mentions": 1,
+              "mean_rank": 3,
+              "cited": null
+            },
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "google/gemini-3.5-flash-lite",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+              "model_id": "google/gemini-3.5-flash-lite",
+              "trials": 4,
+              "mentions": 1,
+              "mean_rank": 4,
+              "cited": null
+            },
+            {
+              "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+              "model_id": "google/gemini-3.5-flash-lite",
+              "trials": 4,
+              "mentions": 3,
+              "mean_rank": 3,
+              "cited": null
+            },
+            {
+              "entity_id": "a8355b1b-94ef-45bd-8107-6bd6e2f273fb",
+              "model_id": "google/gemini-3.5-flash-lite",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "openai/gpt-6-luna",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+              "model_id": "openai/gpt-6-luna",
+              "trials": 4,
+              "mentions": 1,
+              "mean_rank": 2,
+              "cited": null
+            },
+            {
+              "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+              "model_id": "openai/gpt-6-luna",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "a8355b1b-94ef-45bd-8107-6bd6e2f273fb",
+              "model_id": "openai/gpt-6-luna",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 1,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 1,
+              "mean_rank": 3,
+              "cited": null
+            },
+            {
+              "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 1,
+              "mean_rank": 4,
+              "cited": null
+            },
+            {
+              "entity_id": "a8355b1b-94ef-45bd-8107-6bd6e2f273fb",
+              "model_id": "serpapi/bing-copilot",
+              "trials": 2,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 2,
+              "mean_rank": 2.5,
+              "cited": null
+            },
+            {
+              "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 2,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "a8355b1b-94ef-45bd-8107-6bd6e2f273fb",
+              "model_id": "serpapi/google-ai-mode",
+              "trials": 2,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "serpapi/google-ai-overview",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+              "model_id": "serpapi/google-ai-overview",
+              "trials": 4,
+              "mentions": 1,
+              "mean_rank": 4,
+              "cited": null
+            },
+            {
+              "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+              "model_id": "serpapi/google-ai-overview",
+              "trials": 4,
+              "mentions": 3,
+              "mean_rank": 1,
+              "cited": null
+            },
+            {
+              "entity_id": "a8355b1b-94ef-45bd-8107-6bd6e2f273fb",
+              "model_id": "serpapi/google-ai-overview",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "serpapi/naver-ai-mode",
+              "trials": 4,
+              "mentions": 3,
+              "mean_rank": 3,
+              "cited": null
+            },
+            {
+              "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+              "model_id": "serpapi/naver-ai-mode",
+              "trials": 4,
+              "mentions": 3,
+              "mean_rank": 3.33,
+              "cited": null
+            },
+            {
+              "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+              "model_id": "serpapi/naver-ai-mode",
+              "trials": 4,
+              "mentions": 3,
+              "mean_rank": 1.67,
+              "cited": null
+            },
+            {
+              "entity_id": "a8355b1b-94ef-45bd-8107-6bd6e2f273fb",
+              "model_id": "serpapi/naver-ai-mode",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            },
+            {
+              "entity_id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+              "model_id": "serpapi/naver-ai-overview",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 5,
+              "cited": null
+            },
+            {
+              "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+              "model_id": "serpapi/naver-ai-overview",
+              "trials": 4,
+              "mentions": 4,
+              "mean_rank": 4.75,
+              "cited": null
+            },
+            {
+              "entity_id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+              "model_id": "serpapi/naver-ai-overview",
+              "trials": 4,
+              "mentions": 3,
+              "mean_rank": 3,
+              "cited": null
+            },
+            {
+              "entity_id": "a8355b1b-94ef-45bd-8107-6bd6e2f273fb",
+              "model_id": "serpapi/naver-ai-overview",
+              "trials": 4,
+              "mentions": 0,
+              "mean_rank": null,
+              "cited": null
+            }
+          ]
+        },
+        "entities": [
+          {
+            "id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+            "slug": "스타벅스",
+            "name": "스타벅스"
+          },
+          {
+            "id": "4614f97a-397a-413d-9806-4eac052dd3bd",
+            "slug": "블루보틀",
+            "name": "블루보틀"
+          },
+          {
+            "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+            "slug": "투썸",
+            "name": "투썸"
+          },
+          {
+            "id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+            "slug": "폴바셋",
+            "name": "폴바셋"
+          },
+          {
+            "id": "a176e399-6680-49aa-a3a1-7eb2b7d86e52",
+            "slug": "테라로사",
+            "name": "테라로사"
+          },
+          {
+            "id": "a8355b1b-94ef-45bd-8107-6bd6e2f273fb",
+            "slug": "엔제리너스",
+            "name": "엔제리너스"
+          },
+          {
+            "id": "fa99f248-54a5-43a0-88d9-2d5083161526",
+            "slug": "응-커피",
+            "name": "% Arabica"
+          }
+        ]
       }
     ],
     "missing": [],

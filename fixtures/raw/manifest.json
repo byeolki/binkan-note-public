@@ -3,16 +3,17 @@
   "dataMode": "sample",
   "latestWeek": "2026-12-13",
   "editionLabel": "2026년 12월 13일 에디션",
-  "weeks": ["2026-12-13"],
+  "weeks": ["2026-11-15", "2026-12-13"],
   "methodologyVersions": {
+    "2026-11-15": "4.3",
     "2026-12-13": "7.1"
   },
-  "categories": ["sample-bakery-cafe"],
-  "generatedAt": "2026-12-14T20:30:00Z",
+  "categories": ["places-cafes"],
+  "generatedAt": "2026-12-18T03:50:00Z",
   "provenance": {
-    "runId": "run-sample-20261213",
-    "fetchedAt": "2026-12-14T20:10:00Z",
-    "requestCount": 11,
+    "runId": "a0aba8c1-56bf-4bb3-9eff-51318b0c1ac3",
+    "fetchedAt": "2026-12-18T03:34:29.912Z",
+    "requestCount": 12,
     "routes": [
       {
         "route": "/runs",
@@ -28,6 +29,10 @@
       },
       {
         "route": "/questions/results",
+        "count": 1
+      },
+      {
+        "route": "/questions/{slug}/results",
         "count": 1
       },
       {

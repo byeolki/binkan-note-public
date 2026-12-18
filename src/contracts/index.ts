@@ -5,3 +5,4 @@ export { SchemaVersionMismatchError, StoreFileError } from './read-json.ts';
 export { loadRaw } from './load-raw.ts';
 export { loadPageChecks } from './load-page-checks.ts';
 export { loadDerivedSite } from './load-derived-site.ts';
+export * from './raw-keys.ts';

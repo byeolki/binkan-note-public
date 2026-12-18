@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 2,
+  "key": "categories/places-cafes/graph",
+  "data": {
+    "meta": {
+      "api_version": "v2",
+      "language": "ko",
+      "scope": "national",
+      "region_id": null,
+      "methodology_version": "7.1",
+      "week_start": "2026-12-13",
+      "measured_at": null,
+      "generated_at": "2026-12-18T03:41:15.327Z"
+    },
+    "category": {
+      "key": "places-cafes",
+      "name_ko": "카페 및 베이커리",
+      "name_en": "Cafes & Bakeries",
+      "level": 2,
+      "geo_mode": null
+    },
+    "window": {
+      "from_week": "2026-11-22",
+      "to_week": "2026-12-13",
+      "weeks": 4
+    },
+    "nodes": [
+      {
+        "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "slug": "컴포즈커피",
+        "name": "컴포즈커피",
+        "rank": 1,
+        "answers": 65
+      },
+      {
+        "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "slug": "투썸",
+        "name": "투썸",
+        "rank": 2,
+        "answers": 63
+      },
+      {
+        "id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "slug": "빽다방",
+        "name": "빽다방",
+        "rank": 3,
+        "answers": 55
+      },
+      {
+        "id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+        "slug": "메가커피",
+        "name": "메가커피",
+        "rank": 4,
+        "answers": 42
+      },
+      {
+        "id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+        "slug": "성심당",
+        "name": "성심당",
+        "rank": 5,
+        "answers": 34
+      }
+    ],
+    "edges": [
+      {
+        "a": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "b": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "answers": 54,
+        "questions": 4,
+        "surfaces": 8
+      },
+      {
+        "a": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "b": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "answers": 39,
+        "questions": 3,
+        "surfaces": 8
+      },
+      {
+        "a": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "b": "6d9fcefe-b435-44e1-a53c-aa14339624b9",
+        "answers": 39,
+        "questions": 3,
+        "surfaces": 8
+      },
+      {
+        "a": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "b": "584de72b-9e20-4b14-8b4c-fdadcbff42a7",
+        "answers": 37,
+        "questions": 4,
+        "surfaces": 8
+      }
+    ],
+    "sources": {
+      "domains": [
+        {
+          "domain": "blog.naver.com",
+          "type": "portal",
+          "answers": 271
+        },
+        {
+          "domain": "fchamall.com",
+          "type": "other",
+          "answers": 87
+        },
+        {
+          "domain": "thinkfood.co.kr",
+          "type": "other",
+          "answers": 87
+        },
+        {
+          "domain": "v.daum.net",
+          "type": "portal",
+          "answers": 83
+        }
+      ],
+      "entities": [
+        {
+          "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+          "slug": "컴포즈커피",
+          "name": "컴포즈커피",
+          "rank": 1
+        },
+        {
+          "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+          "slug": "투썸",
+          "name": "투썸",
+          "rank": 2
+        },
+        {
+          "id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+          "slug": "빽다방",
+          "name": "빽다방",
+          "rank": 3
+        },
+        {
+          "id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+          "slug": "메가커피",
+          "name": "메가커피",
+          "rank": 4
+        },
+        {
+          "id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+          "slug": "성심당",
+          "name": "성심당",
+          "rank": 5
+        },
+        {
+          "id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+          "slug": "폴바셋",
+          "name": "폴바셋",
+          "rank": 12
+        },
+        {
+          "id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+          "slug": "텐퍼센트스페셜티커피",
+          "name": "텐퍼센트스페셜티커피",
+          "rank": 18
+        }
+      ],
+      "links": [
+        {
+          "domain": "blog.naver.com",
+          "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+          "answers": 28
+        },
+        {
+          "domain": "blog.naver.com",
+          "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+          "answers": 26
+        },
+        {
+          "domain": "blog.naver.com",
+          "entity_id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+          "answers": 25
+        },
+        {
+          "domain": "blog.naver.com",
+          "entity_id": "b557293f-367b-434c-88a3-cf06f963bd3d",
+          "answers": 15
+        },
+        {
+          "domain": "thinkfood.co.kr",
+          "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+          "answers": 15
+        },
+        {
+          "domain": "blog.naver.com",
+          "entity_id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+          "answers": 13
+        },
+        {
+          "domain": "fchamall.com",
+          "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+          "answers": 12
+        },
+        {
+          "domain": "fchamall.com",
+          "entity_id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+          "answers": 12
+        },
+        {
+          "domain": "fchamall.com",
+          "entity_id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+          "answers": 12
+        },
+        {
+          "domain": "thinkfood.co.kr",
+          "entity_id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+          "answers": 11
+        }
+      ]
+    }
+  }
+}

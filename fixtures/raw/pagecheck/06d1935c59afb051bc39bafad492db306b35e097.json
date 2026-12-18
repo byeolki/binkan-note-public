@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 2,
+  "url": "https://namu.wiki/w/sample-cafe",
+  "status": "unreachable",
+  "reason": "http_error",
+  "checkedAt": "2026-12-18T05:00:06Z",
+  "matchedChars": {},
+  "ambiguous": {}
+}

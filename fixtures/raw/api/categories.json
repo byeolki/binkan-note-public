@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "api_version": "v2",
+    "language": "ko",
+    "scope": "national",
+    "region_id": null,
+    "methodology_version": "7.1",
+    "week_start": null,
+    "measured_at": null,
+    "generated_at": "2026-12-18T03:34:45.904Z"
+  },
+  "total": 622,
+  "categories": [
+    {
+      "key": "places-cafes",
+      "name_ko": "카페 및 베이커리",
+      "name_en": "Cafes & Bakeries",
+      "level": 2,
+      "geo_mode": null,
+      "parent_key": "services",
+      "questions": 8,
+      "regional_questions": 75,
+      "brands": 380,
+      "leaders": [
+        {
+          "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+          "slug": "컴포즈커피",
+          "name": "컴포즈커피",
+          "score": 187.4094
+        },
+        {
+          "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+          "slug": "투썸",
+          "name": "투썸",
+          "score": 180.6911
+        },
+        {
+          "id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+          "slug": "빽다방",
+          "name": "빽다방",
+          "score": 122.6081
+        }
+      ],
+      "match": null
+    },
+    {
+      "key": "services-restaurant-brands",
+      "name_ko": "외식 프랜차이즈",
+      "name_en": "Restaurant Chains",
+      "level": 2,
+      "geo_mode": null,
+      "parent_key": "services",
+      "questions": 8,
+      "regional_questions": 0,
+      "brands": 253,
+      "leaders": [
+        {
+          "id": "246b178b-9833-47b1-96ca-60ce0df8aa0e",
+          "slug": "맘스터치",
+          "name": "맘스터치",
+          "score": 104.438
+        },
+        {
+          "id": "c5e6607c-537a-48cc-9213-7bd75ff007ef",
+          "slug": "버거킹",
+          "name": "버거킹",
+          "score": 92.8661
+        },
+        {
+          "id": "92d4f6d6-32e7-43f2-b647-3dc500a67c2c",
+          "slug": "동대문-엽기떡볶이",
+          "name": "동대문 엽기떡볶이",
+          "score": 92.2516
+        }
+      ],
+      "match": null
+    },
+    {
+      "key": "people",
+      "name_ko": "인물",
+      "name_en": "People",
+      "level": 1,
+      "geo_mode": null,
+      "parent_key": null,
+      "questions": 104,
+      "regional_questions": 0,
+      "brands": 3589,
+      "leaders": [
+        {
+          "id": "30cdf4d3-501e-449f-8015-4b000020fe16",
+          "slug": "방탄소년단",
+          "name": "방탄소년단",
+          "score": 647.2101
+        },
+        {
+          "id": "b4aa18f4-70a4-43e3-8717-7fc07e804a56",
+          "slug": "임영웅",
+          "name": "임영웅",
+          "score": 404.5731
+        },
+        {
+          "id": "e3e50e4d-b868-4640-b0d7-cde1d36791e2",
+          "slug": "taylor-swift-2",
+          "name": "Taylor Swift",
+          "score": 388.8091
+        }
+      ],
+      "match": null
+    }
+  ]
+}

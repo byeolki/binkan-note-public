@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "url": "https://jumpo.shop/franchise-ranking/coffee/",
+  "status": "fetched",
+  "checkedAt": "2026-12-18T05:00:00Z",
+  "matchedChars": {
+    "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b": 0,
+    "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf": 9,
+    "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa": 6
+  },
+  "ambiguous": {
+    "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b": false,
+    "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf": false,
+    "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa": true
+  }
+}

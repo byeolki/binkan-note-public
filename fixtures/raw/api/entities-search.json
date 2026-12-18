@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "api_version": "v2",
+    "language": "ko",
+    "scope": "national",
+    "region_id": null,
+    "methodology_version": "7.1",
+    "week_start": null,
+    "measured_at": null,
+    "generated_at": "2026-12-18T03:44:52.598Z"
+  },
+  "entities": [
+    {
+      "id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+      "slug": "스타벅스",
+      "name": "스타벅스",
+      "type": "coffee brand",
+      "aliases": ["스타벅스", "Starbucks", "스벅", "스타벅스 (Starbucks)"],
+      "website": null,
+      "region_id": null,
+      "parent_entity_id": null,
+      "categories": [
+        {
+          "key": "products-food-coffee",
+          "name_ko": "커피",
+          "name_en": "Coffee",
+          "level": 3,
+          "geo_mode": null
+        },
+        {
+          "key": "places-cafes",
+          "name_ko": "카페 및 베이커리",
+          "name_en": "Cafes & Bakeries",
+          "level": 2,
+          "geo_mode": null
+        }
+      ],
+      "score_summary": {
+        "inclusion_rate_4w": 0.2037,
+        "trials_4w": 535,
+        "mentions_4w": 109,
+        "questions": 20
+      },
+      "match": {
+        "kind": "exact",
+        "score": 1
+      }
+    },
+    {
+      "id": "ecda95a4-425b-4e5a-a866-235c6a60e7ed",
+      "slug": "스타벅스-파이크-플레이스",
+      "name": "스타벅스 파이크 플레이스",
+      "type": "coffee blend",
+      "aliases": [
+        "스타벅스 파이크 플레이스",
+        "파이크 플레이스 (Pike Place)",
+        "파이크 플레이스",
+        "Pike Place"
+      ],
+      "website": null,
+      "region_id": null,
+      "parent_entity_id": null,
+      "categories": [
+        {
+          "key": "products-food-coffee",
+          "name_ko": "커피",
+          "name_en": "Coffee",
+          "level": 3,
+          "geo_mode": null
+        }
+      ],
+      "score_summary": {
+        "inclusion_rate_4w": 0.1094,
+        "trials_4w": 64,
+        "mentions_4w": 7,
+        "questions": 3
+      },
+      "match": {
+        "kind": "name",
+        "score": 0.9
+      }
+    }
+  ]
+}

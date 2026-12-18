@@ -3,7 +3,7 @@
   "url": "https://cafe.naver.com/sample-bread-club/12345",
   "status": "not_checked",
   "reason": "policy",
-  "checkedAt": null,
+  "checkedAt": "2026-12-18T05:00:09Z",
   "matchedChars": {},
   "ambiguous": {}
 }

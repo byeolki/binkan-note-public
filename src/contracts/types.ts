@@ -3,6 +3,8 @@
  * GenRank API; the derived contract is the only input the site reads.
  */
 
+import type { EntityDetailResponse } from './api-schemas.ts';
+
 export const SCHEMA_VERSION = 2;
 export type WeekStart = string; // Sunday KST, YYYY-MM-DD
 export type SurfaceId = string; // model_id from /models
@@ -15,6 +17,8 @@ export interface ApiMeta {
   params: Record<string, string>;
   fetchedAt: string;
   status: number;
+  /** The API error `code` (WEEK_NOT_MEASURED, NOT_FOUND, RATE_LIMITED, QUOTA_EXCEEDED, ...); null on success. */
+  errorCode: string | null;
   etag: string | null;
   staleAt: string | null;
   quotaRemaining: number | null;
@@ -25,6 +29,14 @@ export interface ApiResult<T> {
   meta: ApiMeta;
 }
 export type RequestOutcome = 'ok' | 'not_modified' | 'missing' | 'failed' | 'stale';
+/**
+ * One planned request of a week and where its body is stored.
+ *
+ * `ok`, `not_modified` and `stale` records point at a file; `missing` and `failed` records have
+ * `file: null`. On a 304 (`not_modified`) the pipeline copies nothing: `file` points at the stored
+ * file that already holds that body, which may sit under an earlier week's folder.
+ * Keys come from the builders in `raw-keys.ts`.
+ */
 export interface RawRequestRecord {
   key: string;
   file: string | null;
@@ -42,13 +54,27 @@ export interface RawWeekBundle {
   sealed: boolean;
   sealedAt: string | null; // never true while any record is 'stale'
 }
+/** Body of a 301 on an entity route: the entity was merged into `redirected_to`. */
+export interface EntityRedirect {
+  redirected_to: { id: EntityId; slug: string };
+}
+/** A stored entity read: the body (detail or merge redirect) and the fetch that produced it. */
+export interface StoredEntity {
+  data: EntityDetailResponse | EntityRedirect;
+  meta: ApiMeta;
+}
+/**
+ * Read-only view over the raw store; implemented by loadRaw(dir).
+ *
+ * The pipeline writes `manifest.json` only when the first week seals, so an opened store always
+ * has at least one sealed week, and `manifest.weeks` lists sealed weeks only. Alias chains in
+ * `raw/idAlias.json` are stored resolved: every old id maps straight to the final keeper.
+ */
 export interface RawStore {
-  // read-only; implemented by loadRaw(dir)
   manifest(): Manifest;
   week(week: WeekStart): RawWeekBundle;
   read<T>(record: RawRequestRecord, schema: { parse(x: unknown): T }): T | null;
-  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- kept verbatim from the design contract: null marks an absent entity file
-  entity(id: EntityId): unknown | null;
+  entity(id: EntityId): StoredEntity | null;
   idAlias(): Record<EntityId, EntityId>; // merged old id -> keeper
 }
 export interface CuratedConfig {
@@ -68,7 +94,10 @@ export type ActionabilityClass =
   | 'out_of_reach'
   | 'unclassified';
 export type PageCheckStatus = 'mentioned' | 'not_mentioned' | 'unreachable' | 'not_checked';
-export type PageCheckReason = 'policy' | 'http_error' | 'timeout' | 'not_html' | 'too_large';
+/** Why a fetch gave no page text. */
+export type PageFetchReason = 'policy' | 'http_error' | 'timeout' | 'not_html' | 'too_large';
+/** `not_run`: no page-check record exists for the URL yet, or page checks were cut. */
+export type PageCheckReason = PageFetchReason | 'not_run';
 export type GapVerdict = 'clear' | 'possible' | 'none';
 export type ChangeVerdict = 'real_change' | 'within_noise' | 'insufficient_data';
 export type CellState = 'mentioned' | 'not_mentioned' | 'no_answer' | 'not_measured';
@@ -134,9 +163,15 @@ export interface MentionGridCell {
 }
 export interface MentionGridRow {
   questionSlug: string;
+  questionText: string;
+  genrankUrl: string;
   questionState: QuestionState;
   bySurface: { surfaceId: SurfaceId; weeks: MentionGridCell[]; count: Count }[];
 }
+/**
+ * Page-check verdict for one brand on one cited page, derived from the fetch-level record.
+ * "언급 추정" is `mentioned` with `ambiguous: true` (only aliases on the common-word stoplist matched).
+ */
 export interface PageCheck {
   status: PageCheckStatus;
   reason?: PageCheckReason;
@@ -150,7 +185,7 @@ export interface CitedPage {
   title: string | null;
   genrankType: string | null;
   citedBy: { surfaceId: SurfaceId; week: WeekStart; rivalsNamed: BrandRef[] }[];
-  evidenceCount: number;
+  evidenceCount: number; // = citedBy.length: one citation per (surface, week)
   ruleId: number;
   label: ActionabilityClass;
   check: PageCheck;
@@ -163,6 +198,9 @@ export interface DomainFlow {
 export interface SourcePanel {
   week: WeekStart;
   groups: { label: ActionabilityClass; pages: CitedPage[] }[];
+  /** Surfaces whose gap answers cited nothing ("출처 미표시"). */
+  uncitedSurfaces: SurfaceId[];
+  /** `checked` = reachable + notCheckedPolicy + unreachable. */
   coverage: { checked: number; reachable: number; notCheckedPolicy: number; unreachable: number };
   graphFallback: {
     window: { fromWeek: WeekStart; toWeek: WeekStart };
@@ -179,10 +217,11 @@ export interface QuoteSpan {
   attributeTags: string[];
   genrankUrl: string;
 }
+/** One citation: the page was cited by `surfaceId`'s answer to `questionSlug` in `week`. */
 export interface EvidenceRef {
   questionSlug: string;
   week: WeekStart;
-  surfaceId?: SurfaceId;
+  surfaceId: SurfaceId;
   url?: string;
 }
 export interface ActionItem {
@@ -193,8 +232,8 @@ export interface ActionItem {
   titleKo: string;
   detailKo: string;
   rivals: BrandRef[];
-  evidence: EvidenceRef[];
-  evidenceCount: number; // evidence never empty; max 5 items per worklist
+  evidence: EvidenceRef[]; // each ref appears in the page's citedBy of that question's gap
+  evidenceCount: number; // = evidence.length; evidence never empty; max 5 items per worklist
 }
 export interface GapItem {
   question: {
@@ -223,27 +262,35 @@ export interface Worklist {
   rankSeries: { week: WeekStart; rank: number | null }[];
   rankNoiseBand: number | null;
   change: ChangeResult;
-  gaps: GapItem[];
-  questionsWithoutGap: number;
+  gaps: GapItem[]; // only `clear` and `possible` items
+  questionsWithoutGap: number; // = grid.length - gaps.length
   outOfScopeQuestions: number;
   actions: ActionItem[];
 }
 export interface DerivedSite {
   manifest: Manifest;
   surfaces: Surface[];
-  brands: BrandIndexEntry[];
+  brands: BrandIndexEntry[]; // every (brand, listed category) pair has a worklist
   featured: { entityId: EntityId; categoryKey: string; gate: 'clear' | 'possible' };
   worklists: Worklist[];
 }
 
 // ---- page-check store (pipeline -> analysis) ----
-/** One stored page-check result. Holds counts only; page text is never stored. */
+export type PageFetchStatus = 'fetched' | 'unreachable' | 'not_checked';
+/**
+ * One stored page fetch, covering every brand of the category it was checked for.
+ * Holds counts only; page text is never stored.
+ *
+ * `url` is the cited URL verbatim (not the m.blog.naver.com rewrite). An entity id absent from
+ * `matchedChars` was not evaluated on this fetch, and the analysis reports that brand as
+ * `not_checked` / `not_run`. `ambiguous[id]` is true when only stoplisted aliases matched.
+ */
 export interface PageCheckRecord {
   schemaVersion: 2;
   url: string;
-  status: PageCheckStatus;
-  reason?: PageCheckReason;
-  checkedAt: string | null;
+  status: PageFetchStatus;
+  reason?: PageFetchReason; // required unless fetched
+  checkedAt: string;
   matchedChars: Record<EntityId, number>;
   ambiguous: Record<EntityId, boolean>;
 }
@@ -251,4 +298,24 @@ export interface PageCheckRecord {
 export interface PageCheckStore {
   get(url: string): PageCheckRecord | null;
   all(): readonly PageCheckRecord[];
+}
+
+/**
+ * The analysis entry point (Part B).
+ *
+ * Order of work in the pipeline: derive once with an empty PageCheckStore, collect the URLs of
+ * every CitedPage in all worklists, check those pages, then derive again with the filled store.
+ * Pages without a record come out as `not_checked` / `not_run`.
+ */
+export type DeriveSite = (
+  raw: RawStore,
+  pageChecks: PageCheckStore,
+  curated: CuratedConfig,
+) => DerivedSite;
+
+// ---- brand hosts (config/brand-hosts.json, hand-curated) ----
+/** Hosts and host+path prefixes that belong to a covered brand; drives actionability rule 1. */
+export interface BrandHostMap {
+  schemaVersion: 2;
+  brands: Record<EntityId, { hosts: string[]; pathPrefixes: { host: string; prefix: string }[] }>;
 }

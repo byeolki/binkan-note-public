@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 2,
+  "key": "entities/0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+  "meta": {
+    "route": "/entities/0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+    "params": {
+      "language": "ko"
+    },
+    "fetchedAt": "2026-12-18T03:44:27.182Z",
+    "status": 200,
+    "errorCode": null,
+    "etag": "W/\"3gieb6kjaHJhzlsYdv_bZOge\"",
+    "staleAt": null,
+    "quotaRemaining": 21,
+    "quotaMonthRemaining": 921
+  },
+  "data": {
+    "meta": {
+      "api_version": "v2",
+      "language": "ko",
+      "scope": "national",
+      "region_id": null,
+      "methodology_version": "7.1",
+      "week_start": "2026-12-13",
+      "measured_at": null,
+      "generated_at": "2026-12-18T03:44:27.134Z"
+    },
+    "entity": {
+      "id": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b",
+      "slug": "텐퍼센트스페셜티커피",
+      "name": "텐퍼센트스페셜티커피",
+      "type": "coffee shop chain",
+      "description": "2017년 부산에서 시작된 스페셜티 커피 전문점으로, 합리적인 가격에 고품질 커피를 제공하며 빠르게 성장했습니다.",
+      "aliases": [
+        "텐퍼센트스페셜티커피",
+        "텐퍼센트 커피",
+        "텐퍼센트 스페셜티 커피",
+        "텐퍼센트커피",
+        "Ten Percent Specialty Coffee"
+      ],
+      "website": null,
+      "region_id": null,
+      "parent_entity_id": null,
+      "region": null,
+      "parent": null,
+      "categories": [
+        {
+          "key": "places-cafes",
+          "name_ko": "카페 및 베이커리",
+          "name_en": "Cafes & Bakeries",
+          "level": 2,
+          "geo_mode": null
+        },
+        {
+          "key": "services-restaurant-brands",
+          "name_ko": "외식 프랜차이즈",
+          "name_en": "Restaurant Chains",
+          "level": 2,
+          "geo_mode": null
+        }
+      ],
+      "score_summary": {
+        "inclusion_rate_4w": 0.1429,
+        "trials_4w": 112,
+        "mentions_4w": 16,
+        "questions": 4
+      }
+    },
+    "questions": [
+      {
+        "slug": "cafes-best-general",
+        "text": "카페 프랜차이즈 순위 알려줘",
+        "status": "active",
+        "from_week": "2026-11-22",
+        "to_week": "2026-12-13",
+        "inclusion_rate_4w": 0.3214,
+        "mean_rank": 7.11,
+        "models": [
+          {
+            "model_id": "anthropic/claude-haiku-5.5",
+            "trials": 4,
+            "mentions": 0,
+            "mean_rank": null,
+            "cited": null
+          },
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "trials": 4,
+            "mentions": 3,
+            "mean_rank": 7,
+            "cited": null
+          }
+        ]
+      },
+      {
+        "slug": "cafes-transactional-general",
+        "text": "저가 커피 브랜드 중에 맛있는 곳 어디야?",
+        "status": "active",
+        "from_week": "2026-11-22",
+        "to_week": "2026-12-13",
+        "inclusion_rate_4w": 0.1786,
+        "mean_rank": 5.2,
+        "models": [
+          {
+            "model_id": "anthropic/claude-haiku-5.5",
+            "trials": 4,
+            "mentions": 2,
+            "mean_rank": 6,
+            "cited": null
+          },
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "trials": 4,
+            "mentions": 1,
+            "mean_rank": 4,
+            "cited": null
+          }
+        ]
+      }
+    ],
+    "peers": [
+      {
+        "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "slug": "컴포즈커피",
+        "name": "컴포즈커피",
+        "category_key": "places-cafes",
+        "rank": 1,
+        "inclusion_rate_4w": 0.4317
+      },
+      {
+        "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "slug": "투썸",
+        "name": "투썸",
+        "category_key": "places-cafes",
+        "rank": 2,
+        "inclusion_rate_4w": 0.2958
+      },
+      {
+        "id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "slug": "빽다방",
+        "name": "빽다방",
+        "category_key": "places-cafes",
+        "rank": 3,
+        "inclusion_rate_4w": 0.4327
+      }
+    ]
+  }
+}

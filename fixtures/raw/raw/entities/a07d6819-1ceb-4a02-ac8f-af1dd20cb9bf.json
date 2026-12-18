@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 2,
+  "key": "entities/a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+  "meta": {
+    "route": "/entities/a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+    "params": {
+      "language": "ko"
+    },
+    "fetchedAt": "2026-12-18T03:44:41.901Z",
+    "status": 200,
+    "errorCode": null,
+    "etag": "W/\"XpUoNsrv5-CocyHXbiCX1-fQ\"",
+    "staleAt": null,
+    "quotaRemaining": 19,
+    "quotaMonthRemaining": 919
+  },
+  "data": {
+    "meta": {
+      "api_version": "v2",
+      "language": "ko",
+      "scope": "national",
+      "region_id": null,
+      "methodology_version": "7.1",
+      "week_start": "2026-12-13",
+      "measured_at": null,
+      "generated_at": "2026-12-18T03:44:41.872Z"
+    },
+    "entity": {
+      "id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+      "slug": "폴바셋",
+      "name": "폴바셋",
+      "type": "coffee brand",
+      "description": "대한민국의 스페셜티 커피 전문점으로, 2009년 매일유업이 호주 바리스타 폴 바셋과 협력하여 설립했습니다.",
+      "aliases": ["폴바셋", "폴 바셋"],
+      "website": null,
+      "region_id": null,
+      "parent_entity_id": null,
+      "region": null,
+      "parent": null,
+      "categories": [
+        {
+          "key": "products-food-coffee",
+          "name_ko": "커피",
+          "name_en": "Coffee",
+          "level": 3,
+          "geo_mode": null
+        },
+        {
+          "key": "places-cafes",
+          "name_ko": "카페 및 베이커리",
+          "name_en": "Cafes & Bakeries",
+          "level": 2,
+          "geo_mode": null
+        },
+        {
+          "key": "products-food-frozen",
+          "name_ko": "아이스크림 및 빙과",
+          "name_en": "Ice Cream & Frozen Desserts",
+          "level": 3,
+          "geo_mode": null
+        }
+      ],
+      "score_summary": {
+        "inclusion_rate_4w": 0.1944,
+        "trials_4w": 252,
+        "mentions_4w": 49,
+        "questions": 9
+      }
+    },
+    "questions": [
+      {
+        "slug": "cafes-best-general-2",
+        "text": "프리미엄 카페 프랜차이즈 중에 커피 맛있는 곳 어디야?",
+        "status": "active",
+        "from_week": "2026-11-22",
+        "to_week": "2026-12-13",
+        "inclusion_rate_4w": 0.7857,
+        "mean_rank": 1.91,
+        "models": [
+          {
+            "model_id": "anthropic/claude-haiku-5.5",
+            "trials": 4,
+            "mentions": 3,
+            "mean_rank": 2,
+            "cited": null
+          },
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "trials": 4,
+            "mentions": 3,
+            "mean_rank": 3,
+            "cited": null
+          }
+        ]
+      },
+      {
+        "slug": "coffee-brands-ko",
+        "text": "가장 좋은 커피 브랜드는?",
+        "status": "active",
+        "from_week": "2026-11-22",
+        "to_week": "2026-12-13",
+        "inclusion_rate_4w": 0.3571,
+        "mean_rank": 5.6,
+        "models": [
+          {
+            "model_id": "anthropic/claude-haiku-5.5",
+            "trials": 4,
+            "mentions": 1,
+            "mean_rank": 12,
+            "cited": null
+          },
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "trials": 4,
+            "mentions": 1,
+            "mean_rank": 6,
+            "cited": null
+          }
+        ]
+      }
+    ],
+    "peers": [
+      {
+        "id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+        "slug": "스타벅스",
+        "name": "스타벅스",
+        "category_key": "products-food-coffee",
+        "rank": 1,
+        "inclusion_rate_4w": 0.2037
+      },
+      {
+        "id": "49c3f6e1-d09f-4886-b1fa-b3a876f1962a",
+        "slug": "모모스커피",
+        "name": "모모스커피",
+        "category_key": "products-food-coffee",
+        "rank": 2,
+        "inclusion_rate_4w": 0.2353
+      },
+      {
+        "id": "a176e399-6680-49aa-a3a1-7eb2b7d86e52",
+        "slug": "테라로사",
+        "name": "테라로사",
+        "category_key": "products-food-coffee",
+        "rank": 3,
+        "inclusion_rate_4w": 0.2092
+      }
+    ]
+  }
+}

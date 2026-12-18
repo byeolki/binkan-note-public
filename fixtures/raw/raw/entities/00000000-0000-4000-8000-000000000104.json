@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "key": "entities/00000000-0000-4000-8000-000000000104",
+  "meta": {
+    "route": "/entities/00000000-0000-4000-8000-000000000104",
+    "params": {
+      "language": "ko"
+    },
+    "fetchedAt": "2026-12-21T20:10:00Z",
+    "status": 301,
+    "errorCode": null,
+    "etag": null,
+    "staleAt": null,
+    "quotaRemaining": 940,
+    "quotaMonthRemaining": 9100
+  },
+  "data": {
+    "redirected_to": {
+      "id": "3d8f9016-55c6-4b6b-a656-b9d38c60e3fa",
+      "slug": "성심당"
+    }
+  }
+}

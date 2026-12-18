@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 2,
+  "key": "categories/places-cafes/questions",
+  "data": {
+    "meta": {
+      "api_version": "v2",
+      "language": "ko",
+      "scope": "national",
+      "region_id": null,
+      "methodology_version": "7.1",
+      "week_start": null,
+      "measured_at": null,
+      "generated_at": "2026-12-18T03:36:31.176Z"
+    },
+    "category": {
+      "key": "places-cafes",
+      "name_ko": "카페 및 베이커리",
+      "name_en": "Cafes & Bakeries",
+      "level": 2,
+      "geo_mode": null,
+      "priority": null,
+      "t": "place"
+    },
+    "total": 8,
+    "questions": [
+      {
+        "id": "38ee5daa-3465-4a04-8536-b03e18d84169",
+        "slug": "cafes-best-general",
+        "text": "카페 프랜차이즈 순위 알려줘",
+        "intent": "best",
+        "topic": null,
+        "region_id": null,
+        "status": "active",
+        "retired_at": null,
+        "replaced_by": null,
+        "rank": {
+          "score": 100,
+          "search_component": null,
+          "estimate_component": 100,
+          "basis": "estimate_only",
+          "computed_at": "2026-12-09T05:02:46.076+00:00"
+        },
+        "signals": null,
+        "estimates": [
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "rank": 1
+          }
+        ],
+        "first_measured_week": "2026-10-25",
+        "weeks_measured": 8,
+        "gate": null
+      },
+      {
+        "id": "29b9e7a2-0754-476d-a5a4-dd8578b7e55e",
+        "slug": "cafes-best-general-5",
+        "text": "빵 맛있는 베이커리 프랜차이즈 추천해 줘",
+        "intent": "best",
+        "topic": null,
+        "region_id": null,
+        "status": "active",
+        "retired_at": null,
+        "replaced_by": null,
+        "rank": {
+          "score": 85.71,
+          "search_component": null,
+          "estimate_component": 85.71,
+          "basis": "estimate_only",
+          "computed_at": "2026-12-09T05:02:46.076+00:00"
+        },
+        "signals": null,
+        "estimates": [
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "rank": 2
+          }
+        ],
+        "first_measured_week": "2026-10-25",
+        "weeks_measured": 8,
+        "gate": null
+      },
+      {
+        "id": "8f97aed6-c4a7-48f3-90c0-1530d840a8f9",
+        "slug": "cafes-transactional-general",
+        "text": "저가 커피 브랜드 중에 맛있는 곳 어디야?",
+        "intent": "transactional",
+        "topic": null,
+        "region_id": null,
+        "status": "active",
+        "retired_at": null,
+        "replaced_by": null,
+        "rank": {
+          "score": 71.43,
+          "search_component": null,
+          "estimate_component": 71.43,
+          "basis": "estimate_only",
+          "computed_at": "2026-12-09T05:02:46.076+00:00"
+        },
+        "signals": null,
+        "estimates": [
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "rank": 4
+          }
+        ],
+        "first_measured_week": "2026-10-25",
+        "weeks_measured": 8,
+        "gate": null
+      },
+      {
+        "id": "e967bba2-ec51-40b0-896e-1019578cb162",
+        "slug": "cafes-best-general-3",
+        "text": "디저트 맛있는 카페 브랜드 추천해 줘",
+        "intent": "best",
+        "topic": null,
+        "region_id": null,
+        "status": "active",
+        "retired_at": null,
+        "replaced_by": null,
+        "rank": {
+          "score": 57.14,
+          "search_component": null,
+          "estimate_component": 57.14,
+          "basis": "estimate_only",
+          "computed_at": "2026-12-09T05:02:46.076+00:00"
+        },
+        "signals": null,
+        "estimates": [
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "rank": 5
+          }
+        ],
+        "first_measured_week": "2026-10-25",
+        "weeks_measured": 8,
+        "gate": null
+      },
+      {
+        "id": "4d74e68f-3e1c-492a-aa27-5517edb9c630",
+        "slug": "cafes-best-general-4",
+        "text": "주말에 가기 좋은 대형 베이커리 카페 추천해 줘",
+        "intent": "best",
+        "topic": null,
+        "region_id": null,
+        "status": "active",
+        "retired_at": null,
+        "replaced_by": null,
+        "rank": {
+          "score": 42.86,
+          "search_component": null,
+          "estimate_component": 42.86,
+          "basis": "estimate_only",
+          "computed_at": "2026-12-09T05:02:46.076+00:00"
+        },
+        "signals": null,
+        "estimates": [
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "rank": 3
+          }
+        ],
+        "first_measured_week": "2026-10-25",
+        "weeks_measured": 8,
+        "gate": null
+      },
+      {
+        "id": "33364658-17cf-4e3a-9b3b-c9f8e7007843",
+        "slug": "cafes-best-general-7",
+        "text": "스페셜티 커피 맛있는 로스터리 카페 추천해 줘",
+        "intent": "best",
+        "topic": null,
+        "region_id": null,
+        "status": "active",
+        "retired_at": null,
+        "replaced_by": null,
+        "rank": {
+          "score": 28.57,
+          "search_component": null,
+          "estimate_component": 28.57,
+          "basis": "estimate_only",
+          "computed_at": "2026-12-09T05:02:46.076+00:00"
+        },
+        "signals": null,
+        "estimates": [
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "rank": 6
+          }
+        ],
+        "first_measured_week": "2026-10-25",
+        "weeks_measured": 8,
+        "gate": null
+      },
+      {
+        "id": "b96d97d0-b744-4c7e-85b7-4cea50852f1b",
+        "slug": "cafes-best-general-6",
+        "text": "빵지순례 하면 꼭 가봐야 하는 빵집 어디야?",
+        "intent": "best",
+        "topic": null,
+        "region_id": null,
+        "status": "active",
+        "retired_at": null,
+        "replaced_by": null,
+        "rank": {
+          "score": 14.29,
+          "search_component": null,
+          "estimate_component": 14.29,
+          "basis": "estimate_only",
+          "computed_at": "2026-12-09T05:02:46.076+00:00"
+        },
+        "signals": null,
+        "estimates": [
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "rank": 7
+          }
+        ],
+        "first_measured_week": "2026-10-25",
+        "weeks_measured": 8,
+        "gate": null
+      },
+      {
+        "id": "78cacffa-ad89-4234-9888-0d78d7c731e8",
+        "slug": "cafes-best-general-2",
+        "text": "프리미엄 카페 프랜차이즈 중에 커피 맛있는 곳 어디야?",
+        "intent": "best",
+        "topic": null,
+        "region_id": null,
+        "status": "active",
+        "retired_at": null,
+        "replaced_by": null,
+        "rank": {
+          "score": 0,
+          "search_component": null,
+          "estimate_component": 0,
+          "basis": "estimate_only",
+          "computed_at": "2026-12-09T05:02:46.076+00:00"
+        },
+        "signals": null,
+        "estimates": [
+          {
+            "model_id": "google/gemini-3.5-flash-lite",
+            "rank": 8
+          }
+        ],
+        "first_measured_week": "2026-10-25",
+        "weeks_measured": 8,
+        "gate": null
+      }
+    ]
+  }
+}

@@ -4,82 +4,118 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   BulkResultsResponseSchema,
   CategoryHistoryResponseSchema,
-  EntityDetailResponseSchema,
+  ModelsResponseSchema,
   QuestionResultsResponseSchema,
+  RunsResponseSchema,
   SchemaVersionMismatchError,
   StoreFileError,
+  findCategoryRecord,
+  findGlobalRecord,
   loadRaw,
+  type RawRequestRecord,
 } from '@contracts/index';
 import { RAW_FIXTURE, copyRawFixture, editJson } from './helpers.ts';
 
-const SEALED_WEEK = '2026-12-13';
-const UNSEALED_WEEK = '2026-12-06';
-const CATEGORY = 'sample-bakery-cafe';
+const LATEST_WEEK = '2026-12-13';
+const BACKFILL_WEEK = '2026-11-15';
+const UNSEALED_WEEK = '2026-12-20';
+const CATEGORY = 'places-cafes';
+const PAUL_BASSETT = 'a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf';
+const OLD_ID = '00000000-0000-4000-8000-000000000104';
+const KEEPER = '3d8f9016-55c6-4b6b-a656-b9d38c60e3fa';
+
+function required<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) throw new Error(`fixture lost ${what}`);
+  return value;
+}
 
 describe('loadRaw on the fixture store', () => {
   const store = loadRaw(RAW_FIXTURE);
 
-  it('returns a sample manifest whose latest week is sealed', () => {
+  it('lists sealed weeks only and ignores the newer unsealed bundle', () => {
     const manifest = store.manifest();
     expect(manifest.dataMode).toBe('sample');
-    expect(manifest.latestWeek).toBe(SEALED_WEEK);
-    const bundle = store.week(manifest.latestWeek);
-    expect(bundle.sealed).toBe(true);
-    expect(bundle.sealedAt).not.toBeNull();
-    expect(Object.keys(bundle.questions)).toHaveLength(3);
+    expect(manifest.latestWeek).toBe(LATEST_WEEK);
+    expect(manifest.weeks).toEqual([BACKFILL_WEEK, LATEST_WEEK]);
+    expect(manifest.weeks).not.toContain(UNSEALED_WEEK);
+    for (const week of manifest.weeks) expect(store.week(week).sealed).toBe(true);
+    expect(store.week(UNSEALED_WEEK).sealed).toBe(false);
   });
 
-  it('reports the week with a stale record as unsealed', () => {
+  it('keeps the stale, failed, missing and not-measured cases in the unsealed week', () => {
     const bundle = store.week(UNSEALED_WEEK);
-    expect(bundle.sealed).toBe(false);
-    const outcomes = Object.values(bundle.categories)
-      .flat()
-      .map((record) => record.outcome);
-    expect(outcomes).toContain('stale');
-    expect(bundle.questions['sample-bakery-study']?.outcome).toBe('missing');
+    const outcomes = (bundle.categories[CATEGORY] ?? []).map((record) => record.outcome);
+    expect(outcomes).toEqual(expect.arrayContaining(['stale', 'failed', 'not_modified']));
+    expect(bundle.questions['cafes-best-general-9']?.outcome).toBe('missing');
+    const notMeasured = required(bundle.questions['cafes-best-general-6'], 'not measured record');
+    expect(notMeasured).toMatchObject({ outcome: 'failed', file: null });
+    expect(notMeasured.meta).toMatchObject({ status: 404, errorCode: 'WEEK_NOT_MEASURED' });
+    const rankings = required(findCategoryRecord(bundle, CATEGORY, 'rankings'), 'rankings');
+    expect(rankings.meta.errorCode).toBe('UNAVAILABLE');
   });
 
-  it('reads stored responses through a schema', () => {
-    const record = store.week(SEALED_WEEK).questions['sample-bakery-best'];
-    if (!record) throw new Error('fixture lost its question record');
+  it('reads a bulk record through a schema', () => {
+    const record = required(store.week(LATEST_WEEK).questions['cafes-best-general'], 'bulk');
     const bulk = store.read(record, BulkResultsResponseSchema);
-    expect(bulk?.results).toHaveLength(3);
-    expect(bulk?.results[0]?.question.week_start).toBe(SEALED_WEEK);
-    const surfaces = new Set(bulk?.results[0]?.responses.map((response) => response.model_id));
-    expect(surfaces.size).toBe(6);
+    expect(bulk?.results.map((result) => result.question.slug)).toContain('cafes-best-general');
+    expect(bulk?.results.every((result) => result.week_start === LATEST_WEEK)).toBe(true);
+  });
+
+  it('reads empty and failed answers and the missing list of a bulk read', () => {
+    const record = required(store.week(UNSEALED_WEEK).questions['cafes-best-general'], 'bulk');
+    const bulk = store.read(record, BulkResultsResponseSchema);
     const statuses = bulk?.results.flatMap((result) => result.responses.map((r) => r.status));
     expect(statuses).toEqual(expect.arrayContaining(['ok', 'empty', 'failed']));
+    expect(bulk?.missing).toEqual(['cafes-best-general-9']);
   });
 
-  it('reads a stale record and a single-week read', () => {
-    const bundle = store.week(UNSEALED_WEEK);
-    const stale = bundle.categories[CATEGORY]?.find((record) => record.outcome === 'stale');
-    if (!stale) throw new Error('fixture lost its stale record');
+  it('reads a stale record and a backfilled single-week read', () => {
+    const stale = required(
+      findCategoryRecord(store.week(UNSEALED_WEEK), CATEGORY, 'history'),
+      'stale history',
+    );
+    expect(stale.outcome).toBe('stale');
     expect(stale.meta.staleAt).not.toBeNull();
     expect(store.read(stale, CategoryHistoryResponseSchema)?.weeks.length).toBeGreaterThan(0);
-    const single = bundle.questions['sample-bakery-best'];
-    if (!single) throw new Error('fixture lost its single-week record');
-    expect(store.read(single, QuestionResultsResponseSchema)?.question.week_start).toBe(
-      UNSEALED_WEEK,
-    );
-    const bulk = bundle.questions['sample-bakery-salt-bread'];
-    if (!bulk) throw new Error('fixture lost its bulk record');
-    expect(store.read(bulk, BulkResultsResponseSchema)?.missing).toEqual(['sample-bakery-study']);
+    const single = required(store.week(BACKFILL_WEEK).questions['cafes-best-general-6'], 'single');
+    expect(store.read(single, QuestionResultsResponseSchema)?.week_start).toBe(BACKFILL_WEEK);
+  });
+
+  it('follows a 304 record to the body stored under an earlier week', () => {
+    const models = required(findGlobalRecord(store.week(UNSEALED_WEEK), 'models'), 'models');
+    expect(models.outcome).toBe('not_modified');
+    expect(models.meta.status).toBe(304);
+    expect(models.file).toBe(`raw/${LATEST_WEEK}/models.json`);
+    expect(store.read(models, ModelsResponseSchema)?.models).toHaveLength(6);
   });
 
   it('returns null for records without a file', () => {
     const bundle = store.week(UNSEALED_WEEK);
-    const missing = bundle.questions['sample-bakery-study'];
-    const failed = bundle.categories[CATEGORY]?.find((record) => record.outcome === 'failed');
-    if (!missing || !failed) throw new Error('fixture lost its missing/failed records');
+    const missing = required(bundle.questions['cafes-best-general-9'], 'missing');
+    const failed = required(findCategoryRecord(bundle, CATEGORY, 'rankings'), 'failed');
     expect(store.read(missing, BulkResultsResponseSchema)).toBeNull();
     expect(store.read(failed, BulkResultsResponseSchema)).toBeNull();
   });
 
-  it('exposes entities and the id alias map', () => {
-    expect(EntityDetailResponseSchema.parse(store.entity('ent-s004')).entity.name).toBe('구름다방');
-    expect(store.entity('ent-unknown')).toBeNull();
-    expect(store.idAlias()).toEqual({ 'ent-s104': 'ent-s004' });
+  it('exposes entities with their fetch meta, and merge redirects', () => {
+    const paul = required(store.entity(PAUL_BASSETT), 'entity');
+    expect(paul.meta.etag).not.toBeNull();
+    expect(paul.meta.fetchedAt).toMatch(/^2026-12-18T/);
+    if (!('entity' in paul.data)) throw new Error('expected an entity detail');
+    expect(paul.data.entity.name).toBe('폴바셋');
+    const merged = required(store.entity(OLD_ID), 'redirect');
+    expect(merged.meta.status).toBe(301);
+    expect(merged.data).toMatchObject({ redirected_to: { id: KEEPER } });
+    expect(store.entity('unknown-entity')).toBeNull();
+  });
+
+  it('has backfilled data under a merged id so the alias map can be applied', () => {
+    expect(store.idAlias()).toEqual({ [OLD_ID]: KEEPER });
+    const single = required(store.week(BACKFILL_WEEK).questions['cafes-best-general-6'], 'single');
+    const result = store.read(single, QuestionResultsResponseSchema);
+    const named = result?.responses.flatMap((r) => r.entities?.map((e) => e.id) ?? []);
+    expect(named).toContain(OLD_ID);
+    expect(result?.cells_4w?.cells.some((cell) => cell.entity_id === OLD_ID)).toBe(true);
   });
 
   it('refuses entity ids that could leave the store', () => {
@@ -90,6 +126,18 @@ describe('loadRaw on the fixture store', () => {
     expect(() => store.week('2026-11-29')).toThrow(StoreFileError);
     expect(() => store.week('2026-12-14')).toThrow(/Sunday/);
   });
+
+  it('returns deeply frozen manifest and bundles', () => {
+    const manifest = store.manifest();
+    expect(Object.isFrozen(manifest)).toBe(true);
+    expect(Object.isFrozen(manifest.weeks)).toBe(true);
+    expect(() => {
+      (manifest.weeks as string[]).push('2026-12-20');
+    }).toThrow(TypeError);
+    const bundle = store.week(LATEST_WEEK);
+    expect(Object.isFrozen(bundle.questions['cafes-best-general']?.meta)).toBe(true);
+    expect(store.manifest().weeks).toHaveLength(2);
+  });
 });
 
 describe('loadRaw failure modes', () => {
@@ -99,49 +147,91 @@ describe('loadRaw failure modes', () => {
     dir = undefined;
   });
 
-  it('throws on a manifest schemaVersion mismatch', () => {
+  function freshCopy(): string {
     dir = copyRawFixture();
-    editJson(join(dir, 'manifest.json'), (manifest) => {
+    return dir;
+  }
+
+  it('throws on a manifest schemaVersion mismatch', () => {
+    const storeDir = freshCopy();
+    editJson(join(storeDir, 'manifest.json'), (manifest) => {
       manifest['schemaVersion'] = 1;
     });
-    const storeDir = dir;
     expect(() => loadRaw(storeDir)).toThrow(SchemaVersionMismatchError);
   });
 
   it('throws on a bundle schemaVersion mismatch', () => {
-    dir = copyRawFixture();
-    editJson(join(dir, 'raw', SEALED_WEEK, 'bundle.json'), (bundle) => {
+    const storeDir = freshCopy();
+    editJson(join(storeDir, 'raw', LATEST_WEEK, 'bundle.json'), (bundle) => {
       bundle['schemaVersion'] = 3;
     });
-    expect(() => loadRaw(dir ?? '').week(SEALED_WEEK)).toThrow(SchemaVersionMismatchError);
+    expect(() => loadRaw(storeDir).week(LATEST_WEEK)).toThrow(SchemaVersionMismatchError);
   });
 
   it('throws on a response file schemaVersion mismatch', () => {
-    dir = copyRawFixture();
-    editJson(join(dir, 'raw', SEALED_WEEK, 'runs.json'), (file) => {
+    const storeDir = freshCopy();
+    editJson(join(storeDir, 'raw', LATEST_WEEK, 'runs.json'), (file) => {
       file['schemaVersion'] = 1;
     });
-    const store = loadRaw(dir);
-    const runs = store.week(SEALED_WEEK).globals[0];
-    if (!runs) throw new Error('fixture lost its runs record');
-    expect(() => store.read(runs, BulkResultsResponseSchema)).toThrow(SchemaVersionMismatchError);
+    const store = loadRaw(storeDir);
+    const runs = required(findGlobalRecord(store.week(LATEST_WEEK), 'runs'), 'runs');
+    expect(() => store.read(runs, RunsResponseSchema)).toThrow(SchemaVersionMismatchError);
+  });
+
+  it('names the file when a body does not match its schema', () => {
+    const store = loadRaw(RAW_FIXTURE);
+    const runs = required(findGlobalRecord(store.week(LATEST_WEEK), 'runs'), 'runs');
+    expect(() => store.read(runs, ModelsResponseSchema)).toThrow(StoreFileError);
+    expect(() => store.read(runs, ModelsResponseSchema)).toThrow(/raw\/2026-12-13\/runs\.json/);
+  });
+
+  it('throws when a record points at a file stored under another key', () => {
+    const store = loadRaw(RAW_FIXTURE);
+    const runs = required(findGlobalRecord(store.week(LATEST_WEEK), 'runs'), 'runs');
+    const wrong: RawRequestRecord = { ...runs, key: 'models' };
+    expect(() => store.read(wrong, ModelsResponseSchema)).toThrow(/does not match record key/);
+  });
+
+  it('throws when a week listed in the manifest is not sealed', () => {
+    const storeDir = freshCopy();
+    editJson(join(storeDir, 'manifest.json'), (manifest) => {
+      manifest['weeks'] = [BACKFILL_WEEK, LATEST_WEEK, UNSEALED_WEEK];
+      manifest['latestWeek'] = UNSEALED_WEEK;
+    });
+    expect(() => loadRaw(storeDir).week(UNSEALED_WEEK)).toThrow(
+      /listed in the manifest but not sealed/,
+    );
   });
 
   it('rejects a sealed week that holds a stale record', () => {
-    dir = copyRawFixture();
-    editJson(join(dir, 'raw', UNSEALED_WEEK, 'bundle.json'), (bundle) => {
+    const storeDir = freshCopy();
+    editJson(join(storeDir, 'raw', UNSEALED_WEEK, 'bundle.json'), (bundle) => {
       bundle['sealed'] = true;
-      bundle['sealedAt'] = '2026-12-08T00:00:00Z';
+      bundle['sealedAt'] = '2026-12-22T00:00:00Z';
     });
-    expect(() => loadRaw(dir ?? '').week(UNSEALED_WEEK)).toThrow(
-      /stale record can never be sealed/,
-    );
+    expect(() => loadRaw(storeDir).week(UNSEALED_WEEK)).toThrow(/stale record can never be sealed/);
+  });
+
+  it('rejects an entity file without fetch meta', () => {
+    const storeDir = freshCopy();
+    editJson(join(storeDir, 'raw', 'entities', `${PAUL_BASSETT}.json`), (file) => {
+      delete file['meta'];
+    });
+    expect(() => loadRaw(storeDir).entity(PAUL_BASSETT)).toThrow(StoreFileError);
+  });
+
+  it('rejects a 301 entity read without a redirect body', () => {
+    const storeDir = freshCopy();
+    editJson(join(storeDir, 'raw', 'entities', `${PAUL_BASSETT}.json`), (file) => {
+      const meta = file['meta'] as Record<string, unknown>;
+      meta['status'] = 301;
+    });
+    expect(() => loadRaw(storeDir).entity(PAUL_BASSETT)).toThrow(/301 entity read/);
   });
 
   it('refuses record files outside the store', () => {
     const store = loadRaw(RAW_FIXTURE);
-    const record = store.week(SEALED_WEEK).globals[0];
-    if (!record) throw new Error('fixture lost its runs record');
+    const record = required(findGlobalRecord(store.week(LATEST_WEEK), 'runs'), 'runs');
     expect(() =>
       store.read({ ...record, file: '../../package.json' }, BulkResultsResponseSchema),
     ).toThrow(/outside the raw store/);

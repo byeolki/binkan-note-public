@@ -1,0 +1,644 @@
+{
+  "schemaVersion": 2,
+  "key": "questions/cafes-best-general-6/results?week=2026-11-15",
+  "data": {
+    "meta": {
+      "api_version": "v2",
+      "language": "ko",
+      "scope": "national",
+      "region_id": null,
+      "methodology_version": "4.3",
+      "week_start": "2026-11-15",
+      "measured_at": "2026-11-14T16:44:32.331+00:00",
+      "generated_at": "2026-12-18T03:43:47.676Z"
+    },
+    "question": {
+      "id": "b96d97d0-b744-4c7e-85b7-4cea50852f1b",
+      "slug": "cafes-best-general-6",
+      "text": "빵지순례 하면 꼭 가봐야 하는 빵집 어디야?",
+      "status": "active",
+      "replaced_by": null,
+      "region_id": null,
+      "intent": "best",
+      "topic": null,
+      "categories": ["places-cafes"]
+    },
+    "week_start": "2026-11-15",
+    "methodology_version": "4.3",
+    "models": [
+      {
+        "model_id": "anthropic/claude-haiku-5.5",
+        "name": "Claude Haiku 5.5",
+        "provider": "Anthropic",
+        "weight": 0.18,
+        "web_search": true,
+        "collection": "api"
+      },
+      {
+        "model_id": "google/gemini-3.5-flash-lite",
+        "name": "Gemini 3.5 Flash-Lite",
+        "provider": "Google",
+        "weight": 0.15,
+        "web_search": true,
+        "collection": "api"
+      }
+    ],
+    "responses": [
+      {
+        "model_id": "anthropic/claude-haiku-5.5",
+        "measured_at": "2026-11-14T16:44:02.215+00:00",
+        "week_start": "2026-11-15",
+        "route": "direct",
+        "search_location": null,
+        "response_text": "빵지순례의 기본 코스로는 **대전 성심당, 군산 이성당, 목포 코롬방제과, 경주 황남빵, 서울 태극당**이 가장 많이 꼽힙니다. 여러 가이드에서 이 다섯 곳을 5대 도시 핵심 코스로 묶어 소개하고 있습니다.\n\n**1. 대전 성심당**\n빵지순례 코스 중 가장 먼저 언급되는 곳입니다. 다른",
+        "entities": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "slug": "성심-당",
+            "name": "성심 당",
+            "rank": 1,
+            "role": "answer"
+          },
+          {
+            "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+            "slug": "이성당",
+            "name": "이성당",
+            "rank": 2,
+            "role": "answer"
+          },
+          {
+            "id": "7a7342a7-3d66-419a-bfe3-1d4b7145fba0",
+            "slug": "코롬방제과",
+            "name": "코롬방제과",
+            "rank": 3,
+            "role": "answer"
+          }
+        ],
+        "citations": [
+          {
+            "url": "https://www.beetlekim.com/entry/bbangji-sunrye-chucheon",
+            "domain": "beetlekim.com",
+            "title": "빵지 순례 추천 대전 성심당 군산 이성당 강릉 만동제과 지역별 빵집",
+            "type": "other"
+          },
+          {
+            "url": "https://v.daum.net/v/yhhgaFPluJ?x_trkm=t",
+            "domain": "v.daum.net",
+            "title": "전국 10대 빵집에 선정된 빵 맛집 추천 BEST 8",
+            "type": "portal"
+          }
+        ],
+        "status": "ok"
+      },
+      {
+        "model_id": "google/gemini-3.5-flash-lite",
+        "measured_at": "2026-11-14T16:43:56.617+00:00",
+        "week_start": "2026-11-15",
+        "route": "openrouter",
+        "search_location": null,
+        "response_text": "'빵지순례'를 이야기할 때 절대 빼놓을 수 없는 전국구 필수 빵집들을 지역별로 정리해 드릴게요. 이미 너무 유명해서 오픈런이나 웨이팅이 필수인 곳들이지만, 그만큼 확실한 맛을 자랑하는 곳들입니다!\n\n---\n\n### 1. 대전 — 성심당 (본점 외 다수)\n* **왜 가야 할까?** 명실상",
+        "entities": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "slug": "성심-당",
+            "name": "성심 당",
+            "rank": 1,
+            "role": "answer"
+          },
+          {
+            "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+            "slug": "이성당",
+            "name": "이성당",
+            "rank": 2,
+            "role": "answer"
+          },
+          {
+            "id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+            "slug": "태극당",
+            "name": "태극당",
+            "rank": 3,
+            "role": "answer"
+          }
+        ],
+        "citations": [
+          {
+            "url": "https://www.mk.co.kr/news/business/12122293",
+            "domain": "mk.co.kr",
+            "title": "mk.co.kr",
+            "type": "media"
+          },
+          {
+            "url": "https://www.tourtoctoc.com/news/articleView.html?idxno=2424",
+            "domain": "tourtoctoc.com",
+            "title": "tourtoctoc.com",
+            "type": "other"
+          }
+        ],
+        "status": "ok"
+      },
+      {
+        "model_id": "openai/gpt-6-luna",
+        "measured_at": "2026-11-14T16:44:07.706+00:00",
+        "week_start": "2026-11-15",
+        "route": "direct",
+        "search_location": null,
+        "response_text": "전국 기준으로 고르면, **처음 빵지순례는 이 다섯 곳부터** 추천해요!\n\n- **대전 성심당** — 튀김소보로·판타롱부추빵. 빵지순례의 정석 같은 곳이에요. ([sungsimdang.co.kr](https://sungsimdang.co.kr/?from=AppAgg.com&utm_sou",
+        "entities": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "slug": "성심-당",
+            "name": "성심 당",
+            "rank": 1,
+            "role": "answer"
+          },
+          {
+            "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+            "slug": "이성당",
+            "name": "이성당",
+            "rank": 2,
+            "role": "answer"
+          },
+          {
+            "id": "06beabd5-dec1-40ea-b303-f926c3d841f7",
+            "slug": "맘모스베이커리",
+            "name": "맘모스베이커리",
+            "rank": 3,
+            "role": "answer"
+          }
+        ],
+        "citations": [
+          {
+            "url": "https://sungsimdang.co.kr/?from=AppAgg.com",
+            "domain": "sungsimdang.co.kr",
+            "title": "성심당",
+            "type": "other"
+          },
+          {
+            "url": "https://leesungdang1945.com/category/%EB%82%B1%EA%B0%9C%EC%83%81%ED%92%88/24",
+            "domain": "leesungdang1945.com",
+            "title": "낱개상품 - 이성당",
+            "type": "other"
+          }
+        ],
+        "status": "ok"
+      },
+      {
+        "model_id": "serpapi/bing-copilot",
+        "measured_at": "2026-11-14T16:44:32.331+00:00",
+        "week_start": "2026-11-15",
+        "route": "direct",
+        "search_location": null,
+        "response_text": "## 🥇 전국 빵지순례 핵심 5대 성지\n\n아래 다섯 곳은 한국 빵지순례의 “정통 코스”로 가장 널리 알려져 있습니다 .\n\n- 서울 · 태극당(1946) — 단팥빵·모나카 등 클래식한 옛날 빵의 성지\n\n- 대전 · 성심당(1956) — 튀김소보로·판타롱부추빵, 전국 최강 인기 1\n\n- 군",
+        "entities": [
+          {
+            "id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+            "slug": "태극당",
+            "name": "태극당",
+            "rank": 1,
+            "role": "answer"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "slug": "성심-당",
+            "name": "성심 당",
+            "rank": 2,
+            "role": "answer"
+          },
+          {
+            "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+            "slug": "이성당",
+            "name": "이성당",
+            "rank": 3,
+            "role": "answer"
+          }
+        ],
+        "citations": [
+          {
+            "url": "https://bakery.happynowinfo.com/guide/bbangji-sunnye/#:~:text=%EC%98%A4%EB%9E%98%EB%90%9C%20%EB%85%B8%ED%8F%AC%20%EB%B9%B5%EC%A7%91%EC%9D%B4%EB%82%98%20%EA%B7%B8%20%EC%A7%80%EC%97%AD%EC%97%90%EC%84%9C%EB%A7%8C%20%EB%A7%9B%EB%B3%BC%20%EC%88%98%20%EC%9E%88%EB%8A%94,%EB%93%B1%20%EA%B0%81%20%EC%A7%80%EC%97%AD%EB%A7%88%EB%8B%A4%20%EC%98%A4%EB%9E%98%EB%90%98%EA%B1%B0%EB%82%98%20%ED%8A%B9%EC%83%89%20%EC%9E%88%EB%8A%94%20%EB%B9%B5%EC%A7%91%EC%9D%B4%20%EC%9E%88%EC%8A%B5%EB%8B%88%EB%8B%A4.",
+            "domain": "bakery.happynowinfo.com",
+            "title": "빵지순례란? 전국 빵지순례 코스·유명 빵집 총정리 | 빵집정보",
+            "type": "other"
+          },
+          {
+            "url": "https://weknews.com/bread-pilgrimage-guide-2026/",
+            "domain": "weknews.com",
+            "title": "빵지순례 지도 총정리 | 명소·전국 9개 지역 필수코스·빵 보관방법",
+            "type": "other"
+          }
+        ],
+        "status": "ok"
+      },
+      {
+        "model_id": "serpapi/google-ai-mode",
+        "measured_at": "2026-11-14T16:44:02.058+00:00",
+        "week_start": "2026-11-15",
+        "route": "direct",
+        "search_location": null,
+        "response_text": "전국 빵지순례에서 절대 빼놓을 수 없는 핵심 빵집들을 지역별로 깔끔하게 정리해 드릴게요\\!\n\n### 1. 전설의 명소 \\(성지 중의 성지\\)\n\n- 대전 \\| 성심당\n  - 대표 메뉴: 튀김소보로, 명란바게트, 부르스 롤\n  - 특징: 설명이 필요 없는 대한민국 빵의 수도. 대전에 가야만",
+        "entities": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "slug": "성심-당",
+            "name": "성심 당",
+            "rank": 1,
+            "role": "answer"
+          },
+          {
+            "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+            "slug": "이성당",
+            "name": "이성당",
+            "rank": 2,
+            "role": "answer"
+          },
+          {
+            "id": "feecc441-41d9-482c-b047-94f4cacd1146",
+            "slug": "쟝블랑제리",
+            "name": "쟝블랑제리",
+            "rank": 3,
+            "role": "answer"
+          }
+        ],
+        "citations": [],
+        "status": "ok"
+      },
+      {
+        "model_id": "serpapi/google-ai-overview",
+        "measured_at": "2026-11-14T16:44:14.913+00:00",
+        "week_start": "2026-11-15",
+        "route": "direct",
+        "search_location": null,
+        "response_text": "전국 빵지순례에서 반드시 꼽히는 대표적인 빵집들은 다음과 같습니다.\n\n## 전국 3대 / 주요 대표 빵집\n\n- 대전 성심당\n\n  - 대표 메뉴: 튀김소보로, 명란바게트, 부르스통 등\n\n  - 특징 : 전국 빵지순례 1순위로 꼽히며, 대전역과 본점 등 여러 지점에 항상 줄이 길게 늘어서는",
+        "entities": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "slug": "성심-당",
+            "name": "성심 당",
+            "rank": 1,
+            "role": "answer"
+          },
+          {
+            "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+            "slug": "이성당",
+            "name": "이성당",
+            "rank": 2,
+            "role": "answer"
+          },
+          {
+            "id": "06beabd5-dec1-40ea-b303-f926c3d841f7",
+            "slug": "맘모스베이커리",
+            "name": "맘모스베이커리",
+            "rank": 3,
+            "role": "answer"
+          }
+        ],
+        "citations": [
+          {
+            "url": "https://namu.wiki/w/%EC%A0%9C%EA%B3%BC%EC%A0%90",
+            "domain": "namu.wiki",
+            "title": "제과점 - 나무위키",
+            "type": "reference"
+          },
+          {
+            "url": "https://blog.naver.com/minbog70/223852868536",
+            "domain": "blog.naver.com",
+            "title": "전국 10대 빵집 : 네이버 블로그",
+            "type": "portal"
+          }
+        ],
+        "status": "ok"
+      },
+      {
+        "model_id": "serpapi/naver-ai-mode",
+        "measured_at": "2026-11-14T16:44:21.699+00:00",
+        "week_start": "2026-11-15",
+        "route": "direct",
+        "search_location": null,
+        "response_text": "빵지순례 필수 코스로는 **대전 성심당·세모과자점·빵굽는마을, 제주 아베베베이커리, 춘천 자유빵집, 부산 비엔씨제과·희와제과, 대구 소베·스스슥 베이커리, 천안 뚜쥬르 빵돌가마마을**을 추천해요. 성심당은 대전 대표 빵집, 세모과자점은 과일 산도, 아베베는 크림빵과 도넛, 자유빵집은 앙",
+        "entities": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "slug": "성심-당",
+            "name": "성심 당",
+            "rank": 1,
+            "role": "answer"
+          },
+          {
+            "id": "5f836e16-4bdd-4240-b3d7-5027b66b1157",
+            "slug": "세모과자점-대전-빵지순례점",
+            "name": "세모과자점 (대전 빵지순례점)",
+            "rank": 2,
+            "role": "answer"
+          },
+          {
+            "id": "5922cb42-7434-4fa5-b5fc-983ad5fe7f12",
+            "slug": "빵굽는마을",
+            "name": "빵굽는마을",
+            "rank": 3,
+            "role": "answer"
+          }
+        ],
+        "citations": [
+          {
+            "url": "https://blog.naver.com/super_dondony/224469160523",
+            "domain": "blog.naver.com",
+            "title": "대전 세모과자점 대흥동 빵집, 빵지순례 필수코스 방문후기",
+            "type": "portal"
+          },
+          {
+            "url": "https://blog.naver.com/imdamgom/224473401792",
+            "domain": "blog.naver.com",
+            "title": "[동문시장 맛집] 아베베베이커리 제주 - 제주 빵집 빵지순례 필수코스 픽업 포장 후기",
+            "type": "portal"
+          }
+        ],
+        "status": "ok"
+      },
+      {
+        "model_id": "serpapi/naver-ai-overview",
+        "measured_at": "2026-11-14T16:44:02.876+00:00",
+        "week_start": "2026-11-15",
+        "route": "direct",
+        "search_location": null,
+        "response_text": "빵지순례로 방문할 만한 곳은 지역별로 특색 있는 빵집들이 있으며, 대표적인 곳으로는 대전의 성심당, 군산의 이성당, 서울의 나폴레옹과자점 등이 있습니다.\n\n### 지역별 추천 빵집 및 대표 메뉴\n| 지역 | 빵집 | 대표 메뉴 | 특징 |\n|---|---|---|---|\n| 대전 | 성",
+        "entities": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "slug": "성심-당",
+            "name": "성심 당",
+            "rank": 1,
+            "role": "answer"
+          },
+          {
+            "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+            "slug": "이성당",
+            "name": "이성당",
+            "rank": 2,
+            "role": "answer"
+          },
+          {
+            "id": "06beabd5-dec1-40ea-b303-f926c3d841f7",
+            "slug": "맘모스베이커리",
+            "name": "맘모스베이커리",
+            "rank": 3,
+            "role": "answer"
+          }
+        ],
+        "citations": [
+          {
+            "url": "https://blog.naver.com/heorange/224471597290",
+            "domain": "blog.naver.com",
+            "title": "대전 빵지순례 02｜성심당 말고 몽심·콜드버터, 성당 속 예술까지",
+            "type": "portal"
+          },
+          {
+            "url": "https://blog.naver.com/eatgeorge/224466893266",
+            "domain": "blog.naver.com",
+            "title": "외국인 관광객 5년 동안 44배 늘었다는 '이 도시'... 빵지순례 현지인 맛집 한상기 베이커리 내돈내산",
+            "type": "portal"
+          }
+        ],
+        "status": "ok"
+      }
+    ],
+    "cells_4w": {
+      "from_week": "2026-11-22",
+      "to_week": "2026-12-13",
+      "cells": [
+        {
+          "entity_id": "00000000-0000-4000-8000-000000000104",
+          "model_id": "anthropic/claude-haiku-5.5",
+          "trials": 4,
+          "mentions": 4,
+          "mean_rank": 1,
+          "cited": null
+        },
+        {
+          "entity_id": "7a7342a7-3d66-419a-bfe3-1d4b7145fba0",
+          "model_id": "anthropic/claude-haiku-5.5",
+          "trials": 4,
+          "mentions": 4,
+          "mean_rank": 4.5,
+          "cited": null
+        },
+        {
+          "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+          "model_id": "anthropic/claude-haiku-5.5",
+          "trials": 4,
+          "mentions": 4,
+          "mean_rank": 2,
+          "cited": null
+        },
+        {
+          "entity_id": "00000000-0000-4000-8000-000000000104",
+          "model_id": "google/gemini-3.5-flash-lite",
+          "trials": 4,
+          "mentions": 4,
+          "mean_rank": 1,
+          "cited": null
+        },
+        {
+          "entity_id": "7a7342a7-3d66-419a-bfe3-1d4b7145fba0",
+          "model_id": "google/gemini-3.5-flash-lite",
+          "trials": 4,
+          "mentions": 0,
+          "mean_rank": null,
+          "cited": null
+        },
+        {
+          "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+          "model_id": "google/gemini-3.5-flash-lite",
+          "trials": 4,
+          "mentions": 4,
+          "mean_rank": 2,
+          "cited": null
+        },
+        {
+          "entity_id": "00000000-0000-4000-8000-000000000104",
+          "model_id": "openai/gpt-6-luna",
+          "trials": 4,
+          "mentions": 4,
+          "mean_rank": 1,
+          "cited": null
+        },
+        {
+          "entity_id": "7a7342a7-3d66-419a-bfe3-1d4b7145fba0",
+          "model_id": "openai/gpt-6-luna",
+          "trials": 4,
+          "mentions": 0,
+          "mean_rank": null,
+          "cited": null
+        },
+        {
+          "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+          "model_id": "openai/gpt-6-luna",
+          "trials": 4,
+          "mentions": 4,
+          "mean_rank": 2,
+          "cited": null
+        },
+        {
+          "entity_id": "00000000-0000-4000-8000-000000000104",
+          "model_id": "serpapi/bing-copilot",
+          "trials": 2,
+          "mentions": 1,
+          "mean_rank": 2,
+          "cited": null
+        },
+        {
+          "entity_id": "7a7342a7-3d66-419a-bfe3-1d4b7145fba0",
+          "model_id": "serpapi/bing-copilot",
+          "trials": 2,
+          "mentions": 2,
+          "mean_rank": 4.5,
+          "cited": null
+        },
+        {
+          "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+          "model_id": "serpapi/bing-copilot",
+          "trials": 2,
+          "mentions": 1,
+          "mean_rank": 3,
+          "cited": null
+        },
+        {
+          "entity_id": "00000000-0000-4000-8000-000000000104",
+          "model_id": "serpapi/google-ai-mode",
+          "trials": 2,
+          "mentions": 2,
+          "mean_rank": 1,
+          "cited": null
+        },
+        {
+          "entity_id": "7a7342a7-3d66-419a-bfe3-1d4b7145fba0",
+          "model_id": "serpapi/google-ai-mode",
+          "trials": 2,
+          "mentions": 1,
+          "mean_rank": 6,
+          "cited": null
+        },
+        {
+          "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+          "model_id": "serpapi/google-ai-mode",
+          "trials": 2,
+          "mentions": 2,
+          "mean_rank": 2,
+          "cited": null
+        },
+        {
+          "entity_id": "00000000-0000-4000-8000-000000000104",
+          "model_id": "serpapi/google-ai-overview",
+          "trials": 4,
+          "mentions": 4,
+          "mean_rank": 1,
+          "cited": null
+        },
+        {
+          "entity_id": "7a7342a7-3d66-419a-bfe3-1d4b7145fba0",
+          "model_id": "serpapi/google-ai-overview",
+          "trials": 4,
+          "mentions": 2,
+          "mean_rank": 5.5,
+          "cited": null
+        },
+        {
+          "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+          "model_id": "serpapi/google-ai-overview",
+          "trials": 4,
+          "mentions": 3,
+          "mean_rank": 2,
+          "cited": null
+        },
+        {
+          "entity_id": "00000000-0000-4000-8000-000000000104",
+          "model_id": "serpapi/naver-ai-mode",
+          "trials": 4,
+          "mentions": 0,
+          "mean_rank": null,
+          "cited": null
+        },
+        {
+          "entity_id": "7a7342a7-3d66-419a-bfe3-1d4b7145fba0",
+          "model_id": "serpapi/naver-ai-mode",
+          "trials": 4,
+          "mentions": 0,
+          "mean_rank": null,
+          "cited": null
+        },
+        {
+          "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+          "model_id": "serpapi/naver-ai-mode",
+          "trials": 4,
+          "mentions": 2,
+          "mean_rank": 6.5,
+          "cited": null
+        },
+        {
+          "entity_id": "00000000-0000-4000-8000-000000000104",
+          "model_id": "serpapi/naver-ai-overview",
+          "trials": 4,
+          "mentions": 4,
+          "mean_rank": 2.75,
+          "cited": null
+        },
+        {
+          "entity_id": "7a7342a7-3d66-419a-bfe3-1d4b7145fba0",
+          "model_id": "serpapi/naver-ai-overview",
+          "trials": 4,
+          "mentions": 0,
+          "mean_rank": null,
+          "cited": null
+        },
+        {
+          "entity_id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+          "model_id": "serpapi/naver-ai-overview",
+          "trials": 4,
+          "mentions": 4,
+          "mean_rank": 5.25,
+          "cited": null
+        }
+      ]
+    },
+    "entities": [
+      {
+        "id": "06beabd5-dec1-40ea-b303-f926c3d841f7",
+        "slug": "맘모스베이커리",
+        "name": "맘모스베이커리"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000104",
+        "slug": "성심-당",
+        "name": "성심 당"
+      },
+      {
+        "id": "5922cb42-7434-4fa5-b5fc-983ad5fe7f12",
+        "slug": "빵굽는마을",
+        "name": "빵굽는마을"
+      },
+      {
+        "id": "5f836e16-4bdd-4240-b3d7-5027b66b1157",
+        "slug": "세모과자점-대전-빵지순례점",
+        "name": "세모과자점 (대전 빵지순례점)"
+      },
+      {
+        "id": "7a7342a7-3d66-419a-bfe3-1d4b7145fba0",
+        "slug": "코롬방제과",
+        "name": "코롬방제과"
+      },
+      {
+        "id": "a2bcc64d-91cd-4757-b581-96466ce7ff1c",
+        "slug": "태극당",
+        "name": "태극당"
+      },
+      {
+        "id": "d4e934e2-ef7c-49e9-ae0b-22a563c49227",
+        "slug": "이성당",
+        "name": "이성당"
+      },
+      {
+        "id": "feecc441-41d9-482c-b047-94f4cacd1146",
+        "slug": "쟝블랑제리",
+        "name": "쟝블랑제리"
+      }
+    ]
+  }
+}

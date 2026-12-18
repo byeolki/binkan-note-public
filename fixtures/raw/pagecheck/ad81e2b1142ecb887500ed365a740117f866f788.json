@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 2,
+  "url": "https://blog.naver.com/sample-blogger/223000000001",
+  "status": "fetched",
+  "checkedAt": "2026-12-18T05:00:03Z",
+  "matchedChars": {
+    "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b": 10,
+    "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf": 0
+  },
+  "ambiguous": {
+    "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b": false,
+    "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf": false
+  }
+}
