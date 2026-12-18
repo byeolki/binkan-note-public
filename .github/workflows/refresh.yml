@@ -28,8 +28,9 @@ concurrency:
 
 jobs:
   refresh:
-    # Idle unless the repository variable is set, so a copy of this repository stays quiet.
-    if: vars.REFRESH_ENABLED == 'true'
+    # Scheduled runs stay idle unless the repository variable is set, so a copy of this
+    # repository stays quiet; a manual dispatch always runs.
+    if: github.event_name == 'workflow_dispatch' || vars.REFRESH_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
@@ -37,6 +38,14 @@ jobs:
       DATA_REF: ${{ inputs.data_ref || 'data' }}
       SKIP_PREFETCH: ${{ inputs.skip_prefetch == true && 'true' || 'false' }}
     steps:
+      # Only the data branch receives commits, so reading the API or checking pages for any other
+      # ref would spend quota on data that is thrown away.
+      - name: Check the data ref
+        if: env.DATA_REF != 'data' && env.SKIP_PREFETCH != 'true'
+        run: |
+          echo "data_ref '$DATA_REF' is not the data branch; set skip_prefetch to build and deploy from it" >&2
+          exit 1
+
       - name: Check out code
         uses: actions/checkout@v4
 
@@ -60,7 +69,7 @@ jobs:
       # its last step.
       - name: Prefetch
         id: prefetch
-        if: env.SKIP_PREFETCH != 'true'
+        if: env.SKIP_PREFETCH != 'true' && env.DATA_REF == 'data'
         continue-on-error: true
         timeout-minutes: 150
         env:
@@ -77,11 +86,14 @@ jobs:
             echo "key-like string found in the data" >&2
             exit 1
           fi
-          git add -A raw
-          [ -f manifest.json ] && git add manifest.json
-          [ -f ledger.jsonl ] && git add ledger.jsonl
-          # The ledger grows on every run; only raw reads and the manifest count as new data.
-          if git diff --cached --quiet -- raw manifest.json; then
+          # A run cut off mid-write (step timeout) can leave temp files behind.
+          find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +
+          if [ -d raw ]; then git add -A raw; fi
+          if [ -f manifest.json ]; then git add manifest.json; fi
+          if [ -f ledger.jsonl ]; then git add ledger.jsonl; fi
+          # The ledger grows on every run and the manifest follows raw; only raw reads count as
+          # new data.
+          if git diff --cached --quiet -- raw; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -96,10 +108,15 @@ jobs:
           git push origin HEAD:data
 
       # Derive, build, smoke and deploy need a sealed week, and a scheduled run without new raw
-      # data has nothing new to publish.
+      # data has nothing new to publish. The page check needs only a manifest.
       - name: Decide whether to publish
         id: gate
         run: |
+          if [ -f "$DATA_DIR/manifest.json" ]; then
+            echo "manifest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "manifest=false" >> "$GITHUB_OUTPUT"
+          fi
           if [ ! -f "$DATA_DIR/manifest.json" ]; then
             echo "no manifest yet; nothing to derive or deploy"
             echo "publish=false" >> "$GITHUB_OUTPUT"
@@ -110,18 +127,24 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Also runs without anything to publish when the page check is on, since the page check
+      # reads its targets from the derived site.
       - name: Derive (stored page checks)
         id: derive_first
-        if: steps.gate.outputs.publish == 'true'
+        if: >-
+          steps.gate.outputs.publish == 'true' ||
+          (steps.gate.outputs.manifest == 'true' && vars.PAGECHECK_ENABLED == 'true' &&
+          env.DATA_REF == 'data' && env.SKIP_PREFETCH != 'true')
         run: npm run derive -- --data-dir "$DATA_DIR"
 
       # Off until the PAGECHECK_ENABLED repository variable is set, since the reach of pages from
       # the runner has not been measured. Records are written one by one, so a partial pass is kept.
+      # Runs whether or not this run publishes, so pages cited by an unchanged week still get checked.
       - name: Page check
         id: pagecheck
         if: >-
-          steps.derive_first.outcome == 'success' && env.SKIP_PREFETCH != 'true' &&
-          vars.PAGECHECK_ENABLED == 'true'
+          steps.derive_first.outcome == 'success' && vars.PAGECHECK_ENABLED == 'true' &&
+          env.DATA_REF == 'data' && env.SKIP_PREFETCH != 'true'
         continue-on-error: true
         timeout-minutes: 60
         run: |
@@ -136,7 +159,8 @@ jobs:
             echo "key-like string found in the data" >&2
             exit 1
           fi
-          [ -d pagecheck ] && git add -A pagecheck
+          find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +
+          if [ -d pagecheck ]; then git add -A pagecheck; fi
           if git diff --cached --quiet; then
             echo "no page-check change"
             exit 0
@@ -148,20 +172,23 @@ jobs:
 
       - name: Derive (with new page checks)
         id: derive_second
-        if: steps.derive_first.outcome == 'success' && steps.pagecheck.outcome != 'skipped'
+        if: >-
+          steps.gate.outputs.publish == 'true' && steps.derive_first.outcome == 'success' &&
+          steps.pagecheck.outcome != 'skipped'
         run: npm run derive -- --data-dir "$DATA_DIR"
 
       - name: Commit derived data
         if: >-
-          steps.derive_first.outcome == 'success' && env.DATA_REF == 'data' &&
-          env.SKIP_PREFETCH != 'true'
+          steps.gate.outputs.publish == 'true' && steps.derive_first.outcome == 'success' &&
+          env.DATA_REF == 'data' && env.SKIP_PREFETCH != 'true'
         working-directory: data
         run: |
           if grep -rIl "grk""_" .; then
             echo "key-like string found in the data" >&2
             exit 1
           fi
-          [ -d derived ] && git add -A derived
+          find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +
+          if [ -d derived ]; then git add -A derived; fi
           if git diff --cached --quiet; then
             echo "no derived change"
             exit 0
@@ -173,7 +200,7 @@ jobs:
 
       - name: Build
         id: build
-        if: steps.derive_first.outcome == 'success'
+        if: steps.gate.outputs.publish == 'true' && steps.derive_first.outcome == 'success'
         run: npm run build
 
       - name: Install Playwright browser
@@ -205,10 +232,14 @@ jobs:
             echo "CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set; the deploy step fails" >&2
             exit 1
           fi
+          if [ -z "$PAGES_PROJECT" ]; then
+            echo "the PAGES_PROJECT repository variable is not set; the deploy step fails" >&2
+            exit 1
+          fi
           npx wrangler pages deploy dist --project-name "$PAGES_PROJECT" --branch main
 
       - name: Fail when prefetch needs attention
         if: always() && steps.prefetch.outcome == 'failure'
         run: |
-          echo "prefetch reported a refused key, an outage, or an open target week; see its log and the step summary" >&2
+          echo "prefetch reported a refused key, an outage or an open target week, or hit its step timeout; see its log and the step summary" >&2
           exit 1

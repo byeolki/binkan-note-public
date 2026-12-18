@@ -1,5 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempDir } from './helpers.ts';
 
 const WORKFLOW = readFileSync('.github/workflows/refresh.yml', 'utf8');
 
@@ -86,5 +89,85 @@ describe('refresh workflow', () => {
     expect(WORKFLOW).not.toContain('--backfill');
     expect(WORKFLOW.toLowerCase()).not.toMatch(/judg|grader|review/);
     expect(WORKFLOW).toContain('Single writer');
+  });
+
+  describe('round 2', () => {
+    const COMMIT_STEPS = ['Commit raw data', 'Commit page checks', 'Commit derived data'];
+    const TEMP_CLEANUP =
+      "find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +";
+
+    it('decides on new data from raw reads alone (item 1)', () => {
+      const commit = step('Commit raw data');
+      expect(commit).toContain('git diff --cached --quiet -- raw;');
+      expect(commit).not.toContain('-- raw manifest.json');
+    });
+
+    it('runs on a manual dispatch even with the schedule switched off (item 2)', () => {
+      expect(WORKFLOW).toContain(
+        "if: github.event_name == 'workflow_dispatch' || vars.REFRESH_ENABLED == 'true'",
+      );
+      expect(WORKFLOW).toContain('a manual dispatch always runs');
+    });
+
+    it('reads the API and pages only for the data branch and fails fast otherwise (item 3)', () => {
+      const names = stepNames();
+      expect(names[0]).toBe('Check the data ref');
+      expect(step('Check the data ref')).toContain(
+        "if: env.DATA_REF != 'data' && env.SKIP_PREFETCH != 'true'",
+      );
+      expect(step('Check the data ref')).toContain('exit 1');
+      expect(step('Prefetch')).toContain("env.DATA_REF == 'data'");
+      expect(step('Page check')).toContain("env.DATA_REF == 'data'");
+    });
+
+    it('checks pages whenever a manifest exists, publishing or not (item 4)', () => {
+      expect(step('Decide whether to publish')).toContain('manifest=true');
+      const derive = step('Derive (stored page checks)');
+      expect(derive).toContain("steps.gate.outputs.manifest == 'true'");
+      expect(derive).toContain("vars.PAGECHECK_ENABLED == 'true'");
+      expect(step('Page check')).not.toContain('steps.gate.outputs.publish');
+      expect(step('Commit page checks')).not.toContain('steps.gate.outputs.publish');
+      for (const name of ['Derive (with new page checks)', 'Commit derived data', 'Build']) {
+        expect(step(name)).toContain("steps.gate.outputs.publish == 'true'");
+      }
+    });
+
+    it('drops temp files and guards each git add on its folder (item 5)', () => {
+      for (const name of COMMIT_STEPS) {
+        const text = step(name);
+        expect(text.indexOf(TEMP_CLEANUP)).toBeGreaterThan(-1);
+        expect(text.indexOf(TEMP_CLEANUP)).toBeLessThan(text.indexOf('git add'));
+      }
+      expect(step('Commit raw data')).toContain('if [ -d raw ]; then git add -A raw; fi');
+      expect(step('Commit page checks')).toContain(
+        'if [ -d pagecheck ]; then git add -A pagecheck; fi',
+      );
+      expect(step('Commit derived data')).toContain(
+        'if [ -d derived ]; then git add -A derived; fi',
+      );
+    });
+
+    it('the temp-file cleanup removes temp files only and leaves .git alone (item 5)', () => {
+      const dir = tempDir('bn-cleanup-');
+      mkdirSync(join(dir, 'raw', '2026-12-13'), { recursive: true });
+      mkdirSync(join(dir, '.git'), { recursive: true });
+      const temp = join(dir, 'raw', '2026-12-13', 'bundle.json.tmp-123-abcd');
+      const kept = join(dir, 'raw', '2026-12-13', 'bundle.json');
+      const gitFile = join(dir, '.git', 'index.tmp-1');
+      for (const path of [temp, kept, gitFile]) writeFileSync(path, '{}');
+      execFileSync('bash', ['-ec', TEMP_CLEANUP], { cwd: dir, stdio: 'ignore' });
+      expect(existsSync(temp)).toBe(false);
+      expect(existsSync(kept)).toBe(true);
+      expect(existsSync(gitFile)).toBe(true);
+    });
+
+    it('checks every deploy setting first and names the timeout on failure (item 9)', () => {
+      const deploy = step('Deploy');
+      expect(deploy.indexOf('-z "$PAGES_PROJECT"')).toBeGreaterThan(-1);
+      expect(deploy.indexOf('-z "$PAGES_PROJECT"')).toBeLessThan(
+        deploy.indexOf('wrangler pages deploy'),
+      );
+      expect(step('Fail when prefetch needs attention')).toContain('timeout');
+    });
   });
 });
