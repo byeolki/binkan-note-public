@@ -37,15 +37,20 @@ const { id = 'brand-search' } = Astro.props;
 <script>
   import {
     GENRANK_HOME,
+    SEARCH_EMPTY,
     SEARCH_FAILED,
     SEARCH_TOO_SHORT,
     SUGGESTION_LEAD,
+    categoryMatchLead,
+    categoryMatchLink,
     suggestionTail,
     uncoveredLead,
+    uncoveredOutLink,
   } from './copy.ts';
   import {
     searchBrands,
     singleDestination,
+    type CoveredCategory,
     type SearchEntry,
     type SearchIndex,
     type SearchResult,
@@ -121,11 +126,21 @@ const { id = 'brand-search' } = Astro.props;
     return line;
   }
 
-  function uncoveredState(index: SearchIndex, nearest: readonly SearchEntry[]): HTMLElement {
+  function uncoveredState(
+    index: SearchIndex,
+    query: string,
+    nearest: readonly SearchEntry[],
+  ): HTMLElement {
     const box = element('div', 'uncovered');
     box.dataset['testid'] = 'uncovered';
     if (nearest.length > 0) box.append(suggestionLine(nearest));
-    box.append(element('p', 'uncovered-lead', uncoveredLead(index.categories.length)));
+    box.append(
+      element(
+        'p',
+        'uncovered-lead',
+        uncoveredLead(query, index.categories.length, index.coveredTopN),
+      ),
+    );
     const chips = element('ul', 'chips uncovered-chips');
     for (const category of index.categories) {
       const item = element('li', '');
@@ -136,9 +151,39 @@ const { id = 'brand-search' } = Astro.props;
     }
     box.append(chips);
     const out = element('p', 'uncovered-out');
-    out.append(link(GENRANK_HOME, 'GenRank.com에서 찾아보기'));
+    const outLink = link(GENRANK_HOME, uncoveredOutLink(query));
+    outLink.target = '_blank';
+    outLink.rel = 'noopener';
+    out.append(outLink);
     box.append(out);
     return box;
+  }
+
+  /** "'카페'는 카테고리 이름입니다." with a link to each matching category on /brands. */
+  function categoryState(query: string, categories: readonly CoveredCategory[]): HTMLElement {
+    const box = element('div', 'uncovered');
+    box.dataset['testid'] = 'category-match';
+    box.append(element('p', 'uncovered-lead', categoryMatchLead(query)));
+    const list = element('ul', 'chips uncovered-chips');
+    for (const category of categories) {
+      const item = element('li', '');
+      const anchor = link(
+        `${BRANDS_URL}#cat-${category.key}`,
+        categoryMatchLink(category.nameKo, category.brandCount),
+        'chip',
+      );
+      anchor.dataset['matchedCategory'] = category.key;
+      item.append(anchor);
+      list.append(item);
+    }
+    box.append(list);
+    return box;
+  }
+
+  function emptySubmit(): HTMLElement {
+    const message = element('p', 'empty', SEARCH_EMPTY);
+    message.dataset['testid'] = 'search-empty';
+    return message;
   }
 
   function tooShort(): HTMLElement {
@@ -147,11 +192,19 @@ const { id = 'brand-search' } = Astro.props;
     return message;
   }
 
-  function render(target: HTMLElement, index: SearchIndex, result: SearchResult): void {
+  function render(
+    target: HTMLElement,
+    index: SearchIndex,
+    query: string,
+    result: SearchResult,
+  ): void {
     target.replaceChildren();
+    const shown = query.trim();
     if (result.kind === 'match') target.append(matchList(result.entries));
-    if (result.kind === 'uncovered') target.append(uncoveredState(index, result.nearest));
+    if (result.kind === 'category') target.append(categoryState(shown, result.categories));
+    if (result.kind === 'uncovered') target.append(uncoveredState(index, shown, result.nearest));
     if (result.kind === 'too_short') target.append(tooShort());
+    if (result.kind === 'empty') target.append(emptySubmit());
   }
 
   function showFailure(target: HTMLElement, error: unknown): void {
@@ -170,8 +223,10 @@ const { id = 'brand-search' } = Astro.props;
     input.addEventListener('input', () => {
       loadIndex()
         .then((index) => {
+          // While typing only matches show; the other states wait for a submit.
           const result = searchBrands(index, input.value);
-          render(results, index, result.kind === 'match' ? result : { kind: 'empty' });
+          if (result.kind === 'match') render(results, index, input.value, result);
+          else results.replaceChildren();
         })
         .catch((error: unknown) => {
           showFailure(results, error);
@@ -187,7 +242,7 @@ const { id = 'brand-search' } = Astro.props;
             window.location.assign(destination);
             return;
           }
-          render(results, index, result);
+          render(results, index, input.value, result);
         })
         .catch((error: unknown) => {
           showFailure(results, error);
@@ -199,7 +254,7 @@ const { id = 'brand-search' } = Astro.props;
       input.value = initial;
       loadIndex()
         .then((index) => {
-          render(results, index, searchBrands(index, initial));
+          render(results, index, initial, searchBrands(index, initial));
         })
         .catch((error: unknown) => {
           showFailure(results, error);

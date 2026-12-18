@@ -29,17 +29,21 @@ export interface SearchEntry {
 export interface CoveredCategory {
   key: string;
   nameKo: string;
+  brandCount: number;
 }
 
 export interface SearchIndex {
   entries: SearchEntry[];
   categories: CoveredCategory[];
+  /** The top-N brands per category the site covers, stated in the uncovered message. */
+  coveredTopN: number;
 }
 
 export type SearchResult =
   | { kind: 'empty' }
   | { kind: 'too_short' }
   | { kind: 'match'; entries: SearchEntry[] }
+  | { kind: 'category'; categories: CoveredCategory[] }
   | { kind: 'uncovered'; nearest: SearchEntry[] };
 
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//u;
@@ -176,10 +180,15 @@ function partialQueryOf(rawQuery: string, query: string): string {
   return HOST_LIKE.test(host) ? normalizeForMatch(hostLabels(host)) : query;
 }
 
+/** Covered categories whose name contains the query, so "카페" leads to its brands. */
+function matchingCategories(index: SearchIndex, query: string): CoveredCategory[] {
+  return index.categories.filter((category) => normalizeForMatch(category.nameKo).includes(query));
+}
+
 /**
  * Exact key matches win; otherwise partial keys that contain the query. A query under two
- * characters asks for more; any other miss gives the uncovered state with the nearest covered
- * brands, same host first.
+ * characters asks for more; a miss that names a covered category gives that category; any other
+ * miss gives the uncovered state with the nearest covered brands, same host first.
  */
 export function searchBrands(index: SearchIndex, rawQuery: string): SearchResult {
   const query = normalizeQuery(rawQuery);
@@ -195,6 +204,8 @@ export function searchBrands(index: SearchIndex, rawQuery: string): SearchResult
           entry.partialKeys.some((key) => key.includes(partialQuery)),
         );
   if (partial.length > 0) return { kind: 'match', entries: partial };
+  const categories = matchingCategories(index, query);
+  if (categories.length > 0) return { kind: 'category', categories };
   return { kind: 'uncovered', nearest: nearestEntries(index, query, canonicalHost(rawQuery)) };
 }
 

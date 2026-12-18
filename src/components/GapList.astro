@@ -1,23 +1,26 @@
 ---
 import type { QuoteSpan, Surface, Worklist } from '@contracts/types.ts';
-import { ACTIONABLE_SHARE_LABEL_KO } from '../analysis/actions.ts';
 import Derived from './Derived.astro';
 import DerivedNote from './DerivedNote.astro';
 import DerivedShort from './DerivedShort.astro';
 import GapCompare from './GapCompare.astro';
+import GenrankOut from './GenrankOut.astro';
 import QuoteFigure from './QuoteFigure.astro';
 import SourceLine from './SourceLine.astro';
 import {
   GAP_VERDICT,
-  GENRANK_LINK,
   INTERVAL_CAVEAT,
   NEW_QUESTION,
-  NO_GAP,
+  OUT_OF_SCOPE_REASON,
+  QUESTION_SCORE_SOURCE,
+  actionableShareLine,
+  gapsShownLine,
+  noGapLine,
   surfacesLine,
   textMentionsLine,
   withSubject,
 } from './copy.ts';
-import { questionPath } from './site-data.ts';
+import { ABOUT_PATH, gapsHeadingId, questionPath } from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
@@ -32,7 +35,7 @@ const { worklist, surfaces, limit, headingLevel = 'h2', quoteUnderGap = false } 
 const Heading = headingLevel;
 const ItemHeading = headingLevel === 'h2' ? 'h3' : 'h4';
 const gaps = limit === undefined ? worklist.gaps : worklist.gaps.slice(0, limit);
-const headingId = `gaps-${worklist.brand.id}-${worklist.category.key}`;
+const headingId = gapsHeadingId(worklist);
 const brand = worklist.brand.name;
 const quoteGap = quoteUnderGap ? gaps.find((gap) => gap.quotes.length > 0) : undefined;
 const quote: QuoteSpan | undefined = quoteGap?.quotes[0];
@@ -46,16 +49,14 @@ const hasDerived = gaps.length > 0 || showScopeLines || limit !== undefined;
     <Heading id={headingId}>격차가 보인 질문</Heading>
     {limit !== undefined && worklist.gaps.length > limit && (
       <p class="block-sub">
-        <Derived>
-          격차 질문 {worklist.gaps.length}개 중 {limit}개
-        </Derived>
+        <Derived>{gapsShownLine(worklist.gaps.length, limit)}</Derived>
       </p>
     )}
     {hasDerived && <DerivedNote />}
   </div>
   {gaps.length === 0 && (
     <p class="empty" data-testid="no-gap">
-      {NO_GAP}
+      {noGapLine(brand, worklist.grid.length, worklist.outOfScopeQuestions)}
     </p>
   )}
   <ol class="gap-list">
@@ -64,7 +65,9 @@ const hasDerived = gaps.length > 0 || showScopeLines || limit !== undefined;
         <div class="gap-title">
           <span class={`verdict verdict-${gap.verdict}`}>{GAP_VERDICT[gap.verdict]}</span>
           <ItemHeading>
-            <a href={questionPath(worklist, gap.question.slug)}>{gap.question.text}</a>
+            <a class="question-link" href={questionPath(worklist, gap.question.slug)}>
+              {gap.question.text}
+            </a>
           </ItemHeading>
           {gap.question.state === 'new_question' && <span class="tag">{NEW_QUESTION}</span>}
         </div>
@@ -73,13 +76,16 @@ const hasDerived = gaps.length > 0 || showScopeLines || limit !== undefined;
           <li>
             <Derived>{surfacesLine(gap.rivalSurfaces, gap.brandSurfaces, brand)}</Derived>
           </li>
-          <li>비교 브랜드: {gap.benchmark.brands.map((b) => b.name).join(', ')}</li>
+          <li>
+            <a href={`${ABOUT_PATH}#benchmark`}>비교 브랜드</a>:{' '}
+            {gap.benchmark.brands.map((b) => b.name).join(', ')}
+          </li>
           {gap.actionableShare.n > 0 && (
-            <li>
-              {ACTIONABLE_SHARE_LABEL_KO}{' '}
-              <Derived>
-                {gap.actionableShare.n}개 중 {gap.actionableShare.k}개
-              </Derived>
+            <li data-testid="actionable-share">
+              <Derived>{actionableShareLine(gap.actionableShare)}</Derived>{' '}
+              <a class="about-ref" href={`${ABOUT_PATH}#actionability`}>
+                분류 기준
+              </a>
             </li>
           )}
           {(gap.textMentionsNotCounted ?? 0) > 0 && (
@@ -93,14 +99,13 @@ const hasDerived = gaps.length > 0 || showScopeLines || limit !== undefined;
         </ul>
         <p class="genrank-ref">
           {gap.question.genrankQuestionScore !== null && (
-            <span>
-              GenRank 질문 점수 <span data-genrank-number>{gap.question.genrankQuestionScore}</span>
+            <span data-testid="question-score">
+              <a href={`${ABOUT_PATH}#gap-verdict`}>GenRank 질문 점수</a>{' '}
+              <span data-genrank-number>{gap.question.genrankQuestionScore}</span>{' '}
+              {QUESTION_SCORE_SOURCE}
             </span>
           )}
-          <a href={gap.question.genrankUrl} data-genrank-link>
-            {GENRANK_LINK}
-            <span class="sr-only"> ({gap.question.text})</span>
-          </a>
+          <GenrankOut href={gap.question.genrankUrl} label={gap.question.text} />
         </p>
         {quote !== undefined && quoteGap === gap && (
           <QuoteFigure quote={quote} surfaces={surfaces} testId="gap-quote" />
@@ -118,7 +123,8 @@ const hasDerived = gaps.length > 0 || showScopeLines || limit !== undefined;
       {worklist.outOfScopeQuestions > 0 && (
         <li data-testid="out-of-scope">
           <Derived>범위 밖 질문 {worklist.outOfScopeQuestions}개</Derived> (기록된 주에 지금 AI{' '}
-          {surfaces.length}곳의 답변에 {withSubject(brand)} 한 번도 나오지 않은 질문)
+          {surfaces.length}곳의 답변에 {withSubject(brand)} 한 번도 나오지 않은 질문).{' '}
+          {OUT_OF_SCOPE_REASON}
         </li>
       )}
     </ul>

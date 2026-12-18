@@ -1,7 +1,16 @@
 ---
 import type { GapItem } from '@contracts/types.ts';
 import Derived from './Derived.astro';
-import { benchmarkLine, countLine, intervalRange, ratioFigure } from './copy.ts';
+import {
+  BENCHMARK_CARD_LABEL,
+  BENCHMARK_CARD_NOTE,
+  INTERVAL_TERM,
+  benchmarkLine,
+  countLine,
+  intervalBounds,
+  ratioFigure,
+} from './copy.ts';
+import { ABOUT_PATH } from './site-data.ts';
 
 interface Props {
   gap: GapItem;
@@ -19,17 +28,26 @@ const { gap, brandName } = Astro.props;
     </p>
     <p class="compare-detail">
       <Derived>{countLine(gap.brandRate)}</Derived>
-      <Derived>{intervalRange(gap.brandRate)}</Derived>
+      <span>
+        <a href={`${ABOUT_PATH}#interval`}>{INTERVAL_TERM}</a>
+        <Derived>{intervalBounds(gap.brandRate)}</Derived>
+      </span>
     </p>
   </div>
   <div class="compare-side">
-    <p class="compare-label">비교 브랜드</p>
+    <p class="compare-label" data-testid="benchmark-label">
+      <a href={`${ABOUT_PATH}#benchmark`}>{BENCHMARK_CARD_LABEL}</a>
+      <span class="compare-note">({BENCHMARK_CARD_NOTE})</span>
+    </p>
     <p class="figure" aria-hidden="true">
       <Derived>{ratioFigure(gap.benchmark.rate)}</Derived>
     </p>
     <p class="compare-detail">
       <Derived>{benchmarkLine(gap.benchmark.rate)}</Derived>
-      <Derived>{intervalRange(gap.benchmark.rate)}</Derived>
+      <span>
+        <a href={`${ABOUT_PATH}#interval`}>{INTERVAL_TERM}</a>
+        <Derived>{intervalBounds(gap.benchmark.rate)}</Derived>
+      </span>
     </p>
   </div>
 </div>

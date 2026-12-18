@@ -30,7 +30,8 @@ const INDEX: SearchIndex = {
     entry('s5', '별빛젤라또'),
     entry('s6', '숲속베이글', ['supsok-bagel.kr']),
   ],
-  categories: [{ key: 'cafes', nameKo: '카페' }],
+  categories: [{ key: 'cafes', nameKo: '카페 및 베이커리', brandCount: 6 }],
+  coveredTopN: 30,
 };
 
 function nearestNames(query: string): string[] {
@@ -53,6 +54,24 @@ describe('uncovered state (D3)', () => {
 
   it('a one-character query asks for two characters, even when a brand contains it', () => {
     expect(searchBrands(INDEX, '빵')).toEqual({ kind: 'too_short' });
+  });
+});
+
+describe('category names and empty queries (C5)', () => {
+  it.each(['카페', '베이커리', ' 카페 '])('"%s" names a covered category, not a brand', (query) => {
+    expect(searchBrands(INDEX, query)).toEqual({
+      kind: 'category',
+      categories: [{ key: 'cafes', nameKo: '카페 및 베이커리', brandCount: 6 }],
+    });
+  });
+
+  it('a brand match wins over a category match', () => {
+    expect(searchBrands(INDEX, '구름다방').kind).toBe('match');
+  });
+
+  it('an empty or blank query is empty', () => {
+    expect(searchBrands(INDEX, '')).toEqual({ kind: 'empty' });
+    expect(searchBrands(INDEX, '   ')).toEqual({ kind: 'empty' });
   });
 });
 

@@ -9,6 +9,7 @@ import type {
   CitedPage,
   CuratedConfig,
   DerivedSite,
+  GapItem,
   GapVerdict,
   MentionGridCell,
   SourcePanel,
@@ -108,6 +109,14 @@ export function getCurated(): CuratedConfig {
   return cachedCurated;
 }
 
+/**
+ * The top-N brands each category covers, as `config/curated.json` sets it; the largest when
+ * categories differ, since the copy states one cap.
+ */
+export function coveredTopN(): number {
+  return Math.max(...getCurated().categories.map((category) => category.coveredTopN));
+}
+
 export const BRANDS_PATH = '/brands/';
 export const ABOUT_PATH = '/about/';
 export const SEARCH_INDEX_PATH = '/search-index.json';
@@ -125,6 +134,16 @@ export function questionPath(
   questionSlug: string,
 ): string {
   return `${auditPath(worklist)}q/${questionSlug}/`;
+}
+
+/** Id of the audit page's gap-list heading, the target of the verdict's "격차 질문" link. */
+export function gapsHeadingId(worklist: Pick<Worklist, 'brand' | 'category'>): string {
+  return `gaps-${worklist.brand.id}-${worklist.category.key}`;
+}
+
+/** Id of the action-list heading, the target of the verdict's "할 일" link. */
+export function actionsHeadingId(worklist: Pick<Worklist, 'brand' | 'category'>): string {
+  return `actions-${worklist.brand.id}-${worklist.category.key}`;
 }
 
 /**
@@ -217,6 +236,31 @@ export function rivalMarkState(cell: MentionGridCell): CellState {
   return cell.rivalNamed ? 'mentioned' : 'not_mentioned';
 }
 
+/** Anchor id of one action item, on the audit page and the checklist alike. */
+export function actionAnchor(actionId: string): string {
+  return `todo-${actionId}`;
+}
+
+/**
+ * The checklist item that cites this question first, or null when no action rests on it. The
+ * actions are ordered by evidence, so the first match is the strongest.
+ */
+export function actionTarget(worklist: Worklist, questionSlug: string): string | null {
+  const action = worklist.actions.find((item) =>
+    item.evidence.some((ref) => ref.questionSlug === questionSlug),
+  );
+  return action === undefined ? null : `${actionsPath(worklist)}#${actionAnchor(action.id)}`;
+}
+
+/**
+ * The gap listed after this question, in the audit page's order; the first gap when this question
+ * has none; undefined after the last one.
+ */
+export function nextGap(worklist: Worklist, questionSlug: string): GapItem | undefined {
+  const position = worklist.gaps.findIndex((gap) => gap.question.slug === questionSlug);
+  return worklist.gaps[position + 1];
+}
+
 /** Verdict of the gap on a question, or undefined when the question has no gap. */
 export function gapVerdictFor(worklist: Worklist, questionSlug: string): GapVerdict | undefined {
   return worklist.gaps.find((gap) => gap.question.slug === questionSlug)?.verdict;
@@ -266,6 +310,10 @@ export function buildSearchIndex(site: DerivedSite): SearchIndex {
       },
     ];
   });
-  const categories = coveredByCategory(site).map(({ key, nameKo }) => ({ key, nameKo }));
-  return { entries, categories };
+  const categories = coveredByCategory(site).map(({ key, nameKo, brands }) => ({
+    key,
+    nameKo,
+    brandCount: brands.length,
+  }));
+  return { entries, categories, coveredTopN: coveredTopN() };
 }

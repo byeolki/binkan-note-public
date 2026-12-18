@@ -11,8 +11,11 @@ import {
   nextStepFor,
   rankMove,
   rankMoveLine,
+  SEARCH_EMPTY,
+  categoryMatchLead,
   textMentionsLine,
   uncoveredLead,
+  uncoveredOutLink,
 } from '../../src/components/copy.ts';
 import { normalizedEditDistance, normalizeQuery } from '../../src/components/search.ts';
 import type { BrandIndexEntry, DerivedSite, Worklist } from '../../src/contracts/types.ts';
@@ -114,7 +117,7 @@ test.describe('search on /', () => {
     await page.goto('/');
     await search(page, 'qqzz없는브랜드');
     const box = page.getByTestId('uncovered');
-    await expect(box).toContainText(uncoveredLead(coveredCategories.length));
+    await expect(box).toContainText(uncoveredLead('qqzz없는브랜드', coveredCategories.length, 30));
     await expect(box.locator('[data-covered-category]')).toHaveCount(coveredCategories.length);
     for (const key of coveredCategories) {
       await expect(box.locator(`[data-covered-category="${key}"]`)).toHaveAttribute(
@@ -122,10 +125,9 @@ test.describe('search on /', () => {
         `/brands/#cat-${key}`,
       );
     }
-    await expect(box.getByRole('link', { name: 'GenRank.com에서 찾아보기' })).toHaveAttribute(
-      'href',
-      /^https:\/\/www\.genrank\.com\//,
-    );
+    const out = box.getByRole('link', { name: uncoveredOutLink('qqzz없는브랜드') });
+    await expect(out).toHaveAttribute('href', /^https:\/\/www\.genrank\.com\//);
+    await expect(out).toHaveAttribute('target', '_blank');
     await page.screenshot({ path: `${SCREENS_DIR}/${info.project.name}-search-uncovered.png` });
   });
 
@@ -156,6 +158,28 @@ test.describe('search on /', () => {
     await search(page, singleBrand.name.slice(0, 1));
     await expect(page.getByTestId('too-short')).toHaveText(SEARCH_TOO_SHORT);
     await expect(page.getByTestId('uncovered')).toHaveCount(0);
+  });
+
+  test("a category name leads to that category's brands", async ({ page }) => {
+    const group = site.worklists[0];
+    if (group === undefined) throw new Error('fixture has no worklist');
+    const word = group.category.nameKo.split(' ').at(-1) ?? '';
+    await page.goto('/');
+    await search(page, word);
+    const box = page.getByTestId('category-match');
+    await expect(box).toContainText(categoryMatchLead(word));
+    await expect(box.locator(`[data-matched-category="${group.category.key}"]`)).toHaveAttribute(
+      'href',
+      `/brands/#cat-${group.category.key}`,
+    );
+    await expect(page.getByTestId('uncovered')).toHaveCount(0);
+  });
+
+  test('an empty submit asks for a name or address', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('[data-search-input]').first().press('Enter');
+    await expect(page.getByTestId('search-empty')).toHaveText(SEARCH_EMPTY);
+    await expect(page).toHaveURL('/');
   });
 
   test('/brands?q= runs the search with JavaScript on', async ({ page }) => {
@@ -303,7 +327,7 @@ test.describe('checklist page', () => {
     // Built without SITE_URL, so a site-relative link prints no address rather than a bare path.
     const evidenceLink = page.locator('[data-evidence-question] a').first();
     await expect(evidenceLink).not.toHaveAttribute('data-print-href', /./);
-    expect(await evidenceLink.evaluate((a) => getComputedStyle(a, '::after').content)).toBe('none');
+    await expect(evidenceLink).toBeHidden();
     const shown = page.locator('[data-url-shown]').first();
     expect(await shown.evaluate((a) => getComputedStyle(a, '::after').content)).toBe('none');
     const colors = await page
