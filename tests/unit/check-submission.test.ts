@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   findApiCallsInScripts,
+  caseless,
+  DENY_RULES,
   findApiKeys,
   findDenyListedPaths,
+  findKeysInMessages,
+  findKeysInPatch,
+  findReadmeProblems,
+  findTopLevelOutsideAllowList,
+  markedElementText,
+  parseCommitMessages,
   findPagesWithoutAttribution,
   findPagesWithoutEdition,
   findPlaceholderText,
@@ -16,6 +24,8 @@ import {
 
 // Built at runtime so this file never contains a string the key scan would flag.
 const FAKE_KEY = ['grk', 'Ab12Cd34Ef56Gh78'].join('_');
+
+const EDITION = 'data-testid="header-edition"';
 
 const PAGE_OK = `<html><body><header><p class="edition-meta" data-testid="header-edition" data-astro-cid-x>
 <span>2026년 12월 13일 에디션</span><a href="https://www.genrank.com">출처: GenRank.com</a></p></header></body></html>`;
@@ -41,11 +51,35 @@ describe('findDenyListedPaths', () => {
       'src/Prompts/a.ts',
       'docs/context/design.md',
       'docs/plans/a.md',
+      'docs/README.md',
+      'docs/status.md',
       'ops/export-public.sh',
       '.env',
       '.env.local',
       'config/.env.example',
       'probe/raw/a.json',
+      'claude.md',
+      'Claude.local.md',
+      'agents.md',
+      'pkg/Agents.MD',
+      'GEMINI.md',
+      'gemini.md',
+      '.Claude/settings.json',
+      '.gemini/settings.json',
+      '.codex/config.toml',
+      '.aider.conf.yml',
+      '.aiderignore',
+      '.windsurfrules',
+      '.windsurf/rules/a.md',
+      '.clinerules',
+      '.clinerules/a.md',
+      '.github/instructions/a.instructions.md',
+      '.mcp.json',
+      'paseo.json',
+      '.paseo/x',
+      '.agents/skills/a.md',
+      'Docs/x.md',
+      'OPS/run.sh',
     ];
     const result = findDenyListedPaths(flagged);
     expect(result).toHaveLength(flagged.length);
@@ -55,14 +89,17 @@ describe('findDenyListedPaths', () => {
   it('keeps ordinary paths, including look-alikes', () => {
     const kept = [
       'README.md',
-      'docs/README.md',
-      'docs/CLAUDE-notes.txt',
+      'CLAUDE-notes.txt',
+      'src/docs/a.md',
       'src/ops/thing.ts',
       'tests/probe.test.ts',
       'scripts/probe.ts',
       '.github/workflows/ci.yml',
       'src/environment.ts',
-      'docs/contextual.md',
+      'src/agents/a.ts',
+      'src/claude.ts',
+      '.github/workflows/instructions.yml',
+      'mcp.json',
       '',
     ];
     expect(findDenyListedPaths(kept)).toEqual([]);
@@ -107,6 +144,23 @@ describe('attribution and edition label', () => {
     ).toBe(false);
     expect(hasEditionLabel(PAGE_OK)).toBe(true);
   });
+
+  it('reads the whole marked element, not up to the first closing paragraph', () => {
+    const page =
+      '<div data-testid="header-edition"><p>GenRank</p><div><p>2026년 12월 13일 에디션</p></div></div>';
+    expect(hasEditionLabel(page)).toBe(true);
+    expect(
+      hasEditionLabel(
+        `${page.replace('2026년 12월 13일 에디션', '')}<p>2026년 12월 13일 에디션</p>`,
+      ),
+    ).toBe(false);
+  });
+
+  it('fails closed on an unclosed marked element', () => {
+    expect(
+      markedElementText('<p data-testid="header-edition">2026년 12월 13일 에디션', EDITION),
+    ).toBe(null);
+  });
 });
 
 describe('findApiCallsInScripts', () => {
@@ -116,6 +170,11 @@ describe('findApiCallsInScripts', () => {
       file('dist/b.html', '<script type="module">fetch("https://genrank.com/api/v2/x")</script>'),
     ];
     expect(findApiCallsInScripts(files)).toEqual(['dist/_astro/a.js', 'dist/b.html']);
+  });
+
+  it('flags a JSON-escaped API URL', () => {
+    const files = [file('dist/_astro/e.js', 'const u = "https:\\/\\/www.genrank.com\\/api\\/v2";')];
+    expect(findApiCallsInScripts(files)).toEqual(['dist/_astro/e.js']);
   });
 
   it('ignores plain links in HTML and the key page link', () => {
@@ -135,10 +194,81 @@ describe('findPlaceholderText', () => {
   });
 });
 
+describe('findKeysInPatch', () => {
+  const patch = [
+    '\0commit aaa111',
+    '',
+    'diff --git a/src/leak.ts b/src/leak.ts',
+    'new file mode 100644',
+    '--- /dev/null',
+    '+++ b/src/leak.ts',
+    '@@ -0,0 +1 @@',
+    `+export const key = '${FAKE_KEY}';`,
+    '\0commit bbb222',
+    '',
+    'diff --git a/src/leak.ts b/src/leak.ts',
+    '--- a/src/leak.ts',
+    '+++ /dev/null',
+    '@@ -1 +0,0 @@',
+    `-export const key = '${FAKE_KEY}';`,
+  ].join('\n');
+
+  it('reports commit and path for an added key line, without the key', () => {
+    const found = findKeysInPatch(patch);
+    expect(found).toEqual(['aaa111 src/leak.ts']);
+    expect(found.join('')).not.toContain(FAKE_KEY);
+  });
+
+  it('ignores removed lines and file headers', () => {
+    expect(findKeysInPatch(patch.split('\0commit bbb222')[1] ?? '')).toEqual([]);
+  });
+});
+
+describe('commit messages', () => {
+  it('parses sha and body pairs from NUL-separated log output', () => {
+    expect(parseCommitMessages('aaa\0feat: a\n\nbody\n\0\nbbb\0fix: b\n\0\n')).toEqual([
+      { sha: 'aaa', body: 'feat: a\n\nbody\n' },
+      { sha: 'bbb', body: 'fix: b\n' },
+    ]);
+  });
+
+  it('flags a key in a commit body', () => {
+    const messages = [
+      { sha: 'aaa', body: 'feat: a\n' },
+      { sha: 'bbb', body: `fix: b\n\nused ${FAKE_KEY} locally\n` },
+    ];
+    expect(findKeysInMessages(messages)).toEqual(['bbb (commit message)']);
+  });
+});
+
+describe('top-level allow-list and README', () => {
+  it('flags top-level entries outside the allow-list', () => {
+    const paths = ['src/a.ts', 'README.md', 'notes/a.md', 'package.json', 'scratch.txt'];
+    expect(findTopLevelOutsideAllowList(paths)).toEqual(['notes', 'scratch.txt']);
+  });
+
+  it('requires README.md with the AI tools section', () => {
+    expect(findReadmeProblems([])).toEqual(['README.md is missing']);
+    expect(findReadmeProblems([file('README.md', '# 빈칸노트\n')])).toEqual([
+      'README.md has no "## AI 도구 사용" section',
+    ]);
+    expect(
+      findReadmeProblems([file('README.md', '# 빈칸노트\n\n## AI 도구 사용\n\n- x\n')]),
+    ).toEqual([]);
+  });
+});
+
 describe('runChecks', () => {
+  const history = {
+    paths: ['src/a.ts', 'README.md'],
+    patch: '',
+    messages: [{ sha: 'aaa', body: 'feat: a\n' }],
+  };
+  const readme = file('README.md', '## AI 도구 사용\n');
   const clean = {
-    historyPaths: ['src/a.ts', 'README.md'],
-    trackedFiles: [file('src/a.ts', 'export {}')],
+    history,
+    trackedPaths: ['src/a.ts', 'README.md'],
+    trackedFiles: [file('src/a.ts', 'export {}'), readme],
     dist: [file('dist/index.html', PAGE_OK)],
   };
 
@@ -146,20 +276,26 @@ describe('runChecks', () => {
     const results = runChecks(clean);
     expect(results.map((r) => r.name)).toEqual([
       'deny-listed-paths-in-history',
+      'api-key-in-history',
+      'top-level-allow-list',
+      'readme-present',
       'api-key-pattern',
       'attribution-on-every-page',
       'edition-label-on-every-page',
       'no-genrank-api-in-shipped-js',
       'no-placeholder-text',
     ]);
-    expect(results.every((r) => r.failures.length === 0)).toBe(true);
+    expect(results.filter((r) => r.failures.length > 0)).toEqual([]);
   });
 
-  it('skips the history check in tree-only mode and dist checks without dist', () => {
-    const results = runChecks({ ...clean, historyPaths: null, dist: null });
+  it('skips the history checks in tree-only mode and dist checks without dist', () => {
+    const results = runChecks({ ...clean, history: null, dist: null });
     const skipped = results.filter((r) => r.skipped !== undefined).map((r) => r.name);
     expect(skipped).toEqual([
       'deny-listed-paths-in-history',
+      'api-key-in-history',
+      'top-level-allow-list',
+      'readme-present',
       'attribution-on-every-page',
       'edition-label-on-every-page',
       'no-genrank-api-in-shipped-js',
@@ -170,12 +306,23 @@ describe('runChecks', () => {
   it('fails when dist has no pages', () => {
     const results = runChecks({ ...clean, dist: [] });
     expect(results.find((r) => r.name === 'attribution-on-every-page')?.failures).toEqual([
-      'dist/ has no HTML pages',
+      'dist has no HTML pages',
     ]);
   });
 
+  it('scans every dist file for keys, whatever its extension', () => {
+    const dist = [
+      ...clean.dist,
+      file('dist/_astro/a.js.map', `x\n${FAKE_KEY}`),
+      file('dist/site', FAKE_KEY),
+    ];
+    expect(
+      runChecks({ ...clean, dist }).find((r) => r.name === 'api-key-pattern')?.failures,
+    ).toEqual(['dist/_astro/a.js.map:2', 'dist/site:1']);
+  });
+
   it('formats failures with their details', () => {
-    const results = runChecks({ ...clean, historyPaths: ['CLAUDE.md'] });
+    const results = runChecks({ ...clean, history: { ...history, paths: ['CLAUDE.md'] } });
     const text = formatResults(results);
     expect(text).toContain(
       'FAIL deny-listed-paths-in-history (1)\n  - CLAUDE.md (deny-list entry CLAUDE.md)',
@@ -184,26 +331,36 @@ describe('runChecks', () => {
   });
 });
 
-describe('toFilterRepoPathLines', () => {
+describe('deny-list patterns', () => {
+  it('writes case-insensitive character classes', () => {
+    expect(caseless('.md')).toBe('\\.[Mm][Dd]');
+  });
+
   it('prints one regex line per rule', () => {
     const lines = toFilterRepoPathLines().trimEnd().split('\n');
-    expect(lines).toHaveLength(11);
+    expect(lines).toHaveLength(DENY_RULES.length);
     expect(lines.every((line) => line.startsWith('regex:'))).toBe(true);
-    expect(lines).toContain('regex:^ops/');
+    expect(lines).toContain(`regex:^${caseless('ops')}/`);
+  });
+
+  it('uses only syntax that Python re reads the same way', () => {
+    for (const rule of DENY_RULES) expect(rule.pattern).not.toMatch(/\(\?<|\\[pPk]|\(\?[a-z]/);
   });
 });
 
 describe('parseArgs', () => {
-  it('reads flags and the root', () => {
-    expect(parseArgs(['--tree-only', '--root', '/tmp/x', '--no-dist'])).toEqual({
+  it('reads flags, the root and the dist directory', () => {
+    expect(parseArgs(['--tree-only', '--root', '/tmp/x', '--dist', '/tmp/d'])).toEqual({
       root: '/tmp/x',
       treeOnly: true,
-      noDist: true,
+      noDist: false,
+      dist: '/tmp/d',
       printFilterPaths: false,
     });
   });
 
-  it('rejects unknown arguments', () => {
+  it('rejects unknown and conflicting arguments', () => {
     expect(() => parseArgs(['--fast'])).toThrow('unknown argument: --fast');
+    expect(() => parseArgs(['--no-dist', '--dist', 'd'])).toThrow('conflict');
   });
 });

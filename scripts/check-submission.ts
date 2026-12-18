@@ -1,16 +1,18 @@
-// Pre-submission checks for the public repository and the built site in dist/.
+// Pre-submission checks for the public repository and the built site.
 //
-// Usage: tsx scripts/check-submission.ts [--tree-only] [--no-dist] [--root <dir>]
+// Usage: tsx scripts/check-submission.ts [--tree-only] [--no-dist] [--dist <dir>] [--root <dir>]
 //        tsx scripts/check-submission.ts --print-filter-paths
 //
-// --tree-only   skips the commit-history path check, for a checkout whose history keeps
+// --tree-only   skips the checks that read the whole history (paths, keys, commit messages), the
+//               top-level allow-list and the README check, for a checkout whose history keeps
 //               working files that are removed before publication.
-// --no-dist     skips the checks that read dist/ (for a source-only tree).
+// --no-dist     skips the checks that read the built site (for a source-only tree).
+// --dist <dir>  reads the built site from <dir> instead of <root>/dist.
 // --print-filter-paths prints the deny-list as `regex:` lines for `git filter-repo
 //               --paths-from-file`, so the export and this check share one list.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -20,31 +22,101 @@ export interface DenyRule {
   pattern: string;
 }
 
+/** Character classes instead of a flag, because filter-repo reads the patterns without flags. */
+export function caseless(text: string): string {
+  return text.replace(/[a-z.]/gi, (char) =>
+    char === '.' ? '\\.' : `[${char.toUpperCase()}${char.toLowerCase()}]`,
+  );
+}
+
+const agentFile = (name: string): DenyRule => ({
+  label: `${name.toUpperCase()}.md`,
+  pattern: `(^|/)${caseless(name)}(\\.[^/]+)?${caseless('.md')}$`,
+});
+const directory = (name: string, scope: 'anywhere' | 'root' = 'anywhere'): DenyRule => ({
+  label: `${name}/`,
+  pattern: `${scope === 'root' ? '^' : '(^|/)'}${caseless(name)}/`,
+});
+const prefix = (name: string): DenyRule => ({
+  label: `${name}*`,
+  pattern: `(^|/)${caseless(name)}[^/]*(/|$)`,
+});
+const exactName = (name: string): DenyRule => ({
+  label: name,
+  pattern: `(^|/)${caseless(name)}(/|$)`,
+});
+
 export const DENY_RULES: readonly DenyRule[] = [
-  { label: 'CLAUDE.md', pattern: '(^|/)CLAUDE(\\.[^/]+)?\\.md$' },
-  { label: 'AGENTS.md', pattern: '(^|/)AGENTS(\\.[^/]+)?\\.md$' },
-  { label: '.claude/', pattern: '(^|/)\\.claude/' },
-  { label: '.cursor*', pattern: '(^|/)\\.cursor[^/]*(/|$)' },
-  { label: '.github/copilot-instructions.md', pattern: '^\\.github/copilot-instructions\\.md$' },
-  { label: '*prompt*', pattern: '[Pp][Rr][Oo][Mm][Pp][Tt]' },
-  { label: 'docs/context/', pattern: '^docs/context/' },
-  { label: 'docs/plans/', pattern: '^docs/plans/' },
-  { label: 'ops/', pattern: '^ops/' },
-  { label: '.env*', pattern: '(^|/)\\.env[^/]*$' },
-  { label: 'probe/', pattern: '^probe/' },
+  agentFile('claude'),
+  agentFile('agents'),
+  agentFile('gemini'),
+  directory('.claude'),
+  directory('.gemini'),
+  directory('.codex'),
+  directory('.paseo'),
+  directory('.agents'),
+  prefix('.cursor'),
+  prefix('.aider'),
+  prefix('.windsurf'),
+  exactName('.clinerules'),
+  exactName('.mcp.json'),
+  exactName('paseo.json'),
+  {
+    label: '.github/copilot-instructions.md',
+    pattern: `^\\.github/${caseless('copilot-instructions.md')}$`,
+  },
+  { label: '.github/instructions/', pattern: `^\\.github/${caseless('instructions')}/` },
+  { label: '*prompt*', pattern: caseless('prompt') },
+  // The product ships no docs/ yet, so the whole directory stays private until one is needed.
+  directory('docs', 'root'),
+  directory('ops', 'root'),
+  directory('probe', 'root'),
+  { label: '.env*', pattern: `(^|/)${caseless('.env')}[^/]*$` },
 ];
+
+/** Top-level entries the public repository may contain; anything new fails until it is listed. */
+export const TOP_LEVEL_ALLOW_LIST: ReadonlySet<string> = new Set([
+  '.github',
+  'config',
+  'fixtures',
+  'public',
+  'scripts',
+  'src',
+  'tests',
+  '.gitignore',
+  '.nvmrc',
+  '.prettierignore',
+  '.prettierrc.json',
+  'astro.config.ts',
+  'eslint.config.js',
+  'package.json',
+  'package-lock.json',
+  'playwright.config.ts',
+  'tsconfig.json',
+  'vitest.config.ts',
+  'README.md',
+  'CHANGELOG.md',
+  'LICENSE',
+]);
 
 export const ATTRIBUTION = '출처: GenRank.com';
 /** The site header renders the edition label inside this element on every page. */
 export const EDITION_MARKER = 'data-testid="header-edition"';
 export const EDITION_LABEL_PATTERN = /\d{4}년 \d{1,2}월 \d{1,2}일 에디션/;
 export const API_KEY_PATTERN = /grk_[A-Za-z0-9_-]{8,}/;
-export const API_HOST_PATTERN = /genrank\.com\/api(?!-key)/;
+/** Bundlers may JSON-escape the slash (`genrank.com\/api`). */
+export const API_HOST_PATTERN = /genrank\.com\\?\/api(?!-key)/;
 export const PLACEHOLDER_TEXT = '작성 예정';
+export const README_AI_TOOLS_HEADING = /^##\s+AI 도구 사용\s*$/m;
 
 export interface TextFile {
   path: string;
   content: string;
+}
+
+export interface CommitMessage {
+  sha: string;
+  body: string;
 }
 
 export interface CheckResult {
@@ -67,6 +139,13 @@ export function findDenyListedPaths(paths: readonly string[]): string[] {
   });
 }
 
+export function findTopLevelOutsideAllowList(paths: readonly string[]): string[] {
+  const topLevel = new Set(paths.filter((path) => path !== '').map((path) => path.split('/')[0]));
+  return [...topLevel]
+    .filter((entry): entry is string => entry !== undefined && !TOP_LEVEL_ALLOW_LIST.has(entry))
+    .sort();
+}
+
 function linesMatching(file: TextFile, pattern: RegExp): number[] {
   return file.content.split('\n').flatMap((line, index) => (pattern.test(line) ? [index + 1] : []));
 }
@@ -77,16 +156,67 @@ export function findApiKeys(files: readonly TextFile[]): string[] {
   );
 }
 
+/** Commit header written by `--format` in readHistory; NUL cannot occur inside a diff line. */
+export const PATCH_COMMIT_HEADER = '\0commit ';
+
+/**
+ * Reports `<sha> <path>` for every added line that holds a key-shaped string, in the output of
+ * `git log -p --format=%x00commit%x20%H`. The key itself is never echoed, so CI logs stay clean.
+ */
+export function findKeysInPatch(patch: string): string[] {
+  const found = new Set<string>();
+  let commit = '';
+  let path = '';
+  let inHunk = false;
+  for (const line of patch.split('\n')) {
+    if (line.startsWith(PATCH_COMMIT_HEADER)) {
+      commit = line.slice(PATCH_COMMIT_HEADER.length).trim();
+      inHunk = false;
+    } else if (line.startsWith('diff ')) {
+      inHunk = false;
+    } else if (!inHunk && line.startsWith('+++ ')) {
+      path = line.slice(4).replace(/^b\//, '');
+    } else if (line.startsWith('@@')) {
+      inHunk = true;
+    } else if (inHunk && line.startsWith('+') && API_KEY_PATTERN.test(line)) {
+      found.add(`${commit} ${path}`);
+    }
+  }
+  return [...found];
+}
+
+export function findKeysInMessages(messages: readonly CommitMessage[]): string[] {
+  return messages
+    .filter((message) => API_KEY_PATTERN.test(message.body))
+    .map((message) => `${message.sha} (commit message)`);
+}
+
 export function findPagesWithoutAttribution(pages: readonly TextFile[]): string[] {
   return pages.filter((page) => !page.content.includes(ATTRIBUTION)).map((page) => page.path);
 }
 
+/** Text of the whole element that carries `marker`, including nested elements of the same tag. */
+export function markedElementText(html: string, marker: string): string | null {
+  const markerAt = html.indexOf(marker);
+  if (markerAt === -1) return null;
+  const open = html.lastIndexOf('<', markerAt);
+  const tagName = open === -1 ? undefined : /^<([a-zA-Z][\w-]*)/.exec(html.slice(open))?.[1];
+  if (tagName === undefined) return null;
+  const tags = new RegExp(`<(/?)${tagName}\\b[^>]*>`, 'gi');
+  tags.lastIndex = open;
+  let depth = 0;
+  for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
+    depth += tag[1] === '/' ? -1 : 1;
+    if (depth === 0) {
+      return html.slice(open, tag.index + tag[0].length).replace(/<[^>]*>/g, ' ');
+    }
+  }
+  return null;
+}
+
 export function hasEditionLabel(html: string): boolean {
-  const start = html.indexOf(EDITION_MARKER);
-  if (start === -1) return false;
-  const end = html.indexOf('</p>', start);
-  const element = html.slice(start, end === -1 ? undefined : end).replace(/<[^>]*>/g, ' ');
-  return EDITION_LABEL_PATTERN.test(element);
+  const text = markedElementText(html, EDITION_MARKER);
+  return text !== null && EDITION_LABEL_PATTERN.test(text);
 }
 
 export function findPagesWithoutEdition(pages: readonly TextFile[]): string[] {
@@ -113,43 +243,78 @@ export function findPlaceholderText(files: readonly TextFile[]): string[] {
   );
 }
 
+export function findReadmeProblems(trackedFiles: readonly TextFile[]): string[] {
+  const readme = trackedFiles.find((file) => file.path === 'README.md');
+  if (readme === undefined) return ['README.md is missing'];
+  return README_AI_TOOLS_HEADING.test(readme.content)
+    ? []
+    : ['README.md has no "## AI 도구 사용" section'];
+}
+
 export function toFilterRepoPathLines(rules: readonly DenyRule[] = DENY_RULES): string {
   return rules.map((rule) => `regex:${rule.pattern}\n`).join('');
 }
 
+export interface HistoryInputs {
+  /** Every path in any commit of any ref (merges included), plus the tracked paths. */
+  paths: readonly string[];
+  /** `git log --all -m -p` output with PATCH_COMMIT_HEADER lines. */
+  patch: string;
+  messages: readonly CommitMessage[];
+}
+
 export interface CheckInputs {
-  historyPaths: readonly string[] | null;
+  history: HistoryInputs | null;
+  trackedPaths: readonly string[];
   trackedFiles: readonly TextFile[];
+  /** Every file under the built site, whatever its extension. */
   dist: readonly TextFile[] | null;
 }
 
+export const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
+  '.html',
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.css',
+  '.json',
+  '.map',
+  '.md',
+  '.txt',
+  '.xml',
+  '.svg',
+  '.webmanifest',
+]);
+
 export function runChecks(inputs: CheckInputs): CheckResult[] {
-  const { historyPaths, trackedFiles, dist } = inputs;
+  const { history, trackedPaths, trackedFiles, dist } = inputs;
   const pages = dist?.filter((file) => extname(file.path) === '.html') ?? [];
   const scripts = dist?.filter((file) => ['.html', '.js', '.mjs'].includes(extname(file.path)));
-  const distSkip = dist === null ? 'dist/ checks disabled (--no-dist)' : undefined;
+  const distText = dist?.filter((file) => TEXT_EXTENSIONS.has(extname(file.path))) ?? [];
   const distResult = (name: string, failures: () => string[]): CheckResult =>
-    distSkip === undefined
-      ? { name, failures: failures() }
-      : { name, failures: [], skipped: distSkip };
+    dist === null
+      ? { name, failures: [], skipped: 'dist checks disabled (--no-dist)' }
+      : { name, failures: failures() };
+  const historyResult = (name: string, failures: (h: HistoryInputs) => string[]): CheckResult =>
+    history === null
+      ? { name, failures: [], skipped: 'history checks disabled (--tree-only)' }
+      : { name, failures: failures(history) };
 
   return [
-    historyPaths === null
-      ? {
-          name: 'deny-listed-paths-in-history',
-          failures: [],
-          skipped: 'history check disabled (--tree-only)',
-        }
-      : { name: 'deny-listed-paths-in-history', failures: findDenyListedPaths(historyPaths) },
+    historyResult('deny-listed-paths-in-history', (h) => findDenyListedPaths(h.paths)),
+    historyResult('api-key-in-history', (h) => [
+      ...findKeysInPatch(h.patch),
+      ...findKeysInMessages(h.messages),
+    ]),
+    historyResult('top-level-allow-list', () => findTopLevelOutsideAllowList(trackedPaths)),
+    historyResult('readme-present', () => findReadmeProblems(trackedFiles)),
     { name: 'api-key-pattern', failures: findApiKeys([...trackedFiles, ...(dist ?? [])]) },
     distResult('attribution-on-every-page', () =>
-      dist !== null && pages.length === 0
-        ? ['dist/ has no HTML pages']
-        : findPagesWithoutAttribution(pages),
+      pages.length === 0 ? ['dist has no HTML pages'] : findPagesWithoutAttribution(pages),
     ),
     distResult('edition-label-on-every-page', () => findPagesWithoutEdition(pages)),
     distResult('no-genrank-api-in-shipped-js', () => findApiCallsInScripts(scripts ?? [])),
-    distResult('no-placeholder-text', () => findPlaceholderText(dist ?? [])),
+    distResult('no-placeholder-text', () => findPlaceholderText(distText)),
   ];
 }
 
@@ -164,73 +329,137 @@ export function formatResults(results: readonly CheckResult[]): string {
     .join('\n');
 }
 
-const TEXT_EXTENSIONS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.txt', '.xml', '.svg']);
-
 function hasNulByte(buffer: Buffer): boolean {
   return buffer.subarray(0, 8000).includes(0);
 }
 
 function git(root: string, args: readonly string[]): string {
-  return execFileSync('git', ['-C', root, ...args], {
+  return execFileSync('git', ['-C', root, '-c', 'core.quotePath=false', ...args], {
     encoding: 'utf8',
-    maxBuffer: 256 * 1024 * 1024,
+    maxBuffer: 1024 * 1024 * 1024,
   });
 }
 
-function readTrackedFiles(root: string): TextFile[] {
-  return git(root, ['ls-files', '-z'])
-    .split('\0')
-    .filter((path) => path !== '' && existsSync(join(root, path)))
-    .flatMap((path) => {
-      const absolute = join(root, path);
-      if (!statSync(absolute).isFile()) return [];
-      const buffer = readFileSync(absolute);
-      return hasNulByte(buffer) ? [] : [{ path, content: buffer.toString('utf8') }];
-    });
+function splitNul(output: string): string[] {
+  return output.split('\0').filter((part) => part !== '');
+}
+
+function readTrackedPaths(root: string): string[] {
+  return splitNul(git(root, ['ls-files', '-z']));
+}
+
+/** Symlinks are skipped: their targets are either tracked themselves or outside the repository. */
+function isRegularFile(path: string): boolean {
+  return existsSync(path) && lstatSync(path).isFile();
+}
+
+function readTrackedFiles(root: string, paths: readonly string[]): TextFile[] {
+  return paths.flatMap((path) => {
+    const absolute = join(root, path);
+    if (!isRegularFile(absolute)) return [];
+    const buffer = readFileSync(absolute);
+    return hasNulByte(buffer) ? [] : [{ path, content: buffer.toString('utf8') }];
+  });
+}
+
+export function parseCommitMessages(output: string): CommitMessage[] {
+  const parts = output.split('\0');
+  const messages: CommitMessage[] = [];
+  for (let index = 0; index + 1 < parts.length; index += 2) {
+    messages.push({ sha: (parts[index] ?? '').trim(), body: parts[index + 1] ?? '' });
+  }
+  return messages;
+}
+
+function readHistory(root: string, trackedPaths: readonly string[]): HistoryInputs {
+  // -m lists files a merge adds relative to each parent; plain `log` prints no file list for merges.
+  const historyPaths = splitNul(
+    git(root, ['log', '--all', '-m', '-z', '--no-renames', '--name-only', '--format=']),
+  );
+  return {
+    paths: [...historyPaths, ...trackedPaths],
+    patch: git(root, [
+      'log',
+      '--all',
+      '-m',
+      '-p',
+      '--text',
+      '--no-color',
+      '--no-ext-diff',
+      '--no-renames',
+      `--format=%x00commit%x20%H`,
+    ]),
+    messages: parseCommitMessages(git(root, ['log', '--all', '--format=%H%x00%B%x00'])),
+  };
 }
 
 function listFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
+    if (entry.isSymbolicLink()) return [];
     return entry.isDirectory() ? listFiles(path) : [path];
   });
 }
 
-function readDist(root: string): TextFile[] {
-  const distDir = join(root, 'dist');
+/** Non-text files are decoded as latin1 so the ASCII key pattern still matches inside them. */
+function readDist(root: string, distDir: string): TextFile[] {
   if (!existsSync(distDir)) {
-    throw new Error('dist/ not found; run `npm run build` first or pass --no-dist');
+    throw new Error(`${distDir} not found; run \`npm run build\` first or pass --no-dist`);
   }
-  return listFiles(distDir)
-    .filter((path) => TEXT_EXTENSIONS.has(extname(path)))
-    .map((path) => ({
-      path: relative(root, path).split(sep).join('/'),
-      content: readFileSync(path, 'utf8'),
-    }));
+  return listFiles(distDir).map((path) => ({
+    path: relative(root, path).split(sep).join('/'),
+    content: readFileSync(path, TEXT_EXTENSIONS.has(extname(path)) ? 'utf8' : 'latin1'),
+  }));
 }
 
-interface Options {
+export interface Options {
   root: string;
   treeOnly: boolean;
   noDist: boolean;
+  dist: string | null;
   printFilterPaths: boolean;
 }
 
 export function parseArgs(argv: readonly string[]): Options {
-  const options: Options = { root: '.', treeOnly: false, noDist: false, printFilterPaths: false };
+  const options: Options = {
+    root: '.',
+    treeOnly: false,
+    noDist: false,
+    dist: null,
+    printFilterPaths: false,
+  };
+  const valueAfter = (index: number, flag: string): string => {
+    const value = argv[index + 1];
+    if (value === undefined) throw new Error(`${flag} needs a directory`);
+    return value;
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--tree-only') options.treeOnly = true;
     else if (arg === '--no-dist') options.noDist = true;
     else if (arg === '--print-filter-paths') options.printFilterPaths = true;
     else if (arg === '--root') {
-      const value = argv[index + 1];
-      if (value === undefined) throw new Error('--root needs a directory');
-      options.root = value;
+      options.root = valueAfter(index, arg);
+      index += 1;
+    } else if (arg === '--dist') {
+      options.dist = valueAfter(index, arg);
       index += 1;
     } else throw new Error(`unknown argument: ${String(arg)}`);
   }
+  if (options.noDist && options.dist !== null) throw new Error('--dist and --no-dist conflict');
   return options;
+}
+
+export function checkRepository(options: Options): CheckResult[] {
+  const root = resolve(options.root);
+  const trackedPaths = readTrackedPaths(root);
+  const distDir = options.dist === null ? join(root, 'dist') : resolve(options.dist);
+  return runChecks({
+    history: options.treeOnly ? null : readHistory(root, trackedPaths),
+    trackedPaths,
+    trackedFiles: readTrackedFiles(root, trackedPaths),
+    dist: options.noDist ? null : readDist(root, distDir),
+  });
 }
 
 function main(): void {
@@ -239,15 +468,7 @@ function main(): void {
     process.stdout.write(toFilterRepoPathLines());
     return;
   }
-  const root = resolve(options.root);
-  const historyPaths = options.treeOnly
-    ? null
-    : git(root, ['log', '--all', '--name-only', '--format=']).split('\n');
-  const results = runChecks({
-    historyPaths,
-    trackedFiles: readTrackedFiles(root),
-    dist: options.noDist ? null : readDist(root),
-  });
+  const results = checkRepository(options);
   console.log(formatResults(results));
   const failed = results.filter((result) => result.failures.length > 0);
   if (failed.length > 0) {
