@@ -8,6 +8,7 @@ import {
   buildActions,
   checkKeyOf,
   formatWeekKo,
+  quotedTitle,
 } from '../../src/analysis/actions.ts';
 
 const SURFACE_NAMES: Record<string, string> = { a: 'ChatGPT', b: 'Claude', c: 'Gemini' };
@@ -332,8 +333,97 @@ describe('buildActions', () => {
       'www.leadersfact.co.kr의 "리더스팩트 순위"',
     );
     expect(titled('리더스팩트 순위')?.titleKo).toBe(
-      "www.leadersfact.co.kr '리더스팩트 순위'에 사실 기반 자료 제공하기",
+      'www.leadersfact.co.kr에 사실 기반 자료 제공하기',
     );
+  });
+
+  it('names the platform or outlet by domain where the page is not the object', () => {
+    const titleFor = (label: ActionabilityClass, check: PageCheck) =>
+      buildActions(
+        [
+          gap('q1', [
+            page({
+              url: 'https://map.example/place/1',
+              title: '리드커피 강남점',
+              label,
+              check,
+              cites: [['a', W3]],
+            }),
+          ]),
+        ],
+        OPTIONS,
+      )[0]?.titleKo;
+    const expected: Record<string, [PageCheck, string][]> = {
+      own_site: [
+        [CHECKS.mentioned, "map.example '리드커피 강남점'의 사실 정보 점검하기"],
+        [CHECKS.notMentioned, "map.example '리드커피 강남점'에 브랜드 이름을 본문 텍스트로 싣기"],
+        [CHECKS.notRun, "map.example '리드커피 강남점'의 사실 정보 점검하기"],
+      ],
+      directory_listing: [
+        [CHECKS.mentioned, 'map.example의 자사 등록 정보 확인하기'],
+        [CHECKS.notMentioned, 'map.example에 자사 등록 여부 확인하기'],
+        [CHECKS.notRun, 'map.example의 자사 등록 정보 확인하기'],
+      ],
+      review_platform: [
+        [CHECKS.mentioned, 'map.example의 자사 페이지에서 후기에 답하기'],
+        [CHECKS.notMentioned, 'map.example에 자사 페이지가 있는지 확인하기'],
+        [CHECKS.notRun, 'map.example의 자사 페이지 확인하기'],
+      ],
+      media: [
+        [CHECKS.mentioned, "map.example '리드커피 강남점'의 사실 정보 확인하기"],
+        [CHECKS.notMentioned, 'map.example에 사실 기반 자료 제공하기'],
+        [CHECKS.notRun, 'map.example에 사실 기반 자료 제공하기'],
+      ],
+      comparison_site: [
+        [CHECKS.mentioned, "map.example '리드커피 강남점'에 정보 정정 요청하기"],
+        [CHECKS.notMentioned, "map.example '리드커피 강남점'에 등재 요청하기"],
+        [CHECKS.notRun, "map.example '리드커피 강남점'에 등재나 정정 요청하기"],
+      ],
+      community: [
+        [CHECKS.mentioned, "map.example '리드커피 강남점'의 사실 정보 확인하기"],
+        [CHECKS.notMentioned, "map.example '리드커피 강남점'에서 다룬 주제로 공식 채널 운영하기"],
+        [CHECKS.notRun, "map.example '리드커피 강남점'에서 다룬 주제로 공식 채널 운영하기"],
+      ],
+    };
+    for (const [label, cases] of Object.entries(expected)) {
+      for (const [check, title] of cases) {
+        expect(titleFor(label as ActionabilityClass, check)).toBe(title);
+      }
+      // An ambiguous match uses the unconfirmed template.
+      expect(titleFor(label as ActionabilityClass, CHECKS.ambiguous)).toBe(cases[2]?.[1]);
+    }
+  });
+
+  it('caps a long quoted page title and drops quote marks inside it', () => {
+    const long = '[서울 카페] 성수동 감성 카페 추천 베스트 5 (주차, 메뉴, 가격 총정리)';
+    const capped = quotedTitle(long);
+    expect([...new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(capped)]).toHaveLength(
+      30,
+    );
+    expect(capped).toBe('[서울 카페] 성수동 감성 카페 추천 베스트 5 (주…');
+    expect(quotedTitle('카페 TOP 10')).toBe('카페 TOP 10');
+    expect(quotedTitle("Kim's '성수' 카페")).toBe('Kims 성수 카페');
+    expect(quotedTitle('‘따옴표’ 제목')).toBe('따옴표 제목');
+    const emoji = `${'가'.repeat(28)}👩‍👩‍👧‍👦👩‍👩‍👧‍👦`;
+    expect(quotedTitle(emoji)).toBe(emoji);
+    expect(quotedTitle(`${'가'.repeat(28)}👩‍👩‍👧‍👦👩‍👩‍👧‍👦나`)).toBe(`${'가'.repeat(28)}👩‍👩‍👧‍👦…`);
+    const [action] = buildActions(
+      [
+        gap('q1', [
+          page({
+            url: 'https://blog.example/1',
+            title: long,
+            label: 'community',
+            cites: [['a', W3]],
+          }),
+        ]),
+      ],
+      OPTIONS,
+    );
+    expect(action?.titleKo).toBe(
+      "blog.example '[서울 카페] 성수동 감성 카페 추천 베스트 5 (주…'에서 다룬 주제로 공식 채널 운영하기",
+    );
+    expect(action?.detailKo).toContain(`"${long}"`);
   });
 
   it('summarises more than three rivals', () => {
@@ -470,6 +560,20 @@ describe('checklist copy', () => {
     for (const text of allCopy) expect(text).not.toContain('아직');
   });
 
+  it("names the cited page as the brand's own in every own-site how", () => {
+    for (const check of checks) {
+      const [action] = buildActions(
+        [
+          gap('q1', [
+            page({ url: 'https://a.example/', label: 'own_site', check, cites: [['a', W3]] }),
+          ]),
+        ],
+        OPTIONS,
+      );
+      expect(action?.howKo).toMatch(/^방법: 자사 페이지/u);
+    }
+  });
+
   it("speaks of the brand's own page on the same platform for review and listing pages", () => {
     const own = labels
       .filter((label) => label === 'review_platform' || label === 'directory_listing')
@@ -498,6 +602,12 @@ describe('checklist copy', () => {
     expect(text).toContain('등록된 정보');
     expect(text).toContain('근거 자료를 붙여');
     expect(text).toContain('그 답변에 나온 경쟁 브랜드');
+    expect(text).toContain(
+      '방법: 같은 플랫폼에 자사 페이지가 있는지 확인하고, 있으면 실제 이용자 후기에 답글로 응대합니다. 대가를 건 후기 요청은 하지 않습니다.',
+    );
+    expect(text).toContain(
+      '방법: 사실과 다른 내용이 있으면 공식 계정임을 밝히고 근거 자료와 함께 답합니다. 협업 콘텐츠에는 대가 관계 표시가 필요합니다.',
+    );
     for (const stale of ['위치를 안내', '영업 정보', '출처를 붙여', '협업 표시', '외 1곳']) {
       expect(text).not.toContain(stale);
     }

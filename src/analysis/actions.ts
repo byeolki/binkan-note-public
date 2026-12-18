@@ -75,9 +75,17 @@ const TEMPLATE_KEY: Record<CheckKey, TemplateKey> = {
   unconfirmed: 'unconfirmed',
 };
 
+/** The two ways a title names its page. */
+interface TitleNames {
+  /** The page's domain alone: the platform or outlet that hosts the page. */
+  domain: string;
+  /** "ranking.example '카페 TOP 10'": the page itself (see `pageTitleName`). */
+  page: string;
+}
+
 interface ActionTemplate {
-  /** Action-led title around the page name, built only from particles that fit any last syllable. */
-  title: (page: string) => string;
+  /** Action-led title, built only from particles that fit any last syllable. */
+  title: (names: TitleNames) => string;
   /** The next step as one plain statement, with the template's caution where it has one. */
   how: string;
   /** The earlier wording of the next step, kept in `detailKo` for existing readers. */
@@ -85,43 +93,45 @@ interface ActionTemplate {
 }
 
 // Review and listing pages are often a rival's own entry (an app store page, a place listing), so
-// their templates speak of the brand's own page on the same platform.
+// their templates speak of the brand's own page on the same platform and name the platform by its
+// domain. A media page that leaves the brand out is a published article; material goes to the
+// outlet, so that title names the domain too.
 const LABEL_TEMPLATES: Record<ActionableLabel, Record<TemplateKey, ActionTemplate>> = {
   own_site: {
     mentioned: {
-      title: (page) => `${page}의 사실 정보 점검하기`,
-      how: '질문과 관련된 사실 정보가 최신이고 페이지 안에서 찾기 쉬운지 점검합니다.',
+      title: ({ page }) => `${page}의 사실 정보 점검하기`,
+      how: '자사 페이지에서 질문과 관련된 사실 정보가 최신이고 찾기 쉬운지 점검합니다.',
       detail:
         '자사 페이지가 인용되었지만 그 답변에는 브랜드가 나오지 않았습니다. 질문과 관련된 사실 정보가 최신이고 페이지 안에서 찾기 쉬운지 점검할 수 있습니다.',
     },
     not_mentioned: {
-      title: (page) => `${page}에 브랜드 이름을 본문 텍스트로 싣기`,
-      how: '브랜드 이름과 질문 관련 정보를 이미지가 아닌 본문 텍스트로 싣습니다.',
+      title: ({ page }) => `${page}에 브랜드 이름을 본문 텍스트로 싣기`,
+      how: '자사 페이지에 브랜드 이름과 질문 관련 정보를 이미지가 아닌 본문 텍스트로 싣습니다.',
       detail:
         '자사 페이지가 인용되었지만 그 답변에는 브랜드가 나오지 않았습니다. 브랜드 이름과 질문 관련 정보를 본문 텍스트로 싣는 방법이 있습니다.',
     },
     unconfirmed: {
-      title: (page) => `${page}의 사실 정보 점검하기`,
-      how: '질문과 관련된 사실 정보가 최신인지 점검합니다.',
+      title: ({ page }) => `${page}의 사실 정보 점검하기`,
+      how: '자사 페이지에서 질문과 관련된 사실 정보가 최신인지 점검합니다.',
       detail:
         '자사 페이지가 인용되었지만 그 답변에는 브랜드가 나오지 않았습니다. 질문과 관련된 사실 정보가 최신인지 점검할 수 있습니다.',
     },
   },
   directory_listing: {
     mentioned: {
-      title: (page) => `${page} 목록에서 자사 등록 정보 확인하기`,
+      title: ({ domain }) => `${domain}의 자사 등록 정보 확인하기`,
       how: '같은 목록에 있는 자사 페이지의 등록된 정보와 소개 문구가 정확하고 빠진 항목이 없는지 확인합니다.',
       detail:
         '같은 목록에 있는 자사 페이지의 등록된 정보와 소개 문구가 정확하고 빠진 항목이 없는지 확인할 수 있습니다.',
     },
     not_mentioned: {
-      title: (page) => `${page} 목록에 자사 등록 여부 확인하기`,
+      title: ({ domain }) => `${domain}에 자사 등록 여부 확인하기`,
       how: '같은 목록에 자사 페이지가 없으면 운영자가 정한 절차로 등록하고, 있으면 등록된 정보를 갱신합니다.',
       detail:
         '같은 목록에 자사 페이지가 없다면 운영자가 정한 절차로 등록하고, 있다면 등록된 정보를 갱신하는 방법이 있습니다.',
     },
     unconfirmed: {
-      title: (page) => `${page} 목록에서 자사 등록 정보 확인하기`,
+      title: ({ domain }) => `${domain}의 자사 등록 정보 확인하기`,
       how: '같은 목록에 자사 페이지가 등록되어 있는지, 등록된 정보가 정확한지 확인합니다.',
       detail:
         '같은 목록에 자사 페이지가 등록되어 있는지, 등록된 정보가 정확한지 확인할 수 있습니다.',
@@ -129,74 +139,74 @@ const LABEL_TEMPLATES: Record<ActionableLabel, Record<TemplateKey, ActionTemplat
   },
   review_platform: {
     mentioned: {
-      title: (page) => `${page} 플랫폼의 자사 페이지에서 후기에 답하기`,
+      title: ({ domain }) => `${domain}의 자사 페이지에서 후기에 답하기`,
       how: '같은 플랫폼에 있는 자사 페이지에서 실제 이용자 후기에 답글로 응대하고, 지적된 내용을 사실대로 설명합니다. 대가를 건 후기 요청은 하지 않습니다.',
       detail:
         '같은 플랫폼에 있는 자사 페이지에서 실제 이용자 후기에 답글로 응대하고, 지적된 내용을 사실대로 설명하는 방법이 있습니다. 대가를 건 후기 요청은 포함하지 않습니다.',
     },
     not_mentioned: {
-      title: (page) => `${page} 플랫폼에 자사 페이지가 있는지 확인하기`,
+      title: ({ domain }) => `${domain}에 자사 페이지가 있는지 확인하기`,
       how: '같은 플랫폼에 자사 페이지가 있는지 확인하고, 실제 이용자가 대가 없이 후기를 남길 수 있는 곳을 안내합니다.',
       detail:
         '같은 플랫폼에 자사 페이지가 있는지 확인하고, 실제 이용자가 대가 없이 후기를 남길 수 있는 곳을 안내하는 방법이 있습니다.',
     },
     unconfirmed: {
-      title: (page) => `${page} 플랫폼의 자사 페이지 확인하기`,
-      how: '같은 플랫폼에 있는 자사 페이지에서 실제 이용자 후기에 답글로 응대합니다. 대가를 건 후기 요청은 하지 않습니다.',
+      title: ({ domain }) => `${domain}의 자사 페이지 확인하기`,
+      how: '같은 플랫폼에 자사 페이지가 있는지 확인하고, 있으면 실제 이용자 후기에 답글로 응대합니다. 대가를 건 후기 요청은 하지 않습니다.',
       detail:
         '같은 플랫폼에 있는 자사 페이지에서 실제 이용자 후기에 답글로 응대하는 방법이 있습니다. 대가를 건 후기 요청은 포함하지 않습니다.',
     },
   },
   media: {
     mentioned: {
-      title: (page) => `${page}의 사실 정보 확인하기`,
+      title: ({ page }) => `${page}의 사실 정보 확인하기`,
       how: '실린 내용이 사실과 다르면 근거 자료와 함께 정정을 요청합니다.',
       detail: '실린 내용이 사실과 다르면 근거 자료와 함께 정정을 요청할 수 있습니다.',
     },
     not_mentioned: {
-      title: (page) => `${page}에 사실 기반 자료 제공하기`,
+      title: ({ domain }) => `${domain}에 사실 기반 자료 제공하기`,
       how: '검증할 수 있는 수치와 출처를 담은 보도 자료를 해당 매체에 제공합니다.',
       detail: '검증할 수 있는 수치와 출처를 담은 보도 자료를 해당 매체에 제공하는 방법이 있습니다.',
     },
     unconfirmed: {
-      title: (page) => `${page}에 사실 기반 자료 제공하기`,
+      title: ({ domain }) => `${domain}에 사실 기반 자료 제공하기`,
       how: '검증할 수 있는 수치와 출처를 담은 보도 자료를 해당 매체에 제공합니다.',
       detail: '검증할 수 있는 수치와 출처를 담은 보도 자료를 해당 매체에 제공하는 방법이 있습니다.',
     },
   },
   comparison_site: {
     mentioned: {
-      title: (page) => `${page}에 정보 정정 요청하기`,
+      title: ({ page }) => `${page}에 정보 정정 요청하기`,
       how: '소개 내용이 사실과 다르면 근거 자료를 붙여 운영자에게 정정을 요청합니다.',
       detail: '소개 내용이 사실과 다르면 근거 자료를 붙여 운영자에게 정정을 요청할 수 있습니다.',
     },
     not_mentioned: {
-      title: (page) => `${page}에 등재 요청하기`,
+      title: ({ page }) => `${page}에 등재 요청하기`,
       how: '근거 자료를 붙여 운영자에게 등재를 요청합니다. 순위를 돈으로 사는 계약은 하지 않습니다.',
       detail:
         '근거 자료를 붙여 운영자에게 등재를 요청하는 방법이 있습니다. 순위를 돈으로 사는 계약은 포함하지 않습니다.',
     },
     unconfirmed: {
-      title: (page) => `${page}에 등재나 정정 요청하기`,
+      title: ({ page }) => `${page}에 등재나 정정 요청하기`,
       how: '근거 자료를 붙여 운영자에게 등재나 정정을 요청합니다.',
       detail: '근거 자료를 붙여 운영자에게 등재나 정정을 요청하는 방법이 있습니다.',
     },
   },
   community: {
     mentioned: {
-      title: (page) => `${page}의 사실 정보 확인하기`,
-      how: '공식 계정임을 밝히고 사실과 다른 내용에 근거 자료와 함께 답합니다. 협업 콘텐츠에는 대가 관계 표시가 필요합니다.',
+      title: ({ page }) => `${page}의 사실 정보 확인하기`,
+      how: '사실과 다른 내용이 있으면 공식 계정임을 밝히고 근거 자료와 함께 답합니다. 협업 콘텐츠에는 대가 관계 표시가 필요합니다.',
       detail:
         '공식 계정임을 밝히고 사실과 다른 내용에 근거 자료와 함께 답하는 방법이 있습니다. 협업 콘텐츠에는 대가 관계 표시가 필요합니다.',
     },
     not_mentioned: {
-      title: (page) => `${page}에서 다룬 주제로 공식 채널 운영하기`,
+      title: ({ page }) => `${page}에서 다룬 주제로 공식 채널 운영하기`,
       how: '브랜드 공식 채널에 사실 정보를 꾸준히 올리고, 협업 콘텐츠에는 대가 관계를 표시합니다. 대가를 숨긴 게시글이나 조직적인 글 올리기는 하지 않습니다.',
       detail:
         '브랜드 공식 채널에 사실 정보를 꾸준히 올리는 방법과, 대가 관계를 표시한 협업 콘텐츠가 있습니다. 대가를 숨긴 게시글이나 조직적인 글 올리기는 포함하지 않습니다.',
     },
     unconfirmed: {
-      title: (page) => `${page}에서 다룬 주제로 공식 채널 운영하기`,
+      title: ({ page }) => `${page}에서 다룬 주제로 공식 채널 운영하기`,
       how: '브랜드 공식 채널에 사실 정보를 꾸준히 올리고, 협업 콘텐츠에는 대가 관계를 표시합니다. 대가를 숨긴 게시글은 하지 않습니다.',
       detail:
         '브랜드 공식 채널에 사실 정보를 꾸준히 올리는 방법과, 대가 관계를 표시한 협업 콘텐츠가 있습니다. 대가를 숨긴 게시글은 포함하지 않습니다.',
@@ -274,10 +284,30 @@ function pageName(page: CitedPage): string {
   return `${page.domain}의 "${page.title}"`;
 }
 
+/** Longest quoted page title in an item title, in graphemes, ellipsis included. */
+const MAX_QUOTED_TITLE_GRAPHEMES = 30;
+const ELLIPSIS = '…';
+const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+
+/**
+ * A page title fit for single quotes: quote marks inside it are dropped so quotes never nest, and
+ * a long title (blog titles often run past 50 characters) is cut on a grapheme boundary.
+ */
+export function quotedTitle(title: string): string {
+  const unquoted = title.replace(/['‘’]/gu, '').replace(/\s+/gu, ' ').trim();
+  const parts = [...graphemes.segment(unquoted)].map((part) => part.segment);
+  if (parts.length <= MAX_QUOTED_TITLE_GRAPHEMES) return unquoted;
+  return `${parts
+    .slice(0, MAX_QUOTED_TITLE_GRAPHEMES - 1)
+    .join('')
+    .trimEnd()}${ELLIPSIS}`;
+}
+
 /** "ranking.example '카페 TOP 10'", or the domain alone (same title rule as `pageName`). */
 function pageTitleName(page: CitedPage): string {
   if (!page.title || isDomainTitle(page.title, page.domain)) return page.domain;
-  return `${page.domain} '${page.title}'`;
+  const title = quotedTitle(page.title);
+  return title ? `${page.domain} '${title}'` : page.domain;
 }
 
 function rivalNames(rivals: readonly BrandRef[]): string {
@@ -391,7 +421,7 @@ export function buildActions(gaps: readonly GapItem[], options: ActionOptions): 
         templateId: `${item.label}.${item.checkKey}`,
         label: item.label,
         pageUrl: item.page.url,
-        titleKo: template.title(pageTitleName(item.page)),
+        titleKo: template.title({ domain: item.page.domain, page: pageTitleName(item.page) }),
         detailKo: [
           evidenceSentence(item, options.surfaceName, options.surfaceIds),
           checkSentence,
