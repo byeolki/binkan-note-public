@@ -130,16 +130,11 @@ describe('prefetch on an empty store', () => {
 });
 
 describe('stores written before /matrix and /citations were dropped', () => {
-  it('seals and loads a week that still holds their records, without fetching them', async () => {
-    const dir = tempDir();
-    const writer = new RawStoreWriter(dir, () => MONDAY_RUN);
-    const runs = (await new FakeClient().getRuns({ weeks: 12 })).data;
-    const runId = runs?.runs.find((run) => run.week_start === LATEST_WEEK)?.id;
-    if (runId === undefined) throw new Error('fixture runs lost the latest week');
-    writer.ensureBundle(LATEST_WEEK, runId, UNKNOWN_METHODOLOGY);
-    const slot = { section: 'categories', categoryKey: CATEGORY } as const;
-    const legacyMeta = {
-      route: `/categories/${CATEGORY}/matrix`,
+  const RETIRED_ROUTE = /\/(matrix|citations)\b/;
+
+  function legacyMeta(kind: 'matrix' | 'citations') {
+    return {
+      route: `/categories/${CATEGORY}/${kind}`,
       params: { limit: '50' },
       fetchedAt: MONDAY_RUN.toISOString(),
       status: 200,
@@ -149,39 +144,79 @@ describe('stores written before /matrix and /citations were dropped', () => {
       quotaRemaining: 900,
       quotaMonthRemaining: 9000,
     };
-    const matrixKey = `categories/${CATEGORY}/matrix`;
-    const matrixFile = `raw/${LATEST_WEEK}/${CATEGORY}/matrix.json`;
-    writer.writeEnvelope(matrixFile, matrixKey, { data: { surfaces: [] }, meta: legacyMeta });
+  }
+
+  async function legacyStore(): Promise<{ dir: string; writer: RawStoreWriter }> {
+    const dir = tempDir();
+    const writer = new RawStoreWriter(dir, () => MONDAY_RUN);
+    const runs = (await new FakeClient().getRuns({ weeks: 12 })).data;
+    const runId = runs?.runs.find((run) => run.week_start === LATEST_WEEK)?.id;
+    if (runId === undefined) throw new Error('fixture runs lost the latest week');
+    writer.ensureBundle(LATEST_WEEK, runId, UNKNOWN_METHODOLOGY);
+    return { dir, writer };
+  }
+
+  /** Runs prefetch and asserts no request, by recorded call or ledger route, hit a retired route. */
+  async function prefetchWithoutRetiredRoutes(dir: string) {
+    const routes: string[] = [];
+    const client = new FakeClient({ ledger: (entry) => routes.push(entry.route) });
+    const result = await prefetch(client, dir).summary;
+    expect(routes.length).toBeGreaterThan(0);
+    expect(routes.filter((route) => RETIRED_ROUTE.test(route))).toEqual([]);
+    expect(client.callKeys().filter((key) => RETIRED_ROUTE.test(key))).toEqual([]);
+    return result;
+  }
+
+  const slot = { section: 'categories', categoryKey: CATEGORY } as const;
+  const matrixKey = `categories/${CATEGORY}/matrix`;
+  const matrixFile = `raw/${LATEST_WEEK}/${CATEGORY}/matrix.json`;
+  const citationsKey = `categories/${CATEGORY}/citations`;
+
+  it('seals and loads a week that still holds their records, without fetching them', async () => {
+    const { dir, writer } = await legacyStore();
+    const meta = legacyMeta('matrix');
+    writer.writeEnvelope(matrixFile, matrixKey, { data: { surfaces: [] }, meta });
     writer.upsertRecord(LATEST_WEEK, slot, {
       key: matrixKey,
       file: matrixFile,
       outcome: 'ok',
-      meta: legacyMeta,
+      meta,
     });
     // A retryable legacy record would block the seal forever if it still counted.
     writer.upsertRecord(LATEST_WEEK, slot, {
-      key: `categories/${CATEGORY}/citations`,
+      key: citationsKey,
       file: null,
       outcome: 'failed',
-      meta: {
-        ...legacyMeta,
-        route: `/categories/${CATEGORY}/citations`,
-        status: 503,
-        errorCode: 'UNAVAILABLE',
-      },
+      meta: { ...legacyMeta('citations'), status: 503, errorCode: 'UNAVAILABLE' },
     });
 
-    const client = new FakeClient();
-    const result = await prefetch(client, dir).summary;
+    const result = await prefetchWithoutRetiredRoutes(dir);
     expect(result.stop).toBe('done');
     expect(result.sealedWeeks).toContain(LATEST_WEEK);
-    expect(
-      client.calls.some((call) => call.method === 'getMatrix' || call.method === 'getCitations'),
-    ).toBe(false);
     const store = readEverything(dir);
     const keys = store.week(LATEST_WEEK).categories[CATEGORY]?.map((record) => record.key);
     expect(keys).toContain(matrixKey);
-    expect(keys).not.toContain(`categories/${CATEGORY}/citations`);
+    expect(keys).not.toContain(citationsKey);
+    expect(existsSync(join(dir, matrixFile))).toBe(true);
+  });
+
+  it('drops a stale legacy record on sealing and deletes its response file', async () => {
+    const { dir, writer } = await legacyStore();
+    const meta = { ...legacyMeta('matrix'), staleAt: MONDAY_RUN.toISOString() };
+    writer.writeEnvelope(matrixFile, matrixKey, { data: { surfaces: [] }, meta });
+    writer.upsertRecord(LATEST_WEEK, slot, {
+      key: matrixKey,
+      file: matrixFile,
+      outcome: 'stale',
+      meta,
+    });
+
+    const result = await prefetchWithoutRetiredRoutes(dir);
+    expect(result.sealedWeeks).toContain(LATEST_WEEK);
+    const bundle = readEverything(dir).week(LATEST_WEEK);
+    expect(bundle.sealed).toBe(true);
+    expect(bundle.categories[CATEGORY]?.map((record) => record.key)).not.toContain(matrixKey);
+    expect(existsSync(join(dir, matrixFile))).toBe(false);
   });
 });
 

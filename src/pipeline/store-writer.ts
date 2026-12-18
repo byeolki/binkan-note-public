@@ -10,6 +10,7 @@ import {
   mkdirSync,
   readdirSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -286,7 +287,8 @@ export class RawStoreWriter {
   /**
    * Seals the week when every required request has a settled record and no record anywhere in
    * the bundle is stale or retryable (design 2.2). Returns whether the week is sealed. Unsettled
-   * records of routes no longer fetched are dropped on sealing, since no run can settle them.
+   * records of routes no longer fetched are dropped on sealing, since no run can settle them,
+   * together with their response files so the data branch does not keep unreferenced bodies.
    */
   sealIfComplete(week: WeekStart, requirements: WeekRequirements): boolean {
     const bundle = this.bundle(week);
@@ -294,11 +296,11 @@ export class RawStoreWriter {
     if (bundle.sealed) return true;
     if (bundle.methodologyVersion === UNKNOWN_METHODOLOGY) return false;
     if (blockingRecords(bundle, requirements).length > 0) return false;
-    this.writeBundle({
-      ...withoutUnsettledRetiredReads(bundle),
-      sealed: true,
-      sealedAt: this.now().toISOString(),
-    });
+    const kept = withoutUnsettledRetiredReads(bundle);
+    this.writeBundle({ ...kept, sealed: true, sealedAt: this.now().toISOString() });
+    // Deleted only after the bundle stops pointing at them, so a crash leaves an unreferenced
+    // file rather than a record whose file is gone.
+    for (const file of droppedCategoryFiles(bundle, kept)) rmSync(this.path(file), { force: true });
     return true;
   }
 
@@ -567,4 +569,13 @@ function withoutUnsettledRetiredReads(bundle: RawWeekBundle): RawWeekBundle {
     ]),
   );
   return { ...bundle, categories };
+}
+
+function droppedCategoryFiles(before: RawWeekBundle, after: RawWeekBundle): string[] {
+  const keptFiles = new Set(
+    Object.values(after.categories).flatMap((records) => records.map((record) => record.file)),
+  );
+  return Object.values(before.categories)
+    .flatMap((records) => records.map((record) => record.file))
+    .filter((file): file is string => file !== null && !keptFiles.has(file));
 }
