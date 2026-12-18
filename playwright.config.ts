@@ -3,11 +3,12 @@ import { defineConfig, devices } from '@playwright/test';
 const DEFAULT_PORT = 4173;
 
 /**
- * Port for the preview server. Parallel worktrees on one machine each get their own port from
- * RUNNER_PORT or E2E_PORT, so one run never tests another worktree's dist/.
+ * Port for the preview server. Parallel checkouts on one machine each pass their own port in
+ * E2E_PORT, so one run never tests another checkout's dist/. A runner that assigns ports under
+ * another variable maps it when starting the tests: `E2E_PORT="$ASSIGNED_PORT" npm run test:e2e`.
  */
 export function resolvePort(env: Record<string, string | undefined>): number {
-  const raw = env['RUNNER_PORT'] ?? env['E2E_PORT'];
+  const raw = env['E2E_PORT'];
   if (raw === undefined || raw === '') return DEFAULT_PORT;
   const port = Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
