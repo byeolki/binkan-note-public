@@ -5,14 +5,21 @@ import type { ApiMeta, RunsResponse } from '../../src/contracts/index.ts';
 import {
   budgetOf,
   buildPlan,
+  chooseTargetRun,
   formatPlan,
   pickTargetRun,
   reserveOf,
   type PlanInput,
   type PlanningState,
 } from '../../src/pipeline/plan.ts';
-import { RawStoreWriter, isSettled, storeFiles } from '../../src/pipeline/store-writer.ts';
-import { editionLabelOf, isKstSunday, kstSundayOnOrBefore } from '../../src/pipeline/weeks.ts';
+import {
+  RawStoreWriter,
+  blockingRecords,
+  isSettled,
+  storeFiles,
+} from '../../src/pipeline/store-writer.ts';
+import { isKstSunday } from '../../src/genrank/index.ts';
+import { editionLabelOf, kstSundayOnOrBefore } from '../../src/pipeline/weeks.ts';
 import { CATEGORY, LATEST_WEEK, SLUGS } from './fake-client.ts';
 import { CURATED, MONDAY_RUN, SUNDAY_NOON, tempDir } from './helpers.ts';
 
@@ -123,9 +130,17 @@ describe('buildPlan', () => {
     const short = buildPlan(planInput({ budget: 12 }));
     const scheduled = short.requests.filter((request) => request.status === 'scheduled');
     expect(scheduled.every((request) => request.priority === 'latest')).toBe(true);
-    // The 8-slug bulk read does not fit, so nothing after it runs, not even 1-unit reads.
-    expect(short.scheduledCost).toBe(7);
-    expect(short.trimmedCost).toBe(8 + 16 + 2);
+    // The 8-slug bulk read is split to the 5 units left; nothing after it runs.
+    expect(short.scheduledCost).toBe(12);
+    expect(short.trimmedCost).toBe(3 + 16 + 2);
+    const bulkParts = short.requests.filter((request) => request.spec.type === 'bulk');
+    expect(bulkParts.map((request) => [request.status, request.cost])).toEqual([
+      ['scheduled', 5],
+      ['trimmed', 3],
+    ]);
+    expect(
+      bulkParts.flatMap((request) => (request.spec.type === 'bulk' ? request.spec.slugs : [])),
+    ).toEqual(SLUGS);
 
     const partial = buildPlan(planInput({ budget: 20 }));
     const backfill = partial.requests.filter((request) => request.priority === 'backfill');
@@ -234,5 +249,168 @@ describe('weeks', () => {
     expect(isKstSunday(new Date('2026-12-12T23:30:00Z'))).toBe(true);
     expect(kstSundayOnOrBefore(MONDAY_RUN)).toBe('2026-12-13');
     expect(editionLabelOf('2026-12-06')).toBe('2026년 12월 6일 에디션');
+  });
+});
+
+describe('target run sanity (item 12)', () => {
+  it('refuses a newest run with less than half the questions of the week before', () => {
+    const runs = {
+      meta: null,
+      runs: [run('partial', '2026-12-20', 24), run('full', '2026-12-13', 2929)],
+    } as RunsResponse;
+    const choice = chooseTargetRun(runs);
+    expect(choice.target?.runId).toBe('full');
+    expect(choice.refused.map((refused) => refused.runId)).toEqual(['partial']);
+    expect(pickTargetRun(runs)?.runId).toBe('full');
+
+    const grown = {
+      meta: null,
+      runs: [run('a', '2026-12-20', 1500), run('b', '2026-12-13', 2929)],
+    };
+    expect(chooseTargetRun(grown as RunsResponse).refused).toEqual([]);
+  });
+});
+
+describe('sealed weeks in the plan (item 6)', () => {
+  it('lists requests into a sealed week as skipped and never schedules them', () => {
+    const sealedBundle = (week: string) => ({
+      schemaVersion: 1,
+      week,
+      runId: `run-${week}`,
+      methodologyVersion: '7.1',
+      globals: [],
+      categories: {},
+      questions: {},
+      sealed: true,
+      sealedAt: '2026-12-14T20:10:00.000Z',
+    });
+    const state: PlanningState = {
+      ...KNOWN_STATE,
+      bundles: new Map([
+        [LATEST_WEEK, sealedBundle(LATEST_WEEK)],
+        ['2026-12-06', sealedBundle('2026-12-06')],
+      ]) as PlanningState['bundles'],
+    };
+    const plan = buildPlan(planInput({ state }));
+    const sealedWeeks = new Set([LATEST_WEEK, '2026-12-06']);
+    const intoSealed = plan.requests.filter(
+      (request) => request.week !== null && sealedWeeks.has(request.week),
+    );
+    expect(intoSealed.length).toBeGreaterThan(0);
+    expect(intoSealed.every((request) => request.status === 'skipped')).toBe(true);
+    expect(plan.skippedCost).toBe(intoSealed.reduce((sum, request) => sum + request.cost, 0));
+    // 2026-11-29 is not sealed, so its 8 reads and the 2 entity reads are still scheduled.
+    expect(plan.scheduledCost).toBe(8 + 2);
+    expect(formatPlan(plan)).toContain('skipped (sealed week)');
+  });
+});
+
+describe('superseded weeks (item 5)', () => {
+  const stale = '2026-12-07T06:30:00.000Z';
+
+  function categoryRecord(kind: string, outcome: 'ok' | 'stale' | 'failed', errorCode = null) {
+    return {
+      key: `categories/${CATEGORY}/${kind}`,
+      file: outcome === 'failed' ? null : `raw/2026-12-06/${CATEGORY}/${kind}.json`,
+      outcome,
+      meta: meta({ errorCode, staleAt: outcome === 'stale' ? stale : null }),
+    };
+  }
+
+  it('drops unsettled global and category records of a non-target week, keeping questions', () => {
+    const dir = tempDir();
+    const writer = new RawStoreWriter(dir, () => MONDAY_RUN);
+    const week = '2026-12-06';
+    writer.ensureBundle(week, 'run', '7.0');
+    writer.upsertRecord(
+      week,
+      { section: 'categories', categoryKey: CATEGORY },
+      categoryRecord('rankings', 'ok'),
+    );
+    writer.upsertRecord(
+      week,
+      { section: 'categories', categoryKey: CATEGORY },
+      categoryRecord('history', 'stale'),
+    );
+    writer.upsertRecord(
+      week,
+      { section: 'globals' },
+      { key: 'models', file: null, outcome: 'failed', meta: meta({ errorCode: 'UNAVAILABLE' }) },
+    );
+    const questionRecord = {
+      key: `questions/${SLUGS[0] ?? ''}/results?week=${week}`,
+      file: null,
+      outcome: 'failed' as const,
+      meta: meta({ errorCode: 'UNAVAILABLE' }),
+    };
+    writer.upsertRecord(week, { section: 'questions', slug: SLUGS[0] ?? '' }, questionRecord);
+
+    writer.dropUnsettledNonQuestionRecords(week);
+    const bundle = writer.bundle(week);
+    expect(bundle?.globals).toEqual([]);
+    expect(bundle?.categories[CATEGORY]?.map((record) => record.key)).toEqual([
+      `categories/${CATEGORY}/rankings`,
+    ]);
+    expect(bundle?.questions[SLUGS[0] ?? '']).toEqual(questionRecord);
+  });
+
+  it('never makes a week with partial category reads the latest week', () => {
+    const dir = tempDir();
+    const writer = new RawStoreWriter(dir, () => MONDAY_RUN);
+    const week = '2026-12-06';
+    writer.ensureBundle(week, 'run', '7.0');
+    writer.upsertRecord(
+      week,
+      { section: 'categories', categoryKey: CATEGORY },
+      categoryRecord('rankings', 'ok'),
+    );
+    expect(writer.sealIfComplete(week, { globals: [], categories: {}, questionSlugs: [] })).toBe(
+      true,
+    );
+    writer.updateManifest({ categories: [CATEGORY], newerRunWeek: null });
+    expect(existsSync(join(dir, 'manifest.json'))).toBe(false);
+  });
+
+  it('lists what blocks a week, including required requests with no record', () => {
+    const dir = tempDir();
+    const writer = new RawStoreWriter(dir, () => MONDAY_RUN);
+    const week = '2026-12-06';
+    writer.ensureBundle(week, 'run', '7.0');
+    writer.upsertRecord(
+      week,
+      { section: 'categories', categoryKey: CATEGORY },
+      categoryRecord('history', 'stale'),
+    );
+    const bundle = writer.bundle(week);
+    if (!bundle) throw new Error('bundle not written');
+    expect(
+      blockingRecords(bundle, {
+        globals: ['models'],
+        categories: { [CATEGORY]: [`categories/${CATEGORY}/history`] },
+        questionSlugs: [],
+      }),
+    ).toEqual([
+      { key: 'models', outcome: 'absent', errorCode: null },
+      { key: `categories/${CATEGORY}/history`, outcome: 'stale', errorCode: null },
+    ]);
+  });
+});
+
+describe('entity files (item 2)', () => {
+  it('writes no file for a 200 or 301 without a body, so the entity is read again', () => {
+    const dir = tempDir();
+    const writer = new RawStoreWriter(dir, () => MONDAY_RUN);
+    const schemaMismatch = meta({ route: '/entities/abc', errorCode: 'SCHEMA_MISMATCH' });
+    expect(writer.storeEntity('abc', { data: null, meta: schemaMismatch })).toBe(false);
+    expect(
+      writer.storeEntity('abc', { data: null, meta: { ...schemaMismatch, status: 301 } }),
+    ).toBe(false);
+    expect(writer.entityFile('abc')).toBeNull();
+    expect(
+      writer.storeEntity('gone', {
+        data: null,
+        meta: meta({ route: '/entities/gone', status: 410, errorCode: 'GONE' }),
+      }),
+    ).toBe(true);
   });
 });

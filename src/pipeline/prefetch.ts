@@ -23,16 +23,18 @@ import {
   type RunsResponse,
   type WeekStart,
 } from '../contracts/index.ts';
+import { isKstSunday } from '../genrank/kst.ts';
 import {
   REQUEST_PARAMS,
   budgetOf,
   buildPlan,
+  chooseTargetRun,
   completedRunsByWeek,
-  pickTargetRun,
   questionsMeasuredBy,
   reserveOf,
   type Plan,
   type PlannedQuestion,
+  type PlannedRequest,
   type PlanningState,
   type RequestSpec,
   type TargetRun,
@@ -41,17 +43,30 @@ import type { Clock, GenRankClientPort, Sleep } from './ports.ts';
 import {
   RawStoreWriter,
   UNKNOWN_METHODOLOGY,
+  blockingRecords,
   storeFiles,
+  type BlockingRecord,
   type WeekRequirements,
 } from './store-writer.ts';
-import { addWeeks, isKstSunday } from './weeks.ts';
+import { addWeeks } from './weeks.ts';
 
-/** errorCodes after which the client makes no further requests this run. */
-const STOP_CODES: readonly (string | null)[] = ['QUOTA_EXCEEDED', 'BUDGET_RESERVE'];
-/** Refused by the client before any request was sent, so nothing reaches the ledger. */
-const CLIENT_SIDE_CODES: readonly (string | null)[] = ['BUDGET_RESERVE'];
-/** A single-week read answered for another week; retried on the next run. */
+const QUOTA_EXCEEDED = 'QUOTA_EXCEEDED';
+/** Refused by the client before any request was sent. */
+const BUDGET_RESERVE = 'BUDGET_RESERVE';
+/** The key is missing, revoked or not allowed; no later call can succeed. */
+const AUTH_CODES: readonly (string | null)[] = ['UNAUTHORIZED', 'FORBIDDEN'];
+/** Client codes for a request that got no answer at all. */
+const NO_ANSWER_CODES: readonly (string | null)[] = ['TIMEOUT', 'NETWORK_ERROR'];
+const HTTP_SERVICE_UNAVAILABLE = 503;
+/**
+ * Consecutive unanswered or 503 results that end the run. The client already retries each 503
+ * for about 35 s, so a longer outage would only run into the job timeout.
+ */
+export const OUTAGE_STREAK_LIMIT = 5;
+/** A read answered for another week than the one asked for; retried on the next run. */
 const WEEK_MISMATCH = 'WEEK_MISMATCH';
+/** A body the contract schema refuses; stored as a retryable failure. */
+const SCHEMA_MISMATCH = 'SCHEMA_MISMATCH';
 const STALE_RUNS_RETRY_MS = 60_000;
 const ACTIVE = 'active';
 /** Each round runs what became plannable after the previous one stored its inputs. */
@@ -65,8 +80,6 @@ export interface PrefetchOptions {
   sleep: Sleep;
   maxUnits: number | null;
   backfillWeeks: number;
-  /** Also run the backfill and entity reads when the latest week is already sealed. */
-  backfill: boolean;
   /** Run on a KST Sunday anyway. */
   force: boolean;
 }
@@ -76,16 +89,28 @@ export type PrefetchStop =
   | 'runs_unavailable'
   | 'runs_stale'
   | 'no_completed_run'
-  | 'no_unseen_run'
   | 'quota_stopped'
+  | 'auth_failed'
+  | 'outage'
   | 'done';
+
+export interface UnsealedWeek {
+  week: WeekStart;
+  blocking: BlockingRecord[];
+}
 
 export interface PrefetchSummary {
   stop: PrefetchStop;
   calls: number;
   unitsSpent: number;
   target: TargetRun | null;
+  /** Newer runs not used as the target because they were far smaller than the week before. */
+  refusedRuns: TargetRun[];
   sealedWeeks: WeekStart[];
+  targetSealed: boolean;
+  /** True when the budget, not a failure, kept a latest-week request from running. */
+  budgetLimited: boolean;
+  unsealedWeeks: UnsealedWeek[];
   lastPlan: Plan | null;
 }
 
@@ -160,19 +185,48 @@ export function weekRequirements(
   };
 }
 
-class QuotaStop extends Error {
-  constructor() {
-    super('the client stopped on quota');
-    this.name = 'QuotaStop';
+type RunStopReason = Extract<PrefetchStop, 'quota_stopped' | 'auth_failed' | 'outage'>;
+
+class RunStop extends Error {
+  constructor(readonly reason: RunStopReason) {
+    super(`prefetch stopped: ${reason}`);
+    this.name = 'RunStop';
   }
+}
+
+/** A failed answer standing in for a body the run cannot use. */
+function failedResult<T>(result: ApiResult<unknown>, errorCode: string): ApiResult<T> {
+  return { data: null, meta: { ...result.meta, errorCode } };
+}
+
+/** Narrows a body with `schema`; a body it refuses becomes a SCHEMA_MISMATCH failure. */
+function checkedResult<T>(
+  result: ApiResult<unknown>,
+  schema: { safeParse(x: unknown): { success: true; data: T } | { success: false } },
+): ApiResult<T> {
+  if (result.data === null) return failedResult(result, result.meta.errorCode ?? SCHEMA_MISMATCH);
+  const parsed = schema.safeParse(result.data);
+  return parsed.success
+    ? { data: parsed.data, meta: result.meta }
+    : failedResult(result, SCHEMA_MISMATCH);
+}
+
+function isNoAnswer(result: ApiResult<unknown>): boolean {
+  return (
+    result.meta.status === HTTP_SERVICE_UNAVAILABLE ||
+    NO_ANSWER_CODES.includes(result.meta.errorCode)
+  );
 }
 
 class PrefetchRun {
   private calls = 0;
   private unitsSpent = 0;
+  private outageStreak = 0;
+  private budgetLimitedAtRun = false;
   private readonly attempted = new Set<string>();
   private readonly writer: RawStoreWriter;
   private target: TargetRun | null = null;
+  private refusedRuns: TargetRun[] = [];
   private updatedSince: string | null = null;
   private runsByWeek = new Map<WeekStart, TargetRun>();
   private reserve = 0;
@@ -183,26 +237,68 @@ class PrefetchRun {
   }
 
   private summary(stop: PrefetchStop): PrefetchSummary {
+    const targetWeek = this.target?.week ?? null;
+    const latestTrimmed =
+      this.lastPlan?.requests.some(
+        (request) => request.status === 'trimmed' && request.priority === 'latest',
+      ) ?? false;
     return {
       stop,
       calls: this.calls,
       unitsSpent: this.unitsSpent,
       target: this.target,
+      refusedRuns: this.refusedRuns,
       sealedWeeks: this.writer.sealedWeeks().map((bundle) => bundle.week),
+      targetSealed: targetWeek !== null && this.writer.bundle(targetWeek)?.sealed === true,
+      budgetLimited: this.budgetLimitedAtRun || latestTrimmed,
+      unsealedWeeks: targetWeek === null ? [] : this.unsealedWeeks(targetWeek),
       lastPlan: this.lastPlan,
     };
   }
 
-  /** Counts and logs one client answer; throws QuotaStop when the client refused or stopped. */
-  private async call<T>(cost: number, request: () => Promise<ApiResult<T>>) {
+  private unsealedWeeks(targetWeek: WeekStart): UnsealedWeek[] {
+    const { curated } = this.options;
+    const state = readPlanningState(this.writer, curated, targetWeek);
+    return [...state.bundles.values()]
+      .filter((bundle) => !bundle.sealed)
+      .map((bundle) => {
+        const requirements = weekRequirements(state, curated, bundle.week, targetWeek);
+        const blocking: BlockingRecord[] = requirements
+          ? blockingRecords(bundle, requirements)
+          : [{ key: 'category question lists', outcome: 'absent', errorCode: null }];
+        if (bundle.methodologyVersion === UNKNOWN_METHODOLOGY) {
+          blocking.push({ key: 'methodology version', outcome: 'absent', errorCode: null });
+        }
+        return { week: bundle.week, blocking };
+      });
+  }
+
+  /**
+   * Sends one request and counts it. Returns null when the API refused an oversized bulk read
+   * whole while quota remains, so the caller stores nothing and the request waits for a later run.
+   * Throws RunStop when no later request can succeed: quota spent, key refused, or an outage.
+   */
+  private async call<T>(
+    cost: number,
+    request: () => Promise<ApiResult<T>>,
+  ): Promise<ApiResult<T> | null> {
+    const { client } = this.options;
     const result = await request();
     const code = result.meta.errorCode;
-    if (!CLIENT_SIDE_CODES.includes(code)) {
+    if (code !== BUDGET_RESERVE && code !== QUOTA_EXCEEDED) {
       this.calls += 1;
       this.unitsSpent += cost;
-      this.writer.appendLedger(result.meta);
     }
-    if (STOP_CODES.includes(code) || this.options.client.isStopped()) throw new QuotaStop();
+    if (AUTH_CODES.includes(code)) throw new RunStop('auth_failed');
+    if (code === QUOTA_EXCEEDED && !client.isStopped()) {
+      this.budgetLimitedAtRun = true;
+      return null;
+    }
+    if (code === QUOTA_EXCEEDED || code === BUDGET_RESERVE || client.isStopped()) {
+      throw new RunStop('quota_stopped');
+    }
+    this.outageStreak = isNoAnswer(result) ? this.outageStreak + 1 : 0;
+    if (this.outageStreak >= OUTAGE_STREAK_LIMIT) throw new RunStop('outage');
     return result;
   }
 
@@ -216,16 +312,16 @@ class PrefetchRun {
     });
   }
 
-  private async readRuns(): Promise<ApiResult<RunsResponse>> {
+  private async readRuns(): Promise<ApiResult<RunsResponse> | null> {
     const { client, sleep } = this.options;
     const weeks = REQUEST_PARAMS.runsWeeks;
     let result = await this.call(1, () => client.getRuns({ weeks }));
     // A stale /runs may still show a finished week as running (API reference, stale answers).
-    if (result.meta.staleAt !== null) {
+    if (result !== null && result.meta.staleAt !== null) {
       await sleep(STALE_RUNS_RETRY_MS);
       result = await this.call(1, () => client.getRuns({ weeks }));
     }
-    return result;
+    return result === null ? null : checkedResult(result, RunsResponseSchema);
   }
 
   async run(): Promise<PrefetchSummary> {
@@ -234,9 +330,9 @@ class PrefetchRun {
     try {
       return await this.runFromRuns();
     } catch (error) {
-      if (error instanceof QuotaStop) {
+      if (error instanceof RunStop) {
         this.sealAndPublish();
-        return this.summary('quota_stopped');
+        return this.summary(error.reason);
       }
       throw error;
     }
@@ -244,10 +340,11 @@ class PrefetchRun {
 
   private async runFromRuns(): Promise<PrefetchSummary> {
     const runsResult = await this.readRuns();
-    if (runsResult.data === null) return this.summary('runs_unavailable');
+    if (runsResult === null || runsResult.data === null) return this.summary('runs_unavailable');
     if (runsResult.meta.staleAt !== null) return this.summary('runs_stale');
-    const runs = RunsResponseSchema.parse(runsResult.data);
-    const target = pickTargetRun(runs);
+    const runs = runsResult.data;
+    const { target, refused } = chooseTargetRun(runs);
+    this.refusedRuns = refused;
     if (target === null) return this.summary('no_completed_run');
     this.target = target;
     this.runsByWeek = completedRunsByWeek(runs);
@@ -255,9 +352,6 @@ class PrefetchRun {
     this.updatedSince = previous?.completedAt ?? null;
     this.reserve = reserveOf(this.options.client.quota()).reserve;
 
-    if (this.writer.bundle(target.week)?.sealed && !this.options.backfill) {
-      return this.summary('no_unseen_run');
-    }
     const bundle = this.writer.ensureBundle(
       target.week,
       target.runId,
@@ -284,12 +378,28 @@ class PrefetchRun {
       if (runnable.length === 0) break;
       for (const request of runnable) {
         this.attempted.add(JSON.stringify(request.spec));
-        await this.execute(request.spec, target.week);
+        const spec = this.fitToBudget(request);
+        if (spec !== null) await this.execute(spec, target.week);
       }
       this.sealAndPublish();
     }
     this.sealAndPublish();
     return this.summary('done');
+  }
+
+  /**
+   * Re-checks the budget right before a request: reads made since the plan (bulk follow-ups,
+   * charges that differ from the estimate) may have used it up. A bulk read shrinks to what
+   * still fits; any other request that does not fit is skipped until a later run.
+   */
+  private fitToBudget(request: PlannedRequest): RequestSpec | null {
+    const budget = this.budget();
+    if (budget === null || request.cost <= budget) return request.spec;
+    this.budgetLimitedAtRun ||= request.priority === 'latest';
+    if (request.spec.type === 'bulk' && budget >= 1) {
+      return { type: 'bulk', slugs: request.spec.slugs.slice(0, budget) };
+    }
+    return null;
   }
 
   private plan(target: TargetRun): Plan {
@@ -334,6 +444,7 @@ class PrefetchRun {
 
   private async readModels(week: WeekStart): Promise<void> {
     const result = await this.call(1, () => this.options.client.getModels());
+    if (result === null) return;
     this.writer.storeResponse(
       week,
       { section: 'globals' },
@@ -367,7 +478,21 @@ class PrefetchRun {
   }
 
   private async readCategory(week: WeekStart, categoryKey: string, kind: CategoryKind) {
-    const result = await this.call(1, this.categoryRequest(categoryKey, kind));
+    const answer = await this.call(1, this.categoryRequest(categoryKey, kind));
+    if (answer === null) return;
+    let result = answer;
+    let methodology: string | null | undefined = null;
+    if (kind === 'rankings' && answer.data !== null) {
+      const rankings = checkedResult(answer, CategoryRankingsResponseSchema);
+      // The rankings route answers for the newest edition; a body for another week must not
+      // fill the target week.
+      if (rankings.data !== null && rankings.data.week_start !== week) {
+        result = failedResult(answer, WEEK_MISMATCH);
+      } else {
+        result = rankings;
+        methodology = rankings.data?.methodology_version;
+      }
+    }
     this.writer.storeResponse(
       week,
       { section: 'categories', categoryKey },
@@ -375,9 +500,8 @@ class PrefetchRun {
       storeFiles.category(week, categoryKey, kind),
       result,
     );
-    if (kind === 'rankings' && result.data !== null && result.meta.staleAt === null) {
-      const rankings = CategoryRankingsResponseSchema.parse(result.data);
-      this.writer.noteMethodology(week, rankings.methodology_version);
+    if (result.data !== null && result.meta.staleAt === null) {
+      this.writer.noteMethodology(week, methodology);
     }
   }
 
@@ -389,16 +513,19 @@ class PrefetchRun {
   private async readBulk(week: WeekStart, slugs: readonly string[]): Promise<void> {
     const file = storeFiles.bulk(week, slugs, this.updatedSince);
     const stored = this.writer.envelope(file);
-    let result: ApiResult<unknown>;
+    let answer: ApiResult<unknown> | null;
     if (stored?.meta && stored.data !== null && stored.meta.staleAt === null) {
-      result = { data: stored.data, meta: stored.meta };
+      answer = { data: stored.data, meta: stored.meta };
     } else {
       const options = this.updatedSince === null ? {} : { updatedSince: this.updatedSince };
-      result = await this.call(slugs.length, () =>
+      answer = await this.call(slugs.length, () =>
         this.options.client.getQuestionResultsBulk(slugs, options),
       );
     }
-    if (result.data === null) {
+    if (answer === null) return;
+    const result = checkedResult(answer, BulkResultsResponseSchema);
+    const body = result.data;
+    if (body === null) {
       for (const slug of slugs) {
         this.writer.upsertRecord(
           week,
@@ -409,7 +536,6 @@ class PrefetchRun {
       return;
     }
     this.writer.writeEnvelope(file, BULK_RESULTS_KEY, result);
-    const body = BulkResultsResponseSchema.parse(result.data);
     const missing = new Set(body.missing ?? []);
     const unchanged = new Set(body.unchanged ?? []);
     const followUps: string[] = [];
@@ -441,7 +567,10 @@ class PrefetchRun {
     }
     for (const slug of followUps) {
       const budget = this.budget();
-      if (budget !== null && budget < 1) return;
+      if (budget !== null && budget < 1) {
+        this.budgetLimitedAtRun = true;
+        return;
+      }
       this.attempted.add(JSON.stringify({ type: 'week', slug, week }));
       await this.readWeek(slug, week);
     }
@@ -451,10 +580,11 @@ class PrefetchRun {
     const target = this.target;
     const run = this.runsByWeek.get(week) ?? (target?.week === week ? target : undefined);
     if (!run) return;
-    let result = await this.call(1, () => this.options.client.getQuestionResultsWeek(slug, week));
-    const body = result.data === null ? null : QuestionResultsResponseSchema.parse(result.data);
-    if (body !== null && body.week_start !== week) {
-      result = { data: null, meta: { ...result.meta, errorCode: WEEK_MISMATCH } };
+    const answer = await this.call(1, () => this.options.client.getQuestionResultsWeek(slug, week));
+    if (answer === null) return;
+    let result = checkedResult(answer, QuestionResultsResponseSchema);
+    if (result.data !== null && result.data.week_start !== week) {
+      result = failedResult(answer, WEEK_MISMATCH);
     }
     this.writer.ensureBundle(week, run.runId, UNKNOWN_METHODOLOGY);
     this.writer.storeResponse(
@@ -464,13 +594,14 @@ class PrefetchRun {
       storeFiles.weekQuestion(week, slug),
       result,
     );
-    if (body !== null && result.data !== null && result.meta.staleAt === null) {
-      this.writer.noteMethodology(week, body.methodology_version);
+    if (result.data !== null && result.meta.staleAt === null) {
+      this.writer.noteMethodology(week, result.data.methodology_version);
     }
   }
 
   private async readEntity(id: EntityId): Promise<void> {
     const result = await this.call(1, () => this.options.client.getEntity(id));
+    if (result === null) return;
     this.writer.storeEntity(id, result);
   }
 
@@ -478,6 +609,9 @@ class PrefetchRun {
     const target = this.target;
     if (target === null) return;
     const { curated } = this.options;
+    for (const week of this.writer.bundleWeeks()) {
+      if (week !== target.week) this.writer.dropUnsettledNonQuestionRecords(week);
+    }
     const state = readPlanningState(this.writer, curated, target.week);
     for (const week of state.bundles.keys()) {
       const requirements = weekRequirements(state, curated, week, target.week);
@@ -492,6 +626,46 @@ class PrefetchRun {
       newerRunWeek: this.target?.week ?? null,
     });
   }
+}
+
+/** Stops that mean the job needs attention even though the store stayed consistent. */
+const FAILING_STOPS: readonly PrefetchStop[] = ['auth_failed', 'outage', 'runs_unavailable'];
+
+/**
+ * The CLI exit code for a run: non-zero when the key was refused, the API was down, a newer run
+ * was refused as too small, or the target week stayed unsealed for a reason other than quota.
+ */
+export function prefetchExitCode(summary: PrefetchSummary): number {
+  if (FAILING_STOPS.includes(summary.stop)) return 1;
+  if (summary.refusedRuns.length > 0) return 1;
+  const unsealedForFailure =
+    summary.stop === 'done' &&
+    summary.target !== null &&
+    !summary.targetSealed &&
+    !summary.budgetLimited;
+  return unsealedForFailure ? 1 : 0;
+}
+
+/** Markdown report of a run: the stop reason, refused runs and what blocks each unsealed week. */
+export function formatPrefetchReport(summary: PrefetchSummary): string[] {
+  const lines = [
+    `prefetch: ${summary.stop}; ${String(summary.calls)} calls, ${String(summary.unitsSpent)} units; ` +
+      `target ${summary.target?.week ?? '-'}; sealed ${summary.sealedWeeks.join(', ') || '-'}`,
+  ];
+  for (const run of summary.refusedRuns) {
+    lines.push(
+      `refused run ${run.runId} for week ${run.week}: fewer than half the questions of the week before`,
+    );
+  }
+  for (const { week, blocking } of summary.unsealedWeeks) {
+    lines.push(`unsealed ${week}: ${String(blocking.length)} blocking`);
+    for (const record of blocking) {
+      lines.push(
+        `- ${record.key}: ${record.outcome}${record.errorCode ? ` (${record.errorCode})` : ''}`,
+      );
+    }
+  }
+  return lines;
 }
 
 /** Runs one prefetch pass and reports where it stopped. */

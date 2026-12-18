@@ -1,7 +1,8 @@
-import { cpSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { main, type CliDeps } from '../../scripts/prefetch.ts';
+import { FakeClient, type FakeScenario } from './fake-client.ts';
 import { CURATED, MONDAY_RUN, tempDir } from './helpers.ts';
 
 function deps(lines: string[], env: Record<string, string> = {}): CliDeps {
@@ -59,5 +60,65 @@ describe('prefetch CLI', () => {
     await expect(
       main(['--data-dir', tempDir(), '--curated', curatedFile()], deps([])),
     ).rejects.toThrow(/GENRANK_API_KEY/);
+  });
+
+  it('rejects 0 for --max-units and --backfill-weeks', async () => {
+    for (const flag of ['--max-units', '--backfill-weeks']) {
+      await expect(
+        main(
+          ['--dry-run', '--data-dir', tempDir(), '--curated', curatedFile(), flag, '0'],
+          deps([]),
+        ),
+      ).rejects.toThrow(/1 or more/);
+    }
+  });
+
+  it('says clearly that the page check needs the matcher', async () => {
+    await expect(
+      main(
+        ['--page-check', '--data-dir', tempDir(), '--site', 'fixtures/snapshot/site.json'],
+        deps([]),
+      ),
+    ).rejects.toThrow(/page check is unavailable: the brand matcher/);
+  });
+
+  describe('real run with an injected client', () => {
+    function realRun(scenario: FakeScenario = {}) {
+      const dir = tempDir();
+      const summaryPath = join(tempDir('bn-summary-'), 'summary.md');
+      const lines: string[] = [];
+      let client: FakeClient | null = null;
+      const run = main(['--data-dir', dir, '--curated', curatedFile()], {
+        ...deps(lines, { GENRANK_API_KEY: 'test-key', GITHUB_STEP_SUMMARY: summaryPath }),
+        createClient: ({ ledger }) => {
+          client = new FakeClient({ ...scenario, ledger });
+          return client;
+        },
+      });
+      return { dir, summaryPath, lines, run, client: () => client };
+    }
+
+    it('writes ledger.jsonl from the client ledger hook, one line per request', async () => {
+      const env = realRun();
+      expect(await env.run).toBe(0);
+      const ledger = readFileSync(join(env.dir, 'ledger.jsonl'), 'utf8').trim().split('\n');
+      expect(ledger).toHaveLength(env.client()?.calls.length ?? -1);
+      const first = JSON.parse(ledger[0] ?? '{}') as Record<string, unknown>;
+      expect(first).toMatchObject({ route: '/runs', costEstimate: 1 });
+      expect(ledger.join('\n')).not.toContain('test-key');
+      expect(env.lines.join('\n')).not.toContain('test-key');
+    });
+
+    it('exits non-zero on a refused key and reports blocking records to the step summary', async () => {
+      const env = realRun({
+        overrides: { getModels: [{ status: 401, errorCode: 'UNAUTHORIZED' }] },
+      });
+      expect(await env.run).toBe(1);
+      expect(env.lines[0]).toContain('prefetch: auth_failed');
+      const summary = readFileSync(env.summaryPath, 'utf8');
+      expect(summary).toContain('prefetch: auth_failed');
+      expect(summary).toContain('unsealed 2026-12-13');
+      expect(summary).toContain('- category question lists: absent');
+    });
   });
 });

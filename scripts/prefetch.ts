@@ -1,14 +1,19 @@
 /**
  * Prefetch CLI: reads the GenRank API into the raw store, or checks cited pages.
  *
- *   npm run prefetch -- --data-dir data [--max-units N] [--backfill] [--backfill-weeks 7] [--force]
+ *   npm run prefetch -- --data-dir data [--max-units N] [--backfill-weeks 7] [--force]
  *   npm run prefetch -- --data-dir data --dry-run [--week YYYY-MM-DD] [--max-units N]
  *   npm run prefetch -- --data-dir data --page-check --site data/derived/<week>/site.json
  *
  * `--dry-run` prints the request plan with costs from what the store already holds and sends no
  * request at all. The API key is read from GENRANK_API_KEY and only for a real run.
+ *
+ * A real run writes one ledger line per HTTP request to `<data-dir>/ledger.jsonl`, prints what
+ * keeps each unsealed week open (also to $GITHUB_STEP_SUMMARY when set) and exits non-zero when
+ * the key was refused, the API was down, or the target week stayed open for a reason other than
+ * quota.
  */
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -20,6 +25,7 @@ import {
   type CuratedConfig,
   type WeekStart,
 } from '../src/contracts/index.ts';
+import { createGenRankClient, isKstSunday, type LedgerEntry } from '../src/genrank/index.ts';
 import { pageTargetsFromSite, runPageChecks } from '../src/pipeline/pagecheck.ts';
 import {
   DEFAULT_BACKFILL_WEEKS,
@@ -29,10 +35,15 @@ import {
   pickTargetRun,
   type TargetRun,
 } from '../src/pipeline/plan.ts';
-import { readPlanningState, runPrefetch } from '../src/pipeline/prefetch.ts';
+import {
+  formatPrefetchReport,
+  prefetchExitCode,
+  readPlanningState,
+  runPrefetch,
+} from '../src/pipeline/prefetch.ts';
 import type { GenRankClientPort, MatchBrands } from '../src/pipeline/ports.ts';
 import { RawStoreWriter } from '../src/pipeline/store-writer.ts';
-import { addWeeks, isKstSunday, kstSundayOnOrBefore } from '../src/pipeline/weeks.ts';
+import { addWeeks, kstSundayOnOrBefore } from '../src/pipeline/weeks.ts';
 
 const DEFAULT_CURATED = 'config/curated.json';
 const UNKNOWN_RUN = '(not read in a dry run)';
@@ -41,10 +52,20 @@ export interface CliDeps {
   now: () => Date;
   log: (line: string) => void;
   env: Readonly<Record<string, string | undefined>>;
-  /** Builds the API client for a real run; absent until the client module is wired in. */
-  createClient?: (apiKey: string) => GenRankClientPort;
+  /** Builds the API client for a real run; defaults to `createGenRankClient` (src/genrank). */
+  createClient?: (options: ClientOptions) => GenRankClientPort;
   /** The page-check matcher (src/analysis/mention.ts); absent until it is wired in. */
   matchBrands?: MatchBrands;
+}
+
+export interface ClientOptions {
+  apiKey: string;
+  /** Receives one entry per HTTP request the client sends, retries included. */
+  ledger: (entry: LedgerEntry) => void;
+}
+
+function createRealClient({ apiKey, ledger }: ClientOptions): GenRankClientPort {
+  return createGenRankClient({ apiKey, language: 'ko', ledger });
 }
 
 function readCurated(path: string): CuratedConfig {
@@ -54,7 +75,8 @@ function readCurated(path: string): CuratedConfig {
 function positiveInt(value: string | undefined, flag: string): number | null {
   if (value === undefined) return null;
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 0) throw new Error(`${flag} needs a whole number`);
+  if (!Number.isInteger(parsed) || parsed < 1)
+    throw new Error(`${flag} needs a whole number of 1 or more`);
   return parsed;
 }
 
@@ -114,7 +136,9 @@ function dryRun(options: {
 
 async function pageCheck(dataDir: string, sitePath: string, deps: CliDeps): Promise<void> {
   if (!deps.matchBrands) {
-    throw new Error('page check needs the brand matcher from src/analysis/mention.ts');
+    throw new Error(
+      'page check is unavailable: the brand matcher (src/analysis/mention.ts) is not wired into this script yet',
+    );
   }
   const site = loadDerivedSite(sitePath);
   const targets = pageTargetsFromSite(site);
@@ -127,7 +151,8 @@ async function pageCheck(dataDir: string, sitePath: string, deps: CliDeps): Prom
   });
   deps.log(
     `page check: ${String(targets.length)} pages, ${String(summary.checked)} checked, ${String(summary.cached)} cached; ` +
-      `fetched ${String(summary.byStatus.fetched)}, unreachable ${String(summary.byStatus.unreachable)}, policy ${String(summary.byStatus.not_checked)}`,
+      `fetched ${String(summary.byStatus.fetched)}, unreachable ${String(summary.byStatus.unreachable)}, policy ${String(summary.byStatus.not_checked)}; ` +
+      `deferred ${String(summary.deferred)} (robots.txt unavailable)`,
   );
 }
 
@@ -140,7 +165,6 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       'dry-run': { type: 'boolean', default: false },
       week: { type: 'string' },
       'max-units': { type: 'string' },
-      backfill: { type: 'boolean', default: false },
       'backfill-weeks': { type: 'string' },
       force: { type: 'boolean', default: false },
       'page-check': { type: 'boolean', default: false },
@@ -173,23 +197,28 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
   }
   const apiKey = deps.env['GENRANK_API_KEY'];
   if (!apiKey) throw new Error('GENRANK_API_KEY is not set');
-  if (!deps.createClient) throw new Error('no GenRank client is wired into this script yet');
+  const createClient = deps.createClient ?? createRealClient;
+  const client = createClient({
+    apiKey,
+    ledger: (entry) => {
+      writer.appendLedger(entry);
+    },
+  });
   const summary = await runPrefetch({
-    client: deps.createClient(apiKey),
+    client,
     dataDir,
     curated,
     now: deps.now,
     sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
     maxUnits,
     backfillWeeks,
-    backfill: values.backfill,
     force: values.force,
   });
-  deps.log(
-    `prefetch: ${summary.stop}; ${String(summary.calls)} calls, ${String(summary.unitsSpent)} units; ` +
-      `target ${summary.target?.week ?? '-'}; sealed ${summary.sealedWeeks.join(', ') || '-'}`,
-  );
-  return summary.stop === 'runs_unavailable' ? 1 : 0;
+  const report = formatPrefetchReport(summary);
+  for (const line of report) deps.log(line);
+  const stepSummary = deps.env['GITHUB_STEP_SUMMARY'];
+  if (stepSummary) appendFileSync(stepSummary, `${report.join('\n')}\n`);
+  return prefetchExitCode(summary);
 }
 
 const entry = process.argv[1];

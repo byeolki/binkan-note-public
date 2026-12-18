@@ -2,19 +2,10 @@ import type { WeekStart } from '../contracts/index.ts';
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const SUNDAY = 0;
 const DAYS_PER_WEEK = 7;
 
 function kstDate(now: Date): Date {
   return new Date(now.getTime() + KST_OFFSET_MS);
-}
-
-/**
- * True on a KST Sunday. Contest keys fall back to the base limits on Sundays (API changelog
- * 2.11.1), so scheduled reads never run then.
- */
-export function isKstSunday(now: Date): boolean {
-  return kstDate(now).getUTCDay() === SUNDAY;
 }
 
 /** The KST Sunday on or before `now`, as YYYY-MM-DD: the newest week a run may have finished. */

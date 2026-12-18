@@ -23,8 +23,11 @@ import type {
 
 /**
  * The subset of `GenRankClient` that prefetch calls. Calls never throw for HTTP errors: the
- * error arrives as `meta.errorCode` with `data: null`. `QUOTA_EXCEEDED` and `BUDGET_RESERVE`
- * also arrive that way, and after `QUOTA_EXCEEDED` `isStopped()` is true.
+ * error arrives as `meta.errorCode` with `data: null`, as does a body that failed the schema
+ * (`SCHEMA_MISMATCH`, possibly with status 200). `QUOTA_EXCEEDED` and `BUDGET_RESERVE` also
+ * arrive that way. `isStopped()` turns true after `UNAUTHORIZED`, `FORBIDDEN` or a
+ * `QUOTA_EXCEEDED` that leaves no quota; a bulk read refused whole as larger than the remaining
+ * quota answers `QUOTA_EXCEEDED` while `isStopped()` stays false.
  */
 export interface GenRankClientPort {
   getRuns(options: { weeks: number }): Promise<ApiResult<RunsResponse>>;

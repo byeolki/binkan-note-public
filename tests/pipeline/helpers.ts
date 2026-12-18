@@ -37,7 +37,6 @@ export function prefetch(
     },
     maxUnits: null,
     backfillWeeks: 7,
-    backfill: false,
     force: false,
     ...overrides,
   });

@@ -33,6 +33,12 @@ export const DEFAULT_BACKFILL_WEEKS = 7;
 export const QUOTA_RESERVE_FRACTION = 0.1;
 /** Cost estimate for a category whose question list is not stored yet (7.2 caps a leaf at 8). */
 export const ASSUMED_QUESTIONS_PER_CATEGORY = 8;
+/**
+ * A newest run with fewer questions than this share of the previous week's run is not used: a
+ * week that sealed on it would hold almost every question as WEEK_NOT_MEASURED, and a sealed
+ * week cannot be undone.
+ */
+export const MIN_RUN_SHARE_OF_PREVIOUS = 0.5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const COMPLETED = 'completed';
 
@@ -47,6 +53,10 @@ export interface TargetRun {
  * the most questions is the full weekly run (design 0.1).
  */
 export function completedRunsByWeek(runs: RunsResponse): Map<WeekStart, TargetRun> {
+  return new Map([...bestRunsByWeek(runs)].map(([week, entry]) => [week, entry.run]));
+}
+
+function bestRunsByWeek(runs: RunsResponse): Map<WeekStart, { run: TargetRun; questions: number }> {
   const best = new Map<WeekStart, { run: TargetRun; questions: number }>();
   for (const run of runs.runs) {
     if (run.status !== COMPLETED) continue;
@@ -58,14 +68,40 @@ export function completedRunsByWeek(runs: RunsResponse): Map<WeekStart, TargetRu
       questions,
     });
   }
-  return new Map([...best].map(([week, entry]) => [week, entry.run]));
+  return best;
 }
 
-/** The newest week with a completed run, or null. */
+export interface TargetChoice {
+  target: TargetRun | null;
+  /** Newer runs passed over because they were far smaller than the week before them. */
+  refused: TargetRun[];
+}
+
+/**
+ * The newest week whose completed run has at least half the questions of the previous week's
+ * run (`MIN_RUN_SHARE_OF_PREVIOUS`); newer, smaller runs are listed as refused.
+ */
+export function chooseTargetRun(runs: RunsResponse): TargetChoice {
+  const best = bestRunsByWeek(runs);
+  const weeks = [...best.keys()].sort().reverse();
+  const refused: TargetRun[] = [];
+  for (const [index, week] of weeks.entries()) {
+    const current = best.get(week);
+    if (!current) continue;
+    const previousWeek = weeks[index + 1];
+    const previous = previousWeek === undefined ? undefined : best.get(previousWeek);
+    if (previous && current.questions < previous.questions * MIN_RUN_SHARE_OF_PREVIOUS) {
+      refused.push(current.run);
+      continue;
+    }
+    return { target: current.run, refused };
+  }
+  return { target: null, refused };
+}
+
+/** The target `chooseTargetRun` picks, or null. */
 export function pickTargetRun(runs: RunsResponse): TargetRun | null {
-  const byWeek = completedRunsByWeek(runs);
-  const newest = [...byWeek.keys()].sort().at(-1);
-  return newest === undefined ? null : (byWeek.get(newest) ?? null);
+  return chooseTargetRun(runs).target;
 }
 
 export interface PlannedQuestion {
@@ -103,7 +139,8 @@ export interface PlannedRequest {
   cost: number;
   /** True for `pending` stand-ins: the cost is a guess and the request cannot run yet. */
   estimated: boolean;
-  status: 'scheduled' | 'trimmed';
+  /** `skipped`: the request would write into a sealed week, which never changes. */
+  status: 'scheduled' | 'trimmed' | 'skipped';
 }
 
 export interface Plan {
@@ -112,6 +149,7 @@ export interface Plan {
   requests: PlannedRequest[];
   scheduledCost: number;
   trimmedCost: number;
+  skippedCost: number;
   /** Units the run may spend; null when unknown (no quota headers and no --max-units). */
   budget: number | null;
   blockedReason: 'kst_sunday' | null;
@@ -192,7 +230,7 @@ function backfillRequests(input: PlanInput): Omit<PlannedRequest, 'status'>[] {
   for (let offset = 1; offset <= input.backfillWeeks; offset += 1) {
     const week = addWeeks(target.week, -offset);
     const bundle = state.bundles.get(week);
-    if (bundle?.sealed || !runsByWeek.has(week)) continue;
+    if (!runsByWeek.has(week)) continue;
     for (const { key } of curated.categories) {
       const questions = state.questions.get(key);
       if (!questions) {
@@ -278,11 +316,25 @@ function entityRequests(input: PlanInput): Omit<PlannedRequest, 'status'>[] {
   ];
 }
 
+/** Splits a bulk read so its first part costs at most `units`; other requests stay whole. */
+function splitToFit(
+  request: Omit<PlannedRequest, 'status'>,
+  units: number,
+): [Omit<PlannedRequest, 'status'>, Omit<PlannedRequest, 'status'>] | null {
+  if (request.spec.type !== 'bulk' || units < 1 || units >= request.cost) return null;
+  const { slugs } = request.spec;
+  return [
+    { ...request, spec: { type: 'bulk', slugs: slugs.slice(0, units) }, cost: units },
+    { ...request, spec: { type: 'bulk', slugs: slugs.slice(units) }, cost: slugs.length - units },
+  ];
+}
+
 /**
  * Lists every request the store still needs for the target week, its backfill and entity
  * details, and marks the ones that fit the budget as scheduled. The cut is strict: once one
  * request does not fit, it and everything after it are trimmed, so a lower priority never runs
- * while a higher one waits.
+ * while a higher one waits. A bulk read that does not fit is first split to use what is left.
+ * Requests into a sealed week are listed as skipped and cost nothing.
  */
 export function buildPlan(input: PlanInput): Plan {
   const wanted = [
@@ -293,13 +345,24 @@ export function buildPlan(input: PlanInput): Plan {
   const blockedReason = input.isSunday && !input.force ? 'kst_sunday' : null;
   let spent = 0;
   let cut = blockedReason !== null;
-  const requests = wanted.map((request): PlannedRequest => {
+  const requests = wanted.flatMap((request): PlannedRequest[] => {
+    if (request.week !== null && input.state.bundles.get(request.week)?.sealed) {
+      return [{ ...request, status: 'skipped' }];
+    }
     if (!cut && (input.budget === null || spent + request.cost <= input.budget)) {
       spent += request.cost;
-      return { ...request, status: 'scheduled' };
+      return [{ ...request, status: 'scheduled' }];
     }
+    const split = cut || input.budget === null ? null : splitToFit(request, input.budget - spent);
     cut = true;
-    return { ...request, status: 'trimmed' };
+    if (split) {
+      spent += split[0].cost;
+      return [
+        { ...split[0], status: 'scheduled' },
+        { ...split[1], status: 'trimmed' },
+      ];
+    }
+    return [{ ...request, status: 'trimmed' }];
   });
   const costOf = (status: PlannedRequest['status']) =>
     requests
@@ -311,6 +374,7 @@ export function buildPlan(input: PlanInput): Plan {
     requests,
     scheduledCost: costOf('scheduled'),
     trimmedCost: costOf('trimmed'),
+    skippedCost: costOf('skipped'),
     budget: input.budget,
     blockedReason,
   };
@@ -362,7 +426,7 @@ function describe(spec: RequestSpec): string {
 export function formatPlan(plan: Plan): string {
   const lines = [
     `target week ${plan.target.week}, run ${plan.target.runId}`,
-    `budget ${plan.budget === null ? 'unknown' : String(plan.budget)} units; scheduled ${String(plan.scheduledCost)}, trimmed ${String(plan.trimmedCost)}`,
+    `budget ${plan.budget === null ? 'unknown' : String(plan.budget)} units; scheduled ${String(plan.scheduledCost)}, trimmed ${String(plan.trimmedCost)}, skipped (sealed week) ${String(plan.skippedCost)}`,
   ];
   if (plan.blockedReason === 'kst_sunday') lines.push('KST Sunday: nothing is scheduled');
   if (plan.updatedSince !== null) lines.push(`bulk reads use updated_since=${plan.updatedSince}`);

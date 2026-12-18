@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import type { ApiMeta, ApiResult, WeekStart } from '../../src/contracts/index.ts';
+import type { LedgerEntry } from '../../src/genrank/index.ts';
 import type { GenRankClientPort } from '../../src/pipeline/ports.ts';
 
 type Port = GenRankClientPort;
@@ -76,11 +77,16 @@ export interface FakeScenario {
   quotaExceededFromCall?: number;
   quotaRemaining?: number | null;
   monthRemaining?: number | null;
+  /** Receives one entry per answered call, like the real client's ledger hook. */
+  ledger?: (entry: LedgerEntry) => void;
 }
+
+/** Codes after which the real client refuses every later call with the same code. */
+const STOPPING_OVERRIDE_CODES = ['UNAUTHORIZED', 'FORBIDDEN'];
 
 export class FakeClient implements GenRankClientPort {
   readonly calls: CallLog[] = [];
-  private stopped = false;
+  private stopCode: string | null = null;
   private remaining: number | null;
   private monthRemaining: number | null;
   private readonly bulkTemplate = fixtureData('questions-results.json');
@@ -98,7 +104,7 @@ export class FakeClient implements GenRankClientPort {
   }
 
   isStopped(): boolean {
-    return this.stopped;
+    return this.stopCode !== null;
   }
 
   callKeys(): string[] {
@@ -126,9 +132,15 @@ export class FakeClient implements GenRankClientPort {
       quotaMonthRemaining: null,
     };
     const quotaFrom = this.scenario.quotaExceededFromCall;
-    if (this.stopped || (quotaFrom !== undefined && this.calls.length >= quotaFrom)) {
-      this.stopped = true;
+    if (this.stopCode !== null) {
       return Promise.resolve({
+        data: null,
+        meta: { ...meta, status: 0, errorCode: this.stopCode },
+      });
+    }
+    if (quotaFrom !== undefined && this.calls.length >= quotaFrom) {
+      this.stopCode = 'QUOTA_EXCEEDED';
+      return this.answer<T>({
         data: null,
         meta: { ...meta, status: 429, errorCode: 'QUOTA_EXCEEDED' },
       });
@@ -143,7 +155,10 @@ export class FakeClient implements GenRankClientPort {
     const override = this.scenario.overrides?.[key]?.shift();
     if (override) {
       const status = override.status ?? 200;
-      return Promise.resolve({
+      if (override.errorCode && STOPPING_OVERRIDE_CODES.includes(override.errorCode)) {
+        this.stopCode = override.errorCode;
+      }
+      return this.answer({
         data: (override.data === undefined ? (status < 400 ? body() : null) : override.data) as T,
         meta: {
           ...meta,
@@ -153,7 +168,24 @@ export class FakeClient implements GenRankClientPort {
         },
       });
     }
-    return Promise.resolve({ data: body() as T, meta });
+    return this.answer({ data: body() as T, meta });
+  }
+
+  private answer<T>(result: ApiResult<T>): Promise<ApiResult<T>> {
+    const { meta } = result;
+    this.scenario.ledger?.({
+      route: meta.route,
+      params: meta.params,
+      status: meta.status,
+      errorCode: meta.errorCode,
+      costEstimate: 1,
+      quotaRemaining: meta.quotaRemaining,
+      quotaMonthRemaining: meta.quotaMonthRemaining,
+      rateLimitLimit: null,
+      stale: meta.staleAt !== null,
+      time: meta.fetchedAt,
+    });
+    return Promise.resolve(result);
   }
 
   getRuns(options: { weeks: number }): ReturnType<Port['getRuns']> {

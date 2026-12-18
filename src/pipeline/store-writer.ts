@@ -14,6 +14,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
+  CATEGORY_KINDS,
   EntityFileSchema,
   IdAliasFileSchema,
   ManifestSchema,
@@ -22,6 +23,7 @@ import {
   SCHEMA_VERSION,
   TERMINAL_ERROR_CODES,
   bulkQuestionKey,
+  categoryRequestKey,
   entityKey,
   type ApiMeta,
   type ApiResult,
@@ -34,6 +36,7 @@ import {
   type WeekStart,
 } from '../contracts/index.ts';
 import { readVersionedJson } from '../contracts/read-json.ts';
+import type { LedgerEntry } from '../genrank/index.ts';
 import type { Clock } from './ports.ts';
 import { editionLabelOf } from './weeks.ts';
 
@@ -60,6 +63,13 @@ export interface WeekRequirements {
   globals: readonly string[];
   categories: Readonly<Record<string, readonly string[]>>;
   questionSlugs: readonly string[];
+}
+
+/** A record, or a required request without one, that keeps a week from sealing. */
+export interface BlockingRecord {
+  key: string;
+  outcome: RawRequestRecord['outcome'] | 'absent';
+  errorCode: string | null;
 }
 
 /** Throws unless `segment` is safe to use as one path segment. */
@@ -277,25 +287,31 @@ export class RawStoreWriter {
     if (!bundle) return false;
     if (bundle.sealed) return true;
     if (bundle.methodologyVersion === UNKNOWN_METHODOLOGY) return false;
-    const globalsDone = requirements.globals.every((key) =>
-      isSettled(bundle.globals.find((record) => record.key === key)),
-    );
-    const categoriesDone = Object.entries(requirements.categories).every(([categoryKey, keys]) =>
-      keys.every((key) =>
-        isSettled(bundle.categories[categoryKey]?.find((record) => record.key === key)),
-      ),
-    );
-    const questionsDone = requirements.questionSlugs.every((slug) =>
-      isSettled(bundle.questions[slug]),
-    );
-    const everyRecordSettled = [
-      ...bundle.globals,
-      ...Object.values(bundle.categories).flat(),
-      ...Object.values(bundle.questions),
-    ].every((record) => isSettled(record));
-    if (!globalsDone || !categoriesDone || !questionsDone || !everyRecordSettled) return false;
+    if (blockingRecords(bundle, requirements).length > 0) return false;
     this.writeBundle({ ...bundle, sealed: true, sealedAt: this.now().toISOString() });
     return true;
+  }
+
+  /**
+   * Removes the unsealed week's stale and retryable global and category records. Those routes
+   * only answer for the newest edition, so once the week is no longer the target no retry can
+   * settle them; question records stay because `results?week=` can still read them.
+   */
+  dropUnsettledNonQuestionRecords(week: WeekStart): void {
+    const bundle = this.bundle(week);
+    if (!bundle || bundle.sealed) return;
+    const settled = (records: readonly RawRequestRecord[]) => records.filter(isSettled);
+    const globals = settled(bundle.globals);
+    const categories = Object.fromEntries(
+      Object.entries(bundle.categories)
+        .map(([key, records]) => [key, settled(records)] as const)
+        .filter(([, records]) => records.length > 0),
+    );
+    const unchanged =
+      globals.length === bundle.globals.length &&
+      Object.values(categories).flat().length === Object.values(bundle.categories).flat().length;
+    if (unchanged) return;
+    this.writeBundle({ ...bundle, globals, categories });
   }
 
   sealedWeeks(): RawWeekBundle[] {
@@ -309,9 +325,10 @@ export class RawStoreWriter {
    * seals, so an opened store always has a sealed week to build from.
    */
   updateManifest(options: { categories: readonly string[]; newerRunWeek: WeekStart | null }): void {
-    // Backfilled weeks hold question reads only; the site builds from a week with category reads.
+    // Backfilled weeks hold question reads only; the site builds from a week that holds every
+    // category read of every curated category.
     const latest = this.sealedWeeks()
-      .filter((bundle) => Object.keys(bundle.categories).length > 0)
+      .filter((bundle) => hasEveryCategoryRead(bundle, options.categories))
       .at(-1);
     if (!latest) return;
     const sealed = this.sealedWeeks().filter((bundle) => bundle.week <= latest.week);
@@ -386,14 +403,16 @@ export class RawStoreWriter {
   }
 
   /**
-   * Stores an entity read. Files are written only for 200, 301 (merge; adds an idAlias entry)
-   * and 410 (gone); other statuses leave the store unchanged. Returns whether a file was written.
+   * Stores an entity read. Files are written only for 200 and 301 (merge; adds an idAlias entry)
+   * with a body, and for 410 (gone). Anything else, including a 200 whose body failed the schema
+   * (`data: null`), leaves the store unchanged so the next run reads the entity again. Returns
+   * whether a file was written.
    */
   storeEntity(id: EntityId, result: ApiResult<unknown>): boolean {
     const { status } = result.meta;
-    if (status !== HTTP_OK && status !== HTTP_MOVED_PERMANENTLY && status !== HTTP_GONE) {
-      return false;
-    }
+    const hasBody =
+      (status === HTTP_OK || status === HTTP_MOVED_PERMANENTLY) && result.data !== null;
+    if (!hasBody && status !== HTTP_GONE) return false;
     const meta =
       status === HTTP_GONE
         ? { ...result.meta, errorCode: result.meta.errorCode ?? GONE_ERROR_CODE }
@@ -440,20 +459,13 @@ export class RawStoreWriter {
     );
   }
 
-  /** Appends one line per API response to `ledger.jsonl`; the key never reaches ApiMeta. */
-  appendLedger(meta: ApiMeta): void {
+  /**
+   * Appends one client ledger entry (one HTTP request, retries included) to `ledger.jsonl`.
+   * Entries hold no key and no request headers.
+   */
+  appendLedger(entry: LedgerEntry): void {
     mkdirSync(this.dir, { recursive: true });
-    const line = {
-      time: meta.fetchedAt,
-      route: meta.route,
-      params: meta.params,
-      status: meta.status,
-      errorCode: meta.errorCode,
-      stale: meta.staleAt !== null,
-      quotaRemaining: meta.quotaRemaining,
-      quotaMonthRemaining: meta.quotaMonthRemaining,
-    };
-    appendFileSync(this.path('ledger.jsonl'), `${JSON.stringify(line)}\n`);
+    appendFileSync(this.path('ledger.jsonl'), `${JSON.stringify(entry)}\n`);
   }
 }
 
@@ -462,4 +474,60 @@ function redirectTarget(data: unknown): EntityId | null {
   const target = data.redirected_to;
   if (typeof target !== 'object' || target === null || !('id' in target)) return null;
   return typeof target.id === 'string' ? target.id : null;
+}
+
+function hasEveryCategoryRead(bundle: RawWeekBundle, categories: readonly string[]): boolean {
+  return categories.every((categoryKey) =>
+    CATEGORY_KINDS.every((kind) =>
+      isSettled(
+        bundle.categories[categoryKey]?.find(
+          (record) => record.key === categoryRequestKey(categoryKey, kind),
+        ),
+      ),
+    ),
+  );
+}
+
+/**
+ * What keeps `bundle` from sealing: required requests without a settled record (`absent` when
+ * no record exists) and any other record in the bundle that is stale or retryable.
+ */
+export function blockingRecords(
+  bundle: RawWeekBundle,
+  requirements: WeekRequirements,
+): BlockingRecord[] {
+  const blocking = new Map<string, BlockingRecord>();
+  const check = (key: string, record: RawRequestRecord | undefined) => {
+    if (isSettled(record)) return;
+    blocking.set(key, {
+      key,
+      outcome: record?.outcome ?? 'absent',
+      errorCode: record?.meta.errorCode ?? null,
+    });
+  };
+  for (const key of requirements.globals) {
+    check(
+      key,
+      bundle.globals.find((record) => record.key === key),
+    );
+  }
+  for (const [categoryKey, keys] of Object.entries(requirements.categories)) {
+    for (const key of keys) {
+      check(
+        key,
+        bundle.categories[categoryKey]?.find((record) => record.key === key),
+      );
+    }
+  }
+  for (const slug of requirements.questionSlugs) {
+    check(bundle.questions[slug]?.key ?? bulkQuestionKey(slug), bundle.questions[slug]);
+  }
+  for (const record of [
+    ...bundle.globals,
+    ...Object.values(bundle.categories).flat(),
+    ...Object.values(bundle.questions),
+  ]) {
+    check(record.key, record);
+  }
+  return [...blocking.values()];
 }

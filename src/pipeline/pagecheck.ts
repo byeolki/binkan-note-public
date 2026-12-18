@@ -24,6 +24,10 @@ export const HOST_DELAY_MS = 3_000;
 export const PAGE_TIMEOUT_MS = 10_000;
 export const PAGE_MAX_BYTES = 2 * 1024 * 1024;
 export const PAGE_CACHE_DAYS = 28;
+/** A timeout or HTTP error may be passing, so it is retried after this many days. */
+export const PAGE_RETRY_DAYS = 2;
+const RETRY_REASONS: readonly (PageFetchReason | undefined)[] = ['timeout', 'http_error'];
+/** RFC 9309 asks crawlers to follow at least five redirects, for pages and robots.txt alike. */
 const MAX_REDIRECTS = 5;
 const ROBOTS_MAX_CHARS = 500_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,6 +37,20 @@ const POLICY_HOST_SUFFIXES = ['cafe.naver.com', 'instagram.com'];
 const NAVER_BLOG_HOST = 'blog.naver.com';
 const NAVER_MOBILE_BLOG_HOST = 'm.blog.naver.com';
 const HTML_CONTENT_TYPE = /text\/html|application\/xhtml\+xml/i;
+const CONTENT_TYPE_CHARSET = /charset\s*=\s*["']?([\w.:-]+)/i;
+/** Matches both `<meta charset=...>` and `<meta http-equiv=... content="...; charset=...">`. */
+const META_CHARSET = /<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i;
+/** How far into the body a `<meta>` charset is looked for. */
+const CHARSET_SNIFF_BYTES = 4096;
+/**
+ * Above this share of replacement characters among the non-ASCII ones, the page was decoded with
+ * the wrong charset, and matching on it would report brands as absent that the page names.
+ */
+const MAX_REPLACEMENT_SHARE = 0.5;
+const REPLACEMENT_CHARACTER = '\uFFFD';
+const MAX_ASCII = 0x7f;
+const MAX_CODE_POINT = 0x10ffff;
+const HEX_RADIX = 16;
 
 /** One URL to check and the brands to evaluate on it. */
 export interface PageTarget {
@@ -78,6 +96,14 @@ interface RobotsRules {
 
 const DISALLOW_ALL: RobotsRules = { allow: [], disallow: ['/'] };
 const ALLOW_ALL: RobotsRules = { allow: [], disallow: [] };
+
+/** `reachable: false` when robots.txt timed out or answered 429 or 5xx: no verdict this pass. */
+interface RobotsAnswer {
+  rules: RobotsRules;
+  reachable: boolean;
+}
+
+const ROBOTS_UNREACHABLE: RobotsAnswer = { rules: DISALLOW_ALL, reachable: false };
 
 /** Picks our product token's group, else `*`, as RFC 9309 describes. */
 export function parseRobots(text: string): RobotsRules {
@@ -146,16 +172,64 @@ export function htmlToText(html: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
-    .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#(\d+);/g, (_match, code: string) => codePointText(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) =>
+      codePointText(Number.parseInt(code, HEX_RADIX)),
+    )
     .replace(/&amp;/g, '&');
+}
+
+/** An out-of-range numeric entity would make `String.fromCodePoint` throw; it reads as a space. */
+function codePointText(code: number): string {
+  return Number.isInteger(code) && code >= 0 && code <= MAX_CODE_POINT
+    ? String.fromCodePoint(code)
+    : ' ';
+}
+
+function hasMostlyReplacementCharacters(text: string): boolean {
+  let nonAscii = 0;
+  let replaced = 0;
+  for (const char of text) {
+    if ((char.codePointAt(0) ?? 0) <= MAX_ASCII) continue;
+    nonAscii += 1;
+    if (char === REPLACEMENT_CHARACTER) replaced += 1;
+  }
+  return nonAscii > 0 && replaced / nonAscii > MAX_REPLACEMENT_SHARE;
+}
+
+function newDecoder(label: string | undefined): TextDecoder {
+  if (label === undefined) return new TextDecoder('utf-8');
+  try {
+    return new TextDecoder(label);
+  } catch (error) {
+    // An unknown label throws a RangeError; the page is then tried as UTF-8 and judged below.
+    if (error instanceof RangeError) return new TextDecoder('utf-8');
+    throw error;
+  }
+}
+
+/**
+ * Decodes an HTML body with the charset from `Content-Type`, else from a `<meta>` tag near the
+ * top, else UTF-8 (`euc-kr` included). Returns null when the result is mostly replacement
+ * characters, since its text cannot support a "no mention" verdict.
+ */
+export function decodeHtml(bytes: Uint8Array, contentType: string): string | null {
+  const head = Buffer.from(bytes.subarray(0, CHARSET_SNIFF_BYTES)).toString('latin1');
+  const label = CONTENT_TYPE_CHARSET.exec(contentType)?.[1] ?? META_CHARSET.exec(head)?.[1];
+  const text = newDecoder(label).decode(bytes);
+  return hasMostlyReplacementCharacters(text) ? null : text;
 }
 
 type FetchOutcome =
   | { status: 'fetched'; text: string }
   | { status: 'unreachable'; reason: Exclude<PageFetchReason, 'policy'> }
-  | { status: 'not_checked'; reason: 'policy' };
+  | { status: 'not_checked'; reason: 'policy' }
+  /** robots.txt could not be read this pass; nothing is stored, so the next pass tries again. */
+  | { status: 'deferred' };
 
 const POLICY_SKIP: FetchOutcome = { status: 'not_checked', reason: 'policy' };
+const DEFERRED: FetchOutcome = { status: 'deferred' };
+const HTTP_ERROR: FetchOutcome = { status: 'unreachable', reason: 'http_error' };
 
 function errorReason(error: unknown): 'timeout' | 'http_error' {
   return error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
@@ -163,9 +237,13 @@ function errorReason(error: unknown): 'timeout' | 'http_error' {
     : 'http_error';
 }
 
-async function readCapped(response: Response): Promise<string | null> {
+function isRedirect(status: number): boolean {
+  return status >= 300 && status < 400;
+}
+
+async function readCapped(response: Response): Promise<Uint8Array | null> {
   const reader = response.body?.getReader();
-  if (reader === undefined) return '';
+  if (reader === undefined) return new Uint8Array();
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
@@ -178,7 +256,7 @@ async function readCapped(response: Response): Promise<string | null> {
     }
     chunks.push(value);
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
 }
 
 export interface PageCheckOptions {
@@ -193,12 +271,18 @@ export interface PageCheckOptions {
 export interface PageCheckSummary {
   checked: number;
   cached: number;
+  /** Pages left without a new record because their robots.txt could not be read. */
+  deferred: number;
   byStatus: Record<PageCheckRecord['status'], number>;
 }
 
+/** What `PageChecker.check` did with one target. */
+export type CheckResult =
+  { kind: 'cached' } | { kind: 'deferred' } | { kind: 'stored'; record: PageCheckRecord };
+
 /** Fetches pages under the design 2.6 rules; robots answers are cached per origin for a run. */
 export class PageChecker {
-  private readonly robots = new Map<string, RobotsRules>();
+  private readonly robots = new Map<string, RobotsAnswer>();
   private readonly lastHit = new Map<string, number>();
 
   constructor(private readonly options: PageCheckOptions) {}
@@ -223,35 +307,49 @@ export class PageChecker {
   }
 
   /**
-   * robots.txt for the URL's origin. A 4xx other than 429 allows everything; 429, 5xx and network
-   * errors disallow everything (RFC 9309; 429 means the host asks us to back off).
+   * robots.txt for the URL's origin, following up to five redirects (each hop waits for its
+   * host) and applying the final answer to this origin (RFC 9309). A 4xx other than 429 allows
+   * everything, as do more than five redirects. 429, 5xx, a redirect without a usable Location
+   * and network errors leave the origin unreachable for this pass: 429 means the host asks us to
+   * back off.
    */
-  async robotsFor(url: URL): Promise<RobotsRules> {
+  async robotsFor(url: URL): Promise<RobotsAnswer> {
     const origin = `${url.protocol}//${url.host}`;
     const cached = this.robots.get(origin);
     if (cached) return cached;
-    let rules: RobotsRules;
+    let answer: RobotsAnswer;
     try {
-      const response = await this.request(new URL('/robots.txt', origin), 'text/plain');
-      if (response.ok) {
-        rules = parseRobots((await response.text()).slice(0, ROBOTS_MAX_CHARS));
-      } else {
-        await response.body?.cancel();
-        const clientError =
-          response.status >= 400 &&
-          response.status < 500 &&
-          response.status !== HTTP_TOO_MANY_REQUESTS;
-        rules = clientError ? ALLOW_ALL : DISALLOW_ALL;
-      }
-    } catch {
-      rules = DISALLOW_ALL;
+      answer = await this.readRobots(new URL('/robots.txt', origin));
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      answer = ROBOTS_UNREACHABLE;
     }
-    this.robots.set(origin, rules);
-    return rules;
+    this.robots.set(origin, answer);
+    return answer;
   }
 
-  private async allowed(url: URL): Promise<boolean> {
-    return robotsAllows(await this.robotsFor(url), url.pathname + url.search);
+  private async readRobots(start: URL): Promise<RobotsAnswer> {
+    let current = start;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      const response = await this.request(current, 'text/plain');
+      const location = response.headers.get('location');
+      if (isRedirect(response.status) && location !== null) {
+        await response.body?.cancel();
+        current = new URL(location, current);
+        continue;
+      }
+      if (response.ok) {
+        const text = (await response.text()).slice(0, ROBOTS_MAX_CHARS);
+        return { rules: parseRobots(text), reachable: true };
+      }
+      await response.body?.cancel();
+      const clientError =
+        response.status >= 400 &&
+        response.status < 500 &&
+        response.status !== HTTP_TOO_MANY_REQUESTS;
+      return clientError ? { rules: ALLOW_ALL, reachable: true } : ROBOTS_UNREACHABLE;
+    }
+    return { rules: ALLOW_ALL, reachable: true };
   }
 
   /** Fetches one page; the text it returns must not outlive the matching step. */
@@ -259,17 +357,21 @@ export class PageChecker {
     let url: URL;
     try {
       url = new URL(rawUrl);
-    } catch {
-      return { status: 'unreachable', reason: 'http_error' };
-    }
-    if (isPolicyHost(url.hostname)) return POLICY_SKIP;
-    if (url.hostname === NAVER_BLOG_HOST) {
-      // The desktop blog wraps posts in a frame; the mobile page has the text, if robots allows.
-      url = new URL(url.href);
-      url.hostname = NAVER_MOBILE_BLOG_HOST;
+    } catch (error) {
+      if (error instanceof TypeError) return HTTP_ERROR;
+      throw error;
     }
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      if (isPolicyHost(url.hostname) || !(await this.allowed(url))) return POLICY_SKIP;
+      if (url.hostname === NAVER_BLOG_HOST) {
+        // The desktop blog wraps posts in a frame; the mobile page has the text, if robots
+        // allows. This holds for a redirect into the desktop blog too.
+        url = new URL(url.href);
+        url.hostname = NAVER_MOBILE_BLOG_HOST;
+      }
+      if (isPolicyHost(url.hostname)) return POLICY_SKIP;
+      const robots = await this.robotsFor(url);
+      if (!robots.reachable) return DEFERRED;
+      if (!robotsAllows(robots.rules, url.pathname + url.search)) return POLICY_SKIP;
       let response: Response;
       try {
         response = await this.request(url, 'text/html,application/xhtml+xml');
@@ -277,29 +379,37 @@ export class PageChecker {
         return { status: 'unreachable', reason: errorReason(error) };
       }
       const location = response.headers.get('location');
-      if (response.status >= 300 && response.status < 400 && location !== null) {
+      if (isRedirect(response.status) && location !== null) {
         await response.body?.cancel();
-        url = new URL(location, url);
+        try {
+          url = new URL(location, url);
+        } catch (error) {
+          if (error instanceof TypeError) return HTTP_ERROR;
+          throw error;
+        }
         continue;
       }
       if (!response.ok) {
         await response.body?.cancel();
-        return { status: 'unreachable', reason: 'http_error' };
+        return HTTP_ERROR;
       }
-      if (!HTML_CONTENT_TYPE.test(response.headers.get('content-type') ?? '')) {
+      const contentType = response.headers.get('content-type') ?? '';
+      if (!HTML_CONTENT_TYPE.test(contentType)) {
         await response.body?.cancel();
         return { status: 'unreachable', reason: 'not_html' };
       }
-      let html: string | null;
+      let bytes: Uint8Array | null;
       try {
-        html = await readCapped(response);
+        bytes = await readCapped(response);
       } catch (error) {
         return { status: 'unreachable', reason: errorReason(error) };
       }
-      if (html === null) return { status: 'unreachable', reason: 'too_large' };
+      if (bytes === null) return { status: 'unreachable', reason: 'too_large' };
+      const html = decodeHtml(bytes, contentType);
+      if (html === null) return { status: 'unreachable', reason: 'not_html' };
       return { status: 'fetched', text: htmlToText(html) };
     }
-    return { status: 'unreachable', reason: 'http_error' };
+    return HTTP_ERROR;
   }
 
   private recordPath(url: string): string {
@@ -312,28 +422,28 @@ export class PageChecker {
   }
 
   /**
-   * True when a stored record from the last 28 days already answers the target: a page that could
-   * not be fetched stays skipped for the cache period, and a fetched page needs a new fetch only
-   * for brands it has not been evaluated for.
+   * True when a stored record within its cache period already answers the target: 28 days, or
+   * 2 days for a timeout or HTTP error. A page that could not be fetched stays skipped for its
+   * period, and a fetched page needs a new fetch only for brands it has not been evaluated for.
    */
   private isFresh(record: PageCheckRecord | null, target: PageTarget): boolean {
-    if (record === null) return false;
-    const age = this.options.now().getTime() - Date.parse(record.checkedAt);
-    if (age >= PAGE_CACHE_DAYS * DAY_MS) return false;
+    if (record === null || !this.isWithinCache(record)) return false;
     if (record.status !== 'fetched') return true;
     return target.brands.every((brand) => Object.hasOwn(record.matchedChars, brand.id));
   }
 
-  /** Checks one target and stores its record. Returns null when the cached record still holds. */
-  async check(target: PageTarget): Promise<PageCheckRecord | null> {
+  /** Checks one target and stores its record, unless the cached record still holds. */
+  async check(target: PageTarget): Promise<CheckResult> {
     const existing = this.stored(target.url);
-    if (this.isFresh(existing, target)) return null;
+    if (this.isFresh(existing, target)) return { kind: 'cached' };
     const outcome = await this.fetchPage(target.url);
+    if (outcome.status === 'deferred') return { kind: 'deferred' };
     const checkedAt = this.options.now().toISOString();
     let record: PageCheckRecord;
     if (outcome.status === 'fetched') {
       const matches = this.options.match(outcome.text, target.brands);
-      const keep = existing?.status === 'fetched' ? existing : null;
+      // Entries of an expired record would look fresh again under the new checkedAt.
+      const keep = existing?.status === 'fetched' && this.isWithinCache(existing) ? existing : null;
       const matchedChars = { ...keep?.matchedChars };
       const ambiguous = { ...keep?.ambiguous };
       for (const brand of target.brands) {
@@ -351,28 +461,53 @@ export class PageChecker {
       };
     } else if (existing?.status === 'fetched' && this.isWithinCache(existing)) {
       // A recheck for new brands failed; the earlier verdicts are still within the cache period.
-      return null;
+      return { kind: 'cached' };
     } else {
-      record = {
-        schemaVersion: SCHEMA_VERSION,
-        url: target.url,
-        status: outcome.status,
-        reason: outcome.reason,
-        checkedAt,
-        matchedChars: {},
-        ambiguous: {},
-      };
+      record = this.failureRecord(target.url, outcome, checkedAt);
     }
-    writeJsonAtomic(this.recordPath(target.url), PageCheckRecordSchema.parse(record));
+    return { kind: 'stored', record: this.write(record) };
+  }
+
+  /** Stores `unreachable/http_error` for a target whose check threw. */
+  storeCheckError(url: string): PageCheckRecord {
+    const outcome = { status: 'unreachable', reason: 'http_error' } as const;
+    return this.write(this.failureRecord(url, outcome, this.options.now().toISOString()));
+  }
+
+  private failureRecord(
+    url: string,
+    outcome: Extract<FetchOutcome, { reason: PageFetchReason }>,
+    checkedAt: string,
+  ): PageCheckRecord {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      url,
+      status: outcome.status,
+      reason: outcome.reason,
+      checkedAt,
+      matchedChars: {},
+      ambiguous: {},
+    };
+  }
+
+  private write(record: PageCheckRecord): PageCheckRecord {
+    writeJsonAtomic(this.recordPath(record.url), PageCheckRecordSchema.parse(record));
     return record;
   }
 
   private isWithinCache(record: PageCheckRecord): boolean {
-    return this.options.now().getTime() - Date.parse(record.checkedAt) < PAGE_CACHE_DAYS * DAY_MS;
+    const days =
+      record.status === 'unreachable' && RETRY_REASONS.includes(record.reason)
+        ? PAGE_RETRY_DAYS
+        : PAGE_CACHE_DAYS;
+    return this.options.now().getTime() - Date.parse(record.checkedAt) < days * DAY_MS;
   }
 }
 
-/** Checks every target in order and counts the outcomes. */
+/**
+ * Checks every target in order and counts the outcomes. An unexpected error on one page is
+ * stored as `unreachable/http_error` for that page, so one bad page never stops the pass.
+ */
 export async function runPageChecks(
   targets: readonly PageTarget[],
   options: PageCheckOptions,
@@ -381,16 +516,22 @@ export async function runPageChecks(
   const summary: PageCheckSummary = {
     checked: 0,
     cached: 0,
+    deferred: 0,
     byStatus: { fetched: 0, unreachable: 0, not_checked: 0 },
   };
   for (const target of targets) {
-    const record = await checker.check(target);
-    if (record === null) {
-      summary.cached += 1;
-      continue;
+    let result: CheckResult;
+    try {
+      result = await checker.check(target);
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      result = { kind: 'stored', record: checker.storeCheckError(target.url) };
     }
+    if (result.kind === 'cached') summary.cached += 1;
+    if (result.kind === 'deferred') summary.deferred += 1;
+    if (result.kind !== 'stored') continue;
     summary.checked += 1;
-    summary.byStatus[record.status] += 1;
+    summary.byStatus[result.record.status] += 1;
   }
   return summary;
 }

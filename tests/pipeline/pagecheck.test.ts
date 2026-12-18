@@ -9,6 +9,7 @@ import {
 import {
   HOST_DELAY_MS,
   PAGE_MAX_BYTES,
+  decodeHtml,
   PAGE_USER_AGENT,
   htmlToText,
   pageCheckFileName,
@@ -26,6 +27,8 @@ const BRAND_PAGE = readFileSync(join(PAGES, 'brand-review.html'), 'utf8');
 const PLAIN_PAGE = readFileSync(join(PAGES, 'no-mention.html'), 'utf8');
 const ROBOTS_DISALLOW = readFileSync(join(PAGES, 'robots-disallow-all.txt'), 'utf8');
 const ROBOTS_ALLOW = readFileSync(join(PAGES, 'robots-allow-posts.txt'), 'utf8');
+/** The same review saved as EUC-KR bytes, with an http-equiv charset declaration. */
+const EUC_KR_PAGE = readFileSync(join(PAGES, 'euc-kr-review.bin'));
 const START = Date.parse('2026-12-15T00:00:00.000Z');
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -143,7 +146,7 @@ describe('page check fetch rules', () => {
     ]);
   });
 
-  it('treats a 429 robots.txt as disallow and a 404 robots.txt as allow', async () => {
+  it('stores nothing behind a 429 robots.txt and treats a 404 robots.txt as allow', async () => {
     const limited = 'https://busy.example.com/p';
     const open = 'https://open.example.com/p';
     const env = setup({
@@ -151,11 +154,12 @@ describe('page check fetch rules', () => {
       [limited]: () => html(BRAND_PAGE),
       [open]: () => html(PLAIN_PAGE),
     });
-    await env.run([
+    const summary = await env.run([
       { url: limited, brands: BRANDS },
       { url: open, brands: BRANDS },
     ]);
-    expect(env.record(limited)).toMatchObject({ status: 'not_checked', reason: 'policy' });
+    expect(env.record(limited)).toBeNull();
+    expect(summary.deferred).toBe(1);
     expect(env.record(open)?.status).toBe('fetched');
   });
 
@@ -327,5 +331,200 @@ describe('page check helpers', () => {
     expect(pageText).not.toContain('스크립트안의브랜드');
     expect(pageText).not.toContain('font-family');
     expect(pageText).toContain('컴포즈 커피');
+  });
+});
+
+function redirect(location: string, status = 301): Response {
+  return new Response(null, { status, headers: { location } });
+}
+
+function htmlBytes(body: Uint8Array, contentType: string): Response {
+  return new Response(new Uint8Array(body), {
+    status: 200,
+    headers: { 'content-type': contentType },
+  });
+}
+
+describe('page check robustness (item 7)', () => {
+  it('reads out-of-range numeric entities as a space and decodes hex entities', () => {
+    expect(() => htmlToText('<p>a &#99999999; b</p>')).not.toThrow();
+    expect(htmlToText('<p>a &#99999999; b &#x110000; c</p>')).toBe(' a   b   c ');
+    expect(htmlToText('<p>&#xCEF4;&#xD3EC;&#xC988;&#52964;&#54588;</p>')).toBe(' 컴포즈커피 ');
+  });
+
+  it('stores http_error for a page whose check throws and goes on with the next page', async () => {
+    const base = 'https://odd.example.com';
+    const env = setup({
+      [`${base}/robots.txt`]: () => text('', 404),
+      [`${base}/bad-location`]: () => redirect('http://['),
+      [`${base}/boom`]: () => html(BRAND_PAGE),
+      [`${base}/fine`]: () => html(PLAIN_PAGE),
+    });
+    const throwing: MatchBrands = (pageText, brands) => {
+      if (pageText.includes('컴포즈')) throw new Error('matcher failure');
+      return fakeMatch(pageText, brands);
+    };
+    const summary = await runPageChecks(
+      ['bad-location', 'boom', 'fine'].map((path) => ({ url: `${base}/${path}`, brands: BRANDS })),
+      { ...env.options, match: throwing },
+    );
+    expect(env.record(`${base}/bad-location`)).toMatchObject({
+      status: 'unreachable',
+      reason: 'http_error',
+    });
+    expect(env.record(`${base}/boom`)).toMatchObject({
+      status: 'unreachable',
+      reason: 'http_error',
+    });
+    expect(env.record(`${base}/fine`)?.status).toBe('fetched');
+    expect(summary.checked).toBe(3);
+  });
+
+  it('follows robots.txt redirects, waiting per host, and applies the answer to the origin', async () => {
+    const url = 'http://apex.example.com/post/1';
+    const env = setup({
+      'http://apex.example.com/robots.txt': () => redirect('https://apex.example.com/robots.txt'),
+      'https://apex.example.com/robots.txt': () =>
+        redirect('https://www.apex.example.com/robots.txt'),
+      'https://www.apex.example.com/robots.txt': () => text(ROBOTS_ALLOW),
+      [url]: () => html(BRAND_PAGE),
+      'http://apex.example.com/admin/x': () => html(BRAND_PAGE),
+    });
+    await env.run([
+      { url, brands: BRANDS },
+      { url: 'http://apex.example.com/admin/x', brands: BRANDS },
+    ]);
+    expect(env.record(url)?.status).toBe('fetched');
+    expect(env.record('http://apex.example.com/admin/x')).toMatchObject({
+      status: 'not_checked',
+      reason: 'policy',
+    });
+    const [first, second] = env.requests;
+    // http and https on apex.example.com share a host, so the second hop waits.
+    expect((second?.at ?? 0) - (first?.at ?? 0)).toBeGreaterThanOrEqual(HOST_DELAY_MS);
+    expect(env.requests.filter((request) => request.url.endsWith('robots.txt'))).toHaveLength(3);
+  });
+
+  it('treats a robots.txt with more than five redirects as absent (allow)', async () => {
+    const routes: Record<string, () => Response> = {
+      'https://loop.example.com/page': () => html(PLAIN_PAGE),
+    };
+    for (let hop = 0; hop <= 6; hop += 1) {
+      const from = hop === 0 ? '/robots.txt' : `/r${String(hop)}`;
+      routes[`https://loop.example.com${from}`] = () =>
+        redirect(`https://loop.example.com/r${String(hop + 1)}`);
+    }
+    const env = setup(routes);
+    await env.run([{ url: 'https://loop.example.com/page', brands: BRANDS }]);
+    expect(env.record('https://loop.example.com/page')?.status).toBe('fetched');
+  });
+
+  it('stores no record when robots.txt is unavailable and checks again on the next pass', async () => {
+    const url = 'https://flaky.example.com/post/1';
+    let robots: () => Response = () => text('down', 503);
+    const env = setup({
+      'https://flaky.example.com/robots.txt': () => robots(),
+      [url]: () => html(BRAND_PAGE),
+    });
+    const first = await env.run([{ url, brands: BRANDS }]);
+    expect(first.deferred).toBe(1);
+    expect(env.record(url)).toBeNull();
+    robots = () => {
+      throw new DOMException('timed out', 'TimeoutError');
+    };
+    expect((await env.run([{ url, brands: BRANDS }])).deferred).toBe(1);
+    robots = () => text(ROBOTS_ALLOW);
+    await env.run([{ url, brands: BRANDS }]);
+    expect(env.record(url)?.status).toBe('fetched');
+  });
+
+  it('retries timeouts and HTTP errors after 2 days, other failures after 28', async () => {
+    const base = 'https://retry.example.com';
+    const env = setup({
+      [`${base}/robots.txt`]: () => text('', 404),
+      [`${base}/error`]: () => html('oops', { status: 500 }),
+      [`${base}/file.pdf`]: () =>
+        new Response('%PDF', { status: 200, headers: { 'content-type': 'application/pdf' } }),
+    });
+    const targets = ['error', 'file.pdf'].map((path) => ({
+      url: `${base}/${path}`,
+      brands: BRANDS,
+    }));
+    await env.run(targets);
+    env.advance(DAY_MS);
+    expect((await env.run(targets)).cached).toBe(2);
+    env.advance(DAY_MS);
+    const later = await env.run(targets);
+    expect(later.checked).toBe(1);
+    expect(later.cached).toBe(1);
+  });
+
+  it('drops brand entries of an expired record on a recheck', async () => {
+    const url = 'https://expire.example.com/post';
+    const env = setup({
+      'https://expire.example.com/robots.txt': () => text('', 404),
+      [url]: () => html(BRAND_PAGE),
+    });
+    await env.run([{ url, brands: [COMPOSE] }]);
+    env.advance(29 * DAY_MS);
+    await env.run([{ url, brands: [MEGA] }]);
+    expect(env.record(url)?.matchedChars).toEqual({ mega: 7 });
+  });
+
+  it('rewrites a redirect into blog.naver.com to the mobile blog', async () => {
+    const url = 'https://naver.me/abc';
+    const env = setup({
+      'https://naver.me/robots.txt': () => text('', 404),
+      [url]: () => redirect('https://blog.naver.com/writer/223000000003'),
+      'https://m.blog.naver.com/robots.txt': () => text(ROBOTS_ALLOW),
+      'https://m.blog.naver.com/writer/223000000003': () => html(BRAND_PAGE),
+    });
+    await env.run([{ url, brands: BRANDS }]);
+    expect(env.requests.map((request) => request.url)).not.toContain(
+      'https://blog.naver.com/writer/223000000003',
+    );
+    expect(env.record(url)?.status).toBe('fetched');
+  });
+});
+
+describe('page decoding (item 7)', () => {
+  const withoutMeta = new Uint8Array(
+    Buffer.from(
+      Buffer.from(EUC_KR_PAGE)
+        .toString('latin1')
+        .replace(/<meta[^>]*>/i, ''),
+      'latin1',
+    ),
+  );
+
+  it('decodes EUC-KR from the meta tag or the Content-Type header', () => {
+    expect(decodeHtml(EUC_KR_PAGE, 'text/html')).toContain('컴포즈커피');
+    expect(decodeHtml(withoutMeta, 'text/html; charset=EUC-KR')).toContain('메가커피');
+  });
+
+  it('refuses a body that decodes to mostly replacement characters', () => {
+    expect(decodeHtml(withoutMeta, 'text/html')).toBeNull();
+    expect(decodeHtml(withoutMeta, 'text/html; charset=x-no-such-charset')).toBeNull();
+    expect(decodeHtml(new TextEncoder().encode('<p>컴포즈커피</p>'), 'text/html')).toBe(
+      '<p>컴포즈커피</p>',
+    );
+  });
+
+  it('matches brands on an EUC-KR page and stores not_html for an undecodable one', async () => {
+    const base = 'https://old.example.co.kr';
+    const env = setup({
+      [`${base}/robots.txt`]: () => text('', 404),
+      [`${base}/review`]: () => htmlBytes(EUC_KR_PAGE, 'text/html'),
+      [`${base}/garbled`]: () => htmlBytes(withoutMeta, 'text/html'),
+    });
+    await env.run([
+      { url: `${base}/review`, brands: BRANDS },
+      { url: `${base}/garbled`, brands: BRANDS },
+    ]);
+    expect(env.record(`${base}/review`)?.matchedChars).toMatchObject({ compose: 5, mega: 4 });
+    expect(env.record(`${base}/garbled`)).toMatchObject({
+      status: 'unreachable',
+      reason: 'not_html',
+    });
   });
 });
