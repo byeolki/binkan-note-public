@@ -7,6 +7,7 @@ import type {
   ContinuityNote,
   Count,
   GapVerdict,
+  MentionGridCell,
   PageCheck,
   PageCoverage,
   Rate,
@@ -127,12 +128,21 @@ export const CELL_STATE: Record<CellState, string> = {
   not_measured: '측정 전',
 };
 
+/** The term /about defines in its benchmark section; the grid legend links it there. */
+export const BENCHMARK_TERM = '비교 브랜드';
+
 const WEEK_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function weekParts(week: WeekStart): { year: number; month: number; day: number } {
   const match = WEEK_PATTERN.exec(week);
   if (match === null) throw new Error(`not a week start: ${week}`);
   return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+}
+
+/** "12월 13일 주", for text read aloud where "12/13" would be ambiguous. */
+export function weekOfLabel(week: WeekStart): string {
+  const { month, day } = weekParts(week);
+  return `${String(month)}월 ${String(day)}일 주`;
 }
 
 /** "2026년 12월 13일 에디션", for blocks whose week differs from the manifest edition. */
@@ -240,6 +250,23 @@ export function textMentionsLine(count: number): string {
 
 export function surfacesLine(rivalSurfaces: number, brandSurfaces: number, brand: string): string {
   return `경쟁사를 언급한 AI ${String(rivalSurfaces)}곳 · ${withObject(brand)} 언급한 AI ${String(brandSurfaces)}곳`;
+}
+
+/**
+ * Accessible text for one grid mark, e.g. "ChatGPT, 12월 13일 주: 이 브랜드 없음, 비교 브랜드 나옴".
+ * Cells without a rival side keep the plain state word.
+ */
+export function gridMarkLabel(surface: string, cell: MentionGridCell): string {
+  const where = `${surface}, ${weekOfLabel(cell.week)}`;
+  if (cell.rivalNamed === undefined) return `${where}: ${CELL_STATE[cell.state]}`;
+  const brand = cell.state === 'mentioned' ? '이 브랜드 나옴' : '이 브랜드 없음';
+  const rival = `${BENCHMARK_TERM} ${cell.rivalNamed ? '나옴' : '없음'}`;
+  return `${where}: ${brand}, ${rival}`;
+}
+
+/** The rival half of a grid cell's count, "비교 브랜드 m회", from the pooled `rivalCount.k`. */
+export function rivalCountLine(rivalMentions: number): string {
+  return `${BENCHMARK_TERM} ${String(rivalMentions)}회`;
 }
 
 /** Grid cell text: "4주 중 n회", or "답변 없음" when no week was answered. */

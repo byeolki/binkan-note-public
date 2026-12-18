@@ -1,17 +1,20 @@
 ---
-import type { MentionGridCell, Surface, Worklist } from '@contracts/types.ts';
+import type { MentionGridCell, MentionGridRow, Surface, Worklist } from '@contracts/types.ts';
 import Derived from './Derived.astro';
 import DerivedNote from './DerivedNote.astro';
 import SourceLine from './SourceLine.astro';
 import {
+  BENCHMARK_TERM,
   CELL_STATE,
   GAP_VERDICT,
   GENRANK_LINK,
   NEW_QUESTION,
   cellCountLine,
+  gridMarkLabel,
+  rivalCountLine,
   shortWeek,
 } from './copy.ts';
-import { gapVerdictFor, questionPath } from './site-data.ts';
+import { ABOUT_PATH, gapVerdictFor, questionPath } from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
@@ -28,9 +31,11 @@ function measuredWeeks(weeks: readonly MentionGridCell[]): MentionGridCell[] {
   return weeks.filter((cell) => cell.state !== 'not_measured');
 }
 
-function weekSummary(weeks: readonly MentionGridCell[]): string {
-  return weeks.map((cell) => `${shortWeek(cell.week)} ${CELL_STATE[cell.state]}`).join(', ');
+function hasRivalSide(row: MentionGridRow): boolean {
+  return row.bySurface.some((surface) => surface.rivalCount !== undefined);
 }
+
+const showsRival = worklist.grid.some(hasRivalSide);
 ---
 
 <section class="block" aria-labelledby={headingId} data-block="grid">
@@ -43,14 +48,25 @@ function weekSummary(weeks: readonly MentionGridCell[]): string {
     </p>
     <DerivedNote />
   </div>
-  <ul class="legend" aria-label="표 읽는 법">
-    {legend.map((state) => (
-      <li>
-        <span class={`mark mark-${state}`} aria-hidden="true" />
-        {CELL_STATE[state]}
-      </li>
-    ))}
-  </ul>
+  <div class="legend-block" aria-label="표 읽는 법" role="group" data-testid="grid-legend">
+    <ul class="legend">
+      {legend.map((state) => (
+        <li>
+          <span class={`mark mark-${state}`} aria-hidden="true" />
+          {CELL_STATE[state]}
+        </li>
+      ))}
+    </ul>
+    {showsRival && (
+      <p class="legend" data-testid="grid-legend-rival">
+        <span class="mark mark-not_mentioned" data-rival aria-hidden="true" />
+        <span>
+          점: 그 주 답변에 <a href={`${ABOUT_PATH}#benchmark`}>{BENCHMARK_TERM}</a>가 나옴. 빈칸에
+          점이 있으면 격차 답변입니다.
+        </span>
+      </p>
+    )}
+  </div>
   <div class="table-scroll grid-scroll" tabindex="0" role="region" aria-label="AI별 질문별 언급 표">
     <table class="mention-grid">
       <thead>
@@ -88,16 +104,24 @@ function weekSummary(weeks: readonly MentionGridCell[]): string {
                     <span class="cell-surface" aria-hidden="true">
                       {surface.name}
                     </span>
-                    <span class="marks" aria-hidden="true">
+                    <span class="marks">
                       {cell.weeks.map((w) => (
-                        <span class={`mark mark-${w.state}`} />
+                        <span
+                          class={`mark mark-${w.state}`}
+                          data-rival={w.rivalNamed === true ? '' : undefined}
+                          role="img"
+                          aria-label={gridMarkLabel(surface.name, w)}
+                        />
                       ))}
                     </span>
                     <span class="cell-text">
                       <Derived>{cellCountLine(shown.length, cell.count.k, cell.count.n)}</Derived>
-                    </span>
-                    <span class="sr-only">
-                      {surface.name}: {weekSummary(cell.weeks)}
+                      {cell.rivalCount !== undefined && cell.count.n > 0 && (
+                        <span class="cell-rival" data-rival-count={cell.rivalCount.k}>
+                          <span class="cell-rival-sep"> · </span>
+                          <Derived>{rivalCountLine(cell.rivalCount.k)}</Derived>
+                        </span>
+                      )}
                     </span>
                   </td>
                 );

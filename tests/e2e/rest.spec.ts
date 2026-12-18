@@ -7,6 +7,7 @@ import {
   RANK_LEGEND,
   SEARCH_TOO_SHORT,
   changeCountsLine,
+  gridMarkLabel,
   nextStepFor,
   rankMove,
   rankMoveLine,
@@ -349,6 +350,7 @@ test.describe('/about', () => {
       .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''))) {
       await expect(page.locator(href)).toHaveCount(1);
     }
+    await expect(page.getByTestId('benchmark-grid-marker')).toContainText('점이 있는 빈칸');
     await expect(page.getByTestId('tools-used')).toContainText('작성 예정');
     await expect(page.locator('#provenance')).toContainText(site.manifest.provenance.runId);
     for (const route of site.manifest.provenance.routes) {
@@ -450,6 +452,49 @@ test.describe('audit page header', () => {
   test('the featured rank move reads as inside the band', async ({ page }) => {
     await page.goto(auditPath(featured));
     await expect(page.getByTestId('rank-move')).toContainText('이번 주 순위 변화는 흔들림 범위 안');
+  });
+});
+
+test.describe('grid rival side', () => {
+  const gapRow = featured.grid.find((row) =>
+    featured.gaps.some((gap) => gap.question.slug === row.questionSlug),
+  );
+  if (gapRow === undefined) throw new Error('featured case has no gap row');
+  const gapSurface = gapRow.bySurface.find((s) =>
+    s.weeks.some((w) => w.state === 'not_mentioned' && w.rivalNamed === true),
+  );
+  if (gapSurface?.rivalCount === undefined) throw new Error('gap row has no gap-answer cell');
+  const gapWeek = gapSurface.weeks.find((w) => w.state === 'not_mentioned' && w.rivalNamed);
+  const surfaceLabel = site.surfaces.find((s) => s.id === gapSurface.surfaceId)?.name ?? '';
+  if (gapWeek === undefined) throw new Error('unreachable');
+
+  test('a gap row marks its gap answers and counts the rival side', async ({ page }, info) => {
+    await page.goto(auditPath(featured));
+    const legend = page.getByTestId('grid-legend-rival');
+    await expect(legend).toBeVisible();
+    await expect(legend.getByRole('link', { name: '비교 브랜드' })).toHaveAttribute(
+      'href',
+      '/about/#benchmark',
+    );
+    const row = page.locator(`[data-grid-row="${gapRow.questionSlug}"]`);
+    const label = gridMarkLabel(surfaceLabel, gapWeek);
+    expect(label).toContain('이 브랜드 없음, 비교 브랜드 나옴');
+    const mark = row.getByRole('img', { name: label, exact: true });
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveAttribute('data-rival', '');
+    await expect(mark).toHaveClass(/mark-not_mentioned/u);
+    // The dot is drawn, not only announced.
+    const dot = await mark.evaluate((el) => getComputedStyle(el, '::after').width);
+    expect(Number.parseFloat(dot)).toBeGreaterThan(0);
+    const counts = row.locator(`[data-rival-count="${String(gapSurface.rivalCount?.k)}"]`);
+    await expect(counts.first()).toBeVisible();
+    await expect(counts.first()).toContainText(`비교 브랜드 ${String(gapSurface.rivalCount?.k)}회`);
+    if (info.project.name === 'mobile-390') {
+      // The card layout names the surface above its marks, so the same mark reads in place.
+      await expect(mark.locator('xpath=ancestor::td').locator('.cell-surface')).toHaveText(
+        surfaceLabel,
+      );
+    }
   });
 });
 

@@ -13,9 +13,11 @@ import {
   NEXT_STEP,
   changeCountsLine,
   findingSentence,
+  gridMarkLabel,
   nextStepFor,
   rankMove,
   rankMoveLine,
+  rivalCountLine,
   suggestionTail,
   textMentionsLine,
 } from '../../src/components/copy.ts';
@@ -158,5 +160,31 @@ describe('checklist print helpers (V7, D2)', () => {
   it('picks the object particle for the suggestion line', () => {
     expect(suggestionTail('구름다방')).toBe('을 찾으셨나요?');
     expect(suggestionTail('모퉁이커피')).toBe('를 찾으셨나요?');
+  });
+});
+
+describe('grid rival side copy', () => {
+  const week = '2026-12-13';
+
+  it('reads both sides of an answered week', () => {
+    expect(gridMarkLabel('ChatGPT', { week, state: 'not_mentioned', rivalNamed: true })).toBe(
+      'ChatGPT, 12월 13일 주: 이 브랜드 없음, 비교 브랜드 나옴',
+    );
+    expect(gridMarkLabel('Claude', { week, state: 'mentioned', rivalNamed: false })).toBe(
+      'Claude, 12월 13일 주: 이 브랜드 나옴, 비교 브랜드 없음',
+    );
+  });
+
+  it('keeps the state word when the cell has no rival side', () => {
+    expect(gridMarkLabel('Claude', { week, state: 'mentioned' })).toBe(
+      'Claude, 12월 13일 주: 언급됨',
+    );
+    expect(gridMarkLabel('Claude', { week, state: 'no_answer' })).toBe(
+      'Claude, 12월 13일 주: 답변 없음',
+    );
+  });
+
+  it('words the pooled rival count', () => {
+    expect(rivalCountLine(3)).toBe('비교 브랜드 3회');
   });
 });
