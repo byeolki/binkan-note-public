@@ -259,9 +259,26 @@ function rivalNames(rivals: readonly BrandRef[]): string {
 }
 
 /**
+ * One "ChatGPT(12월 13일 주)" per surface-week, in the given order. Evidence merged across gap
+ * questions can hold the same surface-week twice (one page cited under two questions); such a
+ * pair is written once with its count, "ChatGPT(12월 13일 주) 2개".
+ */
+function foldedPairs(
+  sorted: readonly EvidenceRef[],
+  surfaceName: (id: SurfaceId) => string,
+): string[] {
+  const counts = new Map<string, number>();
+  for (const ref of sorted) {
+    const pair = `${surfaceName(ref.surfaceId)}(${formatWeekKo(ref.week)} 주)`;
+    counts.set(pair, (counts.get(pair) ?? 0) + 1);
+  }
+  return [...counts].map(([pair, times]) => (times > 1 ? `${pair} ${String(times)}개` : pair));
+}
+
+/**
  * "인용한 답변 2개: ChatGPT(12월 6일 주), Claude(12월 13일 주)", or for more citations
  * "인용한 답변 40개: ChatGPT, Claude 외 · 11월 22일~12월 13일 주". The count is the item's
- * evidence count, one per citing answer.
+ * evidence count, one per citing answer; repeated surface-weeks fold (see `foldedPairs`).
  */
 function citationsPhrase(
   evidence: readonly EvidenceRef[],
@@ -275,10 +292,7 @@ function citationsPhrase(
   };
   const count = `인용한 답변 ${String(evidence.length)}개`;
   if (evidence.length <= MAX_CITATIONS_LISTED) {
-    const pairs = [...evidence]
-      .sort(byWeekThenSurface)
-      .map((ref) => `${surfaceName(ref.surfaceId)}(${formatWeekKo(ref.week)} 주)`);
-    return `${count}: ${pairs.join(', ')}`;
+    return `${count}: ${foldedPairs([...evidence].sort(byWeekThenSurface), surfaceName).join(', ')}`;
   }
   const surfaces = surfaceOrder.filter((id) => evidence.some((ref) => ref.surfaceId === id));
   const named = surfaces.slice(0, MAX_SURFACES_NAMED).map(surfaceName).join(', ');

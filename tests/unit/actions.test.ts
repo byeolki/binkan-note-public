@@ -240,6 +240,30 @@ describe('buildActions', () => {
     expect(action?.detailKo).toContain('페이지 본문에서 구름다방 이름을 찾지 못했습니다.');
   });
 
+  it('folds one surface-week cited under two gap questions into one pair with its count', () => {
+    const url = 'https://ranking.example/top';
+    const [action] = buildActions(
+      [
+        gap('q1', [page({ url, label: 'comparison_site', cites: [['a', W3]] })]),
+        gap('q2', [
+          page({
+            url,
+            label: 'comparison_site',
+            cites: [
+              ['a', W3],
+              ['b', W2],
+            ],
+          }),
+        ]),
+      ],
+      OPTIONS,
+    );
+    expect(action?.evidenceCount).toBe(3);
+    expect(action?.detailKo).toContain(
+      '인용한 답변 3개: Claude(12월 6일 주), ChatGPT(12월 13일 주) 2개.',
+    );
+  });
+
   it('summarises many citations as surfaces and a week range, with the count', () => {
     const cites: PageSpec['cites'] = [
       ['a', W1],
