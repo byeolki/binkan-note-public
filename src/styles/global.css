@@ -1107,6 +1107,16 @@ tbody tr:last-child > * {
     padding: 0.55rem 0.4rem;
   }
 
+  /*
+   * Wider fallback Hangul fonts (Linux, many Android phones) push a one-line surface name and
+   * total past 390px, so both wrap at word boundaries and the four week columns keep their room.
+   */
+  .strip tbody th,
+  .strip-total {
+    white-space: normal;
+    word-break: keep-all;
+  }
+
   .strip-state {
     position: absolute;
     width: 1px;

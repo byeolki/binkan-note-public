@@ -498,6 +498,29 @@ test.describe('grid rival side', () => {
   });
 });
 
+test.describe('wider fallback fonts', () => {
+  // Stands in for the wider Hangul fallback fonts on Linux and many Android phones, which pushed
+  // the question page's week strip 61px past a 390px screen in CI.
+  const WIDER_TEXT =
+    "* { font-family: AppleMyungjo, 'Noto Serif CJK KR', serif !important; letter-spacing: 0.04em !important; }";
+  const firstGap = featured.gaps[0];
+  if (firstGap === undefined) throw new Error('featured case has no gap');
+
+  test('the week strip and the grid still fit without sideways scroll', async ({ page }) => {
+    for (const [path, selector] of [
+      [`${auditPath(featured)}q/${firstGap.question.slug}/`, '.strip-scroll'],
+      [auditPath(featured), '.grid-scroll'],
+    ] as const) {
+      await page.goto(path);
+      await page.addStyleTag({ content: WIDER_TEXT });
+      const overflow = await page
+        .locator(selector)
+        .evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow, `${selector} scrolls sideways on ${path}`).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
 test.describe('landing first screen and 404', () => {
   test('the first grid row is visible at 1280x800', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop-1280', 'desktop fold only');
