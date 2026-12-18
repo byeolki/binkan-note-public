@@ -15,12 +15,13 @@ import {
   QUESTION_SCORE_SOURCE,
   actionableShareLine,
   gapsShownLine,
+  listsOutOfScope,
   noGapLine,
   surfacesLine,
   textMentionsLine,
   withSubject,
 } from './copy.ts';
-import { ABOUT_PATH, gapsHeadingId, questionPath } from './site-data.ts';
+import { ABOUT_PATH, gapsHeadingId, outOfScopeId, questionPath } from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
@@ -120,13 +121,19 @@ const hasDerived = gaps.length > 0 || showScopeLines || limit !== undefined;
           <Derived>격차 없음 {worklist.questionsWithoutGap}개</Derived>
         </li>
       )}
-      {worklist.outOfScopeQuestions > 0 && (
-        <li data-testid="out-of-scope">
-          <Derived>범위 밖 질문 {worklist.outOfScopeQuestions}개</Derived> (기록된 주에 지금 AI{' '}
-          {surfaces.length}곳의 답변에 {withSubject(brand)} 한 번도 나오지 않은 질문).{' '}
-          {OUT_OF_SCOPE_REASON}
-        </li>
-      )}
+      {worklist.outOfScopeQuestions > 0 &&
+        (listsOutOfScope(worklist) ? (
+          <li data-testid="out-of-scope">
+            <Derived>범위 밖 질문 {worklist.outOfScopeQuestions}개</Derived>는{' '}
+            <a href={`#${outOfScopeId(worklist)}`}>질문 표 아래</a>에 따로 적었습니다.
+          </li>
+        ) : (
+          <li data-testid="out-of-scope">
+            <Derived>범위 밖 질문 {worklist.outOfScopeQuestions}개</Derived> (기록된 주에 지금 AI{' '}
+            {surfaces.length}곳의 답변에 {withSubject(brand)} 한 번도 나오지 않은 질문).{' '}
+            {OUT_OF_SCOPE_REASON}
+          </li>
+        ))}
     </ul>
   )}
   <div class="block-foot">

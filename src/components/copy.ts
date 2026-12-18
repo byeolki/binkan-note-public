@@ -151,7 +151,7 @@ export const WHY_LABEL = '왜';
 export const HOW_LABEL = '방법';
 
 /**
- * The body of an action's "왜: …" or "방法: …" text without its label, so the page can set the label
+ * The body of an action's "왜: …" or "방법: …" text without its label, so the page can set the label
  * apart; text without the prefix is returned whole.
  */
 export function actionTextBody(text: string, label: string): string {
@@ -296,6 +296,11 @@ export function listsOutOfScope(worklist: Pick<Worklist, 'outOfScope'>): boolean
 /** Heading of the out-of-scope rows under the grid. */
 export function outOfScopeTitle(count: number): string {
   return `범위 밖 질문 ${String(count)}개`;
+}
+
+/** Summary of the fold that holds the out-of-scope rows past the first few. */
+export function moreOutOfScopeLine(rest: number): string {
+  return `나머지 범위 밖 질문 ${String(rest)}개 보기`;
 }
 
 /**

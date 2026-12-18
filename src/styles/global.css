@@ -1114,6 +1114,14 @@ tbody tr:last-child > * {
   margin-inline-start: auto;
 }
 
+.more-out-of-scope summary {
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  color: var(--color-pen);
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .out-of-scope-note {
   max-width: 46rem;
   margin: 0.5rem 0 0;

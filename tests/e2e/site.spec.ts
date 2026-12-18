@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import {
   HEADLINE,
+  NEXT_STEP_LABEL,
   NO_CITED_PAGES,
   OUT_OF_SCOPE_REASON,
   PAGE_CHECK_SECONDARY_NOTE,
@@ -13,11 +14,14 @@ import {
   editionLabelFor,
   findingSentence,
   graphFallbackTitle,
+  listsOutOfScope,
   moreQuotesLine,
+  nextStepFor,
   noGapLine,
   outOfScopeTag,
   rateBaseLine,
 } from '../../src/components/copy.ts';
+import { outOfScopeId } from '../../src/components/site-data.ts';
 import type { DerivedSite, Worklist } from '../../src/contracts/types.ts';
 
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
@@ -76,6 +80,24 @@ function mergedEvidence(worklist: Worklist): Map<string, number> {
     }
   }
   return new Map([...keys].map(([url, set]) => [url, set.size]));
+}
+
+/**
+ * The fixture with the featured worklist's first action stripped of `whyKo` and `howKo`, as older
+ * site.json files carry it.
+ */
+function withoutActionTexts(): { site: DerivedSite; action: Worklist['actions'][number] } {
+  const copy = structuredClone(site);
+  const worklist = copy.worklists.find(
+    (w) => w.brand.id === copy.featured.entityId && w.category.key === copy.featured.categoryKey,
+  );
+  const first = worklist?.actions[0];
+  if (worklist === undefined || first === undefined) throw new Error('featured has no action');
+  const bare = { ...first };
+  delete bare.whyKo;
+  delete bare.howKo;
+  worklist.actions = [bare, ...worklist.actions.slice(1)];
+  return { site: copy, action: bare };
 }
 
 /**
@@ -442,7 +464,21 @@ test.describe('first visit flow', () => {
     test.skip(scoped === undefined, 'fixture has no out-of-scope question');
     if (scoped === undefined) return;
     await page.goto(`/b/${scoped.brand.id}/${scoped.category.key}/`);
-    await expect(page.getByTestId('out-of-scope')).toContainText(OUT_OF_SCOPE_REASON);
+    const scopeLine = page.getByTestId('out-of-scope');
+    if (listsOutOfScope(scoped)) {
+      // The grid already gives the count and the reason; the gap list links back to it.
+      await expect(scopeLine).toHaveText(
+        `범위 밖 질문 ${String(scoped.outOfScopeQuestions)}개는 질문 표 아래에 따로 적었습니다.`,
+      );
+      await expect(scopeLine).not.toContainText(OUT_OF_SCOPE_REASON);
+      const href = await scopeLine.locator('a').getAttribute('href');
+      expect(href).toBe(`#${outOfScopeId(scoped)}`);
+      await expect(page.locator(href ?? '')).toHaveText(
+        `범위 밖 질문 ${String(scoped.outOfScopeQuestions)}개`,
+      );
+    } else {
+      await expect(scopeLine).toContainText(OUT_OF_SCOPE_REASON);
+    }
     await expect(page.getByTestId('rate-base')).toHaveText(
       rateBaseLine(
         scoped.brand.name,
@@ -703,6 +739,42 @@ test.describe('built files', () => {
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
+    }
+  });
+
+  test('actions without why and how texts fall back to the detail and the next step', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one build is enough');
+    test.setTimeout(180_000);
+    const { site: bare, action } = withoutActionTexts();
+    const nextStep = nextStepFor(action.label);
+    if (nextStep === null) throw new Error('fixture action has no next step');
+    const base = `b/${featured.brand.id}/${featured.category.key}/`;
+    const dir = mkdtempSync(join(tmpdir(), 'bn-bare-actions-'));
+    try {
+      const siteJson = join(dir, 'site.json');
+      writeFileSync(siteJson, JSON.stringify(bare));
+      const outDir = join(dir, 'dist');
+      execFileSync('npx', ['astro', 'build', '--outDir', outDir], {
+        env: { ...process.env, SITE_JSON: siteJson },
+        stdio: 'pipe',
+      });
+      for (const file of [`${base}index.html`, `${base}actions/index.html`]) {
+        await page.setContent(readFileSync(join(outDir, file), 'utf8'));
+        const item = page.locator(`[data-action="${action.id}"]`);
+        await expect(item.locator('[data-action-detail]')).toHaveText(action.detailKo);
+        await expect(item.locator('[data-action-why]')).toHaveCount(0);
+        await expect(item.locator('[data-action-how]')).toHaveCount(0);
+        const step = item.locator('[data-next-step]');
+        if (file.endsWith('actions/index.html')) {
+          await expect(step).toHaveText(`${NEXT_STEP_LABEL}: ${nextStep}`);
+        } else {
+          await expect(step).toHaveCount(0);
+        }
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 

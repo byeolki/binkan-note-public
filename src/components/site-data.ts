@@ -155,6 +155,20 @@ export function gapsHeadingId(worklist: Pick<Worklist, 'brand' | 'category'>): s
   return `gaps-${worklist.brand.id}-${worklist.category.key}`;
 }
 
+/**
+ * Id of the out-of-scope heading under the grid, the target of the gap list's scope line. The grid
+ * and the gap list both read it here so the link and its target cannot drift apart.
+ */
+export function outOfScopeId(worklist: Pick<Worklist, 'brand' | 'category'>): string {
+  return `grid-${worklist.brand.id}-${worklist.category.key}-out-of-scope`;
+}
+
+/**
+ * Out-of-scope rows shown before the fold. Every row carries the same tag, so past a few rows the
+ * list only pushes the gap list down.
+ */
+export const OUT_OF_SCOPE_SHOWN = 5;
+
 /** Id of the action-list heading, the target of the verdict's "할 일" link. */
 export function actionsHeadingId(worklist: Pick<Worklist, 'brand' | 'category'>): string {
   return `actions-${worklist.brand.id}-${worklist.category.key}`;

@@ -5,6 +5,7 @@ import {
   checklistFindingLine,
   gapsShownLine,
   graphFallbackTitle,
+  moreOutOfScopeLine,
   noGapLine,
   outOfScopeTag,
   rankLine,
@@ -13,7 +14,12 @@ import {
   uncoveredLead,
   uncoveredOutLink,
 } from '../../src/components/copy.ts';
-import { actionTarget, nextGap, scopeWeekCount } from '../../src/components/site-data.ts';
+import {
+  actionTarget,
+  nextGap,
+  outOfScopeId,
+  scopeWeekCount,
+} from '../../src/components/site-data.ts';
 import type { Worklist } from '../../src/contracts/types.ts';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
 
@@ -69,6 +75,15 @@ describe('audit rate base and no-gap state (C1)', () => {
 
   it('names no never-named questions when there are none', () => {
     expect(noGapFor('리드커피', 6, [])).toBe('리드커피가 나온 질문 6개에서는 격차가 없습니다.');
+  });
+
+  it('names the folded out-of-scope rows and the id the gap list links to', () => {
+    expect(moreOutOfScopeLine(25)).toBe('나머지 범위 밖 질문 25개 보기');
+    const [worklist] = site.worklists;
+    if (worklist === undefined) throw new Error('fixture has no worklist');
+    expect(outOfScopeId(worklist)).toBe(
+      `grid-${worklist.brand.id}-${worklist.category.key}-out-of-scope`,
+    );
   });
 
   it('tags out-of-scope rows with the recorded kept weeks, up to 8', () => {

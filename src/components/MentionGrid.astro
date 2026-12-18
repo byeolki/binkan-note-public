@@ -13,6 +13,7 @@ import {
   OUT_OF_SCOPE_REASON,
   cellCountLine,
   gridMarkLabel,
+  moreOutOfScopeLine,
   outOfScopeTag,
   outOfScopeTitle,
   shortWeek,
@@ -21,8 +22,10 @@ import {
 } from './copy.ts';
 import {
   ABOUT_PATH,
+  OUT_OF_SCOPE_SHOWN,
   gapVerdictFor,
   getSite,
+  outOfScopeId,
   questionPath,
   rivalMarkState,
   scopeWeekCount,
@@ -67,7 +70,9 @@ const showsRival = worklist.grid.some(hasRivalSide);
 // their marks.
 const windowWeeks = worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
 const outOfScope = showOutOfScope ? (worklist.outOfScope ?? []) : [];
-const outOfScopeId = `${headingId}-out-of-scope`;
+const outOfScopeHeadingId = outOfScopeId(worklist);
+const outOfScopeShown = outOfScope.slice(0, OUT_OF_SCOPE_SHOWN);
+const outOfScopeRest = outOfScope.slice(OUT_OF_SCOPE_SHOWN);
 const scopeTag = outOfScopeTag(scopeWeekCount(getSite().manifest));
 ---
 
@@ -239,11 +244,11 @@ const scopeTag = outOfScopeTag(scopeWeekCount(getSite().manifest));
   </div>
   {outOfScope.length > 0 && (
     <div class="out-of-scope" data-testid="out-of-scope-rows">
-      <p class="out-of-scope-title" id={outOfScopeId}>
+      <p class="out-of-scope-title" id={outOfScopeHeadingId}>
         {outOfScopeTitle(outOfScope.length)}
       </p>
-      <ul class="out-of-scope-list" aria-labelledby={outOfScopeId}>
-        {outOfScope.map((question) => (
+      <ul class="out-of-scope-list" aria-labelledby={outOfScopeHeadingId}>
+        {outOfScopeShown.map((question) => (
           <li class="out-of-scope-row" data-out-of-scope={question.slug}>
             <span class="out-of-scope-text">{question.text}</span>
             <span class="tag tag-muted">{scopeTag}</span>
@@ -251,6 +256,20 @@ const scopeTag = outOfScopeTag(scopeWeekCount(getSite().manifest));
           </li>
         ))}
       </ul>
+      {outOfScopeRest.length > 0 && (
+        <details class="more-out-of-scope" data-testid="more-out-of-scope">
+          <summary>{moreOutOfScopeLine(outOfScopeRest.length)}</summary>
+          <ul class="out-of-scope-list" aria-labelledby={outOfScopeHeadingId}>
+            {outOfScopeRest.map((question) => (
+              <li class="out-of-scope-row" data-out-of-scope={question.slug}>
+                <span class="out-of-scope-text">{question.text}</span>
+                <span class="tag tag-muted">{scopeTag}</span>
+                <GenrankOut href={question.genrankUrl} label={question.text} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <p class="out-of-scope-note">{OUT_OF_SCOPE_REASON}</p>
     </div>
   )}

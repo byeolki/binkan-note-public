@@ -5,12 +5,27 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import type { CellState, DerivedSite, MentionGridRow } from '../../src/contracts/types.ts';
+import {
+  OUT_OF_SCOPE_REASON,
+  moreOutOfScopeLine,
+  outOfScopeTitle,
+} from '../../src/components/copy.ts';
+import { OUT_OF_SCOPE_SHOWN, gapsHeadingId, outOfScopeId } from '../../src/components/site-data.ts';
+import type {
+  CellState,
+  DerivedSite,
+  MentionGridRow,
+  Worklist,
+} from '../../src/contracts/types.ts';
 
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
 const SCREENS_DIR = 'test-results/screens';
 const WIDTHS = [390, 1280] as const;
 const VIEWPORT_HEIGHT = 844;
+// A brand near the bottom of the top 30 can have this many never-named questions.
+const LONG_OUT_OF_SCOPE = 30;
+// How far below the grid the gap list may start at 1280 once the long list is folded.
+const GAP_LIST_MAX_OFFSET_PX = 600;
 // The card layout's breakpoint, 40rem.
 const PHONE_BREAK_PX = 640;
 // Sub-pixel rounding between text ranges and the cell box.
@@ -264,6 +279,108 @@ test.describe('grid with mixed cell data', () => {
         await page
           .locator('[data-block="grid"]')
           .screenshot({ path: join(SCREENS_DIR, `grid-mixed-${String(width)}.png`) });
+      }
+    } finally {
+      await new Promise<void>((resolve) => {
+        if (server === undefined) {
+          resolve();
+          return;
+        }
+        server.close(() => {
+          resolve();
+        });
+      });
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+/** The snapshot with the featured worklist naming `count` out-of-scope questions of real length. */
+function longOutOfScopeSite(
+  site: DerivedSite,
+  count: number,
+): { site: DerivedSite; worklist: Worklist } {
+  const copy = structuredClone(site);
+  const featured = copy.worklists.find(
+    (w) => w.brand.id === copy.featured.entityId && w.category.key === copy.featured.categoryKey,
+  );
+  if (featured === undefined) throw new Error('fixture has no featured worklist');
+  featured.outOfScope = Array.from({ length: count }, (_, i) => ({
+    slug: `q-out-long-${String(i)}`,
+    text: `동네에서 오래 앉아 있기 좋은 조용한 카페를 찾고 있는데 어디가 좋을까요 ${String(i + 1)}`,
+    genrankUrl: `https://www.genrank.com/ko-kr/q/q-out-long-${String(i)}`,
+  }));
+  featured.outOfScopeQuestions = count;
+  return { site: copy, worklist: featured };
+}
+
+test.describe('long out-of-scope list', () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from an object pattern
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one build, both widths set in the test');
+  });
+
+  test('folds past the first rows and keeps the gap list near the grid', async ({ page }) => {
+    test.setTimeout(240_000);
+    const source = JSON.parse(readFileSync(SITE_JSON, 'utf8')) as DerivedSite;
+    const { site, worklist } = longOutOfScopeSite(source, LONG_OUT_OF_SCOPE);
+    const audit = `/b/${worklist.brand.id}/${worklist.category.key}/`;
+    const dir = mkdtempSync(join(tmpdir(), 'bn-out-of-scope-'));
+    let server: Server | undefined;
+    try {
+      const siteJson = join(dir, 'site.json');
+      writeFileSync(siteJson, JSON.stringify(site));
+      const outDir = join(dir, 'dist');
+      execFileSync('npx', ['astro', 'build', '--outDir', outDir], {
+        env: { ...process.env, SITE_JSON: siteJson },
+        stdio: 'pipe',
+      });
+      server = await serveDir(outDir);
+      const { port } = server.address() as AddressInfo;
+      const base = `http://127.0.0.1:${String(port)}`;
+      mkdirSync(SCREENS_DIR, { recursive: true });
+
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+        await page.goto(`${base}${audit}`);
+        const block = page.getByTestId('out-of-scope-rows');
+        const fold = page.getByTestId('more-out-of-scope');
+        await expect(block.locator('[data-out-of-scope]')).toHaveCount(LONG_OUT_OF_SCOPE);
+        await expect(fold.locator('[data-out-of-scope]')).toHaveCount(
+          LONG_OUT_OF_SCOPE - OUT_OF_SCOPE_SHOWN,
+        );
+        await expect(fold.locator('summary')).toHaveText(
+          moreOutOfScopeLine(LONG_OUT_OF_SCOPE - OUT_OF_SCOPE_SHOWN),
+        );
+        await expect(fold).not.toHaveAttribute('open');
+        // The heading and the reason stay outside the fold, so the no-gap and scope lines hold.
+        await expect(block.locator('.out-of-scope-title')).toHaveText(
+          outOfScopeTitle(LONG_OUT_OF_SCOPE),
+        );
+        await expect(fold.locator('.out-of-scope-title')).toHaveCount(0);
+        await expect(block.locator('.out-of-scope-note')).toHaveText(OUT_OF_SCOPE_REASON);
+        await expect(fold.locator('.out-of-scope-note')).toHaveCount(0);
+
+        const scopeLink = page.getByTestId('out-of-scope').locator('a');
+        await expect(scopeLink).toHaveAttribute('href', `#${outOfScopeId(worklist)}`);
+        await expect(page.locator(`#${outOfScopeId(worklist)}`)).toBeVisible();
+
+        const sideways = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(sideways, `sideways scroll at ${String(width)}`).toBeLessThanOrEqual(0);
+        if (width === 1280) {
+          const gridBottom = await page
+            .locator('[data-block="grid"] .grid-scroll')
+            .evaluate((el) => el.getBoundingClientRect().bottom);
+          const gapTop = await page
+            .locator(`#${gapsHeadingId(worklist)}`)
+            .evaluate((el) => el.getBoundingClientRect().top);
+          expect(gapTop - gridBottom).toBeLessThanOrEqual(GAP_LIST_MAX_OFFSET_PX);
+        }
+        await page
+          .locator('[data-block="grid"]')
+          .screenshot({ path: join(SCREENS_DIR, `out-of-scope-long-${String(width)}.png`) });
       }
     } finally {
       await new Promise<void>((resolve) => {
