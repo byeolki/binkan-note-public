@@ -99,7 +99,8 @@ describe('assessGap', () => {
     const gap = assessGap(q, { brandId: 'x', surfaceIds: SURFACES, windowWeeks: WINDOW });
     expect(gap.benchmark.brandIds).toEqual(['a', 'c']);
     expect(gap.benchmark.kRef).toBe(2.5);
-    expect(gap.benchmark.rate.k).toBe(3);
+    // Shown rounded down, so the displayed benchmark never exceeds the measured median.
+    expect(gap.benchmark.rate.k).toBe(2);
   });
 
   it('gives none and no gap answers without a benchmark brand', () => {

@@ -1,0 +1,7 @@
+# Synthetic robots.txt: a generic group plus a stricter group for one other crawler.
+User-agent: other-bot
+Disallow: /
+
+User-agent: *
+Disallow: /admin
+Allow: /

@@ -45,9 +45,13 @@ export function isCountableRecord(record: RawRequestRecord): boolean {
 
 /**
  * Follows `idAlias` to the final keeper, so a redirect followed by a merge (A -> B -> C) lands on
- * C. @throws Error when the aliases form a cycle.
+ * C. The one resolver for entity ids: answers, rankings, history, graph links and names all go
+ * through it. @throws Error when the aliases form a cycle.
  */
-function resolveEntity(idAlias: Readonly<Record<EntityId, EntityId>>, id: EntityId): EntityId {
+export function resolveEntity(
+  idAlias: Readonly<Record<EntityId, EntityId>>,
+  id: EntityId,
+): EntityId {
   const seen = new Set<EntityId>([id]);
   let current = id;
   for (let next = idAlias[current]; next !== undefined; next = idAlias[current]) {

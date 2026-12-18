@@ -1,0 +1,245 @@
+name: refresh
+
+# Mon to Sat 05:10 KST. Never on a KST Sunday, when contest keys fall back to the base limits.
+#
+# Single writer: this workflow pushes to the data branch with a plain push. Turn the
+# REFRESH_ENABLED repository variable off while running the pipeline locally against the data
+# branch, so two writers never race for the same push.
+on:
+  schedule:
+    - cron: '10 20 * * 0-5'
+  workflow_dispatch:
+    inputs:
+      data_ref:
+        description: Data branch, tag or commit to build from (only the data branch receives commits)
+        type: string
+        default: data
+      skip_prefetch:
+        description: Build and deploy from data_ref without reading the API or checking pages
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    # Scheduled runs stay idle unless the repository variable is set, so a copy of this
+    # repository stays quiet; a manual dispatch always runs.
+    if: github.event_name == 'workflow_dispatch' || vars.REFRESH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      DATA_DIR: ${{ github.workspace }}/data
+      DATA_REF: ${{ inputs.data_ref || 'data' }}
+      SKIP_PREFETCH: ${{ inputs.skip_prefetch == true && 'true' || 'false' }}
+    steps:
+      # Only the data branch receives commits, so reading the API or checking pages for any other
+      # ref would spend quota on data that is thrown away.
+      - name: Check the data ref
+        if: env.DATA_REF != 'data' && env.SKIP_PREFETCH != 'true'
+        run: |
+          echo "data_ref '$DATA_REF' is not the data branch; set skip_prefetch to build and deploy from it" >&2
+          exit 1
+
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Check out the data
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DATA_REF }}
+          path: data
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Exits non-zero on a refused key, an API outage, or a target week left open for a reason other than
+      # quota. The job carries on so the data read so far is committed and published, and fails in
+      # its last step.
+      - name: Prefetch
+        id: prefetch
+        if: env.SKIP_PREFETCH != 'true' && env.DATA_REF == 'data'
+        continue-on-error: true
+        timeout-minutes: 150
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: npm run prefetch -- --data-dir "$DATA_DIR"
+
+      - name: Commit raw data
+        id: raw
+        if: always() && steps.prefetch.outcome != 'skipped' && env.DATA_REF == 'data'
+        working-directory: data
+        run: |
+          # The pattern is split so this file never contains the key prefix itself.
+          if grep -rIl "grk""_" .; then
+            echo "key-like string found in the data" >&2
+            exit 1
+          fi
+          # A run cut off mid-write (step timeout) can leave temp files behind.
+          find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +
+          if [ -d raw ]; then git add -A raw; fi
+          if [ -f manifest.json ]; then git add manifest.json; fi
+          if [ -f ledger.jsonl ]; then git add ledger.jsonl; fi
+          # The ledger grows on every run and the manifest follows raw; only raw reads count as
+          # new data.
+          if git diff --cached --quiet -- raw; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          if git diff --cached --quiet; then
+            echo "no data change"
+            exit 0
+          fi
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          git commit -m "chore(data): raw refresh $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin HEAD:data
+
+      # Derive, build, smoke and deploy need a sealed week, and a scheduled run without new raw
+      # data has nothing new to publish. The page check needs only a manifest.
+      - name: Decide whether to publish
+        id: gate
+        run: |
+          if [ -f "$DATA_DIR/manifest.json" ]; then
+            echo "manifest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "manifest=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ ! -f "$DATA_DIR/manifest.json" ]; then
+            echo "no manifest yet; nothing to derive or deploy"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "schedule" ] && [ "${{ steps.raw.outputs.changed }}" != "true" ]; then
+            echo "scheduled run without new raw data; nothing to publish"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Also runs without anything to publish when the page check is on, since the page check
+      # reads its targets from the derived site.
+      - name: Derive (stored page checks)
+        id: derive_first
+        if: >-
+          steps.gate.outputs.publish == 'true' ||
+          (steps.gate.outputs.manifest == 'true' && vars.PAGECHECK_ENABLED == 'true' &&
+          env.DATA_REF == 'data' && env.SKIP_PREFETCH != 'true')
+        run: npm run derive -- --data-dir "$DATA_DIR"
+
+      # Off until the PAGECHECK_ENABLED repository variable is set, since the reach of pages from
+      # the runner has not been measured. Records are written one by one, so a partial pass is kept.
+      # Runs whether or not this run publishes, so pages cited by an unchanged week still get checked.
+      - name: Page check
+        id: pagecheck
+        if: >-
+          steps.derive_first.outcome == 'success' && vars.PAGECHECK_ENABLED == 'true' &&
+          env.DATA_REF == 'data' && env.SKIP_PREFETCH != 'true'
+        continue-on-error: true
+        timeout-minutes: 60
+        run: |
+          site="$(ls -d "$DATA_DIR"/derived/*/ | sort | tail -n 1)site.json"
+          npm run prefetch -- --data-dir "$DATA_DIR" --page-check --site "$site"
+
+      - name: Commit page checks
+        if: steps.pagecheck.outcome != 'skipped' && env.DATA_REF == 'data'
+        working-directory: data
+        run: |
+          if grep -rIl "grk""_" .; then
+            echo "key-like string found in the data" >&2
+            exit 1
+          fi
+          find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +
+          if [ -d pagecheck ]; then git add -A pagecheck; fi
+          if git diff --cached --quiet; then
+            echo "no page-check change"
+            exit 0
+          fi
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          git commit -m "chore(data): page checks $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin HEAD:data
+
+      - name: Derive (with new page checks)
+        id: derive_second
+        if: >-
+          steps.gate.outputs.publish == 'true' && steps.derive_first.outcome == 'success' &&
+          steps.pagecheck.outcome != 'skipped'
+        run: npm run derive -- --data-dir "$DATA_DIR"
+
+      - name: Commit derived data
+        if: >-
+          steps.gate.outputs.publish == 'true' && steps.derive_first.outcome == 'success' &&
+          env.DATA_REF == 'data' && env.SKIP_PREFETCH != 'true'
+        working-directory: data
+        run: |
+          if grep -rIl "grk""_" .; then
+            echo "key-like string found in the data" >&2
+            exit 1
+          fi
+          find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +
+          if [ -d derived ]; then git add -A derived; fi
+          if git diff --cached --quiet; then
+            echo "no derived change"
+            exit 0
+          fi
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          git commit -m "chore(data): derive $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin HEAD:data
+
+      - name: Build
+        id: build
+        if: steps.gate.outputs.publish == 'true' && steps.derive_first.outcome == 'success'
+        run: npm run build
+
+      - name: Install Playwright browser
+        if: steps.build.outcome == 'success'
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E smoke against dist
+        id: smoke
+        if: steps.build.outcome == 'success'
+        run: npm run test:e2e
+
+      - name: Check for key leaks
+        id: leaks
+        if: steps.smoke.outcome == 'success'
+        run: |
+          if grep -rIl "grk""_" dist/ src/ scripts/ data/; then
+            echo "key-like string found" >&2
+            exit 1
+          fi
+
+      - name: Deploy
+        if: steps.leaks.outcome == 'success'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.PAGES_PROJECT }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set; the deploy step fails" >&2
+            exit 1
+          fi
+          if [ -z "$PAGES_PROJECT" ]; then
+            echo "the PAGES_PROJECT repository variable is not set; the deploy step fails" >&2
+            exit 1
+          fi
+          npx wrangler pages deploy dist --project-name "$PAGES_PROJECT" --branch main
+
+      - name: Fail when prefetch needs attention
+        if: always() && steps.prefetch.outcome == 'failure'
+        run: |
+          echo "prefetch reported a refused key, an outage or an open target week, or hit its step timeout; see its log and the step summary" >&2
+          exit 1

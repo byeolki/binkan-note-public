@@ -178,15 +178,22 @@ function withoutArtefacts(source: string, piece: TextSpan): TextSpan | null {
   return ARTEFACT.test(current.text) ? null : current;
 }
 
-/** A heading quote runs on over the lines below it, up to the next heading and 200 characters. */
+/**
+ * A heading quote runs on over the text block below it: up to the next heading, the first table
+ * row, the first blank line after some text (blank lines right under the heading are skipped) and
+ * 200 characters. A table or a later paragraph often belongs to other brands.
+ */
 function extendHeading(source: string, lines: readonly (Line | null)[], index: number): TextSpan {
   const heading = lines[index];
   if (!heading) throw new Error(`line ${String(index)} is not a heading`);
   const limit = heading.start + QUOTE_MAX_CHARS;
   let end = heading.end;
   for (const line of lines.slice(index + 1)) {
-    if (line === null) continue;
-    if (line.kind === 'heading' || ARTEFACT.test(line.text)) break;
+    if (line === null) {
+      if (end > heading.end) break;
+      continue;
+    }
+    if (line.kind === 'heading' || line.kind === 'table' || ARTEFACT.test(line.text)) break;
     if (line.end <= limit) {
       end = line.end;
       continue;
