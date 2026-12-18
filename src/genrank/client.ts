@@ -3,7 +3,7 @@
  * failure: every call resolves to an `ApiResult` whose `meta.errorCode` says what went wrong, so
  * the prefetch can record the outcome and move on. Storage is not its concern.
  */
-import type { z } from 'zod';
+import { z } from 'zod';
 import {
   ApiErrorBodySchema,
   BulkResultsResponseSchema,
@@ -51,12 +51,23 @@ export const CLIENT_ERROR_CODES = {
   budgetReserve: 'BUDGET_RESERVE',
   quotaExceeded: 'QUOTA_EXCEEDED',
   tooManySlugs: 'TOO_MANY_SLUGS',
+  noSlugs: 'NO_SLUGS',
   timeout: 'TIMEOUT',
   networkError: 'NETWORK_ERROR',
   unexpectedStatus: 'UNEXPECTED_STATUS',
 } as const;
 
 const RATE_LIMITED_CODE = 'RATE_LIMITED';
+/**
+ * API codes after which no later call can succeed in this run: the quota is spent, or the key is
+ * missing, revoked or not allowed. Repeating the call would only burn per-minute slots.
+ */
+const STOPPING_CODES: ReadonlySet<string> = new Set([
+  CLIENT_ERROR_CODES.quotaExceeded,
+  'UNAUTHORIZED',
+  'FORBIDDEN',
+]);
+const StaleHeaderSchema = z.iso.datetime({ offset: true });
 /** Limit assumed until the first `X-RateLimit-Limit` header arrives (the base key's per-minute limit). */
 const DEFAULT_RATE_LIMIT_PER_MINUTE = 10;
 /** Pacing uses only this share of the per-minute limit, leaving headroom for clock skew between servers. */
@@ -107,6 +118,10 @@ export interface GenRankClientOptions {
   reserve?: number;
 }
 
+/**
+ * Calls on one instance are serialized internally: overlapping calls are safe, but they run one
+ * at a time, so pacing, the reserve check and the stop state always see the previous response.
+ */
 export interface GenRankClient {
   getRuns(options: { weeks: number }): Promise<ApiResult<RunsResponse>>;
   getModels(): Promise<ApiResult<ModelsResponse>>;
@@ -126,7 +141,10 @@ export interface GenRankClient {
     options: { weeks: number; top: number; entity?: string },
   ): Promise<ApiResult<CategoryHistoryResponse>>;
   getGraph(key: string, options: { domains: number }): Promise<ApiResult<CategoryGraphResponse>>;
-  /** Planned cost is one unit per slug; refused without a request above `BULK_SLUG_LIMIT` slugs. */
+  /**
+   * Planned cost is one unit per distinct slug; duplicates are dropped. Refused without a request
+   * for zero slugs or above `BULK_SLUG_LIMIT` distinct slugs.
+   */
   getQuestionResultsBulk(
     slugs: readonly string[],
     options?: { updatedSince?: string },
@@ -139,7 +157,10 @@ export interface GenRankClient {
   getEntity(id: string): Promise<ApiResult<EntityDetailResponse | EntityRedirect>>;
   /** The last quota headers seen; null until a response carried them. */
   quota(): { remaining: number | null; monthRemaining: number | null };
-  /** True once the API answered `QUOTA_EXCEEDED`; every later call then returns without a request. */
+  /**
+   * True once the API answered `QUOTA_EXCEEDED`, `UNAUTHORIZED` or `FORBIDDEN`; every later call
+   * then returns that code without a request.
+   */
   isStopped(): boolean;
 }
 
@@ -204,8 +225,38 @@ function parseResponse<T>(status: number, text: string, spec: RequestSpec<T>): P
   return { data: null, errorCode: CLIENT_ERROR_CODES.unexpectedStatus };
 }
 
+/**
+ * A malformed stale header must not reach `meta.staleAt` (it would fail the store schema), yet
+ * the answer must still count as stale, so the response time stands in for it.
+ */
+function staleAtOf(header: string | null, fetchedAt: string): string | null {
+  if (header === null) return null;
+  return StaleHeaderSchema.safeParse(header).success ? header : fetchedAt;
+}
+
+/**
+ * The API refuses a bulk read larger than the remaining quota whole, with `QUOTA_EXCEEDED`, while
+ * smaller calls still succeed. Only a refusal that leaves no quota ends the run.
+ */
+function shouldStop<T>(spec: RequestSpec<T>, meta: ApiMeta): boolean {
+  if (meta.errorCode === null || !STOPPING_CODES.has(meta.errorCode)) return false;
+  if (meta.errorCode !== CLIENT_ERROR_CODES.quotaExceeded) return true;
+  const isOversizedBulk =
+    spec.plannedCost > 1 && meta.quotaRemaining !== null && meta.quotaRemaining > 0;
+  return !isOversizedBulk;
+}
+
 function unavailableBackoffMs(retry: number): number {
   return UNAVAILABLE_BACKOFF_BASE_MS * 2 ** (retry - 1);
+}
+
+/**
+ * A 200 whose body fails the schema was still charged; for a bulk read that is up to one unit per
+ * slug, so the planned cost is the best estimate.
+ */
+function costEstimateOf<T>(spec: RequestSpec<T>, status: number, data: T | null): number {
+  if (data === null) return status === HTTP_OK ? spec.plannedCost : 1;
+  return spec.chargedCost === undefined ? 1 : spec.chargedCost(data);
 }
 
 function categoryRoute(key: string, kind: string): string {
@@ -225,7 +276,9 @@ export function createGenRankClient(options: GenRankClientOptions): GenRankClien
   let lastRequestAt: number | null = null;
   let quotaRemaining: number | null = null;
   let quotaMonthRemaining: number | null = null;
-  let stopped = false;
+  let stopCode: string | null = null;
+  // Settles after the previous call, error or not, so each call starts from the last response.
+  let queue: Promise<unknown> = Promise.resolve();
 
   function withLanguage(params: Record<string, string> = {}): Record<string, string> {
     return { language: options.language, ...params };
@@ -312,16 +365,14 @@ export function createGenRankClient(options: GenRankClientOptions): GenRankClien
       status: response.status,
       errorCode: parsed.errorCode,
       etag: response.headers.get('ETag'),
-      staleAt: response.headers.get('X-GenRank-Stale'),
+      staleAt: staleAtOf(response.headers.get('X-GenRank-Stale'), fetchedAt),
       quotaRemaining: isNotModified ? null : quotaHeaders.quotaRemaining,
       quotaMonthRemaining: isNotModified ? null : quotaHeaders.quotaMonthRemaining,
     });
-    const costEstimate =
-      parsed.data !== null && spec.chargedCost !== undefined ? spec.chargedCost(parsed.data) : 1;
     writeLedger(spec, {
       status: meta.status,
       errorCode: meta.errorCode,
-      costEstimate,
+      costEstimate: costEstimateOf(spec, response.status, parsed.data),
       fetchedAt,
       quotaRemaining: meta.quotaRemaining,
       quotaMonthRemaining: meta.quotaMonthRemaining,
@@ -356,8 +407,14 @@ export function createGenRankClient(options: GenRankClientOptions): GenRankClien
     });
   }
 
-  async function request<T>(spec: RequestSpec<T>): Promise<ApiResult<T>> {
-    if (stopped) return refuse(spec, CLIENT_ERROR_CODES.quotaExceeded);
+  function request<T>(spec: RequestSpec<T>): Promise<ApiResult<T>> {
+    const run = queue.then(() => runRequest(spec));
+    queue = run.catch(() => undefined);
+    return run;
+  }
+
+  async function runRequest<T>(spec: RequestSpec<T>): Promise<ApiResult<T>> {
+    if (stopCode !== null) return refuse(spec, stopCode);
     if (wouldBreachReserve(spec.plannedCost)) return refuse(spec, CLIENT_ERROR_CODES.budgetReserve);
 
     let rateLimitedRetries = 0;
@@ -377,7 +434,7 @@ export function createGenRankClient(options: GenRankClientOptions): GenRankClien
         await sleep(retryAfterMs ?? unavailableBackoffMs(unavailableRetries));
         continue;
       }
-      if (errorCode === CLIENT_ERROR_CODES.quotaExceeded) stopped = true;
+      if (shouldStop(spec, result.meta)) stopCode = errorCode;
       return result;
     }
   }
@@ -417,18 +474,22 @@ export function createGenRankClient(options: GenRankClientOptions): GenRankClien
         domains: String(domains),
       }),
     getQuestionResultsBulk: (slugs, { updatedSince } = {}) => {
+      const distinctSlugs = [...new Set(slugs)];
       const spec: RequestSpec<BulkResultsResponse> = {
         route: '/questions/results',
         params: withLanguage({
-          slugs: slugs.join(','),
+          slugs: distinctSlugs.join(','),
           ...(updatedSince === undefined ? {} : { updated_since: updatedSince }),
         }),
         schema: BulkResultsResponseSchema,
-        plannedCost: slugs.length,
+        plannedCost: distinctSlugs.length,
         // An all-`unchanged` answer still costs one unit; `missing` slugs cost nothing.
         chargedCost: (data) => Math.max(1, data.results.length),
       };
-      if (slugs.length > BULK_SLUG_LIMIT) {
+      if (distinctSlugs.length === 0) {
+        return Promise.resolve(refuse(spec, CLIENT_ERROR_CODES.noSlugs));
+      }
+      if (distinctSlugs.length > BULK_SLUG_LIMIT) {
         return Promise.resolve(refuse(spec, CLIENT_ERROR_CODES.tooManySlugs));
       }
       return request(spec);
@@ -446,6 +507,6 @@ export function createGenRankClient(options: GenRankClientOptions): GenRankClien
         plannedCost: 1,
       }),
     quota: () => ({ remaining: quotaRemaining, monthRemaining: quotaMonthRemaining }),
-    isStopped: () => stopped,
+    isStopped: () => stopCode !== null,
   };
 }

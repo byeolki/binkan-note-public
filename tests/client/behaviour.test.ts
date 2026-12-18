@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { REQUEST_TIMEOUT_MS, isKstSunday } from '../../src/genrank/index.ts';
-import { FAKE_KEY, FIXED_NOW, errorReply, fixtureBody, jsonReply, makeClient } from './helpers.ts';
+import {
+  FAKE_KEY,
+  FIXED_NOW,
+  errorReply,
+  fixtureBody,
+  jsonReply,
+  makeClient,
+  paramsOf,
+} from './helpers.ts';
 
 const RUNS = fixtureBody('raw/2026-12-13/runs.json');
 const MODELS = fixtureBody('raw/2026-12-13/models.json');
@@ -199,6 +207,85 @@ describe('quota', () => {
     expect(sent).toHaveLength(1);
   });
 
+  it('does not stop on QUOTA_EXCEEDED for an oversized bulk read while quota remains', async () => {
+    const { client, sent } = makeClient([
+      errorReply(429, 'QUOTA_EXCEEDED', { 'X-Quota-Remaining': '30' }),
+      jsonReply(200, MODELS),
+    ]);
+
+    const bulk = await client.getQuestionResultsBulk(
+      Array.from({ length: 50 }, (_, i) => `q-${String(i)}`),
+    );
+    const next = await client.getModels();
+
+    expect(bulk.meta.errorCode).toBe('QUOTA_EXCEEDED');
+    expect(client.isStopped()).toBe(false);
+    expect(next.meta.status).toBe(200);
+    expect(sent).toHaveLength(2);
+  });
+
+  it('stops on QUOTA_EXCEEDED for a bulk read when no quota remains', async () => {
+    const { client } = makeClient([
+      errorReply(429, 'QUOTA_EXCEEDED', { 'X-Quota-Remaining': '0' }),
+    ]);
+
+    await client.getQuestionResultsBulk(['a', 'b']);
+
+    expect(client.isStopped()).toBe(true);
+  });
+
+  it.each([
+    [401, 'UNAUTHORIZED'],
+    [403, 'FORBIDDEN'],
+  ])('stops on %i %s and makes no request afterwards', async (status, code) => {
+    const { client, sent } = makeClient([errorReply(status, code)]);
+
+    const first = await client.getModels();
+    const second = await client.getRuns({ weeks: 4 });
+
+    expect(first.meta.errorCode).toBe(code);
+    expect(client.isStopped()).toBe(true);
+    expect(sent).toHaveLength(1);
+    expect(second.meta.status).toBe(0);
+    expect(second.meta.errorCode).toBe(code);
+  });
+
+  it('refuses an empty slug list without a request', async () => {
+    const { client, sent } = makeClient([]);
+
+    const result = await client.getQuestionResultsBulk([]);
+
+    expect(result.data).toBeNull();
+    expect(result.meta.status).toBe(0);
+    expect(result.meta.errorCode).toBe('NO_SLUGS');
+    expect(sent).toHaveLength(0);
+  });
+
+  it('drops duplicate slugs before costing and sending', async () => {
+    const { client, sent } = makeClient(
+      [
+        jsonReply(200, MODELS, { 'X-Quota-Remaining': '7' }),
+        jsonReply(200, { meta: null, results: [], missing: ['a', 'b'], unchanged: [] }),
+      ],
+      { reserve: 5 },
+    );
+
+    await client.getModels();
+    const result = await client.getQuestionResultsBulk(['a', 'b', 'a', 'b', 'a']);
+
+    expect(result.meta.status).toBe(200);
+    expect(paramsOf(sent[1]).slugs).toBe('a,b');
+  });
+
+  it('charges the planned cost for a bulk 200 whose body fails the schema', async () => {
+    const { client, ledger } = makeClient([jsonReply(200, { unexpected: true })]);
+
+    const result = await client.getQuestionResultsBulk(['a', 'b', 'c']);
+
+    expect(result.meta.errorCode).toBe('SCHEMA_MISMATCH');
+    expect(ledger[0]?.costEstimate).toBe(3);
+  });
+
   it('refuses more than 50 slugs without a request', async () => {
     const { client, sent } = makeClient([]);
 
@@ -256,6 +343,75 @@ describe('pacing', () => {
   });
 });
 
+describe('overlapping calls', () => {
+  it('runs overlapping calls one at a time, pacing each one', async () => {
+    // The clock only moves when the client sleeps, so unpaced requests would share a timestamp.
+    let elapsedMs = 0;
+    const sleeps: number[] = [];
+    const { client, sent, ledger } = makeClient(
+      [jsonReply(200, MODELS), jsonReply(200, MODELS), jsonReply(200, MODELS)],
+      {
+        now: () => new Date(FIXED_NOW.getTime() + elapsedMs),
+        sleep: (ms) => {
+          sleeps.push(ms);
+          elapsedMs += ms;
+          return Promise.resolve();
+        },
+      },
+    );
+
+    const results = await Promise.all([client.getModels(), client.getModels(), client.getModels()]);
+
+    expect(results.map((result) => result.meta.status)).toEqual([200, 200, 200]);
+    expect(sent).toHaveLength(3);
+    expect(sleeps).toEqual([PACED_MS_AT_10, PACED_MS_AT_10]);
+    expect(ledger.map((entry) => Date.parse(entry.time) - FIXED_NOW.getTime())).toEqual([
+      0,
+      PACED_MS_AT_10,
+      2 * PACED_MS_AT_10,
+    ]);
+  });
+
+  it('sends nothing for queued calls once the first one answers QUOTA_EXCEEDED', async () => {
+    const { client, sent } = makeClient([
+      errorReply(429, 'QUOTA_EXCEEDED', { 'X-Quota-Remaining': '0' }),
+    ]);
+
+    const [first, second, third] = await Promise.all([
+      client.getModels(),
+      client.getRuns({ weeks: 4 }),
+      client.getModels(),
+    ]);
+
+    expect(first.meta.status).toBe(429);
+    expect(sent).toHaveLength(1);
+    expect([second.meta.status, third.meta.status]).toEqual([0, 0]);
+    expect([second.meta.errorCode, third.meta.errorCode]).toEqual([
+      'QUOTA_EXCEEDED',
+      'QUOTA_EXCEEDED',
+    ]);
+  });
+
+  it('keeps serving calls after an earlier call rejects', async () => {
+    let shouldFail = true;
+    const { client, sent } = makeClient([jsonReply(200, MODELS), jsonReply(200, MODELS)], {
+      sleep: () => {
+        if (!shouldFail) return Promise.resolve();
+        shouldFail = false;
+        return Promise.reject(new Error('sleep failed'));
+      },
+    });
+
+    await client.getModels();
+    const failed = client.getModels();
+    const next = client.getModels();
+
+    await expect(failed).rejects.toThrow('sleep failed');
+    expect((await next).meta.status).toBe(200);
+    expect(sent).toHaveLength(2);
+  });
+});
+
 describe('freshness and transport', () => {
   it('copies X-GenRank-Stale into meta.staleAt and the ledger', async () => {
     const { client, ledger } = makeClient([
@@ -269,6 +425,18 @@ describe('freshness and transport', () => {
     expect(ledger[0]?.stale).toBe(true);
   });
 
+  it('marks a malformed X-GenRank-Stale with the response time instead of the raw header', async () => {
+    const { client, ledger } = makeClient([
+      jsonReply(200, RUNS, { 'X-GenRank-Stale': 'yesterday-ish' }),
+    ]);
+
+    const result = await client.getRuns({ weeks: 4 });
+
+    expect(result.meta.staleAt).toBe(FIXED_NOW.toISOString());
+    expect(JSON.stringify(result.meta)).not.toContain('yesterday-ish');
+    expect(ledger[0]?.stale).toBe(true);
+  });
+
   it('sends no If-None-Match', async () => {
     const { client, sent } = makeClient([jsonReply(200, MODELS)]);
 
@@ -278,7 +446,9 @@ describe('freshness and transport', () => {
   });
 
   it('puts a timeout signal on every request and reports a timeout as TIMEOUT', async () => {
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
     const { client, sent, ledger } = makeClient([
+      errorReply(503, 'UNAVAILABLE'),
       () => {
         throw new DOMException('The operation timed out.', 'TimeoutError');
       },
@@ -287,11 +457,14 @@ describe('freshness and transport', () => {
     const result = await client.getModels();
 
     expect(REQUEST_TIMEOUT_MS).toBe(20_000);
-    expect(sent[0]?.init?.signal).toBeInstanceOf(AbortSignal);
+    expect(sent).toHaveLength(2);
+    expect(timeoutSpy.mock.calls).toEqual([[REQUEST_TIMEOUT_MS], [REQUEST_TIMEOUT_MS]]);
+    expect(sent.every((request) => request.init?.signal instanceof AbortSignal)).toBe(true);
+    timeoutSpy.mockRestore();
     expect(result.data).toBeNull();
     expect(result.meta.status).toBe(0);
     expect(result.meta.errorCode).toBe('TIMEOUT');
-    expect(ledger[0]?.errorCode).toBe('TIMEOUT');
+    expect(ledger[1]?.errorCode).toBe('TIMEOUT');
   });
 
   it('reports a timeout while reading the body as TIMEOUT instead of throwing', async () => {
