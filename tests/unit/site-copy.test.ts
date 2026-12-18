@@ -14,6 +14,7 @@ import {
   changeCountsLine,
   findingSentence,
   gridMarkLabel,
+  actionTextBody,
   nextStepFor,
   rankMove,
   rankMoveLine,
@@ -38,7 +39,7 @@ describe('finding sentence (B integration item 12)', () => {
         topGap: { verdict: 'clear', ...COUNTS },
       }),
     ).toBe(
-      '구름다방은 질문 5개 중 3개에서 분명한 격차, 1개에서 격차 가능성이 보였습니다. 맨 위 질문에서 비교 브랜드 중앙값은 답변 23개 중 17개, 구름다방은 0개입니다.',
+      '구름다방은 질문 5개 중 3개에서 분명한 격차, 1개에서 격차 가능성이 보였습니다. 맨 위 질문에서 비교 브랜드 가운데 값은 답변 23개 중 17개, 구름다방은 0개입니다.',
     );
   });
 
@@ -150,6 +151,14 @@ describe('checklist print helpers (V7, D2)', () => {
     expect(nextStepFor('media')).toBe(NEXT_STEP.media);
     expect(nextStepFor('out_of_reach')).toBeNull();
     expect(nextStepFor('unclassified')).toBeNull();
+  });
+
+  it('splits the 왜 and 방법 labels off action text and keeps unlabelled text whole (C7)', () => {
+    expect(actionTextBody('왜: 경쟁사만 나온 답변 3개가 이 페이지를 인용했습니다.', '왜')).toBe(
+      '경쟁사만 나온 답변 3개가 이 페이지를 인용했습니다.',
+    );
+    expect(actionTextBody('방법: 운영자에게 요청합니다.', '방법')).toBe('운영자에게 요청합니다.');
+    expect(actionTextBody('운영자에게 요청합니다.', '방법')).toBe('운영자에게 요청합니다.');
   });
 
   it('prints absolute addresses only with a configured site', () => {

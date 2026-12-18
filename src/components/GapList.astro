@@ -56,7 +56,7 @@ const hasDerived = gaps.length > 0 || showScopeLines || limit !== undefined;
   </div>
   {gaps.length === 0 && (
     <p class="empty" data-testid="no-gap">
-      {noGapLine(brand, worklist.grid.length, worklist.outOfScopeQuestions)}
+      {noGapLine(worklist)}
     </p>
   )}
   <ol class="gap-list">

@@ -200,7 +200,10 @@ const { id = 'brand-search' } = Astro.props;
   ): void {
     target.replaceChildren();
     const shown = query.trim();
-    if (result.kind === 'match') target.append(matchList(result.entries));
+    if (result.kind === 'match') {
+      target.append(matchList(result.entries));
+      if (result.categories.length > 0) target.append(categoryState(shown, result.categories));
+    }
     if (result.kind === 'category') target.append(categoryState(shown, result.categories));
     if (result.kind === 'uncovered') target.append(uncoveredState(index, shown, result.nearest));
     if (result.kind === 'too_short') target.append(tooShort());

@@ -11,12 +11,15 @@ import type {
   DerivedSite,
   GapItem,
   GapVerdict,
+  Manifest,
   MentionGridCell,
   SourcePanel,
   Surface,
   SurfaceId,
   Worklist,
 } from '@contracts/types.ts';
+import { CHANGE_TEST_WEEKS } from '../analysis/constants.ts';
+import { consecutiveWeeks } from '../analysis/raw-view.ts';
 import { canonicalHost, partialSearchKeys, searchKeys, type SearchIndex } from './search.ts';
 
 // Built by `npm run derive` from the synthetic store in fixtures/snapshot/generate-store.ts.
@@ -115,6 +118,17 @@ export function getCurated(): CuratedConfig {
  */
 export function coveredTopN(): number {
   return Math.max(...getCurated().categories.map((category) => category.coveredTopN));
+}
+
+/**
+ * How many weeks the out-of-scope rule read: the kept weeks (the change test's span ending at the
+ * latest week) that the manifest records.
+ */
+export function scopeWeekCount(manifest: Pick<Manifest, 'latestWeek' | 'weeks'>): number {
+  const recorded = new Set(manifest.weeks);
+  return consecutiveWeeks(manifest.latestWeek, CHANGE_TEST_WEEKS).filter((week) =>
+    recorded.has(week),
+  ).length;
 }
 
 export const BRANDS_PATH = '/brands/';

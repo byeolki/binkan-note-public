@@ -77,7 +77,7 @@ const readingGuide = [
   },
   {
     id: 'benchmark',
-    figure: '비교 브랜드 중앙값',
+    figure: '비교 브랜드 가운데 값',
     meaning: `같은 질문에서 가장 많이 나온 다른 브랜드 최대 ${String(BENCHMARK_SIZE)}곳의 언급 수를 줄 세웠을 때 가운데 값입니다.`,
   },
   {
@@ -113,7 +113,7 @@ const readingGuide = [
 const sections = [
   { id: 'reading-guide', title: '화면의 숫자 읽는 법' },
   { id: 'brand-rate', title: '브랜드 언급 비율' },
-  { id: 'benchmark', title: '비교 브랜드 중앙값' },
+  { id: 'benchmark', title: '비교 브랜드 가운데 값' },
   { id: 'gap-verdict', title: '격차 판정' },
   { id: 'interval', title: '참고 구간' },
   { id: 'change', title: '4주 변화 판정' },
@@ -297,10 +297,10 @@ const continuityRows = [
     </section>
 
     <section id="benchmark" aria-labelledby="benchmark-title">
-      <h2 id="benchmark-title">비교 브랜드 중앙값</h2>
+      <h2 id="benchmark-title">비교 브랜드 가운데 값</h2>
       <p class="formula">
-        비교 브랜드 중앙값 = 같은 질문에서 가장 많이 언급된 다른 브랜드 최대 {BENCHMARK_SIZE}곳의
-        언급 수 (k) 중앙값
+        비교 브랜드 가운데 값 = 같은 질문에서 가장 많이 언급된 다른 브랜드 최대 {BENCHMARK_SIZE}곳의
+        언급 수 (k) 가운데 값
       </p>
       <p>
         같은 질문, 같은 {WINDOW_WEEKS}주에서 한 번 이상 이름이 나온 다른 브랜드 가운데 많이 나온
@@ -330,15 +330,15 @@ const continuityRows = [
           <dt>{GAP_VERDICT.clear}</dt>
           <dd>
             경쟁사를 언급한 AI가 {CLEAR_MIN_RIVAL_SURFACES}곳 이상이고, 이 브랜드가 나온 AI는{' '}
-            {CLEAR_MAX_BRAND_SURFACES}곳 이하이며, 비교 브랜드 중앙값이 이 브랜드의 언급 수보다 클
-            때.
+            {CLEAR_MAX_BRAND_SURFACES}곳 이하이며, 비교 브랜드 가운데 값이 이 브랜드의 언급 수보다
+            클 때.
           </dd>
         </div>
         <div>
           <dt>{GAP_VERDICT.possible}</dt>
           <dd>
-            분명한 격차는 아니지만, 비교 브랜드 중앙값의 비율에서 이 브랜드의 비율을 뺀 차이가{' '}
-            {percentOf(POSSIBLE_MIN_RATE_GAP)}%포인트 이상이고 비교 브랜드 중앙값이{' '}
+            분명한 격차는 아니지만, 비교 브랜드 가운데 값의 비율에서 이 브랜드의 비율을 뺀 차이가{' '}
+            {percentOf(POSSIBLE_MIN_RATE_GAP)}%포인트 이상이고 비교 브랜드 가운데 값이{' '}
             {POSSIBLE_MIN_K_REF}회 이상일 때.
           </dd>
         </div>
@@ -384,8 +384,8 @@ const continuityRows = [
         차이를 변화로 읽지 않습니다.
       </p>
       <p>
-        그래서 이 판정 옆의 "{CHANGE_POOL_LABEL}" 답변 수는, 위 "질문 전체에서 언급"의 답변 수와
-        다를 수 있습니다. 앞의 것은 {CHANGE_TEST_WEEKS}주 모두 답이 있는 질문만, 뒤의 것은 최근{' '}
+        그래서 이 판정 옆의 "{CHANGE_POOL_LABEL}" 답변 수는, 위 "언급 비율"의 답변 수와 다를 수
+        있습니다. 앞의 것은 {CHANGE_TEST_WEEKS}주 모두 답이 있는 질문만, 뒤의 것은 최근{' '}
         {WINDOW_WEEKS}주의 범위 안 질문 전체를 셉니다.
       </p>
       <p>
@@ -410,10 +410,10 @@ const continuityRows = [
 
     <section id="rank-band" aria-labelledby="rank-band-title">
       <h2 id="rank-band-title">순위 흔들림 범위</h2>
-      <p class="formula">흔들림 범위 = 주마다 순위가 움직인 폭(절댓값)의 중앙값</p>
+      <p class="formula">흔들림 범위 = 주마다 순위가 움직인 폭(절댓값)의 가운데 값</p>
       <p>
         GenRank 순위는 GenRank.com이 매긴 값을 그대로 보여 줍니다. 기록된 주들에서 한 주에서 다음
-        주로 순위가 움직인 폭을 모아 그 중앙값을 흔들림 범위로 씁니다. 이번 주 이동 폭이 이 범위
+        주로 순위가 움직인 폭을 모아 그 가운데 값을 흔들림 범위로 씁니다. 이번 주 이동 폭이 이 범위
         이하이면 "이번 주 순위 변화는 흔들림 범위 안"이라고 씁니다. 그래프의 띠는 {RANK_LEGEND}을
         표시하고, 1위보다 위로는 그리지 않습니다. 순위 기록이 부족하면 계산하지 않습니다.
       </p>

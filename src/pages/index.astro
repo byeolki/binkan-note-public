@@ -108,7 +108,13 @@ const sub = subHeadline({
         <SourceLine week={featured.window.toWeek} />
       </div>
     </header>
-    <MentionGrid worklist={featured} surfaces={surfaces} headingLevel="h3" showBlankNote={false} />
+    <MentionGrid
+      worklist={featured}
+      surfaces={surfaces}
+      headingLevel="h3"
+      showBlankNote={false}
+      showOutOfScope={false}
+    />
     <GapList
       worklist={featured}
       surfaces={surfaces}

@@ -42,7 +42,8 @@ export interface SearchIndex {
 export type SearchResult =
   | { kind: 'empty' }
   | { kind: 'too_short' }
-  | { kind: 'match'; entries: SearchEntry[] }
+  /** `categories` holds covered categories whose name also contains the query, often empty. */
+  | { kind: 'match'; entries: SearchEntry[]; categories: CoveredCategory[] }
   | { kind: 'category'; categories: CoveredCategory[] }
   | { kind: 'uncovered'; nearest: SearchEntry[] };
 
@@ -186,15 +187,17 @@ function matchingCategories(index: SearchIndex, query: string): CoveredCategory[
 }
 
 /**
- * Exact key matches win; otherwise partial keys that contain the query. A query under two
- * characters asks for more; a miss that names a covered category gives that category; any other
- * miss gives the uncovered state with the nearest covered brands, same host first.
+ * Exact key matches win; otherwise partial keys that contain the query. A match also carries the
+ * covered categories the query names. A query under two characters asks for more; a miss that
+ * names a covered category gives that category; any other miss gives the uncovered state with the
+ * nearest covered brands, same host first.
  */
 export function searchBrands(index: SearchIndex, rawQuery: string): SearchResult {
   const query = normalizeQuery(rawQuery);
   if (query === '') return { kind: 'empty' };
+  const categories = matchingCategories(index, query);
   const exact = index.entries.filter((entry) => entry.keys.includes(query));
-  if (exact.length > 0) return { kind: 'match', entries: exact };
+  if (exact.length > 0) return { kind: 'match', entries: exact, categories };
   if (query.length < MIN_PARTIAL_CHARS) return { kind: 'too_short' };
   const partialQuery = partialQueryOf(rawQuery, query);
   const partial =
@@ -203,15 +206,18 @@ export function searchBrands(index: SearchIndex, rawQuery: string): SearchResult
       : index.entries.filter((entry) =>
           entry.partialKeys.some((key) => key.includes(partialQuery)),
         );
-  if (partial.length > 0) return { kind: 'match', entries: partial };
-  const categories = matchingCategories(index, query);
+  if (partial.length > 0) return { kind: 'match', entries: partial, categories };
   if (categories.length > 0) return { kind: 'category', categories };
   return { kind: 'uncovered', nearest: nearestEntries(index, query, canonicalHost(rawQuery)) };
 }
 
-/** The one audit page a result leads to, or null when the visitor has to pick. */
+/**
+ * The one audit page a result leads to, or null when the visitor has to pick. A query that also
+ * names a category may be asking for the category, so it never jumps straight to a brand.
+ */
 export function singleDestination(result: SearchResult): string | null {
-  if (result.kind !== 'match' || result.entries.length !== 1) return null;
+  if (result.kind !== 'match' || result.entries.length !== 1 || result.categories.length > 0)
+    return null;
   const categories = result.entries[0]?.categories ?? [];
   return categories.length === 1 ? (categories[0]?.path ?? null) : null;
 }

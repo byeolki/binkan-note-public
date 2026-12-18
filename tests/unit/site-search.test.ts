@@ -4,6 +4,7 @@ import {
   partialSearchKeys,
   searchBrands,
   searchKeys,
+  singleDestination,
   type SearchEntry,
   type SearchIndex,
 } from '../../src/components/search.ts';
@@ -67,6 +68,24 @@ describe('category names and empty queries (C5)', () => {
 
   it('a brand match wins over a category match', () => {
     expect(searchBrands(INDEX, '구름다방').kind).toBe('match');
+  });
+
+  it('a brand match on a query that also names a category carries the category (F6)', () => {
+    const index: SearchIndex = { ...INDEX, entries: [...INDEX.entries, entry('s7', '카페온')] };
+    const result = searchBrands(index, '카페');
+    if (result.kind !== 'match') throw new Error(`expected match, got ${result.kind}`);
+    expect(result.entries.map((item) => item.name)).toEqual(['카페온']);
+    expect(result.categories).toEqual([
+      { key: 'cafes', nameKo: '카페 및 베이커리', brandCount: 6 },
+    ]);
+    expect(singleDestination(result)).toBeNull();
+  });
+
+  it('a brand match without a category name carries none and can jump to the brand', () => {
+    const result = searchBrands(INDEX, '구름다방');
+    if (result.kind !== 'match') throw new Error(`expected match, got ${result.kind}`);
+    expect(result.categories).toEqual([]);
+    expect(singleDestination(result)).toBe('/b/s4/cafes/');
   });
 
   it('an empty or blank query is empty', () => {

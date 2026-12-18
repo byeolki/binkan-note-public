@@ -6,13 +6,14 @@ import {
   gapsShownLine,
   graphFallbackTitle,
   noGapLine,
+  outOfScopeTag,
   rankLine,
   rateBaseLine,
   subHeadline,
   uncoveredLead,
   uncoveredOutLink,
 } from '../../src/components/copy.ts';
-import { actionTarget, nextGap } from '../../src/components/site-data.ts';
+import { actionTarget, nextGap, scopeWeekCount } from '../../src/components/site-data.ts';
 import type { Worklist } from '../../src/contracts/types.ts';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
 
@@ -27,18 +28,58 @@ function worklistWith(predicate: (worklist: Worklist) => boolean): Worklist {
 describe('audit rate base and no-gap state (C1)', () => {
   it('names the questions the rate pools and the category total', () => {
     expect(rateBaseLine('다른제과', 1, 6)).toBe(
-      '다른제과가 한 번이라도 나온 질문 1개 기준 (카테고리 질문 6개 중)',
+      '다른제과가 기록된 주에 한 번이라도 나온 질문 1개 기준 (카테고리 질문 6개 중)',
     );
     expect(rateBaseLine('구름다방', 5, 5)).toBe(
-      '구름다방이 한 번이라도 나온 질문 5개 기준 (카테고리 질문 5개 중)',
+      '구름다방이 기록된 주에 한 번이라도 나온 질문 5개 기준 (카테고리 질문 5개 중)',
     );
   });
 
-  it('points to the never-named questions only when there are some', () => {
-    expect(noGapLine('다른제과', 1, 5)).toBe(
+  const base = worklistWith((worklist) => worklist.grid.length > 0);
+  function noGapFor(
+    brand: string,
+    inScope: number,
+    outOfScope: Worklist['outOfScope'],
+    outOfScopeQuestions = outOfScope?.length ?? 0,
+  ): string {
+    return noGapLine({
+      brand: { ...base.brand, name: brand },
+      grid: base.grid.slice(0, 1).flatMap((row) => Array.from({ length: inScope }, () => row)),
+      outOfScopeQuestions,
+      ...(outOfScope === undefined ? {} : { outOfScope }),
+    });
+  }
+  const named = Array.from({ length: 5 }, (_, index) => ({
+    slug: `q-${String(index)}`,
+    text: `질문 ${String(index)}`,
+    genrankUrl: `https://www.genrank.com/ko-kr/q/q-${String(index)}`,
+  }));
+
+  it('points below the grid when the never-named questions are listed there', () => {
+    expect(noGapFor('다른제과', 1, named)).toBe(
       '다른제과가 나온 질문 1개에서는 격차가 없습니다. 한 번도 나오지 않은 질문 5개는 표 아래에 따로 적었습니다.',
     );
-    expect(noGapLine('리드커피', 6, 0)).toBe('리드커피가 나온 질문 6개에서는 격차가 없습니다.');
+  });
+
+  it('says they were left out when the worklist does not name them (F3)', () => {
+    expect(noGapFor('다른제과', 1, undefined, 5)).toBe(
+      '다른제과가 나온 질문 1개에서는 격차가 없습니다. 한 번도 나오지 않은 질문 5개는 격차 판정에서 뺐습니다.',
+    );
+  });
+
+  it('names no never-named questions when there are none', () => {
+    expect(noGapFor('리드커피', 6, [])).toBe('리드커피가 나온 질문 6개에서는 격차가 없습니다.');
+  });
+
+  it('tags out-of-scope rows with the recorded kept weeks, up to 8', () => {
+    expect(outOfScopeTag(8)).toBe('8주 동안 한 번도 안 나옴');
+    expect(
+      scopeWeekCount({
+        latestWeek: '2026-12-13',
+        weeks: ['2026-10-11', '2026-10-25', '2026-11-29', '2026-12-06', '2026-12-13'],
+      }),
+    ).toBe(4);
+    expect(scopeWeekCount(site.manifest)).toBe(8);
   });
 });
 

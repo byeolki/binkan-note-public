@@ -150,6 +150,15 @@ export const NEXT_STEP_LABEL = '할 일';
 export const WHY_LABEL = '왜';
 export const HOW_LABEL = '방법';
 
+/**
+ * The body of an action's "왜: …" or "방法: …" text without its label, so the page can set the label
+ * apart; text without the prefix is returned whole.
+ */
+export function actionTextBody(text: string, label: string): string {
+  const prefix = `${label}:`;
+  return text.startsWith(prefix) ? text.slice(prefix.length).trimStart() : text;
+}
+
 function hasNextStep(label: ActionabilityClass): label is ActionableClass {
   return label !== 'out_of_reach' && label !== 'unclassified';
 }
@@ -259,17 +268,42 @@ export const QUESTION_SCORE_SOURCE = '(GenRank.com 값)';
  * the label names that base and the category's full question count.
  */
 export function rateBaseLine(brand: string, inScope: number, categoryQuestions: number): string {
-  return `${withSubject(brand)} 한 번이라도 나온 질문 ${String(inScope)}개 기준 (카테고리 질문 ${String(categoryQuestions)}개 중)`;
+  return `${withSubject(brand)} 기록된 주에 한 번이라도 나온 질문 ${String(inScope)}개 기준 (카테고리 질문 ${String(categoryQuestions)}개 중)`;
 }
 
 export const OUT_OF_SCOPE_REASON =
   '한 번도 나오지 않은 질문은 이 브랜드와 관련 있는 질문인지 알 수 없어 격차 판정에서 뺐습니다.';
 
-/** The no-gap empty state: the base it covers, and where the never-named questions are. */
-export function noGapLine(brand: string, inScope: number, outOfScope: number): string {
-  const lead = `${withSubject(brand)} 나온 질문 ${String(inScope)}개에서는 격차가 없습니다.`;
-  if (outOfScope === 0) return lead;
-  return `${lead} 한 번도 나오지 않은 질문 ${String(outOfScope)}개는 표 아래에 따로 적었습니다.`;
+/**
+ * The no-gap empty state: the base it covers, and what happened to the never-named questions. It
+ * points below the grid only when the worklist names those questions, so the page lists them there.
+ */
+export function noGapLine(
+  worklist: Pick<Worklist, 'brand' | 'grid' | 'outOfScopeQuestions' | 'outOfScope'>,
+): string {
+  const { brand, grid, outOfScopeQuestions } = worklist;
+  const lead = `${withSubject(brand.name)} 나온 질문 ${String(grid.length)}개에서는 격차가 없습니다.`;
+  if (outOfScopeQuestions === 0) return lead;
+  const tail = listsOutOfScope(worklist) ? '표 아래에 따로 적었습니다.' : '격차 판정에서 뺐습니다.';
+  return `${lead} 한 번도 나오지 않은 질문 ${String(outOfScopeQuestions)}개는 ${tail}`;
+}
+
+/** Whether the worklist names its out-of-scope questions, so the page can list them. */
+export function listsOutOfScope(worklist: Pick<Worklist, 'outOfScope'>): boolean {
+  return (worklist.outOfScope?.length ?? 0) > 0;
+}
+
+/** Heading of the out-of-scope rows under the grid. */
+export function outOfScopeTitle(count: number): string {
+  return `범위 밖 질문 ${String(count)}개`;
+}
+
+/**
+ * Tag on each out-of-scope row. The scope rule reads the kept weeks (up to 8) that are recorded, so
+ * the tag names how many weeks that was.
+ */
+export function outOfScopeTag(recordedWeeks: number): string {
+  return `${String(recordedWeeks)}주 동안 한 번도 안 나옴`;
 }
 
 /**
@@ -334,7 +368,7 @@ export function findingSentence(input: {
         ].join(', ')}이 보였습니다.`;
   if (topGap === undefined) return lead;
   const where = topGap.verdict === 'clear' ? '맨 위 질문에서' : '격차 가능성이 있는 맨 위 질문에서';
-  return `${lead} ${where} 비교 브랜드 중앙값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
+  return `${lead} ${where} 비교 브랜드 가운데 값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
 }
 
 /** The finding for one worklist, from the fields its audit page shows. */
@@ -358,10 +392,10 @@ export function worklistFinding(worklist: Pick<Worklist, 'brand' | 'grid' | 'gap
 
 /** The audit page's verdict: the finding, or the no-gap line that names its base. */
 export function auditVerdict(
-  worklist: Pick<Worklist, 'brand' | 'grid' | 'gaps' | 'outOfScopeQuestions'>,
+  worklist: Pick<Worklist, 'brand' | 'grid' | 'gaps' | 'outOfScopeQuestions' | 'outOfScope'>,
 ): string {
   if (worklist.gaps.length > 0) return worklistFinding(worklist);
-  return noGapLine(worklist.brand.name, worklist.grid.length, worklist.outOfScopeQuestions);
+  return noGapLine(worklist);
 }
 
 /**
@@ -548,7 +582,7 @@ export function rankMoveLine(move: RankMove, band: number): string {
   return `${verdict}: ${rankMoveSteps(move)}, 흔들림 범위 ±${String(band)}계단`;
 }
 
-export const RANK_LEGEND = '흔들림 범위: 지난주 순위 ± 주마다 순위가 움직인 폭의 중앙값';
+export const RANK_LEGEND = '흔들림 범위: 지난주 순위 ± 주마다 순위가 움직인 폭의 가운데 값';
 
 export const RANK_BAND_UNAVAILABLE = '순위 기록이 부족해 흔들림 범위를 계산하지 않았습니다.';
 

@@ -15,6 +15,7 @@ import {
   graphFallbackTitle,
   moreQuotesLine,
   noGapLine,
+  outOfScopeTag,
   rateBaseLine,
 } from '../../src/components/copy.ts';
 import type { DerivedSite, Worklist } from '../../src/contracts/types.ts';
@@ -451,6 +452,60 @@ test.describe('first visit flow', () => {
     );
   });
 
+  test('out-of-scope questions are listed greyed under the grid at every width', async ({
+    page,
+  }) => {
+    const scoped = site.worklists.find((w) => (w.outOfScope?.length ?? 0) > 0);
+    test.skip(scoped === undefined, 'fixture names no out-of-scope question');
+    if (scoped?.outOfScope === undefined) return;
+    await page.goto(`/b/${scoped.brand.id}/${scoped.category.key}/`);
+    const rows = page.locator('[data-block="grid"] [data-out-of-scope]');
+    await expect(rows).toHaveCount(scoped.outOfScope.length);
+    await expect(page.getByTestId('out-of-scope-rows')).toContainText(
+      `범위 밖 질문 ${String(scoped.outOfScope.length)}개`,
+    );
+    await expect(page.getByTestId('out-of-scope-rows')).toContainText(OUT_OF_SCOPE_REASON);
+    for (const question of scoped.outOfScope) {
+      const row = page.locator(`[data-out-of-scope="${question.slug}"]`);
+      await expect(row).toBeVisible();
+      await expect(row).toContainText(question.text);
+      await expect(row.locator('.tag')).toHaveText(outOfScopeTag(manifest.weeks.length));
+      await expect(row.locator('a[data-genrank-link]')).toHaveAttribute(
+        'href',
+        question.genrankUrl,
+      );
+      // Greyed: --color-muted, not the pen colour of the grid's question links.
+      expect(await row.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(86, 99, 94)');
+    }
+    // The rows come after the grid, not inside its table.
+    await expect(page.locator('table.mention-grid [data-out-of-scope]')).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+    // The landing's condensed case keeps the grid above the fold and leaves the list to the audit.
+    await page.goto('/');
+    await expect(page.locator('[data-out-of-scope]')).toHaveCount(0);
+  });
+
+  test('the no-gap line points below the grid only when the rows are there', async ({ page }) => {
+    const listed = site.worklists.find(
+      (w) => w.gaps.length === 0 && (w.outOfScope?.length ?? 0) > 0,
+    );
+    test.skip(listed === undefined, 'fixture has no listed no-gap case');
+    if (listed === undefined) return;
+    await page.goto(`/b/${listed.brand.id}/${listed.category.key}/`);
+    await expect(page.getByTestId('no-gap')).toContainText('표 아래에 따로 적었습니다.');
+    await expect(page.locator('[data-out-of-scope]')).toHaveCount(listed.outOfScopeQuestions);
+  });
+
+  test('the interval label and its range are separated by a space', async ({ page }) => {
+    await page.goto(featuredAudit);
+    const lines = await page
+      .getByTestId('gap-compare')
+      .locator('.compare-detail > span:has(a)')
+      .allTextContents();
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line).toMatch(/^참고 구간 \d/);
+  });
+
   test('question links lead; GenRank links are small and open a new tab', async ({
     page,
   }, info) => {
@@ -531,9 +586,7 @@ test.describe('first visit flow', () => {
     test.skip(empty === undefined, 'fixture has no worklist without gaps');
     if (empty === undefined) return;
     await page.goto(`/b/${empty.brand.id}/${empty.category.key}/`);
-    await expect(page.getByTestId('no-gap')).toHaveText(
-      noGapLine(empty.brand.name, empty.grid.length, empty.outOfScopeQuestions),
-    );
+    await expect(page.getByTestId('no-gap')).toHaveText(noGapLine(empty));
     await expect(page.getByTestId('audit-verdict')).toHaveText(auditVerdict(empty));
     await expect(page.getByTestId('jump-gaps')).toHaveCount(0);
   });

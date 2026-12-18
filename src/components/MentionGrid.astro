@@ -10,13 +10,23 @@ import {
   GAP_VERDICT,
   GRID_RIVAL_ROW_NOTE,
   NEW_QUESTION,
+  OUT_OF_SCOPE_REASON,
   cellCountLine,
   gridMarkLabel,
+  outOfScopeTag,
+  outOfScopeTitle,
   shortWeek,
   timesLine,
   weeksLead,
 } from './copy.ts';
-import { ABOUT_PATH, gapVerdictFor, questionPath, rivalMarkState } from './site-data.ts';
+import {
+  ABOUT_PATH,
+  gapVerdictFor,
+  getSite,
+  questionPath,
+  rivalMarkState,
+  scopeWeekCount,
+} from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
@@ -24,9 +34,20 @@ interface Props {
   headingLevel?: 'h2' | 'h3';
   /** The landing states what a blank cell means under its case title, so its grid leaves it out. */
   showBlankNote?: boolean;
+  /**
+   * The audit page lists the out-of-scope questions under the grid; the landing's condensed case
+   * leaves them to the audit page it links to.
+   */
+  showOutOfScope?: boolean;
 }
 
-const { worklist, surfaces, headingLevel = 'h2', showBlankNote = true } = Astro.props;
+const {
+  worklist,
+  surfaces,
+  headingLevel = 'h2',
+  showBlankNote = true,
+  showOutOfScope = true,
+} = Astro.props;
 const Heading = headingLevel;
 const headingId = `grid-${worklist.brand.id}-${worklist.category.key}`;
 const legend = ['mentioned', 'not_mentioned', 'no_answer', 'not_measured'] as const;
@@ -45,6 +66,9 @@ const showsRival = worklist.grid.some(hasRivalSide);
 // beside the brand count, and on phones on the surface-name line so both rows keep "n회" beside
 // their marks.
 const windowWeeks = worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
+const outOfScope = showOutOfScope ? (worklist.outOfScope ?? []) : [];
+const outOfScopeId = `${headingId}-out-of-scope`;
+const scopeTag = outOfScopeTag(scopeWeekCount(getSite().manifest));
 ---
 
 <section class="block" aria-labelledby={headingId} data-block="grid">
@@ -213,6 +237,23 @@ const windowWeeks = worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
       </tbody>
     </table>
   </div>
+  {outOfScope.length > 0 && (
+    <div class="out-of-scope" data-testid="out-of-scope-rows">
+      <p class="out-of-scope-title" id={outOfScopeId}>
+        {outOfScopeTitle(outOfScope.length)}
+      </p>
+      <ul class="out-of-scope-list" aria-labelledby={outOfScopeId}>
+        {outOfScope.map((question) => (
+          <li class="out-of-scope-row" data-out-of-scope={question.slug}>
+            <span class="out-of-scope-text">{question.text}</span>
+            <span class="tag tag-muted">{scopeTag}</span>
+            <GenrankOut href={question.genrankUrl} label={question.text} />
+          </li>
+        ))}
+      </ul>
+      <p class="out-of-scope-note">{OUT_OF_SCOPE_REASON}</p>
+    </div>
+  )}
   <div class="block-foot">
     <SourceLine week={worklist.window.toWeek} />
   </div>

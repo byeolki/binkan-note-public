@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ACTIONABLE_SHARE_DESCRIPTION_KO, MAX_ACTIONS } from '../../src/analysis/actions.ts';
 import { pageCheckFetchLine } from '../../src/components/about-copy.ts';
 import {
@@ -8,16 +8,22 @@ import {
   SEARCH_TOO_SHORT,
   changeCountsLine,
   gridMarkLabel,
-  nextStepFor,
   rankMove,
   rankMoveLine,
   SEARCH_EMPTY,
+  actionTextBody,
   categoryMatchLead,
   textMentionsLine,
   uncoveredLead,
   uncoveredOutLink,
 } from '../../src/components/copy.ts';
-import { normalizedEditDistance, normalizeQuery } from '../../src/components/search.ts';
+import {
+  normalizedEditDistance,
+  normalizeQuery,
+  partialSearchKeys,
+  searchKeys,
+  type SearchIndex,
+} from '../../src/components/search.ts';
 import type { BrandIndexEntry, DerivedSite, Worklist } from '../../src/contracts/types.ts';
 
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
@@ -26,7 +32,7 @@ const DESKTOP_FOLD = 800;
 const ABOUT_HEADINGS = [
   '화면의 숫자 읽는 법',
   '브랜드 언급 비율',
-  '비교 브랜드 중앙값',
+  '비교 브랜드 가운데 값',
   '격차 판정',
   '참고 구간',
   '4주 변화 판정',
@@ -64,6 +70,36 @@ function onlyAudit(brandId: string): string {
   const worklist = site.worklists.find((w) => w.brand.id === brandId);
   if (worklist === undefined) throw new Error(`no worklist for ${brandId}`);
   return auditPath(worklist);
+}
+
+/**
+ * An action item reads title, 왜, 방법 in that order. Without `whyKo` the detail paragraph stands in;
+ * without `howKo` the checklist keeps its "할 일" line.
+ */
+async function expectActionText(item: Locator, action: Worklist['actions'][number]): Promise<void> {
+  await expect(item.locator('.action-head strong')).toHaveText(action.titleKo);
+  if (action.whyKo === undefined) {
+    await expect(item.locator('[data-action-detail]')).toHaveText(action.detailKo);
+  } else {
+    await expect(item.locator('[data-action-why]')).toHaveText(
+      `왜: ${actionTextBody(action.whyKo, '왜')}`,
+    );
+    await expect(item.locator('[data-action-detail]')).toHaveCount(0);
+  }
+  if (action.howKo === undefined) {
+    await expect(item.locator('[data-action-how]')).toHaveCount(0);
+    return;
+  }
+  await expect(item.locator('[data-action-how]')).toHaveText(
+    `방법: ${actionTextBody(action.howKo, '방법')}`,
+  );
+  await expect(item.locator('[data-next-step]')).toHaveCount(0);
+  const order = await item.evaluate((node) =>
+    [...node.querySelectorAll('.action-head strong, [data-action-why], [data-action-how]')].map(
+      (el) => (el.matches('strong') ? 'title' : el.matches('[data-action-why]') ? 'why' : 'how'),
+    ),
+  );
+  expect(order).toEqual(['title', 'why', 'how']);
 }
 
 async function search(page: Page, query: string): Promise<void> {
@@ -175,6 +211,37 @@ test.describe('search on /', () => {
     await expect(page.getByTestId('uncovered')).toHaveCount(0);
   });
 
+  test('a brand match on a category word also shows the category link', async ({ page }) => {
+    const group = site.worklists[0];
+    if (group === undefined) throw new Error('fixture has no worklist');
+    const word = group.category.nameKo.split(' ').at(-1) ?? '';
+    const name = `${word}온`;
+    // No fixture brand has a category word in its name, so one is added to the served index.
+    await page.route('**/search-index.json', async (route) => {
+      const response = await route.fetch();
+      const index = (await response.json()) as SearchIndex;
+      const base = index.entries[0];
+      if (base === undefined) throw new Error('search index has no entry');
+      const input = { name, aliases: [name], hosts: [] };
+      const added = {
+        ...base,
+        id: 'ent-category-word',
+        name,
+        keys: searchKeys(input),
+        partialKeys: partialSearchKeys(input),
+        hosts: [],
+      };
+      await route.fulfill({ response, json: { ...index, entries: [...index.entries, added] } });
+    });
+    await page.goto('/');
+    await search(page, word);
+    await expect(page.locator('[data-search-brand="ent-category-word"]')).toBeVisible();
+    const box = page.getByTestId('category-match');
+    await expect(box).toContainText(categoryMatchLead(word));
+    await expect(box.locator(`[data-matched-category="${group.category.key}"]`)).toHaveCount(1);
+    await expect(page).toHaveURL('/');
+  });
+
   test('an empty submit asks for a name or address', async ({ page }) => {
     await page.goto('/');
     await page.locator('[data-search-input]').first().press('Enter');
@@ -264,9 +331,7 @@ test.describe('checklist page', () => {
       await expect(page.getByRole('button', { name: '인쇄하기' })).toBeVisible();
       for (const action of worklist.actions) {
         const item = page.locator(`[data-action="${action.id}"]`);
-        await expect(item.locator('[data-next-step]')).toHaveText(
-          `할 일: ${nextStepFor(action.label) ?? ''}`,
-        );
+        await expectActionText(item, action);
         await expect(item.locator('details.evidence')).toHaveAttribute('open', '');
         await expect(item.locator('details.evidence summary')).toHaveText(
           `근거 ${String(action.evidenceCount)}건 보기`,
@@ -288,6 +353,25 @@ test.describe('checklist page', () => {
       }
     });
   }
+
+  test('the audit "할 수 있는 일" block reads title, 왜, 방법 like the checklist', async ({
+    page,
+  }) => {
+    await page.goto(auditPath(featured));
+    for (const action of featured.actions) {
+      await expectActionText(page.locator(`[data-action="${action.id}"]`), action);
+    }
+  });
+
+  test('the checklist finding block keeps a gap above the next paragraph', async ({ page }) => {
+    await page.goto(`${auditPath(featured)}actions/`);
+    const gap = await page.locator('.checklist-finding').evaluate((block) => {
+      const next = block.nextElementSibling;
+      if (next === null) return 0;
+      return next.getBoundingClientRect().top - block.getBoundingClientRect().bottom;
+    });
+    expect(gap).toBeGreaterThanOrEqual(12);
+  });
 
   test('the audit page links to its checklist', async ({ page }) => {
     await page.goto(auditPath(featured));
@@ -321,6 +405,9 @@ test.describe('checklist page', () => {
       await expect(fields).toBeVisible();
       await expect(fields).toContainText('담당');
       await expect(fields).toContainText('기한');
+    }
+    for (const action of featured.actions) {
+      await expectActionText(page.locator(`[data-action="${action.id}"]`), action);
     }
     const summary = page.locator('[data-action] details.evidence summary').first();
     expect((await summary.innerText()).trim()).toMatch(/^근거 \d+건$/);
@@ -364,6 +451,10 @@ test.describe('/about', () => {
     await expect(page.getByTestId('actionability-table').locator('tbody tr')).toHaveCount(11);
     await expect(page.locator('#change')).toContainText('완전히 갈릴 때만');
     await expect(page.locator('#change')).toContainText('8주 모두 답이 있는 질문만');
+    // The change section names the audit page's rate label as it is shown there.
+    await expect(page.locator('#change')).toContainText('위 "언급 비율"의 답변 수');
+    await expect(page.locator('main')).not.toContainText('질문 전체에서 언급');
+    await expect(page.locator('main')).not.toContainText('중앙값');
     await expect(page.getByTestId('page-check-limits')).toContainText(pageCheckFetchLine());
     await expect(page.getByTestId('actionable-share-description')).toHaveText(
       ACTIONABLE_SHARE_DESCRIPTION_KO,

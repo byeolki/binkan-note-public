@@ -6,10 +6,13 @@ import DerivedNote from './DerivedNote.astro';
 import SourceLine from './SourceLine.astro';
 import {
   CHECKLIST_TITLE,
+  HOW_LABEL,
   NEXT_STEP_LABEL,
   nextStepFor,
   NOT_RECOMMENDED_TITLE,
   SOURCE_LABEL,
+  WHY_LABEL,
+  actionTextBody,
   shortWeek,
 } from './copy.ts';
 import {
@@ -82,6 +85,8 @@ function questionText(slug: string): string {
     <ol class="action-list">
       {actions.map((action) => {
         const groups = byQuestion(action.evidence);
+        const why = action.whyKo === undefined ? null : actionTextBody(action.whyKo, WHY_LABEL);
+        const how = action.howKo === undefined ? null : actionTextBody(action.howKo, HOW_LABEL);
         return (
           <li class="action" id={actionAnchor(action.id)} data-action={action.id}>
             <div class="action-head">
@@ -95,12 +100,23 @@ function questionText(slug: string): string {
               <span class={`label label-${action.label}`}>{SOURCE_LABEL[action.label]}</span>
               <strong id={`${actionAnchor(action.id)}-title`}>{action.titleKo}</strong>
             </div>
-            {isChecklist && nextStepFor(action.label) !== null && (
+            {why === null ? (
+              <p data-action-detail>{action.detailKo}</p>
+            ) : (
+              <p class="action-why" data-action-why>
+                <span class="action-key">{WHY_LABEL}:</span> {why}
+              </p>
+            )}
+            {how !== null && (
+              <p class="action-how" data-action-how>
+                <span class="action-key">{HOW_LABEL}:</span> {how}
+              </p>
+            )}
+            {how === null && isChecklist && nextStepFor(action.label) !== null && (
               <p class="next-step" data-next-step>
                 <span class="next-step-label">{NEXT_STEP_LABEL}:</span> {nextStepFor(action.label)}
               </p>
             )}
-            <p>{action.detailKo}</p>
             <p class="page-detail">
               대상 페이지:{' '}
               <a href={action.pageUrl} rel="nofollow noopener" data-url-shown>
