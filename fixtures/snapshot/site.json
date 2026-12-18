@@ -2390,7 +2390,7 @@
           "label": "review_platform",
           "pageUrl": "https://review-sample.example/bakery/9000004",
           "titleKo": "리뷰 플랫폼 후기 확보",
-          "detailKo": "후기 모음 페이지가 4회 인용되었지만 구름다방은 언급되지 않았습니다.",
+          "detailKo": "후기 모음 페이지가 8회 인용되었지만 구름다방은 언급되지 않았습니다.",
           "rivals": [
             {
               "id": "ent-s001",

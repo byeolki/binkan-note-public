@@ -195,7 +195,8 @@ test.describe('first visit flow', () => {
       findingSentence({
         brand: featured.brand.name,
         questions: featured.grid.length,
-        gapQuestions: featured.gaps.length,
+        clearGaps: featured.gaps.filter((g) => g.verdict === 'clear').length,
+        possibleGaps: featured.gaps.filter((g) => g.verdict === 'possible').length,
         topGap: { brandRate: firstGap.brandRate, benchmarkRate: firstGap.benchmark.rate },
       }),
     );

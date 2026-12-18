@@ -38,7 +38,8 @@ const topGap = featured.gaps[0];
 const finding = findingSentence({
   brand: featured.brand.name,
   questions: featured.grid.length,
-  gapQuestions: featured.gaps.length,
+  clearGaps: featured.gaps.filter((gap) => gap.verdict === 'clear').length,
+  possibleGaps: featured.gaps.filter((gap) => gap.verdict === 'possible').length,
   topGap:
     topGap === undefined
       ? undefined
@@ -108,7 +109,9 @@ const finding = findingSentence({
       <section class="block" aria-labelledby="pages-title" data-block="pages">
         <div class="block-head">
           <h3 id="pages-title">많이 인용된 페이지</h3>
-          <p class="block-sub">경쟁사만 나온 답변들이 인용한 페이지, 인용 횟수 순</p>
+          <p class="block-sub">
+            경쟁사만 나온 답변들이 인용한 페이지, 인용 횟수 순 (표시된 출처 기준)
+          </p>
           <DerivedNote />
           {site.pageCheck.mode === 'secondary' && (
             <p class="check-note" data-testid="page-check-secondary">

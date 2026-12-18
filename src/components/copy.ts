@@ -1,6 +1,7 @@
 import type {
   ActionabilityClass,
   CellState,
+  ChangeResult,
   ChangeVerdict,
   ContinuityNote,
   Count,
@@ -9,6 +10,7 @@ import type {
   PageCoverage,
   Rate,
   WeekStart,
+  WeeklyRate,
 } from '@contracts/types.ts';
 
 export const ATTRIBUTION = '출처: GenRank.com';
@@ -161,18 +163,26 @@ export function withObject(word: string): string {
   return `${word}${endsWithConsonant(word) ? '을' : '를'}`;
 }
 
-/** The landing's one-sentence finding for the featured case, from fields already on the page. */
+/**
+ * The landing's finding for the featured case, from fields already on the page. Clear and possible
+ * gaps are counted apart so a possible gap never reads as a fact.
+ */
 export function findingSentence(input: {
   brand: string;
   questions: number;
-  gapQuestions: number;
+  clearGaps: number;
+  possibleGaps: number;
   topGap: { brandRate: Count; benchmarkRate: Count } | undefined;
 }): string {
-  const { brand, questions, gapQuestions, topGap } = input;
-  if (gapQuestions === 0) return NO_GAP;
-  const lead = `${withTopic(brand)} 질문 ${String(questions)}개 중 ${String(gapQuestions)}개에서 경쟁사만 나온 답변이 많았`;
-  if (topGap === undefined) return `${lead}습니다.`;
-  return `${lead}고, 맨 위 질문에서는 비교 브랜드가 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개에 나올 때 ${withTopic(brand)} ${String(topGap.brandRate.k)}개에 나왔습니다.`;
+  const { brand, questions, clearGaps, possibleGaps, topGap } = input;
+  if (clearGaps + possibleGaps === 0) return NO_GAP;
+  const parts = [
+    ...(clearGaps > 0 ? [`${String(clearGaps)}개에서 분명한 격차`] : []),
+    ...(possibleGaps > 0 ? [`${String(possibleGaps)}개에서 격차 가능성`] : []),
+  ];
+  const lead = `${withTopic(brand)} 질문 ${String(questions)}개 중 ${parts.join(', ')}이 보였습니다.`;
+  if (topGap === undefined) return lead;
+  return `${lead} 맨 위 질문에서 비교 브랜드 중앙값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
 }
 
 export function surfacesLine(rivalSurfaces: number, brandSurfaces: number, brand: string): string {
@@ -188,7 +198,9 @@ export function cellCountLine(weeksShown: number, mentions: number, answered: nu
 export function pageCheckText(check: PageCheck, brand: string): string {
   switch (check.status) {
     case 'mentioned':
-      return `이 페이지에 ${brand} 이름 ${check.ambiguous ? '추정' : '있음'}`;
+      return check.ambiguous
+        ? `이 페이지에 ${brand} 이름이 있는 것으로 보임 (추정)`
+        : `이 페이지에 ${brand} 이름 있음`;
     case 'not_mentioned':
       return `이 페이지에 ${brand} 이름 없음`;
     case 'unreachable':
@@ -204,9 +216,55 @@ export const PAGE_CHECK_SECONDARY_NOTE =
   '대부분의 인용 페이지를 열 수 없어서, 페이지 확인 결과는 일부 페이지에만 있습니다.';
 export const NO_CITED_PAGES = '이 질문의 격차 답변은 출처를 표시하지 않았습니다';
 
+/** "확인 31개 중 22개 열림 · 6개 정책상 확인 안 함"; zero parts after the first are left out. */
 export function coverageLine(coverage: PageCoverage): string {
-  return `확인 ${String(coverage.checked)}개 중 ${String(coverage.reachable)}개 열림 · ${String(coverage.notCheckedPolicy)}개 정책상 확인 안 함 · ${String(coverage.unreachable)}개 열리지 않음`;
+  const parts = [
+    `확인 ${String(coverage.checked)}개 중 ${String(coverage.reachable)}개 열림`,
+    ...(coverage.notCheckedPolicy > 0
+      ? [`${String(coverage.notCheckedPolicy)}개 정책상 확인 안 함`]
+      : []),
+    ...(coverage.unreachable > 0 ? [`${String(coverage.unreachable)}개 열리지 않음`] : []),
+  ];
+  return parts.join(' · ');
 }
+
+function sumCounts(rates: readonly WeeklyRate[]): Count {
+  return rates.reduce((sum, rate) => ({ k: sum.k + rate.count.k, n: sum.n + rate.count.n }), {
+    k: 0,
+    n: 0,
+  });
+}
+
+/** The counts behind the change verdict: "최근 4주 답변 72개 중 2개 · 이전 4주 답변 72개 중 2개". */
+export function changeCountsLine(change: Pick<ChangeResult, 'current' | 'previous'>): string {
+  const current = `최근 ${String(change.current.length)}주 ${countLine(sumCounts(change.current))}`;
+  if (change.previous.length === 0) return `${current} · 이전 기간 기록 없음`;
+  return `${current} · 이전 ${String(change.previous.length)}주 ${countLine(sumCounts(change.previous))}`;
+}
+
+/**
+ * Whether this week's GenRank rank move sits inside the noise band (median absolute weekly move).
+ * null when the band or either of the last two ranks is missing.
+ */
+export function rankMoveWithinBand(
+  series: readonly { rank: number | null }[],
+  band: number | null,
+): { move: number; within: boolean } | null {
+  const latest = series.at(-1)?.rank ?? null;
+  const previous = series.at(-2)?.rank ?? null;
+  if (band === null || latest === null || previous === null) return null;
+  const move = Math.abs(latest - previous);
+  return { move, within: move <= band };
+}
+
+export function rankMoveLine(result: { move: number; within: boolean }, band: number): string {
+  if (result.within) {
+    return `이번 주 순위 변화는 흔들림 범위 안 (이동 ${String(result.move)}계단, 흔들림 범위 ±${String(band)}계단)`;
+  }
+  return `이번 주 순위 변화가 흔들림 범위보다 큼 (이동 ${String(result.move)}계단, 흔들림 범위 ±${String(band)}계단)`;
+}
+
+export const RANK_BAND_UNAVAILABLE = '순위 기록이 부족해 흔들림 범위를 계산하지 않았습니다.';
 
 const KST_FORMAT = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',

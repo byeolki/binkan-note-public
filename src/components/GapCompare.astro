@@ -19,7 +19,7 @@ const { gap, brandName } = Astro.props;
     </p>
     <p class="compare-detail">
       <Derived>{countLine(gap.brandRate)}</Derived>
-      <span>{intervalRange(gap.brandRate)}</span>
+      <Derived>{intervalRange(gap.brandRate)}</Derived>
     </p>
   </div>
   <div class="compare-side">
@@ -29,7 +29,7 @@ const { gap, brandName } = Astro.props;
     </p>
     <p class="compare-detail">
       <Derived>{benchmarkLine(gap.benchmark.rate)}</Derived>
-      <span>{intervalRange(gap.benchmark.rate)}</span>
+      <Derived>{intervalRange(gap.benchmark.rate)}</Derived>
     </p>
   </div>
 </div>
