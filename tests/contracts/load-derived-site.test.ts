@@ -353,6 +353,24 @@ describe('DerivedSiteSchema invariants', () => {
     ).toMatch(/actionableShare/);
   });
 
+  it('accepts an optional count of text mentions GenRank did not list, never negative', () => {
+    expect(
+      issueAfter((site) => {
+        gapOf(site, 'ent-s004', 'sample-bakery-best').textMentionsNotCounted = 2;
+      }),
+    ).toBeUndefined();
+    expect(
+      issueAfter((site) => {
+        gapOf(site, 'ent-s004', 'sample-bakery-best').textMentionsNotCounted = -1;
+      }),
+    ).toBeDefined();
+    expect(
+      issueAfter((site) => {
+        gapOf(site, 'ent-s004', 'sample-bakery-best').textMentionsNotCounted = 1.5;
+      }),
+    ).toBeDefined();
+  });
+
   it('rejects panel coverage that does not count the panel pages', () => {
     expect(
       issueAfter((site) => {

@@ -320,6 +320,11 @@ export interface GapItem {
    * pages among them with an actionable label (not `out_of_reach`).
    */
   actionableShare: Count;
+  /**
+   * Answers in the window whose text names the brand while GenRank.com did not list it; they are
+   * left out of `quotes`, `sources` and action evidence. GenRank counts are unchanged.
+   */
+  textMentionsNotCounted?: number;
 }
 export interface Worklist {
   brand: BrandRef;

@@ -627,6 +627,7 @@ const GapItemSchema = z
     quotes: z.array(QuoteSpanSchema),
     sources: SourcePanelSchema,
     actionableShare: CountSchema,
+    textMentionsNotCounted: NonNegativeInt.exactOptional(),
   })
   .refine(shareMatchesPanel, {
     error:
