@@ -32,17 +32,18 @@ export function caseless(text: string): string {
 /**
  * Any file whose name is an agent instruction name, alone or followed by a dot (CLAUDE.md,
  * CLAUDE.local.md, CLAUDE.md.orig, claude.markdown, AGENT.md, agents), or followed by a dash or
- * underscore in a text file (CLAUDE-notes.md, claude_rules.md, AGENTS-guide). The dash and
- * underscore form is limited to text extensions because model IDs such as gemini-3.5-flash also
- * name product assets. A directory with such a name (src/agents/) is not matched.
+ * underscore in a text file or a file without an extension (CLAUDE-notes.md, claude-3.5-rules.md,
+ * claude_rules.md, AGENTS-guide). The dash and underscore form is limited to those because model
+ * IDs such as gemini-3.5-flash also name product assets. A directory with such a name (src/agents/)
+ * is not matched.
  */
 const AGENT_FILE_NAMES = ['claude', 'agents', 'agent', 'gemini'] as const;
-const AGENT_TEXT_EXTENSIONS = ['.md', '.mdc', '.txt'] as const;
+const AGENT_TEXT_EXTENSIONS = ['md', 'mdc', 'txt', 'markdown'] as const;
 const agentFiles: DenyRule = {
   label: 'agent instruction file',
   pattern:
     `(^|/)(${AGENT_FILE_NAMES.map(caseless).join('|')})` +
-    `(\\.[^/]*|[_-][^/.]*(${AGENT_TEXT_EXTENSIONS.map(caseless).join('|')})?)?$`,
+    `(\\.[^/]*|[_-][^/]*\\.(${AGENT_TEXT_EXTENSIONS.map(caseless).join('|')})|[_-][^/.]*)?$`,
 };
 const directory = (name: string, scope: 'anywhere' | 'root' = 'anywhere'): DenyRule => ({
   label: `${name}/`,
