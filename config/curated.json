@@ -14,11 +14,11 @@
     { "key": "software-education-languages", "nameKo": "언어 학습 앱", "coveredTopN": 30 }
   ],
   "featuredShortlist": [
-    { "entityId": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b", "categoryKey": "places-cafes" },
     { "entityId": "97dcdbb4-85bc-48e0-99b5-590560bb067a", "categoryKey": "services-education-online" },
-    { "entityId": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf", "categoryKey": "places-cafes" },
+    { "entityId": "ae63be40-6fc4-43eb-845d-040e81e09b83", "categoryKey": "services-education-online" },
     { "entityId": "1b70dd62-2678-42ab-b84b-dbf2eeda132a", "categoryKey": "services-education-online" },
-    { "entityId": "ae63be40-6fc4-43eb-845d-040e81e09b83", "categoryKey": "services-education-online" }
+    { "entityId": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf", "categoryKey": "places-cafes" },
+    { "entityId": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b", "categoryKey": "places-cafes" }
   ],
   "pageCheck": { "topPagesPerGapQuestion": 5, "reachThreshold": 0.4 }
 }

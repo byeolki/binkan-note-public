@@ -21,6 +21,8 @@ const SELECTION_PATH = join(PROBE_DIR, 'selection.json');
 const PAGES_PATH = join(PROBE_DIR, 'pages.json');
 const SUMMARY_PATH = join(PROBE_DIR, 'probe.json');
 const BOGUS_SLUG = 'probe-nonexistent-question-slug';
+const API_TIMEOUT_MS = 30_000;
+const DEFAULT_RETRY_AFTER_S = 10;
 
 const PAGE_USER_AGENT = 'binkan-note-probe/0.1';
 const PAGE_HOST_DELAY_MS = 3_000;
@@ -28,7 +30,9 @@ const PAGE_TIMEOUT_MS = 10_000;
 const PAGE_MAX_BYTES = 2 * 1024 * 1024;
 const PAGE_MAX_REDIRECTS = 5;
 const PAGE_SAMPLE_SIZE = 60;
-const POLICY_SKIP_HOSTS = ['cafe.naver.com', 'm.cafe.naver.com', 'instagram.com', 'www.instagram.com'];
+const ROBOTS_PATH = join(PROBE_DIR, 'robots.json');
+// Matched as the host itself or any subdomain (m.cafe.naver.com, m.instagram.com).
+const POLICY_SKIP_HOST_SUFFIXES = ['cafe.naver.com', 'instagram.com'];
 
 // Response headers that may identify the account or session; never written to disk.
 const DROPPED_RESPONSE_HEADERS = new Set(['set-cookie', 'authorization', 'cf-ray', 'x-request-id']);
@@ -110,8 +114,8 @@ function headerNumber(headers: Headers, name: string): number | null {
 }
 
 function unitsSpent(ledger: LedgerEntry[]): number {
-  // A 304 or 429 may or may not cost a unit; count them conservatively as their estimate
-  // until the probe proves otherwise (the report uses header deltas as the real number).
+  // Conservative: a 304 is counted at its estimate. The X-Quota-Remaining deltas are the
+  // real number when they disagree.
   return ledger.reduce((sum, entry) => sum + entry.estimatedCost, 0);
 }
 
@@ -121,6 +125,11 @@ function lastQuotaRemaining(ledger: LedgerEntry[]): number | null {
     if (value !== null && value !== undefined) return value;
   }
   return null;
+}
+
+function retryAfterSeconds(headers: Headers): number {
+  const parsed = Number(headers.get('retry-after'));
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : DEFAULT_RETRY_AFTER_S;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -138,11 +147,12 @@ interface CallOptions {
 }
 
 async function callApi(route: string, params: Params, options: CallOptions): Promise<SavedResponse> {
-  const fullParams: Params = route === '/methodology' ? { ...params } : { language: LANGUAGE, ...params };
+  const fullParams: Params = { language: LANGUAGE, ...params };
   const ifNoneMatch = options.ifNoneMatch ?? null;
   const key = requestKey(route, fullParams, ifNoneMatch);
   const ledger = readLedger();
-  const previous = ledger.find((entry) => entry.key === key && entry.status !== 429);
+  // Only successful answers are reused; an error status is asked again on the next run.
+  const previous = ledger.find((entry) => entry.key === key && (entry.status === 200 || entry.status === 304));
   if (previous !== undefined) return readSaved(previous.file);
 
   const apiKey = process.env['GENRANK_API_KEY'];
@@ -166,7 +176,11 @@ async function callApi(route: string, params: Params, options: CallOptions): Pro
   for (;;) {
     const requestHeaders: Record<string, string> = { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' };
     if (ifNoneMatch !== null) requestHeaders['If-None-Match'] = ifNoneMatch;
-    const response = await fetch(url, { headers: requestHeaders, redirect: 'manual' });
+    const response = await fetch(url, {
+      headers: requestHeaders,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
     const text = await response.text();
     let body: unknown = null;
     try {
@@ -217,8 +231,7 @@ async function callApi(route: string, params: Params, options: CallOptions): Pro
 
     if (response.status === 429 && code === 'QUOTA_EXCEEDED') throw new QuotaStop('429 QUOTA_EXCEEDED');
     if (response.status === 429 && code === 'RATE_LIMITED') {
-      const retryAfter = Number(response.headers.get('retry-after') ?? '10');
-      await sleep(Math.max(retryAfter, 1) * 1000 + 500);
+      await sleep(retryAfterSeconds(response.headers) * 1000 + 500);
       continue;
     }
     return saved;
@@ -276,7 +289,7 @@ async function phaseGlobals(): Promise<void> {
   await callApi('/models', {}, { phase: 'globals' });
   await callApi('/categories', {}, { phase: 'globals' });
   await callApi('/sources', { scope: 'national' }, { phase: 'globals' });
-  await callApi('/methodology', { language: LANGUAGE }, { phase: 'globals' });
+  await callApi('/methodology', {}, { phase: 'globals' });
 }
 
 async function phaseLeaves(): Promise<void> {
@@ -297,23 +310,35 @@ async function phaseDeep(): Promise<void> {
   }
 }
 
+interface WeekRun {
+  week: string;
+  completed: string | null;
+  questions: number;
+}
+
+/** One run per week, newest week first. A week can list several completed runs (small
+ * partial reruns); the completed national run with the most questions stands for it. */
+function weeklyRuns(): WeekRun[] {
+  const byWeek = new Map<string, WeekRun>();
+  for (const run of asArray(asRecord(savedBody('/runs', { weeks: '12' }))['runs']).map(asRecord)) {
+    if (run['status'] !== 'completed' || run['scope'] !== 'national') continue;
+    const candidate: WeekRun = {
+      week: asString(run['week_start']) ?? '',
+      completed: asString(run['completed_at']),
+      questions: asNumber(run['questions_completed']) ?? 0,
+    };
+    const current = byWeek.get(candidate.week);
+    if (current === undefined || candidate.questions > current.questions) byWeek.set(candidate.week, candidate);
+  }
+  return [...byWeek.values()].sort((a, b) => b.week.localeCompare(a.week));
+}
+
 function previousRunCompletedAt(): string | null {
-  const runs = asArray(asRecord(savedBody('/runs', { weeks: '12' }))['runs'])
-    .map(asRecord)
-    .filter((run) => run['status'] === 'completed' && run['scope'] === 'national');
-  const sorted = runs
-    .map((run) => ({ week: asString(run['week_start']) ?? '', completed: asString(run['completed_at']) }))
-    .sort((a, b) => b.week.localeCompare(a.week));
-  return sorted[1]?.completed ?? null;
+  return weeklyRuns()[1]?.completed ?? null;
 }
 
 function latestRunCompletedAt(): string | null {
-  const runs = asArray(asRecord(savedBody('/runs', { weeks: '12' }))['runs'])
-    .map(asRecord)
-    .filter((run) => run['status'] === 'completed' && run['scope'] === 'national')
-    .map((run) => ({ week: asString(run['week_start']) ?? '', completed: asString(run['completed_at']) }))
-    .sort((a, b) => b.week.localeCompare(a.week));
-  return runs[0]?.completed ?? null;
+  return weeklyRuns()[0]?.completed ?? null;
 }
 
 async function phaseBulk(): Promise<void> {
@@ -374,13 +399,17 @@ async function phaseEtag(): Promise<void> {
   await callApi('/categories/places-cafes', {}, { phase: 'etag' });
 }
 
-// ---------- page reach sample (0 API units) ----------
-
 interface RobotsRules {
   allow: string[];
   disallow: string[];
   fetchStatus: number | 'error';
+  fetchedAt: string | null;
 }
+
+/** Saved robots.txt answers per origin, oldest first, appended by every run. */
+type RobotsEvidence = Record<string, (RobotsRules & { phase: string })[]>;
+
+type PolicyDetail = 'policy_host' | 'robots_disallow' | 'robots_unavailable';
 
 interface BrandAliases {
   id: string;
@@ -395,13 +424,14 @@ interface PageRecord {
   hostClass: string;
   status: 'mentioned' | 'not_mentioned' | 'unreachable' | 'not_checked';
   reason: string | null;
+  detail: PolicyDetail | null;
   httpStatus: number | null;
   namedBrandIds: string[];
   matchedChars: Record<string, number>;
   checkedAt: string;
 }
 
-const robotsCache = new Map<string, RobotsRules>();
+const robotsCache = new Map<string, RobotsRules & { phase: string }>();
 const hostLastFetch = new Map<string, number>();
 
 function hostClassOf(host: string): string {
@@ -415,6 +445,14 @@ function hostClassOf(host: string): string {
   if (host.includes('namu.wiki') || host.includes('wikipedia.org')) return 'wiki';
   if (host.includes('google.')) return 'google';
   return 'other_web';
+}
+
+function isPolicyHost(host: string): boolean {
+  return POLICY_SKIP_HOST_SUFFIXES.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
+}
+
+function robotsUnavailable(rules: RobotsRules): boolean {
+  return rules.fetchStatus === 'error' || rules.fetchStatus === 429 || rules.fetchStatus >= 500;
 }
 
 async function waitForHost(host: string): Promise<void> {
@@ -473,11 +511,12 @@ function robotsAllows(rules: RobotsRules, path: string): boolean {
   return longestAllow >= longestDisallow;
 }
 
-async function robotsFor(origin: URL): Promise<RobotsRules> {
+async function robotsFor(origin: URL, phase: string): Promise<RobotsRules> {
   const cacheKey = `${origin.protocol}//${origin.host}`;
   const cached = robotsCache.get(cacheKey);
   if (cached !== undefined) return cached;
   await waitForHost(origin.host);
+  const fetchedAt = new Date().toISOString();
   let rules: RobotsRules;
   try {
     const response = await fetch(`${cacheKey}/robots.txt`, {
@@ -486,18 +525,32 @@ async function robotsFor(origin: URL): Promise<RobotsRules> {
     });
     // 429 is treated like a server error (full disallow): the host is asking us to back off.
     if (response.status >= 400 && response.status < 500 && response.status !== 429) {
-      rules = { allow: [], disallow: [], fetchStatus: response.status };
+      rules = { allow: [], disallow: [], fetchStatus: response.status, fetchedAt };
     } else if (response.ok) {
-      rules = { ...parseRobots((await response.text()).slice(0, 500_000)), fetchStatus: response.status };
+      rules = { ...parseRobots((await response.text()).slice(0, 500_000)), fetchStatus: response.status, fetchedAt };
     } else {
       // RFC 9309: an unreachable robots.txt (5xx) means full disallow.
-      rules = { allow: [], disallow: ['/'], fetchStatus: response.status };
+      rules = { allow: [], disallow: ['/'], fetchStatus: response.status, fetchedAt };
     }
   } catch {
-    rules = { allow: [], disallow: ['/'], fetchStatus: 'error' };
+    rules = { allow: [], disallow: ['/'], fetchStatus: 'error', fetchedAt };
   }
-  robotsCache.set(cacheKey, rules);
+  robotsCache.set(cacheKey, { ...rules, phase });
   return rules;
+}
+
+function readRobotsEvidence(): RobotsEvidence {
+  return existsSync(ROBOTS_PATH) ? (JSON.parse(readFileSync(ROBOTS_PATH, 'utf8')) as RobotsEvidence) : {};
+}
+
+function saveRobotsEvidence(): void {
+  const evidence = readRobotsEvidence();
+  for (const [origin, observation] of robotsCache) {
+    const list = evidence[origin] ?? [];
+    if (!list.some((saved) => saved.fetchedAt === observation.fetchedAt)) list.push(observation);
+    evidence[origin] = list;
+  }
+  writeFileSync(ROBOTS_PATH, JSON.stringify(evidence, null, 2));
 }
 
 async function readCapped(response: Response): Promise<{ text: string; tooLarge: boolean }> {
@@ -561,29 +614,32 @@ function countMatches(pageText: string, aliases: string[]): number {
   return matched;
 }
 
-async function fetchPage(
-  rawUrl: string,
-  brands: BrandAliases[],
-): Promise<Omit<PageRecord, 'url' | 'hostClass' | 'namedBrandIds' | 'checkedAt'>> {
+type PageOutcome = Omit<PageRecord, 'url' | 'hostClass' | 'namedBrandIds' | 'checkedAt'>;
+
+function policySkip(fetchedUrl: string | null, host: string, detail: PolicyDetail): PageOutcome {
+  return { fetchedUrl, host, status: 'not_checked', reason: 'policy', detail, httpStatus: null, matchedChars: {} };
+}
+
+function robotsDetail(rules: RobotsRules): PolicyDetail {
+  return robotsUnavailable(rules) ? 'robots_unavailable' : 'robots_disallow';
+}
+
+async function fetchPage(rawUrl: string, brands: BrandAliases[]): Promise<PageOutcome> {
   let url = new URL(rawUrl);
   const originalHost = url.hostname;
-  if (POLICY_SKIP_HOSTS.includes(url.hostname)) {
-    return { fetchedUrl: null, host: originalHost, status: 'not_checked', reason: 'policy', httpStatus: null, matchedChars: {} };
-  }
+  if (isPolicyHost(url.hostname)) return policySkip(null, originalHost, 'policy_host');
   if (url.hostname === 'blog.naver.com') {
     const mobile = new URL(url.href);
     mobile.hostname = 'm.blog.naver.com';
-    const mobileRules = await robotsFor(mobile);
+    const mobileRules = await robotsFor(mobile, 'pages');
     if (!robotsAllows(mobileRules, mobile.pathname + mobile.search)) {
-      return { fetchedUrl: null, host: originalHost, status: 'not_checked', reason: 'policy', httpStatus: null, matchedChars: {} };
+      return policySkip(mobile.href, originalHost, robotsDetail(mobileRules));
     }
     url = mobile;
   }
   for (let hop = 0; hop <= PAGE_MAX_REDIRECTS; hop += 1) {
-    const rules = await robotsFor(url);
-    if (!robotsAllows(rules, url.pathname + url.search)) {
-      return { fetchedUrl: url.href, host: originalHost, status: 'not_checked', reason: 'policy', httpStatus: null, matchedChars: {} };
-    }
+    const rules = await robotsFor(url, 'pages');
+    if (!robotsAllows(rules, url.pathname + url.search)) return policySkip(url.href, originalHost, robotsDetail(rules));
     await waitForHost(url.host);
     let response: Response;
     try {
@@ -594,7 +650,7 @@ async function fetchPage(
       });
     } catch (error) {
       const reason = error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'http_error';
-      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason, httpStatus: null, matchedChars: {} };
+      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason, detail: null, httpStatus: null, matchedChars: {} };
     }
     const location = response.headers.get('location');
     if (response.status >= 300 && response.status < 400 && location !== null) {
@@ -604,22 +660,22 @@ async function fetchPage(
     }
     if (!response.ok) {
       await response.body?.cancel();
-      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'http_error', httpStatus: response.status, matchedChars: {} };
+      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'http_error', detail: null, httpStatus: response.status, matchedChars: {} };
     }
     const contentType = response.headers.get('content-type') ?? '';
     if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
       await response.body?.cancel();
-      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'not_html', httpStatus: response.status, matchedChars: {} };
+      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'not_html', detail: null, httpStatus: response.status, matchedChars: {} };
     }
     let body: { text: string; tooLarge: boolean };
     try {
       body = await readCapped(response);
     } catch (error) {
       const reason = error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'http_error';
-      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason, httpStatus: response.status, matchedChars: {} };
+      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason, detail: null, httpStatus: response.status, matchedChars: {} };
     }
     if (body.tooLarge) {
-      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'too_large', httpStatus: response.status, matchedChars: {} };
+      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'too_large', detail: null, httpStatus: response.status, matchedChars: {} };
     }
     const text = htmlToText(body.text);
     const matchedChars: Record<string, number> = {};
@@ -632,11 +688,12 @@ async function fetchPage(
       host: originalHost,
       status: Object.keys(matchedChars).length > 0 ? 'mentioned' : 'not_mentioned',
       reason: null,
+      detail: null,
       httpStatus: response.status,
       matchedChars,
     };
   }
-  return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'http_error', httpStatus: null, matchedChars: {} };
+  return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'http_error', detail: null, httpStatus: null, matchedChars: {} };
 }
 
 interface CitedSample {
@@ -727,7 +784,7 @@ function brandsByCategory(): Map<string, BrandAliases[]> {
 async function phasePages(): Promise<void> {
   const brands = brandsByCategory();
   const sample = stratifiedSample(collectCitedUrls(), PAGE_SAMPLE_SIZE);
-  const existing = existsSync(PAGES_PATH) ? (JSON.parse(readFileSync(PAGES_PATH, 'utf8')) as PageRecord[]) : [];
+  const existing = readPages();
   const done = new Set(existing.map((record) => record.url));
   const records = [...existing];
   for (const item of sample) {
@@ -745,12 +802,62 @@ async function phasePages(): Promise<void> {
     writeFileSync(PAGES_PATH, JSON.stringify(records, null, 2));
     console.log(`${record.status}${record.reason === null ? '' : `/${record.reason}`} ${record.hostClass} ${record.host}`);
   }
-  const robots: Record<string, unknown> = {};
-  for (const [origin, rules] of robotsCache) robots[origin] = { fetchStatus: rules.fetchStatus, disallowCount: rules.disallow.length };
-  writeFileSync(join(PROBE_DIR, 'robots.json'), JSON.stringify(robots, null, 2));
+  saveRobotsEvidence();
 }
 
-// ---------- report: machine summary + curated config draft ----------
+function readPages(): PageRecord[] {
+  return existsSync(PAGES_PATH) ? (JSON.parse(readFileSync(PAGES_PATH, 'utf8')) as PageRecord[]) : [];
+}
+
+/** The origin whose robots.txt decided a page: the rewrite or redirect target if any. */
+function decidingOrigin(page: PageRecord): string {
+  const target = new URL(page.fetchedUrl ?? page.url);
+  if (target.hostname === 'blog.naver.com') target.hostname = 'm.blog.naver.com';
+  return `${target.protocol}//${target.host}`;
+}
+
+/** The saved robots answer in force when the page was decided: the latest one fetched
+ * before the page, else the earliest saved one. */
+function rulesInForce(evidence: RobotsEvidence, page: PageRecord): RobotsRules | null {
+  const list = evidence[decidingOrigin(page)] ?? [];
+  const before = list.filter((rules) => rules.fetchedAt === null || rules.fetchedAt <= page.checkedAt);
+  return before[before.length - 1] ?? list[0] ?? null;
+}
+
+function policyDetailOf(page: PageRecord, evidence: RobotsEvidence): PolicyDetail | null {
+  if (isPolicyHost(page.host)) return 'policy_host';
+  const rules = rulesInForce(evidence, page);
+  if (rules === null) return null;
+  const target = new URL(page.fetchedUrl ?? page.url);
+  if (robotsUnavailable(rules)) return 'robots_unavailable';
+  return robotsAllows(rules, target.pathname + target.search) ? null : 'robots_disallow';
+}
+
+/** Re-reads robots.txt once for every sampled origin (no page fetches, no API units) and
+ * fills `detail` on policy skips recorded before details existed. */
+async function phaseRobots(): Promise<void> {
+  const pages = readPages();
+  const origins = new Set<string>();
+  for (const page of pages) {
+    origins.add(new URL(page.url).origin);
+    origins.add(decidingOrigin(page));
+  }
+  for (const origin of [...origins].sort()) {
+    const rules = await robotsFor(new URL(origin), 'robots');
+    console.log(`${rules.fetchStatus} ${origin} allow=${rules.allow.length} disallow=${rules.disallow.length}`);
+  }
+  saveRobotsEvidence();
+
+  const evidence = readRobotsEvidence();
+  const updated = pages.map((page) => {
+    if (page.status !== 'not_checked' || page.reason !== 'policy') return { ...page, detail: page.detail ?? null };
+    if (page.detail !== undefined && page.detail !== null) return page;
+    const detail = policyDetailOf(page, evidence);
+    if (detail === null) console.warn(`no saved robots answer explains the policy skip of ${page.url}`);
+    return { ...page, detail };
+  });
+  writeFileSync(PAGES_PATH, JSON.stringify(updated, null, 2));
+}
 
 interface Cell {
   entityId: string;
@@ -776,6 +883,18 @@ const BENCHMARK_SIZE = 5;
 const RIVAL_MIN_WEEKS = 2;
 const POSSIBLE_MIN_RATE_GAP = 0.25;
 const POSSIBLE_MIN_REF_COUNT = 6;
+const FEATURED_MIN_GAPS = 3;
+
+type FeaturedTier = 'clear' | 'fallback' | 'none';
+
+/** The featured-case gate: >= 3 clear gaps, else >= 3 clear + possible gaps. */
+function featuredTierOf(clearGaps: number, possibleGaps: number): FeaturedTier {
+  if (clearGaps >= FEATURED_MIN_GAPS) return 'clear';
+  if (clearGaps + possibleGaps >= FEATURED_MIN_GAPS) return 'fallback';
+  return 'none';
+}
+
+const TIER_ORDER: Record<FeaturedTier, number> = { clear: 0, fallback: 1, none: 2 };
 
 interface GapEstimate {
   slug: string;
@@ -787,11 +906,81 @@ interface GapEstimate {
   gapAnswersCitingLatest: number;
 }
 
-function estimateGaps(entityId: string, results: Record<string, unknown>[], currentSurfaces: Set<string>): GapEstimate[] {
-  // "Scored" means named at least once in the window; cells_4w also lists entities with
-  // zero mentions, so presence of a cell alone is not enough. A null topic never matches.
+// Older model_ids of a current surface, taken from the model_id in saved responses per week
+// (`/models` effective dates do not match them): Gemini answered as 3.6 Flash in week 10-25.
+const SURFACE_ALIASES: Record<string, string> = { 'google/gemini-3.6-flash': 'google/gemini-3.5-flash-lite' };
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface QuestionScope {
+  weeks: Set<string>;
+  scoredEntityIds: Set<string>;
+}
+
+function currentSurfaceOf(modelId: string, currentSurfaces: Set<string>): string | null {
+  const surface = SURFACE_ALIASES[modelId] ?? modelId;
+  return currentSurfaces.has(surface) ? surface : null;
+}
+
+function weeksBetween(fromWeek: string, toWeek: string): string[] {
+  const weeks: string[] = [];
+  for (let time = Date.parse(fromWeek); time <= Date.parse(toWeek); time += WEEK_MS) {
+    weeks.push(new Date(time).toISOString().slice(0, 10));
+  }
+  return weeks;
+}
+
+/**
+ * Who was scored in each question, over every kept week the probe has data for: the
+ * cells_4w window of the bulk results plus any single-week responses saved by backfill.
+ * Only the six current surfaces count; cells and responses of retired surfaces are ignored.
+ */
+function questionScopes(
+  bulk: Record<string, unknown>[],
+  weekly: Record<string, unknown>[],
+  currentSurfaces: Set<string>,
+): Map<string, QuestionScope> {
+  const scopes = new Map<string, QuestionScope>();
+  const scopeOf = (slug: string): QuestionScope => {
+    const scope = scopes.get(slug) ?? { weeks: new Set<string>(), scoredEntityIds: new Set<string>() };
+    scopes.set(slug, scope);
+    return scope;
+  };
+  for (const result of bulk) {
+    const scope = scopeOf(asString(asRecord(result['question'])['slug']) ?? '');
+    const window = asRecord(result['cells_4w']);
+    const fromWeek = asString(window['from_week']);
+    const toWeek = asString(window['to_week']);
+    if (fromWeek !== null && toWeek !== null) for (const week of weeksBetween(fromWeek, toWeek)) scope.weeks.add(week);
+    // cells_4w also lists entities with zero mentions, so a cell alone does not mean scored.
+    for (const cell of cellsOf(result)) {
+      if (cell.mentions > 0 && currentSurfaceOf(cell.modelId, currentSurfaces) !== null) scope.scoredEntityIds.add(cell.entityId);
+    }
+  }
+  for (const result of weekly) {
+    const scope = scopeOf(asString(asRecord(result['question'])['slug']) ?? '');
+    const week = asString(result['week_start']);
+    if (week !== null) scope.weeks.add(week);
+    for (const response of asArray(result['responses']).map(asRecord)) {
+      if (response['status'] !== 'ok') continue;
+      if (currentSurfaceOf(asString(response['model_id']) ?? '', currentSurfaces) === null) continue;
+      for (const entity of asArray(response['entities']).map(asRecord)) {
+        const id = asString(entity['id']);
+        if (id !== null) scope.scoredEntityIds.add(id);
+      }
+    }
+  }
+  return scopes;
+}
+
+function estimateGaps(
+  entityId: string,
+  results: Record<string, unknown>[],
+  currentSurfaces: Set<string>,
+  scopes: Map<string, QuestionScope>,
+): GapEstimate[] {
   const isScored = (result: Record<string, unknown>): boolean =>
-    cellsOf(result).some((cell) => cell.entityId === entityId && cell.mentions > 0);
+    scopes.get(asString(asRecord(result['question'])['slug']) ?? '')?.scoredEntityIds.has(entityId) ?? false;
+  // A null topic never widens the scope.
   const scoredTopics = new Set<string>();
   for (const result of results) {
     const topic = asString(asRecord(result['question'])['topic']);
@@ -873,6 +1062,17 @@ function phaseReport(): void {
     resultsByCategory.set(categoryKey, list);
   }
 
+  const weeklyResults = savedBodies('/questions/')
+    .filter(({ entry }) => /^\/questions\/[^/]+\/results$/.test(entry.route))
+    .map(({ body }) => asRecord(body));
+  const scopes = questionScopes(
+    bulkResults().map(({ result }) => result),
+    weeklyResults,
+    currentSurfaces,
+  );
+  const scopeWeeksBySlug: Record<string, string[]> = {};
+  for (const [slug, scope] of scopes) scopeWeeksBySlug[slug] = [...scope.weeks].sort();
+
   const shortlist: {
     entityId: string;
     categoryKey: string;
@@ -881,6 +1081,7 @@ function phaseReport(): void {
     inScopeQuestions: number;
     clearGaps: number;
     possibleGaps: number;
+    tier: FeaturedTier;
     citingShare: number | null;
     basis: string;
   }[] = [];
@@ -890,7 +1091,7 @@ function phaseReport(): void {
       const rank = asNumber(row['rank']) ?? 0;
       if (rank < 8 || rank > 20) continue;
       const entityId = asString(row['id']) ?? '';
-      const gaps = estimateGaps(entityId, results, currentSurfaces);
+      const gaps = estimateGaps(entityId, results, currentSurfaces, scopes);
       const clear = gaps.filter((gap) => gap.clear);
       const flagged = gaps.filter((gap) => gap.clear || gap.possible);
       const answers = flagged.reduce((sum, gap) => sum + gap.gapAnswersLatest, 0);
@@ -903,20 +1104,23 @@ function phaseReport(): void {
         inScopeQuestions: gaps.length,
         clearGaps: clear.length,
         possibleGaps: flagged.length - clear.length,
+        tier: featuredTierOf(clear.length, flagged.length - clear.length),
         citingShare: answers === 0 ? null : citing / answers,
-        basis: 'estimate from bulk cells_4w (latest window) and latest-week responses',
+        basis:
+          'scope: current surfaces, saved weeks per question (scopeWeeksBySlug); verdict: bulk cells_4w (latest window); gap answers: latest-week responses',
       });
     }
   }
   shortlist.sort(
     (a, b) =>
+      TIER_ORDER[a.tier] - TIER_ORDER[b.tier] ||
       b.clearGaps - a.clearGaps ||
       b.clearGaps + b.possibleGaps - (a.clearGaps + a.possibleGaps) ||
       (b.citingShare ?? 0) - (a.citingShare ?? 0) ||
       a.rank - b.rank,
   );
 
-  const pages = existsSync(PAGES_PATH) ? (JSON.parse(readFileSync(PAGES_PATH, 'utf8')) as PageRecord[]) : [];
+  const pages = readPages();
   const checked = pages.filter((page) => page.status !== 'not_checked');
   const reachable = checked.filter((page) => page.status === 'mentioned' || page.status === 'not_mentioned');
   const reachByClass: Record<string, { sampled: number; policy: number; checked: number; reachable: number }> = {};
@@ -958,6 +1162,7 @@ function phaseReport(): void {
       byHostClass: reachByClass,
       mentionRecall: { pairs: recallPairs, hits: recallHits, rate: recallPairs === 0 ? null : recallHits / recallPairs },
     },
+    scopeWeeksBySlug,
     shortlistCandidates: shortlist,
   };
   writeFileSync(SUMMARY_PATH, JSON.stringify(summary, null, 2));
@@ -976,6 +1181,7 @@ const PHASES: Record<string, () => Promise<void> | void> = {
   entities: phaseEntities,
   etag: phaseEtag,
   pages: phasePages,
+  robots: phaseRobots,
   report: phaseReport,
 };
 
