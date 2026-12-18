@@ -21,8 +21,8 @@ export interface DenyRule {
 }
 
 export const DENY_RULES: readonly DenyRule[] = [
-  { label: 'CLAUDE.md', pattern: '(^|/)CLAUDE\\.md$' },
-  { label: 'AGENTS.md', pattern: '(^|/)AGENTS\\.md$' },
+  { label: 'CLAUDE.md', pattern: '(^|/)CLAUDE(\\.[^/]+)?\\.md$' },
+  { label: 'AGENTS.md', pattern: '(^|/)AGENTS(\\.[^/]+)?\\.md$' },
   { label: '.claude/', pattern: '(^|/)\\.claude/' },
   { label: '.cursor*', pattern: '(^|/)\\.cursor[^/]*(/|$)' },
   { label: '.github/copilot-instructions.md', pattern: '^\\.github/copilot-instructions\\.md$' },

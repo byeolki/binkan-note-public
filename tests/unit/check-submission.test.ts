@@ -29,6 +29,8 @@ describe('findDenyListedPaths', () => {
     const flagged = [
       'CLAUDE.md',
       'src/CLAUDE.md',
+      'CLAUDE.local.md',
+      'AGENTS.override.md',
       'AGENTS.md',
       '.claude/settings.json',
       'pkg/.claude/x',
@@ -54,6 +56,7 @@ describe('findDenyListedPaths', () => {
     const kept = [
       'README.md',
       'docs/README.md',
+      'docs/CLAUDE-notes.txt',
       'src/ops/thing.ts',
       'tests/probe.test.ts',
       'scripts/probe.ts',
