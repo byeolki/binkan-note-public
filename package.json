@@ -18,7 +18,8 @@
     "preview": "astro preview --port 4321",
     "probe": "tsx scripts/probe.ts",
     "prefetch": "tsx scripts/prefetch.ts",
-    "derive": "tsx scripts/derive.ts"
+    "derive": "tsx scripts/derive.ts",
+    "check:submission": "tsx scripts/check-submission.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "4.3.5",
