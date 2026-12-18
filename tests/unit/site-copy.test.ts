@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { classifyPage } from '../../src/analysis/actionability.ts';
 import { isRankMoveWithinNoise } from '../../src/analysis/stats.ts';
@@ -5,6 +6,7 @@ import {
   HOST_DELAY_MS,
   PAGE_CACHE_DAYS,
   PAGE_MAX_BYTES,
+  PAGE_RETRY_DAYS,
   PAGE_TIMEOUT_MS,
 } from '../../src/pipeline/pagecheck.ts';
 import { RANKING_WORDS_SHOWN, pageCheckFetchLine } from '../../src/components/about-copy.ts';
@@ -101,7 +103,27 @@ describe('/about values come from the code (V1)', () => {
     expect(line).toContain(`${String(HOST_DELAY_MS / 1000)}초 간격`);
     expect(line).toContain(`${String(PAGE_TIMEOUT_MS / 1000)}초 안에`);
     expect(line).toContain(`${String(PAGE_MAX_BYTES / 1024 / 1024)}MB까지`);
-    expect(line).toContain(`${String(PAGE_CACHE_DAYS)}일 동안`);
+    expect(line).toContain(`${String(PAGE_CACHE_DAYS)}일 동안 다시 확인하지 않고 씁니다`);
+    expect(line).toContain(`${String(PAGE_RETRY_DAYS)}일 뒤 다시 시도합니다`);
+  });
+
+  // RANKING_WORDS is private to the actionability module, so its literal is read from the source:
+  // a word added to the regex without being listed on /about fails here.
+  it('lists every word in the rule 7 regex', () => {
+    const source = readFileSync(
+      new URL('../../src/analysis/actionability.ts', import.meta.url),
+      'utf8',
+    );
+    const literal = /const RANKING_WORDS = \/(.+)\/[a-z]*;/u.exec(source)?.[1];
+    expect(literal).toBeDefined();
+    const regexWords = (literal ?? '')
+      .replace(/\(\?<?[!=][^)]*\)/gu, '')
+      .replace(/\(\?:|\)/gu, '')
+      .split('|')
+      .map((word) => word.toLowerCase())
+      .sort();
+    const shownWords = RANKING_WORDS_SHOWN.map((word) => word.toLowerCase()).sort();
+    expect(shownWords).toEqual(regexWords);
   });
 
   it.each(RANKING_WORDS_SHOWN)('rule 7 matches the listed word "%s"', (word) => {

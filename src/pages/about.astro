@@ -14,7 +14,11 @@ import {
   RIVAL_SURFACE_MIN_WEEKS,
   WINDOW_WEEKS,
 } from '../analysis/constants.ts';
-import { ACTIONABLE_SHARE_DESCRIPTION_KO, ACTIONABLE_SHARE_LABEL_KO } from '../analysis/actions.ts';
+import {
+  ACTIONABLE_SHARE_DESCRIPTION_KO,
+  ACTIONABLE_SHARE_LABEL_KO,
+  MAX_ACTIONS,
+} from '../analysis/actions.ts';
 import { methodologyEra } from '../analysis/continuity.ts';
 import { ATTRIBUTE_LEXICON } from '../analysis/data/attribute-lexicon.ts';
 import SourceLine from '../components/SourceLine.astro';
@@ -301,8 +305,9 @@ const continuityRows = [
       <p>
         같은 질문, 같은 {WINDOW_WEEKS}주에서 한 번 이상 이름이 나온 다른 브랜드 가운데 많이 나온
         순서로 최대 {BENCHMARK_SIZE}곳을 비교 브랜드로 잡습니다. 언급 수가 같으면 GenRank 순위가
-        높은 브랜드를 먼저, 순위도 같거나 없으면 GenRank.com 브랜드 번호 순서로 고릅니다. 비교
-        브랜드가 없으면 격차도 없습니다.
+        높은 브랜드를 먼저 고르고, GenRank 순위가 없는 브랜드는 순위가 있는 브랜드 뒤에 둡니다.
+        순위도 같거나 둘 다 없으면 GenRank.com 브랜드 번호 순서로 고릅니다. 비교 브랜드가 없으면
+        격차도 없습니다.
       </p>
     </section>
 
@@ -448,9 +453,11 @@ const continuityRows = [
       </p>
       <p data-testid="actionable-share-description">{ACTIONABLE_SHARE_DESCRIPTION_KO}</p>
       <p>
-        체크리스트 항목은 대응 방법이 있는 페이지 하나에 근거가 하나 이상 있을 때만 만듭니다. 근거
-        수는 그 페이지를 인용한 답변 수입니다. AI 한 곳의 한 주 답변을 하나로 세고, 많은 순서로 최대
-        5개까지 보여 줍니다. 각 항목의 "{NEXT_STEP_LABEL}"은 위 표의 같은 분류 줄과 같은 문장입니다.
+        체크리스트 항목은 대응 방법이 있는 페이지 하나에 근거가 하나 이상 있을 때만 만듭니다. 페이지
+        확인에서 "열리지 않음"이나 "정책상 확인 안 함"이 된 페이지는 항목을 만들지 않고, 아직
+        확인하지 않은 페이지는 만듭니다. 근거 수는 그 페이지를 인용한 답변 수입니다. AI 한 곳의 한
+        주 답변을 하나로 세고, 많은 순서로 최대 {MAX_ACTIONS}개까지 보여 줍니다. 각 항목의 "
+        {NEXT_STEP_LABEL}"은 위 표의 같은 분류 줄과 같은 문장입니다.
       </p>
     </section>
 
@@ -480,9 +487,11 @@ const continuityRows = [
           씁니다.
         </li>
         <li>
-          열린 페이지의 비율이 {percentOf(pageCheck.reachThreshold)}%보다 낮으면 페이지 확인 결과를
-          작게, 보조 정보로만 보여 주고, 인용 출처 맨 앞에 "{GRAPH_FALLBACK_LABEL}" 표를 놓습니다.
-          페이지 확인을 하지 못한 주에는 확인 결과를 보여 주지 않습니다.
+          열린 페이지의 비율이 {percentOf(pageCheck.reachThreshold)}%보다 낮거나 열린 페이지가
+          하나도 없으면 페이지 확인 결과를 작게, 보조 정보로만 보여 주고, 인용 출처 맨 앞에 "
+          {GRAPH_FALLBACK_LABEL}" 표를 놓습니다. 이 비율은 열린 페이지 ÷ (열린 페이지 + 열리지 않은
+          페이지)이고, 정책상 확인하지 않은 페이지는 빼고 셉니다. 페이지 확인을 하지 못한 주에는
+          확인 결과를 보여 주지 않습니다.
         </li>
         <li>
           "{GRAPH_FALLBACK_LABEL}" 표의 숫자는 GenRank.com 링크 집계로 직접 계산한 최솟값입니다. 한
