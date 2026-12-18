@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { classifyPage } from '../../src/analysis/actionability.ts';
+import { RANKING_WORDS, classifyPage } from '../../src/analysis/actionability.ts';
 import { isRankMoveWithinNoise } from '../../src/analysis/stats.ts';
 import {
   HOST_DELAY_MS,
@@ -107,16 +106,9 @@ describe('/about values come from the code (V1)', () => {
     expect(line).toContain(`${String(PAGE_RETRY_DAYS)}일 뒤 다시 시도합니다`);
   });
 
-  // RANKING_WORDS is private to the actionability module, so its literal is read from the source:
-  // a word added to the regex without being listed on /about fails here.
+  // A word added to the regex without being listed on /about fails here.
   it('lists every word in the rule 7 regex', () => {
-    const source = readFileSync(
-      new URL('../../src/analysis/actionability.ts', import.meta.url),
-      'utf8',
-    );
-    const literal = /const RANKING_WORDS = \/(.+)\/[a-z]*;/u.exec(source)?.[1];
-    expect(literal).toBeDefined();
-    const regexWords = (literal ?? '')
+    const regexWords = RANKING_WORDS.source
       .replace(/\(\?<?[!=][^)]*\)/gu, '')
       .replace(/\(\?:|\)/gu, '')
       .split('|')
