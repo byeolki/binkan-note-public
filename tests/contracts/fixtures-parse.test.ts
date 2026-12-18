@@ -36,8 +36,6 @@ const RESPONSE_SCHEMAS: Record<string, Parser> = {
   'models.json': ModelsResponseSchema,
   'questions.json': CategoryQuestionsResponseSchema,
   'rankings.json': CategoryRankingsResponseSchema,
-  'matrix.json': CategoryMatrixResponseSchema,
-  'citations.json': CategoryCitationsResponseSchema,
   'history.json': CategoryHistoryResponseSchema,
   'graph.json': CategoryGraphResponseSchema,
   'questions-results.json': BulkResultsResponseSchema,
@@ -45,6 +43,8 @@ const RESPONSE_SCHEMAS: Record<string, Parser> = {
 
 const API_SCHEMAS: Record<string, Parser> = {
   'categories.json': CategoriesResponseSchema,
+  'categories-matrix.json': CategoryMatrixResponseSchema,
+  'categories-citations.json': CategoryCitationsResponseSchema,
   'entities-search.json': EntitySearchResponseSchema,
   'entities-search-empty.json': EntitySearchResponseSchema,
   'questions-results-unchanged.json': BulkResultsResponseSchema,
@@ -146,12 +146,8 @@ describe('trimmed real responses keep the shapes the probe found', () => {
     expect(first.cells_4w?.cells.every((cell) => cell.cited === null)).toBe(true);
   });
 
-  it('gives matrix weights as integer percent and model weights as fractions', () => {
-    const matrix = CategoryMatrixResponseSchema.parse(
-      readData('raw/2026-12-13/places-cafes/matrix.json'),
-    );
+  it('gives model weights as fractions', () => {
     const models = ModelsResponseSchema.parse(readData('raw/2026-12-13/models.json'));
-    expect(matrix.surfaces.find((s) => s.model_id === 'openai/gpt-6-luna')?.weight).toBe(25);
     expect(models.models.find((m) => m.model_id === 'openai/gpt-6-luna')?.weight).toBe(0.25);
     expect(models.retired?.some((m) => m.retired_at === null)).toBe(true);
   });

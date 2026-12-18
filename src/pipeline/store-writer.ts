@@ -285,7 +285,8 @@ export class RawStoreWriter {
 
   /**
    * Seals the week when every required request has a settled record and no record anywhere in
-   * the bundle is stale or retryable (design 2.2). Returns whether the week is sealed.
+   * the bundle is stale or retryable (design 2.2). Returns whether the week is sealed. Unsettled
+   * records of routes no longer fetched are dropped on sealing, since no run can settle them.
    */
   sealIfComplete(week: WeekStart, requirements: WeekRequirements): boolean {
     const bundle = this.bundle(week);
@@ -293,7 +294,11 @@ export class RawStoreWriter {
     if (bundle.sealed) return true;
     if (bundle.methodologyVersion === UNKNOWN_METHODOLOGY) return false;
     if (blockingRecords(bundle, requirements).length > 0) return false;
-    this.writeBundle({ ...bundle, sealed: true, sealedAt: this.now().toISOString() });
+    this.writeBundle({
+      ...withoutUnsettledRetiredReads(bundle),
+      sealed: true,
+      sealedAt: this.now().toISOString(),
+    });
     return true;
   }
 
@@ -501,7 +506,8 @@ function hasEveryCategoryRead(bundle: RawWeekBundle, categories: readonly string
 
 /**
  * What keeps `bundle` from sealing: required requests without a settled record (`absent` when
- * no record exists) and any other record in the bundle that is stale or retryable.
+ * no record exists) and any other record in the bundle that is stale or retryable. Category
+ * records for routes no longer fetched are ignored.
  */
 export function blockingRecords(
   bundle: RawWeekBundle,
@@ -535,10 +541,30 @@ export function blockingRecords(
   }
   for (const record of [
     ...bundle.globals,
-    ...Object.values(bundle.categories).flat(),
+    ...Object.entries(bundle.categories).flatMap(([categoryKey, records]) =>
+      records.filter((record) => isCurrentCategoryRead(categoryKey, record)),
+    ),
     ...Object.values(bundle.questions),
   ]) {
     check(record.key, record);
   }
   return [...blocking.values()];
+}
+
+/**
+ * Stores written before a route left `CATEGORY_KINDS` may still hold its records. Nothing
+ * fetches that route again, so its records must neither block a seal nor fail a load.
+ */
+function isCurrentCategoryRead(categoryKey: string, record: RawRequestRecord): boolean {
+  return CATEGORY_KINDS.some((kind) => record.key === categoryRequestKey(categoryKey, kind));
+}
+
+function withoutUnsettledRetiredReads(bundle: RawWeekBundle): RawWeekBundle {
+  const categories = Object.fromEntries(
+    Object.entries(bundle.categories).map(([categoryKey, records]) => [
+      categoryKey,
+      records.filter((record) => isCurrentCategoryRead(categoryKey, record) || isSettled(record)),
+    ]),
+  );
+  return { ...bundle, categories };
 }

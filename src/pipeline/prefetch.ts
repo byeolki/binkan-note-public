@@ -6,12 +6,12 @@
 import {
   BULK_RESULTS_KEY,
   BulkResultsResponseSchema,
-  CategoryCitationsResponseSchema,
   CategoryQuestionsResponseSchema,
   CategoryRankingsResponseSchema,
   QuestionResultsResponseSchema,
   RunsResponseSchema,
   bulkQuestionKey,
+  CATEGORY_KINDS,
   categoryRequestKey,
   findCategoryRecord,
   globalKey,
@@ -177,9 +177,7 @@ export function weekRequirements(
     categories: Object.fromEntries(
       curated.categories.map(({ key }) => [
         key,
-        (['questions', 'rankings', 'matrix', 'citations', 'history', 'graph'] as const).map(
-          (kind) => categoryRequestKey(key, kind),
-        ),
+        CATEGORY_KINDS.map((kind) => categoryRequestKey(key, kind)),
       ]),
     ),
     questionSlugs: slugs,
@@ -477,11 +475,6 @@ class PrefetchRun {
         return () => client.getCategoryQuestions(categoryKey);
       case 'rankings':
         return () => client.getRankings(categoryKey, { limit: p.rankingsLimit });
-      case 'matrix':
-        return () => client.getMatrix(categoryKey, { limit: p.matrixLimit });
-      case 'citations':
-        return () =>
-          client.getCitations(categoryKey, { limit: p.citationsLimit, urls: p.citationsUrls });
       case 'history':
         return () => client.getHistory(categoryKey, { weeks: p.historyWeeks, top: p.historyTop });
       case 'graph':
@@ -494,15 +487,12 @@ class PrefetchRun {
     if (answer === null) return;
     let result = answer;
     let methodology: string | null | undefined = null;
-    // Rankings and citations answer for the newest edition; a body for another week must not
-    // fill the target week.
+    // Rankings answer for the newest edition; a body for another week must not fill the target
+    // week.
     if (kind === 'rankings' && answer.data !== null) {
       const rankings = checkedResult(answer, CategoryRankingsResponseSchema);
       result = forWeek(answer, rankings, week);
       methodology = result === rankings ? rankings.data?.methodology_version : null;
-    }
-    if (kind === 'citations' && answer.data !== null) {
-      result = forWeek(answer, checkedResult(answer, CategoryCitationsResponseSchema), week);
     }
     this.writer.storeResponse(
       week,

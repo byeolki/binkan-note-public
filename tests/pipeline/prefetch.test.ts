@@ -2,10 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  CategoryCitationsResponseSchema,
   CategoryGraphResponseSchema,
   CategoryHistoryResponseSchema,
-  CategoryMatrixResponseSchema,
   CategoryQuestionsResponseSchema,
   CategoryRankingsResponseSchema,
   ModelsResponseSchema,
@@ -18,7 +16,7 @@ import {
   type RawStore,
 } from '../../src/contracts/index.ts';
 import { formatPrefetchReport, prefetchExitCode } from '../../src/pipeline/prefetch.ts';
-import { RawStoreWriter } from '../../src/pipeline/store-writer.ts';
+import { RawStoreWriter, UNKNOWN_METHODOLOGY } from '../../src/pipeline/store-writer.ts';
 import { BACKFILL_WEEKS, CATEGORY, FakeClient, LATEST_WEEK, SLUGS } from './fake-client.ts';
 import {
   CURATED,
@@ -33,8 +31,6 @@ import {
 const CATEGORY_SCHEMAS: Record<CategoryKind, { parse(x: unknown): unknown }> = {
   questions: CategoryQuestionsResponseSchema,
   rankings: CategoryRankingsResponseSchema,
-  matrix: CategoryMatrixResponseSchema,
-  citations: CategoryCitationsResponseSchema,
   history: CategoryHistoryResponseSchema,
   graph: CategoryGraphResponseSchema,
 };
@@ -102,8 +98,8 @@ describe('prefetch on an empty store', () => {
     const bulk = client.calls.filter((call) => call.method === 'getQuestionResultsBulk');
     expect(bulk).toHaveLength(1);
     expect(bulk[0]?.args[0]).toEqual(SLUGS);
-    // 1 runs + 1 models + 6 category reads + 8 bulk slugs + 56 backfill + 5 entities
-    expect(result.unitsSpent).toBe(1 + 1 + 6 + 8 + 56 + 5);
+    // 1 runs + 1 models + 4 category reads + 8 bulk slugs + 56 backfill + 5 entities
+    expect(result.unitsSpent).toBe(1 + 1 + 4 + 8 + 56 + 5);
     const bulkCall = await client.getQuestionResultsBulk(SLUGS, {
       updatedSince: '2026-12-05T16:36:01.416763+00:00',
     });
@@ -130,6 +126,62 @@ describe('prefetch on an empty store', () => {
     for (const file of files.filter((name) => name.endsWith('bundle.json'))) {
       expect(() => RawWeekBundleSchema.parse(readJson(join(dir, file)))).not.toThrow();
     }
+  });
+});
+
+describe('stores written before /matrix and /citations were dropped', () => {
+  it('seals and loads a week that still holds their records, without fetching them', async () => {
+    const dir = tempDir();
+    const writer = new RawStoreWriter(dir, () => MONDAY_RUN);
+    const runs = (await new FakeClient().getRuns({ weeks: 12 })).data;
+    const runId = runs?.runs.find((run) => run.week_start === LATEST_WEEK)?.id;
+    if (runId === undefined) throw new Error('fixture runs lost the latest week');
+    writer.ensureBundle(LATEST_WEEK, runId, UNKNOWN_METHODOLOGY);
+    const slot = { section: 'categories', categoryKey: CATEGORY } as const;
+    const legacyMeta = {
+      route: `/categories/${CATEGORY}/matrix`,
+      params: { limit: '50' },
+      fetchedAt: MONDAY_RUN.toISOString(),
+      status: 200,
+      errorCode: null,
+      etag: null,
+      staleAt: null,
+      quotaRemaining: 900,
+      quotaMonthRemaining: 9000,
+    };
+    const matrixKey = `categories/${CATEGORY}/matrix`;
+    const matrixFile = `raw/${LATEST_WEEK}/${CATEGORY}/matrix.json`;
+    writer.writeEnvelope(matrixFile, matrixKey, { data: { surfaces: [] }, meta: legacyMeta });
+    writer.upsertRecord(LATEST_WEEK, slot, {
+      key: matrixKey,
+      file: matrixFile,
+      outcome: 'ok',
+      meta: legacyMeta,
+    });
+    // A retryable legacy record would block the seal forever if it still counted.
+    writer.upsertRecord(LATEST_WEEK, slot, {
+      key: `categories/${CATEGORY}/citations`,
+      file: null,
+      outcome: 'failed',
+      meta: {
+        ...legacyMeta,
+        route: `/categories/${CATEGORY}/citations`,
+        status: 503,
+        errorCode: 'UNAVAILABLE',
+      },
+    });
+
+    const client = new FakeClient();
+    const result = await prefetch(client, dir).summary;
+    expect(result.stop).toBe('done');
+    expect(result.sealedWeeks).toContain(LATEST_WEEK);
+    expect(
+      client.calls.some((call) => call.method === 'getMatrix' || call.method === 'getCitations'),
+    ).toBe(false);
+    const store = readEverything(dir);
+    const keys = store.week(LATEST_WEEK).categories[CATEGORY]?.map((record) => record.key);
+    expect(keys).toContain(matrixKey);
+    expect(keys).not.toContain(`categories/${CATEGORY}/citations`);
   });
 });
 
@@ -176,7 +228,7 @@ describe('repeat runs', () => {
       'models',
       `categories/${CATEGORY}/questions`,
       `categories/${CATEGORY}/rankings`,
-      `categories/${CATEGORY}/matrix`,
+      `categories/${CATEGORY}/history`,
     ]);
 
     const resumed = new FakeClient();
@@ -190,7 +242,7 @@ describe('repeat runs', () => {
           'getModels',
           `getCategoryQuestions:${CATEGORY}`,
           `getRankings:${CATEGORY}`,
-          `getMatrix:${CATEGORY}`,
+          `getHistory:${CATEGORY}`,
         ].includes(key),
       );
     expect(repeated).toEqual([]);
@@ -329,8 +381,8 @@ describe('guards and budget', () => {
   it('trims entity reads and backfill before latest-week reads', async () => {
     const dir = tempDir();
     const client = new FakeClient();
-    const result = await prefetch(client, dir, { maxUnits: 16 }).summary;
-    expect(result.unitsSpent).toBe(16);
+    const result = await prefetch(client, dir, { maxUnits: 14 }).summary;
+    expect(result.unitsSpent).toBe(14);
     expect(result.sealedWeeks).toEqual([LATEST_WEEK]);
     const methods = new Set(client.calls.map((call) => call.method));
     expect(methods.has('getQuestionResultsWeek')).toBe(false);
@@ -386,19 +438,19 @@ const SCHEMA_MISMATCH = { status: 200, errorCode: 'SCHEMA_MISMATCH', data: null 
 describe('bodies that fail the schema (item 2)', () => {
   it('a category read with SCHEMA_MISMATCH is a retryable failure, never a crash', async () => {
     const dir = tempDir();
-    const client = new FakeClient({ overrides: { [`getMatrix:${CATEGORY}`]: [SCHEMA_MISMATCH] } });
+    const client = new FakeClient({ overrides: { [`getGraph:${CATEGORY}`]: [SCHEMA_MISMATCH] } });
     const first = await prefetch(client, dir).summary;
     expect(first.stop).toBe('done');
     expect(first.targetSealed).toBe(false);
     const bundle = new RawStoreWriter(dir, () => MONDAY_RUN).bundle(LATEST_WEEK);
-    expect(bundle && findCategoryRecord(bundle, CATEGORY, 'matrix')).toMatchObject({
+    expect(bundle && findCategoryRecord(bundle, CATEGORY, 'graph')).toMatchObject({
       outcome: 'failed',
       file: null,
       meta: { errorCode: 'SCHEMA_MISMATCH', status: 200 },
     });
     const next = new FakeClient();
     const second = await prefetch(next, dir).summary;
-    expect(next.callKeys()).toEqual(['getRuns', `getMatrix:${CATEGORY}`]);
+    expect(next.callKeys()).toEqual(['getRuns', `getGraph:${CATEGORY}`]);
     expect(second.targetSealed).toBe(true);
   });
 
@@ -461,13 +513,13 @@ describe('stop reasons and reporting (item 3)', () => {
         getModels: unavailable(),
         [`getCategoryQuestions:${CATEGORY}`]: [{ status: 0, errorCode: 'TIMEOUT', data: null }],
         [`getRankings:${CATEGORY}`]: unavailable(),
-        [`getMatrix:${CATEGORY}`]: [{ status: 0, errorCode: 'NETWORK_ERROR', data: null }],
-        [`getCitations:${CATEGORY}`]: unavailable(),
+        [`getHistory:${CATEGORY}`]: [{ status: 0, errorCode: 'NETWORK_ERROR', data: null }],
+        [`getGraph:${CATEGORY}`]: unavailable(),
       },
     });
     const result = await prefetch(client, dir).summary;
     expect(result.stop).toBe('outage');
-    expect(client.callKeys()).not.toContain(`getHistory:${CATEGORY}`);
+    expect(client.callKeys().at(-1)).toBe(`getGraph:${CATEGORY}`);
     expect(prefetchExitCode(result)).toBe(1);
   });
 
@@ -559,11 +611,11 @@ describe('budget during a run (items 8 and 9)', () => {
     const client = new FakeClient({
       bulkWrongWeek: ['cafes-best-general-6', 'cafes-best-general-2'],
     });
-    const result = await prefetch(client, dir, { maxUnits: 18 }).summary;
+    const result = await prefetch(client, dir, { maxUnits: 16 }).summary;
     expect(client.callKeys()).toContain(
       `getQuestionResultsWeek:cafes-best-general-2:${LATEST_WEEK}`,
     );
-    expect(result.unitsSpent).toBe(18);
+    expect(result.unitsSpent).toBe(16);
     const backfillReads = client.calls.filter(
       (call) => call.method === 'getQuestionResultsWeek' && call.args[1] !== LATEST_WEEK,
     );
@@ -601,23 +653,6 @@ describe('target sanity (item 12)', () => {
     });
     expect(result.targetSealed).toBe(false);
     expect(prefetchExitCode(result)).toBe(1);
-  });
-
-  it('records a citations body for another week as a retryable WEEK_MISMATCH', async () => {
-    const dir = tempDir();
-    const citations = (await new FakeClient().getCitations(CATEGORY, { limit: 50, urls: 5 })).data;
-    const client = new FakeClient({
-      overrides: {
-        [`getCitations:${CATEGORY}`]: [{ data: { ...citations, week_start: '2026-12-06' } }],
-      },
-    });
-    const result = await prefetch(client, dir).summary;
-    const bundle = new RawStoreWriter(dir, () => MONDAY_RUN).bundle(LATEST_WEEK);
-    expect(bundle && findCategoryRecord(bundle, CATEGORY, 'citations')).toMatchObject({
-      outcome: 'failed',
-      meta: { errorCode: 'WEEK_MISMATCH' },
-    });
-    expect(result.targetSealed).toBe(false);
   });
 
   it('refuses a newest run far smaller than the week before and exits non-zero', async () => {

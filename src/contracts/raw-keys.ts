@@ -12,14 +12,7 @@ import type { EntityId, RawRequestRecord, RawStore, RawWeekBundle, WeekStart } f
 export const GLOBAL_KINDS = ['runs', 'models'] as const;
 export type GlobalKind = (typeof GLOBAL_KINDS)[number];
 
-export const CATEGORY_KINDS = [
-  'questions',
-  'rankings',
-  'matrix',
-  'citations',
-  'history',
-  'graph',
-] as const;
+export const CATEGORY_KINDS = ['questions', 'rankings', 'history', 'graph'] as const;
 export type CategoryKind = (typeof CATEGORY_KINDS)[number];
 
 export const BULK_RESULTS_KEY = 'questions/results';

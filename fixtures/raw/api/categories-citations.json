@@ -1,0 +1,286 @@
+{
+  "meta": {
+    "api_version": "v2",
+    "language": "ko",
+    "scope": "national",
+    "region_id": null,
+    "methodology_version": "7.1",
+    "week_start": "2026-12-13",
+    "measured_at": null,
+    "generated_at": "2026-12-18T03:39:54.173Z"
+  },
+  "category": {
+    "key": "places-cafes",
+    "name_ko": "카페 및 베이커리",
+    "name_en": "Cafes & Bakeries",
+    "level": 2,
+    "geo_mode": null
+  },
+  "week_start": "2026-12-13",
+  "weeks": [
+    "2026-12-13",
+    "2026-12-06",
+    "2026-11-29",
+    "2026-11-22",
+    "2026-11-15",
+    "2026-11-08",
+    "2026-11-01",
+    "2026-10-25"
+  ],
+  "answers": [
+    {
+      "model_id": "openai/gpt-6-luna",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 6
+    },
+    {
+      "model_id": "serpapi/naver-ai-overview",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 8
+    },
+    {
+      "model_id": "anthropic/claude-haiku-5.5",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 8
+    },
+    {
+      "model_id": "google/gemini-3.5-flash-lite",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 8
+    },
+    {
+      "model_id": "serpapi/google-ai-overview",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 8
+    },
+    {
+      "model_id": "serpapi/naver-ai-mode",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 4
+    }
+  ],
+  "types": [
+    {
+      "type": "portal",
+      "by_model": [
+        {
+          "model_id": "openai/gpt-6-luna",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-overview",
+          "responses": 8,
+          "questions": 8,
+          "answers": 8
+        },
+        {
+          "model_id": "anthropic/claude-haiku-5.5",
+          "responses": 4,
+          "questions": 4,
+          "answers": 8
+        },
+        {
+          "model_id": "google/gemini-3.5-flash-lite",
+          "responses": 7,
+          "questions": 7,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/google-ai-overview",
+          "responses": 7,
+          "questions": 7,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-mode",
+          "responses": 2,
+          "questions": 2,
+          "answers": 8
+        }
+      ]
+    },
+    {
+      "type": "social",
+      "by_model": [
+        {
+          "model_id": "openai/gpt-6-luna",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-overview",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "anthropic/claude-haiku-5.5",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "google/gemini-3.5-flash-lite",
+          "responses": 1,
+          "questions": 1,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/google-ai-overview",
+          "responses": 3,
+          "questions": 3,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-mode",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        }
+      ]
+    }
+  ],
+  "domains": [
+    {
+      "domain": "blog.naver.com",
+      "type": "portal",
+      "responses": 16,
+      "questions": 8,
+      "models": 3,
+      "urls": [
+        {
+          "url": "https://blog.naver.com/dayby_jnam/224495351698",
+          "title": "인기 1위와 매장 수 1위가 다르다? 2026 대한민국 커피 브랜드 순위 TOP 15",
+          "responses": 2
+        },
+        {
+          "url": "https://blog.naver.com/menusys/224382098439",
+          "title": "국내 카페 매출 추천 순위 TOP 10",
+          "responses": 2
+        }
+      ],
+      "by_model": [
+        {
+          "model_id": "openai/gpt-6-luna",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-overview",
+          "responses": 8,
+          "questions": 8,
+          "answers": 8
+        }
+      ]
+    },
+    {
+      "domain": "genrank.com",
+      "type": "other",
+      "responses": 5,
+      "questions": 5,
+      "models": 1,
+      "urls": [
+        {
+          "url": "https://www.genrank.com/ko-kr/e/%ED%8F%B4%EB%B0%94%EC%85%8B",
+          "title": "폴바셋: GenRank.com 순위 | GenRank.com",
+          "responses": 2
+        },
+        {
+          "url": "https://www.genrank.com/ko-kr/e/%EB%A9%94%EA%B0%80%EC%BB%A4%ED%94%BC",
+          "title": "메가커피: GenRank.com 순위 | GenRank.com",
+          "responses": 1
+        }
+      ],
+      "by_model": [
+        {
+          "model_id": "openai/gpt-6-luna",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-overview",
+          "responses": 5,
+          "questions": 5,
+          "answers": 8
+        }
+      ]
+    },
+    {
+      "domain": "v.daum.net",
+      "type": "portal",
+      "responses": 5,
+      "questions": 4,
+      "models": 3,
+      "urls": [
+        {
+          "url": "https://v.daum.net/v/4pcfPdyOKI",
+          "title": "빵지순례 필수코스! 지역별 명물 빵집 5 | 식신",
+          "responses": 1
+        },
+        {
+          "url": "https://v.daum.net/v/BcPFyghLQq",
+          "title": "\"멀리 갈 필요없어요\"... 서울 근교 대형카페 BEST5 추천",
+          "responses": 1
+        }
+      ],
+      "by_model": [
+        {
+          "model_id": "openai/gpt-6-luna",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-overview",
+          "responses": 1,
+          "questions": 1,
+          "answers": 8
+        }
+      ]
+    },
+    {
+      "domain": "a-ha.io",
+      "type": "community",
+      "responses": 4,
+      "questions": 3,
+      "models": 3,
+      "urls": [
+        {
+          "url": "https://www.a-ha.io/questions/434d6815e2c60f7593cb55f9d513d0b4",
+          "title": "프랜차이즈 커피 중 제일 괜찮은곳은?",
+          "responses": 1
+        },
+        {
+          "url": "https://www.a-ha.io/questions/465e105d212ce9c986f1cfd22518b56d",
+          "title": "저가커피중 맛있는 곳은 어딘가요??",
+          "responses": 1
+        }
+      ],
+      "by_model": [
+        {
+          "model_id": "openai/gpt-6-luna",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-overview",
+          "responses": 1,
+          "questions": 1,
+          "answers": 8
+        }
+      ]
+    }
+  ]
+}

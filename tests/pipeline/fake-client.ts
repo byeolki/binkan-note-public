@@ -215,18 +215,6 @@ export class FakeClient implements GenRankClientPort {
   getRankings(key: string, options: { limit: number }): ReturnType<Port['getRankings']> {
     return this.category('getRankings', key, 'rankings', { limit: String(options.limit) });
   }
-  getMatrix(key: string, options: { limit: number }): ReturnType<Port['getMatrix']> {
-    return this.category('getMatrix', key, 'matrix', { limit: String(options.limit) });
-  }
-  getCitations(
-    key: string,
-    options: { limit: number; urls: number },
-  ): ReturnType<Port['getCitations']> {
-    return this.category('getCitations', key, 'citations', {
-      limit: String(options.limit),
-      urls: String(options.urls),
-    });
-  }
   getHistory(key: string, options: { weeks: number; top: number }): ReturnType<Port['getHistory']> {
     return this.category('getHistory', key, 'history', {
       weeks: String(options.weeks),

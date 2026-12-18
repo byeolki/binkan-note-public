@@ -19,9 +19,6 @@ import { addWeeks } from './weeks.ts';
 export const REQUEST_PARAMS = {
   runsWeeks: 12,
   rankingsLimit: 100,
-  matrixLimit: 50,
-  citationsLimit: 50,
-  citationsUrls: 10,
   historyWeeks: 26,
   historyTop: 50,
   graphDomains: 30,

@@ -54,14 +54,14 @@ const CASES: EndpointCase[] = [
   },
   {
     name: 'getMatrix',
-    body: fixtureBody(`${CAFES}/matrix.json`),
+    body: apiFixture('categories-matrix.json'),
     call: (client) => client.getMatrix('places-cafes', { limit: 50 }),
     path: '/categories/places-cafes/matrix',
     params: { language: 'ko', limit: '50' },
   },
   {
     name: 'getCitations',
-    body: fixtureBody(`${CAFES}/citations.json`),
+    body: apiFixture('categories-citations.json'),
     call: (client) => client.getCitations('places-cafes', { limit: 50, urls: 10 }),
     path: '/categories/places-cafes/citations',
     params: { language: 'ko', limit: '50', urls: '10' },

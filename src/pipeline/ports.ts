@@ -6,10 +6,8 @@
 import type {
   ApiResult,
   BulkResultsResponse,
-  CategoryCitationsResponse,
   CategoryGraphResponse,
   CategoryHistoryResponse,
-  CategoryMatrixResponse,
   CategoryQuestionsResponse,
   CategoryRankingsResponse,
   EntityDetailResponse,
@@ -37,11 +35,6 @@ export interface GenRankClientPort {
     key: string,
     options: { limit: number },
   ): Promise<ApiResult<CategoryRankingsResponse>>;
-  getMatrix(key: string, options: { limit: number }): Promise<ApiResult<CategoryMatrixResponse>>;
-  getCitations(
-    key: string,
-    options: { limit: number; urls: number },
-  ): Promise<ApiResult<CategoryCitationsResponse>>;
   getHistory(
     key: string,
     options: { weeks: number; top: number },

@@ -112,9 +112,9 @@ describe('buildPlan', () => {
   it('lists latest-week reads, then backfill skipping unmeasured weeks, then entities', () => {
     const plan = buildPlan(planInput());
     const types = plan.requests.map((request) => `${request.priority}:${request.spec.type}`);
-    expect(types.slice(0, 8)).toEqual([
+    expect(types.slice(0, 6)).toEqual([
       'latest:models',
-      ...Array.from({ length: 6 }, () => 'latest:category'),
+      ...Array.from({ length: 4 }, () => 'latest:category'),
       'latest:bulk',
     ]);
     const backfillWeeks = new Set(
@@ -123,15 +123,15 @@ describe('buildPlan', () => {
     // 2026-11-22 is before the questions' first measured week.
     expect(backfillWeeks).toEqual(new Set(['2026-12-06', '2026-11-29']));
     expect(plan.requests.filter((request) => request.priority === 'entity')).toHaveLength(2);
-    expect(plan.scheduledCost).toBe(1 + 6 + 8 + 16 + 2);
+    expect(plan.scheduledCost).toBe(1 + 4 + 8 + 16 + 2);
   });
 
   it('trims from the end so backfill goes before any latest-week read', () => {
-    const short = buildPlan(planInput({ budget: 12 }));
+    const short = buildPlan(planInput({ budget: 10 }));
     const scheduled = short.requests.filter((request) => request.status === 'scheduled');
     expect(scheduled.every((request) => request.priority === 'latest')).toBe(true);
     // The 8-slug bulk read is split to the 5 units left; nothing after it runs.
-    expect(short.scheduledCost).toBe(12);
+    expect(short.scheduledCost).toBe(10);
     expect(short.trimmedCost).toBe(3 + 16 + 2);
     const bulkParts = short.requests.filter((request) => request.spec.type === 'bulk');
     expect(bulkParts.map((request) => [request.status, request.cost])).toEqual([
@@ -142,7 +142,7 @@ describe('buildPlan', () => {
       bulkParts.flatMap((request) => (request.spec.type === 'bulk' ? request.spec.slugs : [])),
     ).toEqual(SLUGS);
 
-    const partial = buildPlan(planInput({ budget: 20 }));
+    const partial = buildPlan(planInput({ budget: 18 }));
     const backfill = partial.requests.filter((request) => request.priority === 'backfill');
     expect(
       partial.requests

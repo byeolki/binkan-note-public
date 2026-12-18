@@ -82,45 +82,6 @@
         }
       },
       {
-        "key": "categories/places-cafes/matrix",
-        "file": "raw/2026-12-13/places-cafes/matrix.json",
-        "outcome": "ok",
-        "meta": {
-          "route": "/categories/places-cafes/matrix",
-          "params": {
-            "language": "ko",
-            "limit": "50"
-          },
-          "fetchedAt": "2026-12-18T03:40:01.671Z",
-          "status": 200,
-          "errorCode": null,
-          "etag": "W/\"RHoLbmJOdKQsh3U9Z2mshOT2\"",
-          "staleAt": null,
-          "quotaRemaining": 62,
-          "quotaMonthRemaining": 962
-        }
-      },
-      {
-        "key": "categories/places-cafes/citations",
-        "file": "raw/2026-12-13/places-cafes/citations.json",
-        "outcome": "ok",
-        "meta": {
-          "route": "/categories/places-cafes/citations",
-          "params": {
-            "language": "ko",
-            "limit": "50",
-            "urls": "10"
-          },
-          "fetchedAt": "2026-12-18T03:39:54.299Z",
-          "status": 200,
-          "errorCode": null,
-          "etag": "W/\"0Ja2M9eMlcX8uM-hjbwljqHg\"",
-          "staleAt": null,
-          "quotaRemaining": 63,
-          "quotaMonthRemaining": 963
-        }
-      },
-      {
         "key": "categories/places-cafes/history",
         "file": "raw/2026-12-13/places-cafes/history.json",
         "outcome": "ok",
