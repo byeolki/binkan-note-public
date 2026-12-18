@@ -1,0 +1,123 @@
+---
+import type { QuoteSpan, Surface, Worklist } from '@contracts/types.ts';
+import Derived from './Derived.astro';
+import DerivedNote from './DerivedNote.astro';
+import DerivedShort from './DerivedShort.astro';
+import GapCompare from './GapCompare.astro';
+import QuoteFigure from './QuoteFigure.astro';
+import SourceLine from './SourceLine.astro';
+import {
+  GAP_VERDICT,
+  GENRANK_LINK,
+  INTERVAL_CAVEAT,
+  NEW_QUESTION,
+  NO_GAP,
+  surfacesLine,
+  withSubject,
+} from './copy.ts';
+import { questionPath } from './site-data.ts';
+
+interface Props {
+  worklist: Worklist;
+  surfaces: readonly Surface[];
+  limit?: number;
+  headingLevel?: 'h2' | 'h3';
+  /** Shows one quote under the first listed gap that has one, as that gap's evidence. */
+  quoteUnderGap?: boolean;
+}
+
+const { worklist, surfaces, limit, headingLevel = 'h2', quoteUnderGap = false } = Astro.props;
+const Heading = headingLevel;
+const ItemHeading = headingLevel === 'h2' ? 'h3' : 'h4';
+const gaps = limit === undefined ? worklist.gaps : worklist.gaps.slice(0, limit);
+const headingId = `gaps-${worklist.brand.id}-${worklist.category.key}`;
+const brand = worklist.brand.name;
+const quoteGap = quoteUnderGap ? gaps.find((gap) => gap.quotes.length > 0) : undefined;
+const quote: QuoteSpan | undefined = quoteGap?.quotes[0];
+const showScopeLines =
+  limit === undefined && (worklist.questionsWithoutGap > 0 || worklist.outOfScopeQuestions > 0);
+const hasDerived = gaps.length > 0 || showScopeLines || limit !== undefined;
+---
+
+<section class="block" aria-labelledby={headingId} data-block="gaps">
+  <div class="block-head">
+    <Heading id={headingId}>경쟁사만 나온 질문</Heading>
+    {limit !== undefined && worklist.gaps.length > limit && (
+      <p class="block-sub">
+        <Derived>
+          격차 질문 {worklist.gaps.length}개 중 {limit}개
+        </Derived>
+      </p>
+    )}
+    {hasDerived && <DerivedNote />}
+  </div>
+  {gaps.length === 0 && (
+    <p class="empty" data-testid="no-gap">
+      {NO_GAP}
+    </p>
+  )}
+  <ol class="gap-list">
+    {gaps.map((gap) => (
+      <li class={`gap gap-${gap.verdict}`} data-gap={gap.question.slug}>
+        <div class="gap-title">
+          <span class={`verdict verdict-${gap.verdict}`}>{GAP_VERDICT[gap.verdict]}</span>
+          <ItemHeading>
+            <a href={questionPath(worklist, gap.question.slug)}>{gap.question.text}</a>
+          </ItemHeading>
+          {gap.question.state === 'new_question' && <span class="tag">{NEW_QUESTION}</span>}
+        </div>
+        <GapCompare gap={gap} brandName={brand} />
+        <ul class="gap-facts">
+          <li>
+            <Derived>{surfacesLine(gap.rivalSurfaces, gap.brandSurfaces, brand)}</Derived>
+          </li>
+          <li>비교 브랜드: {gap.benchmark.brands.map((b) => b.name).join(', ')}</li>
+          {gap.actionableShare.n > 0 && (
+            <li>
+              손댈 수 있는 인용 페이지{' '}
+              <Derived>
+                {gap.actionableShare.n}개 중 {gap.actionableShare.k}개
+              </Derived>
+            </li>
+          )}
+          <li>
+            <DerivedShort />
+          </li>
+        </ul>
+        <p class="genrank-ref">
+          {gap.question.genrankQuestionScore !== null && (
+            <span>
+              GenRank 질문 점수 <span data-genrank-number>{gap.question.genrankQuestionScore}</span>
+            </span>
+          )}
+          <a href={gap.question.genrankUrl} data-genrank-link>
+            {GENRANK_LINK}
+            <span class="sr-only"> ({gap.question.text})</span>
+          </a>
+        </p>
+        {quote !== undefined && quoteGap === gap && (
+          <QuoteFigure quote={quote} surfaces={surfaces} testId="gap-quote" />
+        )}
+      </li>
+    ))}
+  </ol>
+  {showScopeLines && (
+    <ul class="scope-lines">
+      {worklist.questionsWithoutGap > 0 && (
+        <li data-testid="no-gap-count">
+          <Derived>격차 없음 {worklist.questionsWithoutGap}개</Derived>
+        </li>
+      )}
+      {worklist.outOfScopeQuestions > 0 && (
+        <li data-testid="out-of-scope">
+          <Derived>범위 밖 질문 {worklist.outOfScopeQuestions}개</Derived> ({withSubject(brand)}{' '}
+          평가된 적 없고 주제도 겹치지 않는 질문)
+        </li>
+      )}
+    </ul>
+  )}
+  <div class="block-foot">
+    {gaps.length > 0 && <p class="caveat">참고 구간은 {INTERVAL_CAVEAT}.</p>}
+    <SourceLine week={worklist.window.toWeek} />
+  </div>
+</section>

@@ -39,9 +39,11 @@ export default defineConfig({
     },
   ],
   // Serves the already-built dist/ so e2e tests check exactly what gets deployed. Never reuse a
-  // running server: it could belong to another worktree.
+  // running server: it could belong to another worktree. `--ignore-lock` keeps the server in the
+  // foreground: Astro 7 otherwise moves `astro preview` to the background when it detects an
+  // agent environment, and Playwright then sees the process exit early.
   webServer: {
-    command: `astro preview --host 127.0.0.1 --port ${String(PORT)}`,
+    command: `astro preview --ignore-lock --host 127.0.0.1 --port ${String(PORT)}`,
     url: BASE_URL,
     reuseExistingServer: false,
     timeout: 60_000,
