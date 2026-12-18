@@ -73,7 +73,7 @@ export interface RawWeekBundle {
   runId: string;
   methodologyVersion: string;
   globals: RawRequestRecord[]; // runs, models
-  categories: Record<string, RawRequestRecord[]>; // questions, rankings, matrix, citations, history, graph
+  categories: Record<string, RawRequestRecord[]>; // questions, rankings, history, graph
   questions: Record<string, RawRequestRecord>; // slug -> bulk or week read
   sealed: boolean;
   sealedAt: string | null; // never true while any record is 'stale'
@@ -163,7 +163,7 @@ export interface Rate extends Count {
 export interface Surface {
   id: SurfaceId;
   name: string;
-  /** Fraction 0..1; the analysis converts `/matrix`'s integer percent. */
+  /** Fraction 0..1, as `/models` reports it. */
   weight: number;
 }
 export interface BrandRef {
