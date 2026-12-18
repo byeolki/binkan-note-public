@@ -25,7 +25,7 @@ import {
 import type { EntityId, RawStore, Surface, SurfaceId, WeekStart } from '@contracts/types.ts';
 import { CHANGE_TEST_WEEKS } from './constants.ts';
 import { buildSurfaceAliasMap, methodologyEra, type SurfaceAliasMap } from './continuity.ts';
-import { surfaceLabelKo } from './data/surface-labels.ts';
+import { surfaceLabelsKo } from './data/surface-labels.ts';
 import {
   isCountableRecord,
   resolveEntity,
@@ -110,9 +110,12 @@ function readSurfaces(raw: RawStore, week: WeekStart): Surface[] {
   const models =
     record !== null && isCountableRecord(record) ? raw.read(record, ModelsResponseSchema) : null;
   if (models === null) throw new MissingRawDataError(`week ${week} has no readable models record`);
-  return models.models.map((model) => ({
+  const labels = surfaceLabelsKo(
+    models.models.map((model) => ({ id: model.model_id, name: model.name ?? model.model_id })),
+  );
+  return models.models.map((model, index) => ({
     id: model.model_id,
-    name: surfaceLabelKo(model.model_id, model.name ?? model.model_id),
+    name: labels[index] ?? model.model_id,
     weight: model.weight ?? 0,
   }));
 }
