@@ -12,7 +12,7 @@ import {
   POSSIBLE_MIN_RATE_GAP,
   RIVAL_SURFACE_MIN_WEEKS,
 } from './constants.ts';
-import { pooledCount, surfaceCount, type QuestionWeeks } from './missing.ts';
+import { pooledCount, surfaceCount, type QuestionWeeks, type WeekAnswers } from './missing.ts';
 import { median, wilson } from './stats.ts';
 
 type QuestionResponse = QuestionResult['responses'][number];
@@ -193,4 +193,39 @@ export function assessGap(question: QuestionWeeks, options: GapOptions): GapAsse
     verdict,
     gapAnswers: collectGapAnswers(question, surfaceIds, windowWeeks, brandId, benchmark),
   };
+}
+
+/**
+ * Whether GenRank listed at least one benchmark brand in one surface-week answer: null when the
+ * surface has no answer that week (`no_answer` or `not_measured`), so the grid omits the flag.
+ */
+export function rivalNamed(
+  week: WeekAnswers | null | undefined,
+  surfaceId: SurfaceId,
+  benchmark: readonly EntityId[],
+): boolean | null {
+  const answer = week?.get(surfaceId);
+  if (answer?.state !== 'answered') return null;
+  return benchmark.some((id) => answer.entityIds.has(id));
+}
+
+/**
+ * The benchmark side of `surfaceCount`: n counts answered weeks, k those listing at least one
+ * benchmark brand, so n always equals the brand's n on the same surface.
+ */
+export function rivalSurfaceCount(
+  question: QuestionWeeks,
+  surfaceId: SurfaceId,
+  benchmark: readonly EntityId[],
+  weeks: readonly WeekStart[],
+): Count {
+  let k = 0;
+  let n = 0;
+  for (const week of weeks) {
+    const named = rivalNamed(question.weeks.get(week), surfaceId, benchmark);
+    if (named === null) continue;
+    n += 1;
+    if (named) k += 1;
+  }
+  return { k, n };
 }

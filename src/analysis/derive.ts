@@ -13,6 +13,7 @@ import type {
   EntityId,
   GapItem,
   Manifest,
+  MentionGridCell,
   MentionGridRow,
   QuoteSpan,
   RawStore,
@@ -25,7 +26,13 @@ import { buildActions } from './actions.ts';
 import { WINDOW_WEEKS } from './constants.ts';
 import { continuityNotes } from './continuity.ts';
 import { pickFeatured, type FeaturedSkipLog } from './featured.ts';
-import { assessGap, type GapAnswer } from './gap.ts';
+import {
+  assessGap,
+  rivalNamed,
+  rivalSurfaceCount,
+  type GapAnswer,
+  type GapAssessment,
+} from './gap.ts';
 import { aliasTerms, brandTerms, type BrandTerms } from './mention.ts';
 import {
   cellState,
@@ -168,11 +175,24 @@ function questionMeta(category: CategoryContext, slug: string) {
   return { listed, text };
 }
 
+function gridCell(
+  question: QuestionWeeks,
+  week: WeekStart,
+  surfaceId: SurfaceId,
+  ids: { brandId: EntityId; benchmark: readonly EntityId[] },
+): MentionGridCell {
+  const answers = question.weeks.get(week);
+  const state = cellState(answers, surfaceId, ids.brandId);
+  const named = ids.benchmark.length > 0 ? rivalNamed(answers, surfaceId, ids.benchmark) : null;
+  return named === null ? { week, state } : { week, state, rivalNamed: named };
+}
+
 function gridRow(
   site: SiteContext,
   category: CategoryContext,
   question: QuestionWeeks,
   brandId: EntityId,
+  benchmark: readonly EntityId[],
 ): MentionGridRow {
   const { listed, text } = questionMeta(category, question.slug);
   const firstMeasuredWeek =
@@ -187,11 +207,13 @@ function gridRow(
     ),
     bySurface: site.surfaceIds.map((surfaceId) => ({
       surfaceId,
-      weeks: site.windowWeeks.map((week) => ({
-        week,
-        state: cellState(question.weeks.get(week), surfaceId, brandId),
-      })),
+      weeks: site.windowWeeks.map((week) =>
+        gridCell(question, week, surfaceId, { brandId, benchmark }),
+      ),
       count: surfaceCount(question, surfaceId, brandId, site.windowWeeks),
+      ...(benchmark.length > 0 && {
+        rivalCount: rivalSurfaceCount(question, surfaceId, benchmark, site.windowWeeks),
+      }),
     })),
   };
 }
@@ -231,13 +253,8 @@ function gapItem(
   question: QuestionWeeks,
   brand: CoveredBrand,
   state: GapItem['question']['state'],
+  assessment: GapAssessment,
 ): GapItem {
-  const assessment = assessGap(question, {
-    brandId: brand.ref.id,
-    surfaceIds: site.surfaceIds,
-    windowWeeks: site.windowWeeks,
-    ranks: category.ranks,
-  });
   const { listed, text } = questionMeta(category, question.slug);
   const brands = [...category.termsById.values()];
   // GenRank counts stay as measured; only the evidence shown is limited to answers that do not
@@ -378,11 +395,32 @@ function buildWorklist(
     brandId,
     site.view.keptWeeks,
   );
-  const grid = inScope.map((question) => gridRow(site, category, question, brandId));
+  // One assessment per question feeds both the grid's rival side and the gap item, so the grid
+  // and the gap list always agree on the benchmark.
+  const assessments = inScope.map((question) =>
+    assessGap(question, {
+      brandId,
+      surfaceIds: site.surfaceIds,
+      windowWeeks: site.windowWeeks,
+      ranks: category.ranks,
+    }),
+  );
+  const grid = inScope.map((question, index) =>
+    gridRow(site, category, question, brandId, assessments[index]?.benchmark.brandIds ?? []),
+  );
   const gaps = inScope
-    .map((question, index) =>
-      gapItem(site, category, question, brand, grid[index]?.questionState ?? 'active'),
-    )
+    .map((question, index) => {
+      const assessment = assessments[index];
+      if (assessment === undefined) throw new Error(`no assessment for ${question.slug}`);
+      return gapItem(
+        site,
+        category,
+        question,
+        brand,
+        grid[index]?.questionState ?? 'active',
+        assessment,
+      );
+    })
     .filter((gap) => gap.verdict !== 'none')
     .sort(compareGaps);
   const categoryCount = inScope.reduce<Count>(

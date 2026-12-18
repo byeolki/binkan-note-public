@@ -196,22 +196,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -221,22 +229,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -246,22 +262,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -271,22 +295,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -296,22 +328,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -321,22 +361,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -354,22 +402,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -379,22 +435,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -404,22 +468,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -429,22 +501,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -454,22 +534,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -479,22 +567,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -512,22 +608,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -537,22 +641,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -562,22 +674,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -587,22 +707,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -612,22 +740,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -637,22 +773,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -670,22 +814,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -695,22 +847,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -720,22 +880,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -745,22 +913,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -770,22 +946,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -795,22 +979,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -828,22 +1020,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -853,22 +1053,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -878,22 +1086,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -903,22 +1119,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -928,22 +1152,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -953,22 +1185,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -986,22 +1226,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1011,22 +1259,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1036,22 +1292,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1061,22 +1325,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1086,22 +1358,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1111,22 +1391,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1276,22 +1564,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1301,22 +1597,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1326,22 +1630,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1351,22 +1663,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1376,22 +1696,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1401,22 +1729,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1434,22 +1770,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1459,22 +1803,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1484,22 +1836,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1509,22 +1869,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1534,22 +1902,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1559,22 +1935,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1592,22 +1976,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1617,22 +2009,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1642,22 +2042,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1667,22 +2075,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1692,22 +2108,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1717,22 +2141,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1750,22 +2182,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1775,22 +2215,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1800,22 +2248,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1825,22 +2281,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1850,22 +2314,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1875,22 +2347,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1908,22 +2388,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1933,22 +2421,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1958,22 +2454,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -1983,22 +2487,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -2008,22 +2520,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -2033,22 +2553,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -2198,23 +2726,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2223,23 +2759,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2248,23 +2792,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2273,23 +2825,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2298,23 +2858,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2323,23 +2891,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             }
@@ -2356,23 +2932,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2381,23 +2965,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2406,23 +2998,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2431,23 +3031,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2456,23 +3064,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2481,23 +3097,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             }
@@ -2514,23 +3138,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2539,23 +3171,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2564,23 +3204,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2589,23 +3237,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2614,23 +3270,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2639,23 +3303,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             }
@@ -2672,22 +3344,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -2697,23 +3377,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2722,22 +3410,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -2747,23 +3443,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2772,23 +3476,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2797,23 +3509,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             }
@@ -2830,23 +3550,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2855,23 +3583,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2880,23 +3616,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2905,23 +3649,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2930,23 +3682,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             },
@@ -2955,23 +3715,31 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned"
+                  "state": "not_mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
                 "k": 0,
+                "n": 4
+              },
+              "rivalCount": {
+                "k": 4,
                 "n": 4
               }
             }
@@ -8488,22 +9256,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8513,22 +9289,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8538,22 +9322,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8563,22 +9355,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8588,22 +9388,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8613,22 +9421,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8778,22 +9594,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8803,22 +9627,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8828,22 +9660,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8853,22 +9693,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8878,22 +9726,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8903,22 +9759,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8936,22 +9800,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8961,22 +9833,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -8986,22 +9866,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9011,22 +9899,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9036,22 +9932,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9061,22 +9965,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9226,22 +10138,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9251,22 +10171,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9276,22 +10204,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9301,22 +10237,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9326,22 +10270,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9351,22 +10303,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9384,22 +10344,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9409,22 +10377,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9434,22 +10410,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9459,22 +10443,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9484,22 +10476,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }
@@ -9509,22 +10509,30 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "mentioned",
+                  "rivalNamed": true
                 }
               ],
               "count": {
+                "k": 4,
+                "n": 4
+              },
+              "rivalCount": {
                 "k": 4,
                 "n": 4
               }

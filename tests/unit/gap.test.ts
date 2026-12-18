@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { assessGap, gapVerdict } from '../../src/analysis/gap.ts';
+import { assessGap, gapVerdict, rivalNamed, rivalSurfaceCount } from '../../src/analysis/gap.ts';
+import { cellState, surfaceCount } from '../../src/analysis/missing.ts';
 import { SURFACES, WINDOW, question, uniformQuestion } from './helpers.ts';
 
 const BASE = { hasBenchmark: true, kBrand: 0, kRef: 2, n: 24 };
@@ -119,5 +120,63 @@ describe('assessGap', () => {
     expect(
       assessGap(q, { brandId: 'b', surfaceIds: SURFACES, windowWeeks: WINDOW }).rivalSurfaces,
     ).toBe(2);
+  });
+});
+
+describe('rival side of the grid', () => {
+  // s1 lists a rival without the brand, s2 both, s3 lists nothing, s4 has no answer, s5 is not measured
+  // in the first week; later weeks drop the rival on s1.
+  const q = question({
+    [WINDOW[0]]: { s1: ['r1'], s2: ['r2', 'b'], s3: [], s4: null, s6: ['r1'] },
+    [WINDOW[1]]: { s1: ['r1'], s2: ['b'], s3: [], s4: null, s5: ['r2'], s6: ['r1'] },
+    [WINDOW[2]]: { s1: [], s2: ['r1', 'b'], s3: [], s5: [], s6: ['r1'] },
+    [WINDOW[3]]: { s1: ['b'], s2: ['b'], s3: ['r1'], s5: ['r2'], s6: ['r1'] },
+  });
+  const options = { brandId: 'b', surfaceIds: SURFACES, windowWeeks: WINDOW };
+  const benchmark = assessGap(q, options).benchmark.brandIds;
+
+  it('flags an answered cell by whether GenRank listed a benchmark brand', () => {
+    expect(benchmark).toEqual(['r1', 'r2']);
+    const flag = (week: string, surfaceId: string) =>
+      rivalNamed(q.weeks.get(week), surfaceId, benchmark);
+    expect(flag(WINDOW[0], 's1')).toBe(true);
+    expect(flag(WINDOW[0], 's2')).toBe(true);
+    expect(flag(WINDOW[0], 's3')).toBe(false);
+    expect(flag(WINDOW[0], 's4')).toBeNull();
+    expect(flag(WINDOW[0], 's5')).toBeNull();
+    expect(flag(WINDOW[3], 's1')).toBe(false);
+  });
+
+  it('is present exactly on mentioned and not_mentioned cells', () => {
+    for (const week of WINDOW) {
+      for (const surfaceId of SURFACES) {
+        const state = cellState(q.weeks.get(week), surfaceId, 'b');
+        const isAnswered = state === 'mentioned' || state === 'not_mentioned';
+        expect(rivalNamed(q.weeks.get(week), surfaceId, benchmark) !== null).toBe(isAnswered);
+      }
+    }
+  });
+
+  it('pools a rival count with the same n as the brand count', () => {
+    for (const surfaceId of SURFACES) {
+      const rival = rivalSurfaceCount(q, surfaceId, benchmark, WINDOW);
+      expect(rival.n).toBe(surfaceCount(q, surfaceId, 'b', WINDOW).n);
+    }
+    expect(rivalSurfaceCount(q, 's1', benchmark, WINDOW)).toEqual({ k: 2, n: 4 });
+    expect(rivalSurfaceCount(q, 's4', benchmark, WINDOW)).toEqual({ k: 0, n: 0 });
+    expect(rivalSurfaceCount(q, 's5', benchmark, WINDOW)).toEqual({ k: 2, n: 3 });
+  });
+
+  it('makes a gap answer exactly a not_mentioned cell with a rival named', () => {
+    const gapCells = assessGap(q, options).gapAnswers.map((a) => `${a.week}|${a.surfaceId}`);
+    const flaggedCells = WINDOW.flatMap((week) =>
+      SURFACES.filter(
+        (surfaceId) =>
+          cellState(q.weeks.get(week), surfaceId, 'b') === 'not_mentioned' &&
+          rivalNamed(q.weeks.get(week), surfaceId, benchmark) === true,
+      ).map((surfaceId) => `${week}|${surfaceId}`),
+    );
+    expect(flaggedCells).toEqual(gapCells);
+    expect(gapCells.length).toBeGreaterThan(0);
   });
 });

@@ -172,6 +172,61 @@ describe('worklist', () => {
     expect(w.categoryRate).toMatchObject({ k: 8, n: 96 });
   });
 
+  it('carries the rival side on every in-scope row, consistent with the brand counts', () => {
+    const w = worklist();
+    expect(w.grid.length).toBeGreaterThan(0);
+    for (const row of w.grid) {
+      for (const surface of row.bySurface) {
+        const answered = surface.weeks.filter(
+          (cell) => cell.state === 'mentioned' || cell.state === 'not_mentioned',
+        );
+        for (const cell of surface.weeks) {
+          expect(cell.rivalNamed !== undefined).toBe(answered.includes(cell));
+        }
+        expect(surface.rivalCount?.n).toBe(surface.count.n);
+        expect(surface.rivalCount?.k).toBe(answered.filter((cell) => cell.rivalNamed).length);
+      }
+    }
+  });
+
+  it('marks the gap answers of a gap row as not_mentioned with a rival named', () => {
+    const w = worklist();
+    const row = w.grid.find((r) => r.questionSlug === w.gaps[0]?.question.slug);
+    const gapCells = row?.bySurface.flatMap((surface) =>
+      surface.weeks.filter((cell) => cell.state === 'not_mentioned' && cell.rivalNamed === true),
+    );
+    expect(gapCells?.length).toBeGreaterThan(0);
+  });
+
+  it('leaves the rival side out of a row whose question has no benchmark brand', () => {
+    const base = sampleSpec();
+    const [category] = base.categories;
+    if (category === undefined) throw new Error('sample has a category');
+    const spec: StoreSpec = {
+      ...base,
+      categories: [
+        {
+          ...category,
+          questions: [
+            ...category.questions,
+            { slug: 'q-lonely', text: '혼자 가기 좋은 카페', score: 10 },
+          ],
+        },
+      ],
+      answers: (week, slug) =>
+        slug === 'q-lonely'
+          ? SURFACES.map((surface) => ({ model: surface.id, entities: [BRAND.id] }))
+          : base.answers(week, slug),
+    };
+    const w = worklistOf(deriveSite(inputsFor(storeDir(spec))).worklists, BRAND.id);
+    const row = w.grid.find((r) => r.questionSlug === 'q-lonely');
+    expect(row).toBeDefined();
+    for (const surface of row?.bySurface ?? []) {
+      expect(surface).not.toHaveProperty('rivalCount');
+      for (const cell of surface.weeks) expect(cell).not.toHaveProperty('rivalNamed');
+    }
+  });
+
   it('lists clear then possible gaps, by GenRank score within a verdict', () => {
     const w = worklist();
     expect(w.gaps.map((gap) => [gap.question.slug, gap.verdict])).toEqual([
@@ -429,7 +484,7 @@ describe('fixtures/raw', () => {
       { week: '2026-11-22', state: 'not_measured' },
       { week: '2026-11-29', state: 'not_measured' },
       { week: '2026-12-06', state: 'not_measured' },
-      { week: '2026-12-13', state: 'mentioned' },
+      { week: '2026-12-13', state: 'mentioned', rivalNamed: true },
     ]);
     expect(sungsimdang?.change.verdict).toBe('insufficient_data');
   });
