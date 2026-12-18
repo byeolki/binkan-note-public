@@ -345,9 +345,6 @@ export const EntityRedirectSchema = z.looseObject({
 });
 export type EntityRedirect = z.infer<typeof EntityRedirectSchema>;
 
-/** A stored entity body: either the detail or, after a 301, the merge redirect. */
-export const EntityReadSchema = z.union([EntityRedirectSchema, EntityDetailResponseSchema]);
-
 export const EntitySearchResponseSchema = z.looseObject({
   meta: ApiResponseMetaSchema,
   entities: z.array(EntityCoreSchema),

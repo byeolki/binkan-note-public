@@ -55,7 +55,11 @@ export type TerminalErrorCode = (typeof TERMINAL_ERROR_CODES)[number];
  * - a slug in the body's `unchanged` list on the first read of a week gets a single-week read
  *   (`results?week=`) instead; its 404 `WEEK_NOT_MEASURED` becomes a `failed` record with that
  *   errorCode;
- * - a slug in `unchanged` on a repeat read of the same week keeps the record it already has.
+ * - a slug in `unchanged` on a repeat read of the same week keeps the record it already has only
+ *   when that record is `ok`, `missing` or a `failed` record with a terminal errorCode; a `stale`
+ *   record, a non-terminal `failed` record, or no record gets a single-week read instead, so a
+ *   week whose first attempt came back stale or failed can still seal.
+ * "First read" means the first read that stored a body for the slug in that week.
  */
 export interface RawRequestRecord {
   key: string;
@@ -170,9 +174,11 @@ export interface BrandRef {
 }
 export interface BrandIndexEntry extends BrandRef {
   /**
-   * Match terms for this brand, built per design 2.6 (entity name, name without a parenthetical
-   * qualifier, API aliases, name without 주식회사/㈜), deduplicated. Always includes `name`. The
-   * page check matches exactly these terms.
+   * The design 2.6 term list for this brand (entity name, name without a parenthetical qualifier,
+   * API aliases, name without 주식회사/㈜), deduplicated, before the length and stoplist filters.
+   * Always includes `name`, even a short one such as "CU". It is also the client search index.
+   * The page check matches these terms through `src/analysis/mention.ts`, which applies the
+   * length and stoplist filters itself.
    */
   aliases: string[];
   /** Hosts from `config/brand-hosts.json`; empty when the brand has no entry. */
@@ -187,8 +193,9 @@ export interface ChangeResult {
   verdict: ChangeVerdict;
   previous: WeeklyRate[];
   current: WeeklyRate[];
-  pValue: number | null;
-  notes: ContinuityNote[]; // pValue is never rendered
+  pValue: number | null; // never rendered
+  /** Notes for the weeks in `previous` plus `current`, which may reach before `Worklist.window`. */
+  notes: ContinuityNote[];
 }
 export interface MentionGridCell {
   week: WeekStart;
@@ -275,7 +282,13 @@ export interface EvidenceRef {
   week: WeekStart;
   surfaceId: SurfaceId;
 }
-/** Ranked by evidence count, display order. Its page is always in the gap's `sources.groups`. */
+/**
+ * Ranked by evidence count, display order. Its page is always in the gap's `sources.groups`,
+ * `label` equals that page's label, and the label is actionable (not `out_of_reach` or
+ * `unclassified`). A page whose check is `not_checked` / `not_run` may carry an item, so the
+ * checklist survives a page-check cut; whether a `not_checked` / `policy` or `unreachable` page
+ * gets one is up to the template table.
+ */
 export interface ActionItem {
   id: string;
   templateId: string;
@@ -312,6 +325,7 @@ export interface Worklist {
   brand: BrandRef;
   category: { key: string; nameKo: string; rank: number; totalRanked: number; genrankUrl: string };
   window: { fromWeek: WeekStart; toWeek: WeekStart };
+  /** Notes for the weeks in `window` only; `change.notes` covers the change test's weeks. */
   notes: ContinuityNote[];
   categoryRate: Rate;
   grid: MentionGridRow[];
@@ -327,9 +341,10 @@ export type PageCheckMode = 'headline' | 'secondary' | 'off';
 /**
  * Site-wide page-check state, so the site can tell whether to headline page checks.
  *
- * `coverage` counts every distinct URL among the panels' pages once. Mode rule: `off` when no
- * page-check record exists; `secondary` when reach = reachable / (reachable + unreachable) is
- * below `curated.pageCheck.reachThreshold` or has no denominator; otherwise `headline`.
+ * `coverage` counts every distinct URL among the panels' pages once. Mode rule: `off` exactly when
+ * `coverage.checked === 0` (records left over from earlier weeks do not count); `secondary` when
+ * reach = reachable / (reachable + unreachable), taken from this `coverage`, is below
+ * `curated.pageCheck.reachThreshold` or has no denominator; otherwise `headline`.
  */
 export interface SitePageCheck {
   mode: PageCheckMode;
@@ -352,9 +367,10 @@ export type PageFetchStatus = 'fetched' | 'unreachable' | 'not_checked';
  *
  * `url` equals `CitedPage.url`, verbatim (not the m.blog.naver.com rewrite). For a URL the pipeline
  * evaluates every brand in `DerivedSite.brands` whose `categories` include the category of a
- * worklist that cites the page, matching that brand's `BrandIndexEntry.aliases` (which include the
- * brand name) with the matcher in `src/analysis/mention.ts`, imported, never copied. A re-check
- * merges new brand entries into the existing record and keeps the earlier ones.
+ * worklist that cites the page, passing that brand's `BrandIndexEntry.aliases` to the matcher in
+ * `src/analysis/mention.ts` (imported, never copied), which applies the design 2.6 length and
+ * stoplist filters. A re-check merges new brand entries into the existing record and keeps the
+ * earlier ones.
  *
  * An entity id absent from `matchedChars` was not evaluated, and the analysis reports that brand
  * as `not_checked` / `not_run`. `ambiguous[id]` is true when only stoplisted aliases matched.

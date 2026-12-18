@@ -11,7 +11,6 @@ import {
   CategoryQuestionsResponseSchema,
   CategoryRankingsResponseSchema,
   EntityDetailResponseSchema,
-  EntityReadSchema,
   EntityRedirectSchema,
   EntitySearchResponseSchema,
   ModelsResponseSchema,
@@ -179,10 +178,10 @@ describe('API schemas stay lenient where real data varies', () => {
   });
 
   it('tells an entity detail from a merge redirect', () => {
-    const redirect = EntityReadSchema.parse({ redirected_to: { id: 'e2', slug: 'brand-two' } });
-    expect('redirected_to' in redirect).toBe(true);
-    const detail = EntityReadSchema.parse({ entity });
-    expect('entity' in detail).toBe(true);
-    expect(() => EntityReadSchema.parse({ unrelated: true })).toThrow();
+    const redirect = { redirected_to: { id: 'e2', slug: 'brand-two' } };
+    expect(() => EntityRedirectSchema.parse(redirect)).not.toThrow();
+    expect(() => EntityDetailResponseSchema.parse(redirect)).toThrow();
+    expect(() => EntityDetailResponseSchema.parse({ entity })).not.toThrow();
+    expect(() => EntityRedirectSchema.parse({ entity })).toThrow();
   });
 });

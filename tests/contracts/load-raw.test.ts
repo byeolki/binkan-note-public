@@ -269,6 +269,14 @@ describe('loadRaw failure modes', () => {
     expect(() => store.entity(GONE_ID)).toThrow(StoreFileError);
   });
 
+  it('rejects a 410 entity file without errorCode GONE', () => {
+    const storeDir = freshCopy();
+    editJson(join(storeDir, 'raw', 'entities', `${GONE_ID}.json`), (file) => {
+      (file['meta'] as Record<string, unknown>)['errorCode'] = 'NOT_FOUND';
+    });
+    expect(() => loadRaw(storeDir).entity(GONE_ID)).toThrow(StoreFileError);
+  });
+
   it('refuses record files outside the store', () => {
     const store = loadRaw(RAW_FIXTURE);
     const record = required(findGlobalRecord(store.week(LATEST_WEEK), 'runs'), 'runs');

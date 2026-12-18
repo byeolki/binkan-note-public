@@ -123,20 +123,25 @@ describe('RawWeekBundleSchema sealing', () => {
 });
 
 describe('EntityFileSchema', () => {
-  const file = (status: number, data: unknown) => ({
+  const file = (status: number, data: unknown, errorCode: string | null = null) => ({
     schemaVersion: 2,
     key: 'entities/e1',
-    meta: { ...META, route: '/entities/e1', status },
+    meta: { ...META, route: '/entities/e1', status, errorCode },
     data,
   });
 
   it('stores 200, 301 and 410 reads only, with no body exactly on a 410', () => {
     expect(() => EntityFileSchema.parse(file(200, { entity: {} }))).not.toThrow();
     expect(() => EntityFileSchema.parse(file(301, { redirected_to: {} }))).not.toThrow();
-    expect(() => EntityFileSchema.parse(file(410, null))).not.toThrow();
+    expect(() => EntityFileSchema.parse(file(410, null, 'GONE'))).not.toThrow();
     expect(() => EntityFileSchema.parse(file(404, null))).toThrow(/200, 301 and 410/);
-    expect(() => EntityFileSchema.parse(file(410, { entity: {} }))).toThrow(/410/);
+    expect(() => EntityFileSchema.parse(file(410, { entity: {} }, 'GONE'))).toThrow(/410/);
     expect(() => EntityFileSchema.parse(file(200, null))).toThrow(/410/);
+  });
+
+  it('requires errorCode GONE on a 410', () => {
+    expect(() => EntityFileSchema.parse(file(410, null))).toThrow(/errorCode GONE/);
+    expect(() => EntityFileSchema.parse(file(410, null, 'NOT_FOUND'))).toThrow(/errorCode GONE/);
   });
 });
 

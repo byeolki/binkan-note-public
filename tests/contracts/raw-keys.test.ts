@@ -124,6 +124,18 @@ describe('readQuestionResult', () => {
     expect(readQuestionResult(edited, '2026-12-13', 'cafes-best-general-6')).not.toBeNull();
   });
 
+  it('keeps the sealed fixture week on the documented unchanged -> single-week read flow', () => {
+    const bundle = store.week('2026-12-13');
+    const bulk = store.read(
+      bundle.questions['cafes-best-general'] ?? fail('bulk record'),
+      BulkResultsResponseSchema,
+    );
+    expect(bulk?.unchanged).toContain('cafes-best-general-3');
+    const record = bundle.questions['cafes-best-general-3'] ?? fail('week record');
+    expect(record.key).toBe(weekQuestionKey('cafes-best-general-3', '2026-12-13'));
+    expect(record).toMatchObject({ outcome: 'failed', meta: { errorCode: 'WEEK_NOT_MEASURED' } });
+  });
+
   it('throws when a bulk result is for another week', () => {
     dir = copyRawFixture();
     editJson(join(dir, 'raw', '2026-12-13', 'questions-results.json'), (file) => {

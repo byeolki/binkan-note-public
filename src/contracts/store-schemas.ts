@@ -22,6 +22,7 @@ import {
   type PageCheckMode,
   type PageCheckStatus,
   type SourcePanel,
+  type TerminalErrorCode,
   type PageFetchReason,
   type PageFetchStatus,
   type QuestionState,
@@ -225,10 +226,11 @@ export type RawResponseFile = z.infer<typeof RawResponseFileSchema>;
 
 const ENTITY_FILE_STATUSES: readonly number[] = [200, 301, 410];
 const HTTP_GONE = 410;
+const GONE_ERROR_CODE: TerminalErrorCode = 'GONE';
 
 /**
- * Envelope of `raw/entities/{id}.json`, written only for a 200, a 301 or a 410. A 410 (`GONE`)
- * stores `data: null`; every other entity file has a body.
+ * Envelope of `raw/entities/{id}.json`, written only for a 200, a 301 or a 410. A 410 carries
+ * errorCode `GONE` and stores `data: null`; every other entity file has a body.
  */
 export const EntityFileSchema = RawResponseFileSchema.extend({ meta: ApiMetaSchema })
   .refine((file) => ENTITY_FILE_STATUSES.includes(file.meta.status), {
@@ -236,6 +238,9 @@ export const EntityFileSchema = RawResponseFileSchema.extend({ meta: ApiMetaSche
   })
   .refine((file) => (file.data === null) === (file.meta.status === HTTP_GONE), {
     error: 'an entity file has data: null exactly when meta.status is 410',
+  })
+  .refine((file) => file.meta.status !== HTTP_GONE || file.meta.errorCode === GONE_ERROR_CODE, {
+    error: 'a 410 entity file must carry errorCode GONE',
   });
 
 /**
@@ -379,7 +384,7 @@ const BrandIndexEntrySchema = BrandRefSchema.extend({
     z.strictObject({ key: z.string(), nameKo: z.string(), rank: z.number().int().positive() }),
   ),
 }).refine((brand) => brand.aliases.includes(brand.name), {
-  error: 'aliases are the match terms and must include the brand name',
+  error: 'aliases are the unfiltered term list and must include the brand name',
 });
 
 const WeeklyRateSchema = z.strictObject({ week: WeekStartSchema, count: CountSchema });
@@ -630,6 +635,16 @@ const GapItemSchema = z
 
 const GAP_VERDICTS_LISTED: readonly GapVerdict[] = ['clear', 'possible'];
 
+/** An action's label is its page's label in every panel that shows the page, and is actionable. */
+function actionLabelMatchesPage(worklist: Pick<Worklist, 'gaps' | 'actions'>) {
+  const pages = worklist.gaps.flatMap((gap) => gap.sources.groups.flatMap((group) => group.pages));
+  return worklist.actions.every(
+    (action) =>
+      !NOT_ACTIONABLE.includes(action.label) &&
+      pages.every((page) => page.url !== action.pageUrl || page.label === action.label),
+  );
+}
+
 /** Every action evidence ref must be a citation of that page in the named question's gap. */
 function actionEvidenceIsCited(worklist: Pick<Worklist, 'gaps' | 'actions'>) {
   const citations = new Set<string>();
@@ -686,6 +701,9 @@ const WorklistSchema = z
   )
   .refine(actionEvidenceIsCited, {
     error: "every action evidence ref must appear in its page's citedBy for that question",
+  })
+  .refine(actionLabelMatchesPage, {
+    error: "an action's label must be its page's label and actionable",
   });
 
 function worklistKey(entityId: string, categoryKey: string) {
@@ -729,8 +747,8 @@ const SitePageCheckSchema = z
       .strictObject({ ...coverageShape, notRun: NonNegativeInt })
       .refine(hasCoverageSum, { error: COVERAGE_SUM_MESSAGE }),
   })
-  .refine((pageCheck) => pageCheck.mode !== 'off' || pageCheck.coverage.checked === 0, {
-    error: 'mode off means no page was checked',
+  .refine((pageCheck) => (pageCheck.mode === 'off') === (pageCheck.coverage.checked === 0), {
+    error: 'mode off exactly when coverage.checked is 0',
   })
   .refine((pageCheck) => pageCheck.mode !== 'headline' || pageCheck.coverage.reachable > 0, {
     error: 'mode headline needs reachable pages',

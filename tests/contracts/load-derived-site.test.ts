@@ -15,6 +15,7 @@ import {
   QUESTION_STATES,
   SchemaVersionMismatchError,
   loadDerivedSite,
+  type CitedPage,
   type DerivedSite,
 } from '@contracts/index';
 import { SITE_FIXTURE, STALE_SITE_FIXTURE, editJson, readJsonFile } from './helpers.ts';
@@ -22,6 +23,8 @@ import { SITE_FIXTURE, STALE_SITE_FIXTURE, editJson, readJsonFile } from './help
 const NON_ACTIONABLE = ['out_of_reach', 'unclassified'];
 const MIN_CHIP_BRANDS = 6;
 const TOP_PAGES_PER_GAP_QUESTION = 5;
+/** Cited in two worklists' panels, so it can disagree across panels. */
+const SHARED_UNREACHABLE_URL = 'https://blog.naver.com/sample-writer/100000001';
 
 function allGaps(site: DerivedSite) {
   return site.worklists.flatMap((worklist) => worklist.gaps);
@@ -69,6 +72,30 @@ function gapOf(site: DerivedSite, entityId: string, slug: string) {
     .find((g) => g.question.slug === slug);
   if (!gap) throw new Error(`fixture lost the ${entityId} gap ${slug}`);
   return gap;
+}
+
+/**
+ * Points the first action of the worklist that shows a matching page at that page, with one
+ * citation as evidence, and moves it to the end so the evidence-count order still holds.
+ */
+function retargetFirstAction(site: DerivedSite, matches: (page: CitedPage) => boolean) {
+  for (const worklist of site.worklists) {
+    for (const gap of worklist.gaps) {
+      const page = gap.sources.groups.flatMap((group) => group.pages).find(matches);
+      const action = worklist.actions[0];
+      if (!page || !action) continue;
+      const cite = first(page.citedBy, 'citation');
+      Object.assign(action, {
+        label: page.label,
+        pageUrl: page.url,
+        evidence: [{ questionSlug: gap.question.slug, week: cite.week, surfaceId: cite.surfaceId }],
+        evidenceCount: 1,
+      });
+      worklist.actions = [...worklist.actions.slice(1), action];
+      return;
+    }
+  }
+  throw new Error('fixture lost a matching page in a worklist with actions');
 }
 
 function featuredWorklist(site: DerivedSite) {
@@ -120,6 +147,15 @@ describe('loadDerivedSite', () => {
     expect(checks.some((c) => c.status === 'not_checked' && c.reason === 'policy')).toBe(true);
     expect(checks.some((c) => c.status === 'not_checked' && c.reason === 'not_run')).toBe(true);
     expect(checks.some((c) => c.status === 'mentioned' && c.ambiguous)).toBe(true);
+  });
+
+  it('shows place and news-portal pages as policy skips, as the pipeline would', () => {
+    const portalPages = allPages(site).filter((page) =>
+      ['place.naver.com', 'n.news.naver.com'].includes(page.domain),
+    );
+    expect(portalPages.length).toBeGreaterThan(0);
+    for (const page of portalPages)
+      expect(page.check).toMatchObject({ status: 'not_checked', reason: 'policy' });
   });
 
   it('covers the source panel and grid edge cases', () => {
@@ -322,7 +358,7 @@ describe('DerivedSiteSchema invariants', () => {
       issueAfter((site) => {
         const coverage = first(featuredWorklist(site).gaps, 'gap').sources.coverage;
         coverage.reachable += 1;
-        coverage.unreachable -= 1;
+        coverage.notCheckedPolicy -= 1;
       }),
     ).toMatch(/count this panel's pages/);
   });
@@ -349,21 +385,80 @@ describe('DerivedSiteSchema invariants', () => {
     ).toMatch(/mode off/);
   });
 
+  it('sets mode off exactly when no panel page was checked', () => {
+    const uncheckAll = (site: DerivedSite) => {
+      for (const page of allPages(site)) {
+        page.check = {
+          status: 'not_checked',
+          reason: 'not_run',
+          checkedAt: null,
+          matchedChars: 0,
+          ambiguous: false,
+        };
+      }
+      for (const gap of allGaps(site)) {
+        gap.sources.coverage = { checked: 0, reachable: 0, notCheckedPolicy: 0, unreachable: 0 };
+      }
+      const urls = new Set(allPages(site).map((page) => page.url));
+      site.pageCheck.coverage = {
+        checked: 0,
+        reachable: 0,
+        notCheckedPolicy: 0,
+        unreachable: 0,
+        notRun: urls.size,
+      };
+    };
+    expect(
+      issueAfter((site) => {
+        uncheckAll(site);
+        site.pageCheck.mode = 'off';
+      }),
+    ).toBeUndefined();
+    expect(
+      issueAfter((site) => {
+        uncheckAll(site);
+        site.pageCheck.mode = 'secondary';
+      }),
+    ).toMatch(/mode off/);
+  });
+
+  it("ties each action to its page's actionable label", () => {
+    expect(
+      issueAfter((site) => {
+        first(featuredWorklist(site).actions, 'action').label = 'media';
+      }),
+    ).toMatch(/action's label/);
+    expect(
+      issueAfter((site) => {
+        retargetFirstAction(site, (page) => page.label === 'out_of_reach');
+      }),
+    ).toMatch(/action's label/);
+  });
+
+  it('lets a page whose check did not run carry an action', () => {
+    expect(
+      issueAfter((site) => {
+        retargetFirstAction(site, (page) => page.check.reason === 'not_run');
+      }),
+    ).toBeUndefined();
+  });
+
   it('rejects one url with two fetch outcomes across panels', () => {
     expect(
       issueAfter((site) => {
         const panel = gapOf(site, 'ent-s004', 'sample-bakery-salt-bread').sources;
         const page = panel.groups
           .flatMap((group) => group.pages)
-          .find((p) => p.check.status === 'unreachable');
-        if (!page) throw new Error('fixture lost the unreachable page');
+          .find((p) => p.url === SHARED_UNREACHABLE_URL);
+        if (!page) throw new Error('fixture lost the shared unreachable page');
         page.check = {
           status: 'not_mentioned',
           checkedAt: '2026-12-15T02:00:00Z',
           matchedChars: 0,
           ambiguous: false,
         };
-        panel.coverage = { checked: 2, reachable: 2, notCheckedPolicy: 0, unreachable: 0 };
+        panel.coverage.reachable += 1;
+        panel.coverage.unreachable -= 1;
       }),
     ).toMatch(/one fetch outcome/);
   });
@@ -399,6 +494,11 @@ describe('DerivedSiteSchema invariants', () => {
         first(site.brands, 'brand').aliases = [];
       }),
     ).toMatch(/brand name/);
+    expect(
+      issueAfter((site) => {
+        Object.assign(first(site.brands, 'brand'), { name: 'CU', aliases: ['CU'] });
+      }),
+    ).toBeUndefined();
     expect(
       issueAfter((site) => {
         Object.assign(first(site.brands, 'brand'), { websiteHosts: 'dalbit-bakery.example' });

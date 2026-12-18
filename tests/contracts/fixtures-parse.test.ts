@@ -14,7 +14,6 @@ import {
   DerivedSiteSchema,
   EntityDetailResponseSchema,
   EntityFileSchema,
-  EntityReadSchema,
   EntitySearchResponseSchema,
   IdAliasFileSchema,
   ManifestSchema,
@@ -24,6 +23,7 @@ import {
   RawResponseFileSchema,
   RawWeekBundleSchema,
   RunsResponseSchema,
+  loadRaw,
 } from '@contracts/index';
 import { RAW_FIXTURE, SITE_FIXTURE, STALE_SITE_FIXTURE, readJsonFile } from './helpers.ts';
 
@@ -75,9 +75,8 @@ function schemaFor(path: string): { file: Parser; data: Parser | null } {
   if (rel.startsWith(`pagecheck${sep}`)) return { file: PageCheckRecordSchema, data: null };
   if (rel.startsWith(`api${sep}`)) return { file: required(API_SCHEMAS[name], name), data: null };
   if (name === 'bundle.json') return { file: RawWeekBundleSchema, data: null };
-  if (rel.startsWith(join('raw', 'entities'))) {
-    return { file: EntityFileSchema, data: EntityReadSchema };
-  }
+  // Entity bodies are checked through loadRaw, which picks the body schema by HTTP status.
+  if (rel.startsWith(join('raw', 'entities'))) return { file: EntityFileSchema, data: null };
   return {
     file: RawResponseFileSchema,
     data: RESPONSE_SCHEMAS[name] ?? QuestionResultsResponseSchema,
@@ -103,6 +102,15 @@ describe('raw fixture store', () => {
     if (data && envelope?.data !== null) {
       expect(() => data.parse(envelope?.data)).not.toThrow();
     }
+  });
+
+  it('stores every entity body in the shape its HTTP status picks', () => {
+    const store = loadRaw(RAW_FIXTURE);
+    const ids = readdirSync(join(RAW_FIXTURE, 'raw', 'entities')).map((name) =>
+      basename(name, '.json'),
+    );
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) expect(store.entity(id)).not.toBeNull();
   });
 
   it('holds no API key and no request headers', () => {
