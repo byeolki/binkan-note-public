@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { loadDerivedSite } from '@contracts/load-derived-site.ts';
-import { CuratedConfigSchema } from '@contracts/store-schemas.ts';
+import { readVersionedJson } from '@contracts/read-json.ts';
+import { CuratedConfigSchema, ManifestSchema } from '@contracts/store-schemas.ts';
 import type {
   BrandIndexEntry,
   CitedPage,
@@ -18,12 +20,79 @@ import { canonicalHost, partialSearchKeys, searchKeys, type SearchIndex } from '
 // Built by `npm run derive` from the synthetic store in fixtures/snapshot/generate-store.ts.
 const DEFAULT_SITE_JSON = 'fixtures/snapshot/site-derived.json';
 const CURATED_JSON = 'config/curated.json';
+// The store layout scripts/derive.ts writes: <DATA_DIR>/derived/<week>/site.json.
+const MANIFEST_FILE = 'manifest.json';
+const DERIVED_DIR = 'derived';
+const SITE_FILE = 'site.json';
+
+export type BuildEnv = Readonly<Record<string, string | undefined>>;
+
+export type SiteSource =
+  | { kind: 'site_json'; path: string }
+  | { kind: 'data_dir'; path: string }
+  | { kind: 'fixture'; path: string };
+
+/**
+ * Where the build reads its derived site: `SITE_JSON` if set; else, with `DATA_DIR` set, the
+ * site derive wrote for the store's newest sealed week; else the fixture snapshot.
+ *
+ * @throws Error when `DATA_DIR` is set and its manifest or that week's site.json is missing or
+ *   unreadable. A real-data build must never fall back to the fixture without saying so.
+ */
+export function siteSource(env: BuildEnv): SiteSource {
+  const siteJson = env['SITE_JSON'];
+  if (siteJson !== undefined) return { kind: 'site_json', path: siteJson };
+  const dataDir = env['DATA_DIR'];
+  if (dataDir === undefined) return { kind: 'fixture', path: DEFAULT_SITE_JSON };
+  const week = newestSealedWeek(dataDir);
+  const path = join(dataDir, DERIVED_DIR, week, SITE_FILE);
+  if (!existsSync(path)) {
+    throw new Error(
+      `DATA_DIR is set but ${path} does not exist; run \`npm run derive -- --data-dir ${dataDir}\` first`,
+    );
+  }
+  return { kind: 'data_dir', path };
+}
+
+function newestSealedWeek(dataDir: string): string {
+  const manifestPath = join(dataDir, MANIFEST_FILE);
+  try {
+    // `weeks` lists sealed weeks only, and ISO dates sort as strings.
+    const weeks = [...readVersionedJson(manifestPath, ManifestSchema).weeks].sort();
+    const newest = weeks.at(-1);
+    if (newest === undefined) throw new Error('the manifest lists no sealed week');
+    return newest;
+  } catch (error) {
+    throw new Error(`DATA_DIR is set but ${manifestPath} cannot be read`, { cause: error });
+  }
+}
+
+/**
+ * Loads the derived site from `siteSource(env)`.
+ *
+ * @throws Error when a `DATA_DIR` site does not parse or is sample data, since `DATA_DIR` marks
+ *   a build meant to publish live GenRank data.
+ */
+export function loadSite(env: BuildEnv): DerivedSite {
+  const source = siteSource(env);
+  if (source.kind !== 'data_dir') return loadDerivedSite(source.path);
+  let site: DerivedSite;
+  try {
+    site = loadDerivedSite(source.path);
+  } catch (error) {
+    throw new Error(`DATA_DIR is set but ${source.path} does not parse`, { cause: error });
+  }
+  if (site.manifest.dataMode === 'sample') {
+    throw new Error(`DATA_DIR is set but ${source.path} holds sample data (dataMode: 'sample')`);
+  }
+  return site;
+}
 
 let cachedSite: DerivedSite | undefined;
 
-/** The derived snapshot the whole build renders; `SITE_JSON` overrides the fixture path. */
+/** The derived site the whole build renders; see `siteSource` for where it comes from. */
 export function getSite(): DerivedSite {
-  cachedSite ??= loadDerivedSite(process.env['SITE_JSON'] ?? DEFAULT_SITE_JSON);
+  cachedSite ??= loadSite(process.env);
   return cachedSite;
 }
 
