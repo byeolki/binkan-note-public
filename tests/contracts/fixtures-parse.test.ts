@@ -5,10 +5,8 @@ import {
   BrandHostMapSchema,
   BulkResultsResponseSchema,
   CategoriesResponseSchema,
-  CategoryCitationsResponseSchema,
   CategoryGraphResponseSchema,
   CategoryHistoryResponseSchema,
-  CategoryMatrixResponseSchema,
   CategoryQuestionsResponseSchema,
   CategoryRankingsResponseSchema,
   DerivedSiteSchema,
@@ -43,8 +41,6 @@ const RESPONSE_SCHEMAS: Record<string, Parser> = {
 
 const API_SCHEMAS: Record<string, Parser> = {
   'categories.json': CategoriesResponseSchema,
-  'categories-matrix.json': CategoryMatrixResponseSchema,
-  'categories-citations.json': CategoryCitationsResponseSchema,
   'entities-search.json': EntitySearchResponseSchema,
   'entities-search-empty.json': EntitySearchResponseSchema,
   'questions-results-unchanged.json': BulkResultsResponseSchema,

@@ -53,20 +53,6 @@ const CASES: EndpointCase[] = [
     params: { language: 'ko', limit: '100' },
   },
   {
-    name: 'getMatrix',
-    body: apiFixture('categories-matrix.json'),
-    call: (client) => client.getMatrix('places-cafes', { limit: 50 }),
-    path: '/categories/places-cafes/matrix',
-    params: { language: 'ko', limit: '50' },
-  },
-  {
-    name: 'getCitations',
-    body: apiFixture('categories-citations.json'),
-    call: (client) => client.getCitations('places-cafes', { limit: 50, urls: 10 }),
-    path: '/categories/places-cafes/citations',
-    params: { language: 'ko', limit: '50', urls: '10' },
-  },
-  {
     name: 'getHistory',
     body: fixtureBody(`${CAFES}/history.json`),
     call: (client) => client.getHistory('places-cafes', { weeks: 26, top: 50 }),

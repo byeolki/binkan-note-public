@@ -7,10 +7,8 @@ import { z } from 'zod';
 import {
   ApiErrorBodySchema,
   BulkResultsResponseSchema,
-  CategoryCitationsResponseSchema,
   CategoryGraphResponseSchema,
   CategoryHistoryResponseSchema,
-  CategoryMatrixResponseSchema,
   CategoryQuestionsResponseSchema,
   CategoryRankingsResponseSchema,
   EntityDetailResponseSchema,
@@ -23,10 +21,8 @@ import type {
   ApiMeta,
   ApiResult,
   BulkResultsResponse,
-  CategoryCitationsResponse,
   CategoryGraphResponse,
   CategoryHistoryResponse,
-  CategoryMatrixResponse,
   CategoryQuestionsResponse,
   CategoryRankingsResponse,
   EntityDetailResponse,
@@ -130,11 +126,6 @@ export interface GenRankClient {
     key: string,
     options: { limit: number },
   ): Promise<ApiResult<CategoryRankingsResponse>>;
-  getMatrix(key: string, options: { limit: number }): Promise<ApiResult<CategoryMatrixResponse>>;
-  getCitations(
-    key: string,
-    options: { limit: number; urls: number },
-  ): Promise<ApiResult<CategoryCitationsResponse>>;
   /** `entity` adds that entity's rows to the top-N series (the API's `entity` parameter). */
   getHistory(
     key: string,
@@ -455,13 +446,6 @@ export function createGenRankClient(options: GenRankClientOptions): GenRankClien
     getRankings: (key, { limit }) =>
       single(categoryRoute(key, 'rankings'), CategoryRankingsResponseSchema, {
         limit: String(limit),
-      }),
-    getMatrix: (key, { limit }) =>
-      single(categoryRoute(key, 'matrix'), CategoryMatrixResponseSchema, { limit: String(limit) }),
-    getCitations: (key, { limit, urls }) =>
-      single(categoryRoute(key, 'citations'), CategoryCitationsResponseSchema, {
-        limit: String(limit),
-        urls: String(urls),
       }),
     getHistory: (key, { weeks, top, entity }) =>
       single(categoryRoute(key, 'history'), CategoryHistoryResponseSchema, {
