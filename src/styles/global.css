@@ -193,6 +193,11 @@ main {
   color: var(--color-ink);
 }
 
+/* Wide enough that Malgun Gothic keeps the landing sub-headline on one line above the grid. */
+.hero .sub-headline {
+  max-width: 46rem;
+}
+
 .chips-title {
   margin: 0 0 0.35rem;
   font-size: 0.95rem;

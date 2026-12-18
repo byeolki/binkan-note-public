@@ -591,14 +591,15 @@ test.describe('landing first screen and 404', () => {
         (row) => row.getBoundingClientRect().top + window.scrollY,
       );
       expect(top).toBeLessThan(DESKTOP_FOLD);
-      // Both count lines of every cell in the row, not just the row's top.
-      const countsBottom = await firstRow.evaluate((row) =>
-        Math.max(
-          ...[...row.querySelectorAll('.cell-count')].map(
-            (count) => count.getBoundingClientRect().bottom + window.scrollY,
-          ),
-        ),
-      );
+      // Every count line of every cell in the row, not just the row's top. Grids without a
+      // comparison side render `.cell-text` only, so both are measured.
+      const { measured, countsBottom } = await firstRow.evaluate((row) => {
+        const bottoms = [...row.querySelectorAll('.cell-count, .cell-text')].map(
+          (count) => count.getBoundingClientRect().bottom + window.scrollY,
+        );
+        return { measured: bottoms.length, countsBottom: Math.max(...bottoms) };
+      });
+      expect(measured).toBeGreaterThan(0);
       info.annotations.push({
         type: 'counts-bottom',
         description: `${font}: ${String(countsBottom)}`,
