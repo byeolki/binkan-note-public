@@ -11,7 +11,7 @@ import {
 } from '../../src/components/copy.ts';
 import type { DerivedSite, Worklist } from '../../src/contracts/types.ts';
 
-const SITE_JSON = 'fixtures/snapshot/site.json';
+const SITE_JSON = 'fixtures/snapshot/site-derived.json';
 const STALE_SITE_JSON = 'fixtures/snapshot/site-stale.json';
 const ATTRIBUTION = '출처: GenRank.com';
 const DERIVED_TAG = '자체 계산 (GenRank.com 집계 기반, GenRank 점수 아님)';
@@ -123,7 +123,12 @@ function expectedBlockWeeks(route: string): Record<string, string[]> {
   const weeks: Record<string, string[]> = { question: [week], strip: [week], quotes: [week] };
   if (gap !== undefined) {
     const fallback = gap.sources.graphFallback;
-    weeks['sources'] = [gap.sources.week, ...(fallback === null ? [] : [fallback.window.toWeek])];
+    const fallbackWeeks = fallback === null ? [] : [fallback.window.toWeek];
+    // With page checks secondary or off, the domain flow leads the panel.
+    weeks['sources'] =
+      site.pageCheck.mode === 'headline'
+        ? [gap.sources.week, ...fallbackWeeks]
+        : [...fallbackWeeks, gap.sources.week];
   }
   return weeks;
 }
@@ -209,7 +214,11 @@ test.describe('first visit flow', () => {
         questions: featured.grid.length,
         clearGaps: featured.gaps.filter((g) => g.verdict === 'clear').length,
         possibleGaps: featured.gaps.filter((g) => g.verdict === 'possible').length,
-        topGap: { brandRate: firstGap.brandRate, benchmarkRate: firstGap.benchmark.rate },
+        topGap: {
+          verdict: firstGap.verdict,
+          brandRate: firstGap.brandRate,
+          benchmarkRate: firstGap.benchmark.rate,
+        },
       }),
     );
     await expect(
@@ -482,6 +491,11 @@ test.describe('built files', () => {
         });
         for (const file of ['index.html', questionHtml]) {
           const html = readFileSync(join(outDir, file), 'utf8');
+          if (file === questionHtml && firstGap.sources.graphFallback !== null) {
+            const fallbackAt = html.indexOf('data-testid="graph-fallback"');
+            expect(fallbackAt).toBeGreaterThan(-1);
+            expect(fallbackAt).toBeLessThan(html.indexOf('class="page-list"'));
+          }
           if (mode === 'secondary') {
             expect(html).toContain(PAGE_CHECK_SECONDARY_NOTE);
             expect(html).toContain('check-mode-secondary');

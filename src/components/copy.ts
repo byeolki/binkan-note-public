@@ -1,3 +1,4 @@
+import { isRankMoveWithinNoise } from '../analysis/stats.ts';
 import type {
   ActionabilityClass,
   CellState,
@@ -30,27 +31,31 @@ export const TAGS_NOTE = '키워드 일치 (자체 분류)';
 export const GRAPH_FALLBACK_TITLE =
   '경쟁사를 언급한 답변이 인용한 도메인 vs 우리 브랜드를 언급한 답변이 인용한 도메인';
 export const GRAPH_FALLBACK_LABEL = '4주 도메인 흐름 (GenRank.com 집계)';
+/** The fallback's numbers are our lower bound over GenRank's links, not GenRank figures. */
+export const GRAPH_FALLBACK_NOTE =
+  '숫자는 GenRank.com 링크 집계로 계산한 최솟값입니다. 한 답변이 여러 경쟁사를 언급하면 가장 많이 잡힌 경쟁사 한 곳의 수만 셉니다.';
 export const SEARCH_LABEL = '브랜드 찾기';
 export const SEARCH_PLACEHOLDER = '브랜드 이름 또는 홈페이지 주소';
 export const SEARCH_SUBMIT = '찾기';
 export const SEARCH_FAILED = '브랜드 목록을 불러오지 못했습니다.';
 export const BRANDS_TITLE = '다루는 브랜드';
 
-/** The "Not covered" lead from the copy table; the chips and nearest brands follow it. */
+/** The "Not covered" lead from the copy table; the chips follow it. */
 export function uncoveredLead(categoryCount: number): string {
   return `아직 분석 범위에 없는 브랜드입니다. 지금 다루는 카테고리 ${String(categoryCount)}개:`;
+}
+
+export const SEARCH_TOO_SHORT = '두 글자 이상 입력해 주세요.';
+export const SUGGESTION_LEAD = '혹시 ';
+
+/** "을 찾으셨나요?" or "를 찾으셨나요?", after the last suggested brand name. */
+export function suggestionTail(lastName: string): string {
+  return `${withObject(lastName).slice(lastName.length)} 찾으셨나요?`;
 }
 
 export const CHECKLIST_TITLE = '할 수 있는 일';
 export const GENRANK_LINK = 'GenRank.com에서 보기';
 export const NOT_RECOMMENDED_TITLE = '권하지 않는 방법';
-export const NOT_RECOMMENDED = [
-  '가짜 후기',
-  '대가 미표시 협찬',
-  '위키 홍보성 편집',
-  '키워드 도배 페이지',
-  '순위 보장 대행 계약',
-] as const;
 export const LIMITS_TITLE = '이 도구가 알려주지 못하는 것';
 export const LIMITS = [
   '인용된 페이지에 실리면 추천된다는 인과는 증명하지 못합니다.',
@@ -74,7 +79,7 @@ export const CHANGE_VERDICT: Record<ChangeVerdict, string> = {
 export const CONTINUITY_NOTE: Record<ContinuityNote, string> = {
   panel_change: '12월 6일부터 AI 8곳에서 6곳으로 바뀜. 두 기간 모두 현재 6곳만 비교',
   entity_merge:
-    '12월 13일부터 띄어쓰기만 다른 이름을 같은 브랜드로 합침. 이전 주는 합쳐진 id로 다시 묶어 계산',
+    '12월 13일부터 띄어쓰기만 다른 이름을 같은 브랜드로 합침. 이전 주는 합쳐진 브랜드로 다시 묶어 계산',
   surface_model_change: '11월 15일에 AI 한 곳의 답변 모델이 바뀜. 같은 서비스로 이어서 계산',
 };
 
@@ -88,6 +93,32 @@ export const SOURCE_LABEL: Record<ActionabilityClass, string> = {
   out_of_reach: '손댈 수 없음',
   unclassified: '미분류',
 };
+
+/**
+ * The next step for each label that has one: the "할 수 있는 일" column on `/about` and the "할 일"
+ * line of each checklist item read the same string.
+ */
+export const NEXT_STEP: Record<ActionableClass, string> = {
+  own_site: '이미 인용되는 자사 페이지를 다듬기',
+  review_platform: '실제 고객 리뷰 받기, 리뷰에 답하기',
+  directory_listing: '자사 정보를 등록하고 빠진 항목 채우기',
+  media: '사실 중심 보도 자료 내기',
+  comparison_site: '근거 자료를 붙여 포함이나 정정 요청하기',
+  community: '공식 채널 운영, 대가 관계를 밝힌 협업',
+};
+
+export const NEXT_STEP_LABEL = '할 일';
+
+function hasNextStep(label: ActionabilityClass): label is ActionableClass {
+  return label !== 'out_of_reach' && label !== 'unclassified';
+}
+
+/** The next step for a label, or null for labels without one (checklist items never have those). */
+export function nextStepFor(label: ActionabilityClass): string | null {
+  return hasNextStep(label) ? NEXT_STEP[label] : null;
+}
+
+export type ActionableClass = Exclude<ActionabilityClass, 'out_of_reach' | 'unclassified'>;
 
 export const CELL_STATE: Record<CellState, string> = {
   mentioned: '언급됨',
@@ -176,24 +207,35 @@ export function withObject(word: string): string {
 
 /**
  * The landing's finding for the featured case, from fields already on the page. Clear and possible
- * gaps are counted apart so a possible gap never reads as a fact.
+ * gaps are counted apart, and a possible gap is worded as a possibility, never as a fact.
  */
 export function findingSentence(input: {
   brand: string;
   questions: number;
   clearGaps: number;
   possibleGaps: number;
-  topGap: { brandRate: Count; benchmarkRate: Count } | undefined;
+  topGap: { verdict: GapVerdict; brandRate: Count; benchmarkRate: Count } | undefined;
 }): string {
   const { brand, questions, clearGaps, possibleGaps, topGap } = input;
   if (clearGaps + possibleGaps === 0) return NO_GAP;
-  const parts = [
-    ...(clearGaps > 0 ? [`${String(clearGaps)}개에서 분명한 격차`] : []),
-    ...(possibleGaps > 0 ? [`${String(possibleGaps)}개에서 격차 가능성`] : []),
-  ];
-  const lead = `${withTopic(brand)} 질문 ${String(questions)}개 중 ${parts.join(', ')}이 보였습니다.`;
+  const lead =
+    clearGaps === 0
+      ? `${withTopic(brand)} 질문 ${String(questions)}개 중 ${String(possibleGaps)}개에서 격차 가능성이 보였습니다. 분명한 격차로 판정된 질문은 없습니다.`
+      : `${withTopic(brand)} 질문 ${String(questions)}개 중 ${[
+          `${String(clearGaps)}개에서 분명한 격차`,
+          ...(possibleGaps > 0 ? [`${String(possibleGaps)}개에서 격차 가능성`] : []),
+        ].join(', ')}이 보였습니다.`;
   if (topGap === undefined) return lead;
-  return `${lead} 맨 위 질문에서 비교 브랜드 중앙값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
+  const where = topGap.verdict === 'clear' ? '맨 위 질문에서' : '격차 가능성이 있는 맨 위 질문에서';
+  return `${lead} ${where} 비교 브랜드 중앙값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
+}
+
+/**
+ * Answers in the window whose text names the brand while GenRank's list for them does not. The
+ * count covers every such answer, gap evidence or not, so it is not worded as removed evidence.
+ */
+export function textMentionsLine(count: number): string {
+  return `답변 ${String(count)}개는 본문에 브랜드 이름이 있으나 GenRank.com 집계에는 없습니다 (근거로 쓰지 않음)`;
 }
 
 export function surfacesLine(rivalSurfaces: number, brandSurfaces: number, brand: string): string {
@@ -246,34 +288,57 @@ function sumCounts(rates: readonly WeeklyRate[]): Count {
   });
 }
 
-/** The counts behind the change verdict: "최근 4주 답변 72개 중 2개 · 이전 4주 답변 72개 중 2개". */
+export const CHANGE_POOL_LABEL = '8주 모두 답한 질문 기준';
+
+/**
+ * The counts behind the change verdict: "8주 모두 답한 질문 기준: 최근 4주 답변 72개 중 2개 · 이전 4주
+ * 답변 72개 중 2개". The change test pools only questions answered in all eight weeks, so these
+ * counts can be smaller than the four-week rate's; the label says which pool they come from.
+ */
 export function changeCountsLine(change: Pick<ChangeResult, 'current' | 'previous'>): string {
   const current = `최근 ${String(change.current.length)}주 ${countLine(sumCounts(change.current))}`;
-  if (change.previous.length === 0) return `${current} · 이전 기간 기록 없음`;
-  return `${current} · 이전 ${String(change.previous.length)}주 ${countLine(sumCounts(change.previous))}`;
+  const previous =
+    change.previous.length === 0
+      ? '이전 기간 기록 없음'
+      : `이전 ${String(change.previous.length)}주 ${countLine(sumCounts(change.previous))}`;
+  return `${CHANGE_POOL_LABEL}: ${current} · ${previous}`;
+}
+
+export interface RankMove {
+  previous: number;
+  latest: number;
+  within: boolean;
 }
 
 /**
- * Whether this week's GenRank rank move sits inside the noise band (median absolute weekly move).
- * null when the band or either of the last two ranks is missing.
+ * This week's GenRank rank move against the noise band, judged by the analysis rule. null when
+ * the band or either of the last two ranks is missing.
  */
-export function rankMoveWithinBand(
+export function rankMove(
   series: readonly { rank: number | null }[],
   band: number | null,
-): { move: number; within: boolean } | null {
+): RankMove | null {
   const latest = series.at(-1)?.rank ?? null;
   const previous = series.at(-2)?.rank ?? null;
   if (band === null || latest === null || previous === null) return null;
-  const move = Math.abs(latest - previous);
-  return { move, within: move <= band };
+  return { previous, latest, within: isRankMoveWithinNoise(latest - previous, band) };
 }
 
-export function rankMoveLine(result: { move: number; within: boolean }, band: number): string {
-  if (result.within) {
-    return `이번 주 순위 변화는 흔들림 범위 안 (이동 ${String(result.move)}계단, 흔들림 범위 ±${String(band)}계단)`;
-  }
-  return `이번 주 순위 변화가 흔들림 범위보다 큼 (이동 ${String(result.move)}계단, 흔들림 범위 ±${String(band)}계단)`;
+/** "10위 → 9위 (1계단)", or "(변동 없음)" when the rank held. */
+export function rankMoveSteps(move: Pick<RankMove, 'previous' | 'latest'>): string {
+  const steps = Math.abs(move.latest - move.previous);
+  const size = steps === 0 ? '변동 없음' : `${String(steps)}계단`;
+  return `${String(move.previous)}위 → ${String(move.latest)}위 (${size})`;
 }
+
+export function rankMoveLine(move: RankMove, band: number): string {
+  const verdict = move.within
+    ? '이번 주 순위 변화는 흔들림 범위 안'
+    : '이번 주 순위 변화가 흔들림 범위보다 큼';
+  return `${verdict}: ${rankMoveSteps(move)}, 흔들림 범위 ±${String(band)}계단`;
+}
+
+export const RANK_LEGEND = '흔들림 범위: 지난주 순위 ± 주마다 순위가 움직인 폭의 중앙값';
 
 export const RANK_BAND_UNAVAILABLE = '순위 기록이 부족해 흔들림 범위를 계산하지 않았습니다.';
 

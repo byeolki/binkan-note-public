@@ -3,17 +3,15 @@ import type { PageCheckMode, SourcePanel, Surface } from '@contracts/types.ts';
 import CitedPageRow from './CitedPageRow.astro';
 import Derived from './Derived.astro';
 import DerivedNote from './DerivedNote.astro';
+import GraphFallback from './GraphFallback.astro';
 import SourceLine from './SourceLine.astro';
 import {
-  GRAPH_FALLBACK_LABEL,
-  GRAPH_FALLBACK_TITLE,
   NO_CITED_PAGES,
   PAGE_CHECK_EXPLAINER,
   PAGE_CHECK_SECONDARY_NOTE,
   SOURCE_LABEL,
   UNCITED,
   coverageLine,
-  shortWeek,
 } from './copy.ts';
 import { panelPages, surfaceName } from './site-data.ts';
 
@@ -32,6 +30,8 @@ const hasSkippedPages = pages.some(
 );
 const hasPages = panel.citedPages > 0;
 const fallback = panel.graphFallback;
+// Design 2.6: when page checks are secondary or did not run, the domain flow leads the panel.
+const fallbackLeads = pageCheckMode !== 'headline';
 ---
 
 <section class="block" id="sources" aria-labelledby="sources-title" data-block="sources">
@@ -81,6 +81,9 @@ const fallback = panel.graphFallback;
       </p>
     )}
   </div>
+  {fallback !== null && fallbackLeads && (
+    <GraphFallback fallback={fallback} brandName={brandName} />
+  )}
   {hasPages ? (
     <ul class="page-list">
       {pages.map((page) => (
@@ -101,34 +104,7 @@ const fallback = panel.graphFallback;
   <div class="block-foot">
     <SourceLine week={panel.week} />
   </div>
-  {fallback !== null && (
-    <div class="fallback" data-testid="graph-fallback">
-      <h3>{GRAPH_FALLBACK_TITLE}</h3>
-      <p class="block-sub">
-        {GRAPH_FALLBACK_LABEL}, {shortWeek(fallback.window.fromWeek)}~
-        {shortWeek(fallback.window.toWeek)}
-      </p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="도메인 흐름 표">
-        <table class="flow">
-          <thead>
-            <tr>
-              <th scope="col">도메인</th>
-              <th scope="col">경쟁사 언급 답변</th>
-              <th scope="col">{brandName} 언급 답변</th>
-            </tr>
-          </thead>
-          <tbody>
-            {fallback.domains.map((flow) => (
-              <tr>
-                <th scope="row">{flow.domain}</th>
-                <td>{flow.rivalAnswers}</td>
-                <td>{flow.brandAnswers}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <SourceLine week={fallback.window.toWeek} />
-    </div>
+  {fallback !== null && !fallbackLeads && (
+    <GraphFallback fallback={fallback} brandName={brandName} />
   )}
 </section>

@@ -17,6 +17,7 @@ import {
   cellCountLine,
   shortWeek,
   surfacesLine,
+  textMentionsLine,
 } from '../../../../../components/copy.ts';
 import { auditPath, getSite, surfaceName } from '../../../../../components/site-data.ts';
 import Base from '../../../../../layouts/Base.astro';
@@ -84,6 +85,11 @@ const weeks = row.bySurface[0]?.weeks.map((cell) => cell.week) ?? [];
             <Derived>{surfacesLine(gap.rivalSurfaces, gap.brandSurfaces, brand)}</Derived>
           </li>
           <li>비교 브랜드: {gap.benchmark.brands.map((b) => b.name).join(', ')}</li>
+          {(gap.textMentionsNotCounted ?? 0) > 0 && (
+            <li data-testid="text-mentions">
+              <Derived>{textMentionsLine(gap.textMentionsNotCounted ?? 0)}</Derived>
+            </li>
+          )}
           <li>
             <DerivedShort />
           </li>

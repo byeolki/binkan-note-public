@@ -22,6 +22,17 @@ const groups = coveredByCategory(site);
     </p>
   </header>
   <BrandSearch id="brands-search" />
+  <nav class="chips-nav category-chips" aria-label="카테고리로 이동" data-testid="category-chips">
+    <ul class="chips">
+      {groups.map((group) => (
+        <li>
+          <a class="chip" href={`#cat-${group.key}`} data-category-chip={group.key}>
+            {group.nameKo}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
   <section class="block" aria-labelledby="covered-title" data-block="brands">
     <div class="block-head">
       <h2 id="covered-title">카테고리별 브랜드</h2>

@@ -14,8 +14,13 @@ export interface SearchCategory {
 export interface SearchEntry {
   id: string;
   name: string;
-  /** Normalized name, aliases and website hosts. */
+  /** Normalized name, aliases and full website hosts, for exact matches. */
   keys: string[];
+  /**
+   * Normalized name, aliases and the host labels before the public suffix, for partial matches
+   * and the nearest brands, so a query such as "co" or "kr" does not match every host.
+   */
+  partialKeys: string[];
   /** Website hosts without a leading www., for the same-host rule. */
   hosts: string[];
   categories: SearchCategory[];
@@ -33,6 +38,7 @@ export interface SearchIndex {
 
 export type SearchResult =
   | { kind: 'empty' }
+  | { kind: 'too_short' }
   | { kind: 'match'; entries: SearchEntry[] }
   | { kind: 'uncovered'; nearest: SearchEntry[] };
 
@@ -41,8 +47,37 @@ const LEADING_WWW = /^www\./u;
 const HOST_LIKE = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/u;
 const MIN_PARTIAL_CHARS = 2;
 const NEAREST_LIMIT = 3;
-/** Normalized edit distance above which a covered brand is too far to suggest. */
-const MAX_NEAREST_DISTANCE = 0.6;
+/**
+ * Normalized edit distance above which a covered brand is too far to suggest: about one edit per
+ * three characters. Looser values let a shared generic suffix (커피, 베이글) pass for a near miss.
+ */
+const MAX_NEAREST_DISTANCE = 0.34;
+/**
+ * Public suffixes stripped from hosts before partial matching, longest first. `example` keeps the
+ * sample hosts behaving like real ones.
+ */
+const PUBLIC_SUFFIXES = [
+  'co.kr',
+  'or.kr',
+  'ne.kr',
+  'go.kr',
+  'ac.kr',
+  're.kr',
+  'pe.kr',
+  'com',
+  'net',
+  'org',
+  'kr',
+  'co',
+  'io',
+  'me',
+  'app',
+  'shop',
+  'site',
+  'info',
+  'biz',
+  'example',
+];
 
 /** A website host without scheme, path or leading www., lowercased. */
 export function canonicalHost(text: string): string {
@@ -57,15 +92,40 @@ export function normalizeQuery(text: string): string {
   return normalizeForMatch(HOST_LIKE.test(host) ? host : text);
 }
 
-export function searchKeys(input: {
+/** The host labels before its public suffix ("gureum" for "m.gureum.co.kr"); '' when none. */
+export function hostLabels(host: string): string {
+  const canonical = canonicalHost(host);
+  const suffix = PUBLIC_SUFFIXES.find(
+    (candidate) => canonical === candidate || canonical.endsWith(`.${candidate}`),
+  );
+  if (suffix === undefined) return canonical;
+  return canonical.slice(0, Math.max(0, canonical.length - suffix.length - 1));
+}
+
+interface KeyInput {
   name: string;
   aliases: readonly string[];
   hosts: readonly string[];
-}): string[] {
-  const keys = [input.name, ...input.aliases]
-    .map(normalizeForMatch)
-    .concat(input.hosts.map((host) => normalizeForMatch(canonicalHost(host))));
+}
+
+function distinctKeys(keys: readonly string[]): string[] {
   return [...new Set(keys.filter((key) => key !== ''))];
+}
+
+export function searchKeys(input: KeyInput): string[] {
+  return distinctKeys(
+    [input.name, ...input.aliases]
+      .map(normalizeForMatch)
+      .concat(input.hosts.map((host) => normalizeForMatch(canonicalHost(host)))),
+  );
+}
+
+export function partialSearchKeys(input: KeyInput): string[] {
+  return distinctKeys(
+    [input.name, ...input.aliases]
+      .map(normalizeForMatch)
+      .concat(input.hosts.map((host) => normalizeForMatch(hostLabels(host)))),
+  );
 }
 
 /** Levenshtein distance divided by the longer length: 0 is equal, 1 shares nothing. */
@@ -84,8 +144,9 @@ export function normalizedEditDistance(a: string, b: string): number {
   return (previous[b.length] ?? longer) / longer;
 }
 
+/** A query host counts only with a label beyond a known suffix, so "co.kr" shares no host. */
 function sharesHost(entry: SearchEntry, queryHost: string): boolean {
-  if (!HOST_LIKE.test(queryHost)) return false;
+  if (!HOST_LIKE.test(queryHost) || hostLabels(queryHost) === '') return false;
   return entry.hosts.some(
     (host) =>
       host === queryHost || queryHost.endsWith(`.${host}`) || host.endsWith(`.${queryHost}`),
@@ -98,7 +159,7 @@ function nearestEntries(index: SearchIndex, query: string, queryHost: string): S
     .filter((entry) => !sameHost.includes(entry))
     .map((entry) => ({
       entry,
-      distance: Math.min(...entry.keys.map((key) => normalizedEditDistance(query, key))),
+      distance: Math.min(...entry.partialKeys.map((key) => normalizedEditDistance(query, key))),
     }))
     .filter((item) => item.distance <= MAX_NEAREST_DISTANCE)
     .sort((a, b) => a.distance - b.distance || a.entry.name.localeCompare(b.entry.name, 'ko'))
@@ -107,18 +168,20 @@ function nearestEntries(index: SearchIndex, query: string, queryHost: string): S
 }
 
 /**
- * Exact key matches win; otherwise keys that contain the query (two characters or more). No match
- * gives the uncovered state with the nearest covered brands, same host first.
+ * Exact key matches win; otherwise partial keys that contain the query. A query under two
+ * characters asks for more; any other miss gives the uncovered state with the nearest covered
+ * brands, same host first.
  */
 export function searchBrands(index: SearchIndex, rawQuery: string): SearchResult {
   const query = normalizeQuery(rawQuery);
   if (query === '') return { kind: 'empty' };
   const exact = index.entries.filter((entry) => entry.keys.includes(query));
   if (exact.length > 0) return { kind: 'match', entries: exact };
-  if (query.length >= MIN_PARTIAL_CHARS) {
-    const partial = index.entries.filter((entry) => entry.keys.some((key) => key.includes(query)));
-    if (partial.length > 0) return { kind: 'match', entries: partial };
-  }
+  if (query.length < MIN_PARTIAL_CHARS) return { kind: 'too_short' };
+  const partial = index.entries.filter((entry) =>
+    entry.partialKeys.some((key) => key.includes(query)),
+  );
+  if (partial.length > 0) return { kind: 'match', entries: partial };
   return { kind: 'uncovered', nearest: nearestEntries(index, query, canonicalHost(rawQuery)) };
 }
 

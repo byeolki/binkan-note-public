@@ -1,17 +1,18 @@
 ---
-import type { Surface, Worklist } from '@contracts/types.ts';
-import type { EvidenceRef } from '@contracts/types.ts';
+import type { EvidenceRef, Surface, Worklist } from '@contracts/types.ts';
+import { NOT_RECOMMENDED_PRACTICES_KO } from '../analysis/actions.ts';
 import Derived from './Derived.astro';
 import DerivedNote from './DerivedNote.astro';
 import SourceLine from './SourceLine.astro';
 import {
   CHECKLIST_TITLE,
-  NOT_RECOMMENDED,
+  NEXT_STEP_LABEL,
+  nextStepFor,
   NOT_RECOMMENDED_TITLE,
   SOURCE_LABEL,
   shortWeek,
 } from './copy.ts';
-import { actionsPath, questionPath, surfaceName } from './site-data.ts';
+import { actionsPath, printHref, questionPath, surfaceName } from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
@@ -19,8 +20,13 @@ interface Props {
   limit?: number;
   showNotRecommended?: boolean;
   headingLevel?: 'h2' | 'h3';
-  /** `checklist` opens the evidence, names the rivals and drops the link to the checklist page. */
+  /**
+   * `checklist` opens the evidence, names the rivals, adds the print fields and drops the link to
+   * the checklist page.
+   */
   variant?: 'summary' | 'checklist';
+  /** Id of a heading outside the list that names it; the list then renders no heading of its own. */
+  labelledBy?: string;
 }
 
 const {
@@ -30,11 +36,13 @@ const {
   showNotRecommended = true,
   headingLevel = 'h2',
   variant = 'summary',
+  labelledBy,
 } = Astro.props;
 const isChecklist = variant === 'checklist';
 const Heading = headingLevel;
 const actions = limit === undefined ? worklist.actions : worklist.actions.slice(0, limit);
-const headingId = `actions-${worklist.brand.id}-${worklist.category.key}`;
+const headingId = labelledBy ?? `actions-${worklist.brand.id}-${worklist.category.key}`;
+const site = Astro.site;
 
 /** Evidence grouped by question, in first-seen order, so each group can link to its own panel. */
 function byQuestion(evidence: readonly EvidenceRef[]): { slug: string; refs: EvidenceRef[] }[] {
@@ -52,7 +60,7 @@ function questionText(slug: string): string {
 {actions.length > 0 && (
   <section class="block" aria-labelledby={headingId} data-block="actions">
     <div class="block-head">
-      <Heading id={headingId}>{CHECKLIST_TITLE}</Heading>
+      {labelledBy === undefined && <Heading id={headingId}>{CHECKLIST_TITLE}</Heading>}
       {limit !== undefined && worklist.actions.length > limit && (
         <p class="block-sub">
           <Derived>
@@ -68,9 +76,15 @@ function questionText(slug: string): string {
         return (
           <li class="action" data-action={action.id}>
             <div class="action-head">
+              {isChecklist && <span class="print-only tick-box" aria-hidden="true" />}
               <span class={`label label-${action.label}`}>{SOURCE_LABEL[action.label]}</span>
               <strong>{action.titleKo}</strong>
             </div>
+            {isChecklist && nextStepFor(action.label) !== null && (
+              <p class="next-step" data-next-step>
+                <span class="next-step-label">{NEXT_STEP_LABEL}:</span> {nextStepFor(action.label)}
+              </p>
+            )}
             <p>{action.detailKo}</p>
             <p class="page-detail">
               대상 페이지:{' '}
@@ -85,7 +99,8 @@ function questionText(slug: string): string {
             )}
             <details class="evidence" open={isChecklist}>
               <summary>
-                근거 <Derived>{action.evidenceCount}건</Derived> 보기
+                근거 <Derived>{action.evidenceCount}건</Derived>
+                <span class="screen-only">보기</span>
               </summary>
               <ul class="evidence-groups">
                 {groups.map((group) => (
@@ -98,13 +113,25 @@ function questionText(slug: string): string {
                         )
                         .join(', ')}
                     </p>
-                    <a href={`${questionPath(worklist, group.slug)}#sources`}>
+                    <a
+                      href={`${questionPath(worklist, group.slug)}#sources`}
+                      data-print-href={printHref(
+                        `${questionPath(worklist, group.slug)}#sources`,
+                        site,
+                      )}
+                    >
                       이 질문의 인용 출처 보기
+                      <span class="sr-only"> ({questionText(group.slug)})</span>
                     </a>
                   </li>
                 ))}
               </ul>
             </details>
+            {isChecklist && (
+              <p class="print-only print-fields" aria-hidden="true">
+                담당 <span class="print-blank" /> 기한 <span class="print-blank" />
+              </p>
+            )}
           </li>
         );
       })}
@@ -113,7 +140,7 @@ function questionText(slug: string): string {
       <div class="not-recommended">
         <h3>{NOT_RECOMMENDED_TITLE}</h3>
         <ul>
-          {NOT_RECOMMENDED.map((item) => (
+          {NOT_RECOMMENDED_PRACTICES_KO.map((item) => (
             <li>{item}</li>
           ))}
         </ul>

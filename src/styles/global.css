@@ -517,8 +517,19 @@ main {
   margin: 0;
 }
 
+.notes-wrap {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.notes-title {
+  margin: 0;
+  font-weight: 600;
+}
+
 .notes {
-  margin: 1rem 0 0;
+  margin: 0.25rem 0 0;
   padding-inline-start: 1.1rem;
   font-size: 0.875rem;
   color: var(--color-muted);
@@ -1278,16 +1289,47 @@ tbody tr:last-child > * {
   margin-bottom: 0.5rem;
 }
 
-.print-hint,
 .checklist-link {
   margin: 0;
   font-size: 0.9rem;
   color: var(--color-muted);
 }
 
+.print-control {
+  margin: 0.75rem 0 0;
+}
+
+.print-button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-ink);
+  border-radius: 0.375rem;
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.print-button[hidden] {
+  display: none;
+}
+
+.next-step-label {
+  font-weight: 700;
+}
+
+.print-only {
+  display: none;
+}
+
 .checklist-link {
   margin-top: 1rem;
   font-weight: 700;
+}
+
+.category-chips {
+  margin-top: 1rem;
 }
 
 .category-groups {
@@ -1494,17 +1536,20 @@ tbody tr:last-child > * {
   font-weight: 600;
 }
 
-.rules {
+.rules,
+.reading-guide {
   display: grid;
   gap: 0.6rem;
   margin: 0.75rem 0;
 }
 
-.rules dt {
+.rules dt,
+.reading-guide dt {
   font-weight: 700;
 }
 
-.rules dd {
+.rules dd,
+.reading-guide dd {
   margin: 0;
 }
 
@@ -1538,10 +1583,43 @@ tbody tr:last-child > * {
   nav,
   .skip-link,
   .search,
-  .print-hint,
+  .print-control,
   .checklist-link,
-  .featured-more {
+  .featured-more,
+  .screen-only,
+  .provenance-routes {
     display: none !important;
+  }
+
+  .print-only {
+    display: inline-block;
+  }
+
+  .print-fields {
+    display: block;
+    margin: 0.5rem 0 0;
+  }
+
+  .tick-box {
+    width: 0.9em;
+    height: 0.9em;
+    border: 1px solid #000;
+    vertical-align: -0.1em;
+  }
+
+  .print-blank {
+    display: inline-block;
+    width: 9rem;
+    margin-inline-end: 1.5rem;
+    border-bottom: 1px solid #000;
+  }
+
+  .evidence summary {
+    list-style: none;
+  }
+
+  .evidence summary::-webkit-details-marker {
+    display: none;
   }
 
   html,
@@ -1558,6 +1636,16 @@ tbody tr:last-child > * {
     content: ' (' attr(href) ')';
     font-size: 0.85em;
     overflow-wrap: anywhere;
+  }
+
+  /* A site-relative path cannot be followed on paper: print the absolute address or nothing. */
+  main a[href^='/']:not([data-print-href])::after,
+  main a[href^='#']:not([data-print-href])::after {
+    content: none;
+  }
+
+  main a[data-print-href]::after {
+    content: ' (' attr(data-print-href) ')';
   }
 
   .action {

@@ -1,20 +1,27 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { ACTIONABLE_SHARE_DESCRIPTION_KO } from '../../src/analysis/actions.ts';
+import { pageCheckFetchLine } from '../../src/components/about-copy.ts';
 import {
   RANK_BAND_UNAVAILABLE,
+  RANK_LEGEND,
+  SEARCH_TOO_SHORT,
   changeCountsLine,
+  nextStepFor,
+  rankMove,
   rankMoveLine,
-  rankMoveWithinBand,
+  textMentionsLine,
   uncoveredLead,
 } from '../../src/components/copy.ts';
 import { normalizedEditDistance, normalizeQuery } from '../../src/components/search.ts';
 import type { BrandIndexEntry, DerivedSite, Worklist } from '../../src/contracts/types.ts';
 
-const SITE_JSON = 'fixtures/snapshot/site.json';
+const SITE_JSON = 'fixtures/snapshot/site-derived.json';
 const SCREENS_DIR = 'test-results/screens';
 const DESKTOP_FOLD = 800;
 const MAX_ACTIONS = 5;
 const ABOUT_HEADINGS = [
+  '화면의 숫자 읽는 법',
   '브랜드 언급 비율',
   '비교 브랜드 중앙값',
   '격차 판정',
@@ -122,11 +129,24 @@ test.describe('search on /', () => {
     await page.screenshot({ path: `${SCREENS_DIR}/${info.project.name}-search-uncovered.png` });
   });
 
-  test('a near miss suggests the closest covered brand', async ({ page }) => {
+  test('a near miss asks about the closest covered brand first', async ({ page }) => {
     const near = `${singleBrand.name.slice(0, -1)}빵`;
     await page.goto('/');
     await search(page, near);
-    await expect(page.getByTestId('nearest')).toContainText(singleBrand.name);
+    const nearest = page.getByTestId('nearest');
+    await expect(nearest).toContainText(`혹시 ${singleBrand.name}`);
+    await expect(nearest).toContainText('찾으셨나요?');
+    const order = await page
+      .getByTestId('uncovered')
+      .evaluate((box) => [...box.children].map((child) => child.className));
+    expect(order.indexOf('uncovered-nearest')).toBeLessThan(order.indexOf('uncovered-lead'));
+  });
+
+  test('one character asks for two', async ({ page }) => {
+    await page.goto('/');
+    await search(page, singleBrand.name.slice(0, 1));
+    await expect(page.getByTestId('too-short')).toHaveText(SEARCH_TOO_SHORT);
+    await expect(page.getByTestId('uncovered')).toHaveCount(0);
   });
 
   test('/brands?q= runs the search with JavaScript on', async ({ page }) => {
@@ -158,10 +178,24 @@ test.describe('without JavaScript', () => {
         ).toHaveAttribute('href', auditPath(worklist));
       }
     }
+    const chips = page.getByTestId('category-chips');
+    for (const key of coveredCategories) {
+      await expect(chips.locator(`[data-category-chip="${key}"]`)).toHaveAttribute(
+        'href',
+        `#cat-${key}`,
+      );
+    }
     await page.screenshot({
       path: `${SCREENS_DIR}/${info.project.name}-brands.png`,
       fullPage: true,
     });
+  });
+
+  test('the checklist print button needs JavaScript and stays hidden without it', async ({
+    page,
+  }) => {
+    await page.goto(`${auditPath(featured)}actions/`);
+    await expect(page.locator('[data-print-button]')).toBeHidden();
   });
 
   test('the landing search form submits to /brands', async ({ page }) => {
@@ -184,8 +218,13 @@ test.describe('checklist page', () => {
         return;
       }
       await expect(page.getByTestId('checklist-link')).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 2, name: '할 수 있는 일' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: '인쇄하기' })).toBeVisible();
       for (const action of worklist.actions) {
         const item = page.locator(`[data-action="${action.id}"]`);
+        await expect(item.locator('[data-next-step]')).toHaveText(
+          `할 일: ${nextStepFor(action.label) ?? ''}`,
+        );
         await expect(item.locator('details.evidence')).toHaveAttribute('open', '');
         const slugs = [...new Set(action.evidence.map((ref) => ref.questionSlug))];
         await expect(item.locator('[data-evidence-question]')).toHaveCount(slugs.length);
@@ -209,7 +248,7 @@ test.describe('checklist page', () => {
     );
   });
 
-  test('print hides navigation, turns text black and prints link addresses', async ({
+  test('print hides navigation, turns text black and leaves fields to fill in', async ({
     page,
   }, info) => {
     await page.goto(`${auditPath(featured)}actions/`);
@@ -219,10 +258,27 @@ test.describe('checklist page', () => {
     });
     await page.emulateMedia({ media: 'print' });
     for (const nav of await page.locator('nav').all()) await expect(nav).toBeHidden();
-    await expect(page.locator('[data-search-root]')).toHaveCount(0);
+    await expect(page.locator('[data-print-button]')).toBeHidden();
+    await expect(page.locator('.provenance-routes')).toBeHidden();
+    await expect(page.getByTestId('provenance')).toContainText('출처: GenRank.com');
+    await expect(page.getByTestId('provenance')).toContainText(site.manifest.editionLabel);
+    const items = page.locator('[data-action]');
+    const count = await items.count();
+    await expect(page.locator('[data-action] .tick-box')).toHaveCount(count);
+    for (const box of await page.locator('[data-action] .tick-box').all()) {
+      await expect(box).toBeVisible();
+    }
+    for (const fields of await page.locator('[data-action] .print-fields').all()) {
+      await expect(fields).toBeVisible();
+      await expect(fields).toContainText('담당');
+      await expect(fields).toContainText('기한');
+    }
+    const summary = page.locator('[data-action] details.evidence summary').first();
+    expect((await summary.innerText()).trim()).toMatch(/^근거 \d+건$/);
+    // Built without SITE_URL, so a site-relative link prints no address rather than a bare path.
     const evidenceLink = page.locator('[data-evidence-question] a').first();
-    const after = await evidenceLink.evaluate((a) => getComputedStyle(a, '::after').content);
-    expect(after).toContain('#sources');
+    await expect(evidenceLink).not.toHaveAttribute('data-print-href', /./);
+    expect(await evidenceLink.evaluate((a) => getComputedStyle(a, '::after').content)).toBe('none');
     const shown = page.locator('[data-url-shown]').first();
     expect(await shown.evaluate((a) => getComputedStyle(a, '::after').content)).toBe('none');
     const colors = await page
@@ -233,6 +289,13 @@ test.describe('checklist page', () => {
       path: `${SCREENS_DIR}/${info.project.name}-checklist-print.png`,
       fullPage: true,
     });
+  });
+
+  test('print hides the search on the landing page', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.search').first()).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    for (const box of await page.locator('.search').all()) await expect(box).toBeHidden();
   });
 });
 
@@ -251,6 +314,17 @@ test.describe('/about', () => {
     }
     await expect(page.getByTestId('actionability-table').locator('tbody tr')).toHaveCount(11);
     await expect(page.locator('#change')).toContainText('완전히 갈릴 때만');
+    await expect(page.locator('#change')).toContainText('8주 모두 답이 있는 질문만');
+    await expect(page.getByTestId('page-check-limits')).toContainText(pageCheckFetchLine());
+    await expect(page.getByTestId('actionable-share-description')).toHaveText(
+      ACTIONABLE_SHARE_DESCRIPTION_KO,
+    );
+    const guide = page.getByTestId('reading-guide');
+    for (const href of await guide
+      .locator('a')
+      .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''))) {
+      await expect(page.locator(href)).toHaveCount(1);
+    }
     await expect(page.getByTestId('tools-used')).toContainText('작성 예정');
     await expect(page.locator('#provenance')).toContainText(site.manifest.provenance.runId);
     for (const route of site.manifest.provenance.routes) {
@@ -272,13 +346,39 @@ test.describe('audit page header', () => {
       const ranked = worklist.rankSeries.filter((p) => p.rank !== null).length;
       await expect(history.locator('circle.rank-point')).toHaveCount(ranked);
       await expect(history.locator('.rank-table td')).toHaveCount(worklist.rankSeries.length);
-      const move = rankMoveWithinBand(worklist.rankSeries, worklist.rankNoiseBand);
+      const move = rankMove(worklist.rankSeries, worklist.rankNoiseBand);
       await expect(page.getByTestId('rank-move')).toHaveText(
         move === null || worklist.rankNoiseBand === null
           ? RANK_BAND_UNAVAILABLE
           : rankMoveLine(move, worklist.rankNoiseBand),
       );
-      await expect(history.locator('[data-rank-band]')).toHaveCount(move === null ? 0 : 1);
+      // The component draws the band whenever last week's rank and the band are known.
+      const previousRank = worklist.rankSeries.at(-2)?.rank ?? null;
+      const hasBand = worklist.rankNoiseBand !== null && previousRank !== null;
+      await expect(history.locator('[data-rank-band]')).toHaveCount(hasBand ? 1 : 0);
+      if (hasBand) await expect(history.locator('.rank-legend')).toContainText(RANK_LEGEND);
+      if (ranked > 0) {
+        const labels = history.locator('[data-rank-label]');
+        await expect(labels).toHaveCount(ranked > 1 ? 2 : 1);
+        const boxes = await labels.evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const box = (node as SVGGraphicsElement).getBBox();
+            const svg = (node as SVGGraphicsElement).ownerSVGElement?.viewBox.baseVal;
+            return { top: box.y, bottom: box.y + box.height, height: svg?.height ?? 0 };
+          }),
+        );
+        for (const box of boxes) {
+          expect(box.top).toBeGreaterThanOrEqual(0);
+          expect(box.bottom).toBeLessThanOrEqual(box.height);
+        }
+      }
+      if (worklist.notes.length + worklist.change.notes.length > 0) {
+        await expect(
+          page
+            .locator('.facts [data-testid="change-notes"]')
+            .getByText('최근 4주와 그 전 4주를 비교할 때 참고'),
+        ).toBeVisible();
+      }
       await expect(page.getByTestId('change-counts')).toHaveText(changeCountsLine(worklist.change));
     });
   }
@@ -293,16 +393,48 @@ test.describe('landing first screen and 404', () => {
   test('the first grid row is visible at 1280x800', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop-1280', 'desktop fold only');
     await page.goto('/');
-    const bottom = await page
+    // The row's top, not its bottom: wider fallback Hangul fonts can wrap a line above it.
+    const top = await page
       .locator('[data-block="grid"] tbody tr')
       .first()
-      .evaluate((row) => row.getBoundingClientRect().bottom + window.scrollY);
-    expect(bottom).toBeLessThanOrEqual(DESKTOP_FOLD);
+      .evaluate((row) => row.getBoundingClientRect().top + window.scrollY);
+    expect(top).toBeLessThan(DESKTOP_FOLD);
   });
 
   test('404 offers search and the covered-brand list', async ({ page }) => {
     await page.goto('/no-such-page/');
     await expect(page.locator('[data-search-input]')).toBeVisible();
     await expect(page.getByTestId('not-found-brands')).toHaveAttribute('href', '/brands/');
+  });
+});
+
+test.describe('B derive fields', () => {
+  const mentionGaps = site.worklists.flatMap((worklist) =>
+    worklist.gaps
+      .filter((gap) => (gap.textMentionsNotCounted ?? 0) > 0)
+      .map((gap) => ({ worklist, gap })),
+  );
+
+  test('the snapshot has a gap with text mentions GenRank did not count', () => {
+    expect(mentionGaps.length).toBeGreaterThan(0);
+  });
+
+  for (const { worklist, gap } of mentionGaps) {
+    test(`text mentions on ${auditPath(worklist)}q/${gap.question.slug}/`, async ({ page }) => {
+      const line = textMentionsLine(gap.textMentionsNotCounted ?? 0);
+      await page.goto(`${auditPath(worklist)}q/${gap.question.slug}/`);
+      await expect(page.getByTestId('text-mentions')).toHaveText(line);
+      await page.goto(auditPath(worklist));
+      await expect(
+        page.locator(`[data-gap="${gap.question.slug}"] [data-testid="text-mentions"]`),
+      ).toHaveText(line);
+    });
+  }
+
+  test('gaps without such answers show no text-mention line', async ({ page }) => {
+    const quiet = featured.gaps.find((gap) => (gap.textMentionsNotCounted ?? 0) === 0);
+    test.skip(quiet === undefined, 'every featured gap has text mentions');
+    await page.goto(`${auditPath(featured)}q/${quiet?.question.slug ?? ''}/`);
+    await expect(page.getByTestId('text-mentions')).toHaveCount(0);
   });
 });

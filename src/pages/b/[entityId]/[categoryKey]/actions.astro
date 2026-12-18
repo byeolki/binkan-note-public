@@ -1,12 +1,13 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import type { Worklist } from '@contracts/types.ts';
+import { NOT_RECOMMENDED_PRACTICES_KO } from '../../../../analysis/actions.ts';
 import ActionList from '../../../../components/ActionList.astro';
 import SourceLine from '../../../../components/SourceLine.astro';
 import {
   CHECKLIST_TITLE,
-  NOT_RECOMMENDED,
   NOT_RECOMMENDED_TITLE,
+  PAGE_CHECK_SECONDARY_NOTE,
 } from '../../../../components/copy.ts';
 import { auditPath, getSite } from '../../../../components/site-data.ts';
 import Base from '../../../../layouts/Base.astro';
@@ -22,8 +23,9 @@ interface Props {
 }
 
 const { worklist } = Astro.props;
-const { surfaces } = getSite();
+const { surfaces, pageCheck } = getSite();
 const brand = worklist.brand.name;
+const titleId = 'checklist-title';
 ---
 
 <Base title={`${brand} ${CHECKLIST_TITLE} 체크리스트`}>
@@ -35,7 +37,7 @@ const brand = worklist.brand.name;
     <span aria-current="page">체크리스트</span>
   </nav>
   <header class="page-header">
-    <h1 class="question-title">
+    <h1 class="question-title" id={titleId}>
       <span class="question-brand">
         {brand}, {worklist.category.nameKo}
       </span>
@@ -45,22 +47,28 @@ const brand = worklist.brand.name;
       경쟁사만 나온 답변이 인용한 페이지 가운데, 손댈 수 있는 페이지를 근거가 많은 순서로 최대
       5개까지 적었습니다. 각 항목의 근거는 그 질문의 인용 출처로 이어집니다.
     </p>
-    <p class="print-hint">인쇄하면 메뉴 없이 링크 주소가 함께 나옵니다.</p>
+    {pageCheck.mode === 'secondary' && (
+      <p class="check-note" data-testid="page-check-secondary">
+        {PAGE_CHECK_SECONDARY_NOTE}
+      </p>
+    )}
+    <p class="print-control">
+      <button type="button" class="print-button" hidden data-print-button>
+        인쇄하기
+      </button>
+    </p>
   </header>
   {worklist.actions.length > 0 ? (
-    <ActionList worklist={worklist} surfaces={surfaces} variant="checklist" />
+    <ActionList worklist={worklist} surfaces={surfaces} variant="checklist" labelledBy={titleId} />
   ) : (
-    <section class="block" aria-labelledby="actions-empty-title" data-block="actions">
-      <div class="block-head">
-        <h2 id="actions-empty-title">{CHECKLIST_TITLE}</h2>
-      </div>
+    <section class="block" aria-labelledby={titleId} data-block="actions">
       <p class="empty" data-testid="no-actions">
         이번 4주 표본에는 근거가 있는 손댈 수 있는 페이지가 없어 체크리스트 항목이 없습니다.
       </p>
       <div class="not-recommended">
         <h3>{NOT_RECOMMENDED_TITLE}</h3>
         <ul>
-          {NOT_RECOMMENDED.map((item) => (
+          {NOT_RECOMMENDED_PRACTICES_KO.map((item) => (
             <li>{item}</li>
           ))}
         </ul>
@@ -74,3 +82,13 @@ const brand = worklist.brand.name;
     <a href={auditPath(worklist)}>{brand} 감사 화면으로 돌아가기</a>
   </p>
 </Base>
+
+<script>
+  // The button exists only with JS, which is what it needs to open the print dialog.
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-print-button]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      window.print();
+    });
+  }
+</script>

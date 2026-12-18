@@ -35,7 +35,14 @@ const { id = 'brand-search' } = Astro.props;
 </div>
 
 <script>
-  import { GENRANK_HOME, uncoveredLead, SEARCH_FAILED } from './copy.ts';
+  import {
+    GENRANK_HOME,
+    SEARCH_FAILED,
+    SEARCH_TOO_SHORT,
+    SUGGESTION_LEAD,
+    suggestionTail,
+    uncoveredLead,
+  } from './copy.ts';
   import {
     searchBrands,
     singleDestination,
@@ -101,9 +108,23 @@ const { id = 'brand-search' } = Astro.props;
     return list;
   }
 
+  /** "혹시 구름다방을 찾으셨나요?": the near misses come first, before the not-covered lead. */
+  function suggestionLine(nearest: readonly SearchEntry[]): HTMLElement {
+    const line = element('p', 'uncovered-nearest', SUGGESTION_LEAD);
+    line.dataset['testid'] = 'nearest';
+    nearest.forEach((entry, position) => {
+      const first = entry.categories[0];
+      if (position > 0) line.append(', ');
+      line.append(first === undefined ? entry.name : link(first.path, entry.name));
+    });
+    line.append(suggestionTail(nearest.at(-1)?.name ?? ''));
+    return line;
+  }
+
   function uncoveredState(index: SearchIndex, nearest: readonly SearchEntry[]): HTMLElement {
     const box = element('div', 'uncovered');
     box.dataset['testid'] = 'uncovered';
+    if (nearest.length > 0) box.append(suggestionLine(nearest));
     box.append(element('p', 'uncovered-lead', uncoveredLead(index.categories.length)));
     const chips = element('ul', 'chips uncovered-chips');
     for (const category of index.categories) {
@@ -114,26 +135,23 @@ const { id = 'brand-search' } = Astro.props;
       chips.append(item);
     }
     box.append(chips);
-    if (nearest.length > 0) {
-      const line = element('p', 'uncovered-nearest', '가장 가까운 브랜드: ');
-      line.dataset['testid'] = 'nearest';
-      nearest.forEach((entry, position) => {
-        const first = entry.categories[0];
-        if (position > 0) line.append(', ');
-        line.append(first === undefined ? entry.name : link(first.path, entry.name));
-      });
-      box.append(line);
-    }
     const out = element('p', 'uncovered-out');
     out.append(link(GENRANK_HOME, 'GenRank.com에서 찾아보기'));
     box.append(out);
     return box;
   }
 
+  function tooShort(): HTMLElement {
+    const message = element('p', 'empty', SEARCH_TOO_SHORT);
+    message.dataset['testid'] = 'too-short';
+    return message;
+  }
+
   function render(target: HTMLElement, index: SearchIndex, result: SearchResult): void {
     target.replaceChildren();
     if (result.kind === 'match') target.append(matchList(result.entries));
     if (result.kind === 'uncovered') target.append(uncoveredState(index, result.nearest));
+    if (result.kind === 'too_short') target.append(tooShort());
   }
 
   function showFailure(target: HTMLElement, error: unknown): void {

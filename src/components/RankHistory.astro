@@ -1,7 +1,7 @@
 ---
 import type { Worklist } from '@contracts/types.ts';
 import Derived from './Derived.astro';
-import { RANK_BAND_UNAVAILABLE, rankMoveLine, rankMoveWithinBand, shortWeek } from './copy.ts';
+import { RANK_BAND_UNAVAILABLE, RANK_LEGEND, rankMove, rankMoveLine, shortWeek } from './copy.ts';
 
 interface Props {
   worklist: Pick<Worklist, 'rankSeries' | 'rankNoiseBand'>;
@@ -16,12 +16,21 @@ const PAD_TOP = 14;
 const PAD_BOTTOM = 14;
 const MARKER_RADIUS = 4;
 
-const moveResult = rankMoveWithinBand(rankSeries, rankNoiseBand);
+const BEST_RANK = 1;
+const LABEL_GAP = MARKER_RADIUS + 3;
+// A label's text height in viewBox units; a label below its point is shifted down by this.
+const LABEL_HEIGHT = 9;
+
+const moveResult = rankMove(rankSeries, rankNoiseBand);
 const previousRank = rankSeries.at(-2)?.rank ?? null;
 const ranks = rankSeries.flatMap((point) => (point.rank === null ? [] : [point.rank]));
+// Drawn whenever last week's rank and the band are known, even if this week has no rank.
 const band =
   rankNoiseBand !== null && previousRank !== null
-    ? { top: previousRank - rankNoiseBand, bottom: previousRank + rankNoiseBand }
+    ? {
+        top: Math.max(BEST_RANK, previousRank - rankNoiseBand),
+        bottom: previousRank + rankNoiseBand,
+      }
     : null;
 const extent = [...ranks, ...(band === null ? [] : [band.top, band.bottom])];
 const best = Math.min(...extent);
@@ -38,6 +47,27 @@ const points = rankSeries.flatMap((point, index) =>
   point.rank === null ? [] : [{ index, week: point.week, rank: point.rank }],
 );
 
+/**
+ * Direct labels on the first and last points. A label at the chart's best rank goes below its
+ * point, because above it would leave the SVG and be clipped.
+ */
+function labelFor(point: { index: number; rank: number }, anchor: 'start' | 'end') {
+  const isTop = point.rank === low;
+  return {
+    x: anchor === 'end' ? x(point.index) - LABEL_GAP : x(point.index) + LABEL_GAP,
+    y: isTop ? y(point.rank) + LABEL_GAP + LABEL_HEIGHT : y(point.rank) - LABEL_GAP,
+    anchor,
+    text: `${String(point.rank)}위`,
+  };
+}
+
+const firstPoint = points[0];
+const lastPoint = points.at(-1);
+const labels = [
+  ...(firstPoint !== undefined && firstPoint !== lastPoint ? [labelFor(firstPoint, 'start')] : []),
+  ...(lastPoint !== undefined ? [labelFor(lastPoint, 'end')] : []),
+];
+
 /** One path that lifts the pen across weeks without a rank. */
 const linePath = rankSeries
   .map((point, index) => {
@@ -46,7 +76,6 @@ const linePath = rankSeries
     return `${startsSegment ? 'M' : 'L'}${x(index).toFixed(1)} ${y(point.rank).toFixed(1)}`;
   })
   .join(' ');
-const last = points.at(-1);
 const summary =
   points.length === 0
     ? '순위 기록 없음'
@@ -80,16 +109,11 @@ const summary =
           </title>
         </circle>
       ))}
-      {last !== undefined && (
-        <text
-          class="rank-label"
-          x={x(last.index) - MARKER_RADIUS - 3}
-          y={y(last.rank) - MARKER_RADIUS - 3}
-          text-anchor="end"
-        >
-          {last.rank}위
+      {labels.map((label) => (
+        <text class="rank-label" x={label.x} y={label.y} text-anchor={label.anchor} data-rank-label>
+          {label.text}
         </text>
-      )}
+      ))}
     </svg>
   )}
   <p class="rank-move" data-testid="rank-move">
@@ -101,8 +125,7 @@ const summary =
   </p>
   {band !== null && (
     <p class="rank-legend">
-      <span class="rank-band-swatch" aria-hidden="true" /> 흔들림 범위: 지난주 순위에서 지난 주간
-      이동의 중앙값만큼 위아래
+      <span class="rank-band-swatch" aria-hidden="true" /> {RANK_LEGEND}
     </p>
   )}
   <details class="rank-table-wrap">

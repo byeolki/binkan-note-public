@@ -1,5 +1,6 @@
 ---
 import type { QuoteSpan, Surface, Worklist } from '@contracts/types.ts';
+import { ACTIONABLE_SHARE_LABEL_KO } from '../analysis/actions.ts';
 import Derived from './Derived.astro';
 import DerivedNote from './DerivedNote.astro';
 import DerivedShort from './DerivedShort.astro';
@@ -13,6 +14,7 @@ import {
   NEW_QUESTION,
   NO_GAP,
   surfacesLine,
+  textMentionsLine,
   withSubject,
 } from './copy.ts';
 import { questionPath } from './site-data.ts';
@@ -74,10 +76,15 @@ const hasDerived = gaps.length > 0 || showScopeLines || limit !== undefined;
           <li>비교 브랜드: {gap.benchmark.brands.map((b) => b.name).join(', ')}</li>
           {gap.actionableShare.n > 0 && (
             <li>
-              손댈 수 있는 인용 페이지{' '}
+              {ACTIONABLE_SHARE_LABEL_KO}{' '}
               <Derived>
                 {gap.actionableShare.n}개 중 {gap.actionableShare.k}개
               </Derived>
+            </li>
+          )}
+          {(gap.textMentionsNotCounted ?? 0) > 0 && (
+            <li data-testid="text-mentions">
+              <Derived>{textMentionsLine(gap.textMentionsNotCounted ?? 0)}</Derived>
             </li>
           )}
           <li>
@@ -110,8 +117,8 @@ const hasDerived = gaps.length > 0 || showScopeLines || limit !== undefined;
       )}
       {worklist.outOfScopeQuestions > 0 && (
         <li data-testid="out-of-scope">
-          <Derived>범위 밖 질문 {worklist.outOfScopeQuestions}개</Derived> ({withSubject(brand)}{' '}
-          평가된 적 없고 주제도 겹치지 않는 질문)
+          <Derived>범위 밖 질문 {worklist.outOfScopeQuestions}개</Derived> (기록된 주에 지금 AI{' '}
+          {surfaces.length}곳의 답변에 {withSubject(brand)} 한 번도 나오지 않은 질문)
         </li>
       )}
     </ul>

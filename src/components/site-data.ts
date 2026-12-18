@@ -12,9 +12,11 @@ import type {
   SurfaceId,
   Worklist,
 } from '@contracts/types.ts';
-import { searchKeys, canonicalHost, type SearchIndex } from './search.ts';
+import { surfaceLabelKo } from '../analysis/data/surface-labels.ts';
+import { canonicalHost, partialSearchKeys, searchKeys, type SearchIndex } from './search.ts';
 
-const DEFAULT_SITE_JSON = 'fixtures/snapshot/site.json';
+// Built by `npm run derive` from the synthetic store in fixtures/snapshot/generate-store.ts.
+const DEFAULT_SITE_JSON = 'fixtures/snapshot/site-derived.json';
 const CURATED_JSON = 'config/curated.json';
 
 let cachedSite: DerivedSite | undefined;
@@ -52,6 +54,14 @@ export function questionPath(
   return `${auditPath(worklist)}q/${questionSlug}/`;
 }
 
+/**
+ * The absolute address a link prints on paper, from the configured site origin; undefined without
+ * one, and print then shows no address for the relative link.
+ */
+export function printHref(path: string, site: URL | undefined): string | undefined {
+  return site === undefined ? undefined : new URL(path, site).href;
+}
+
 export function findWorklist(
   site: DerivedSite,
   entityId: string,
@@ -70,8 +80,9 @@ export function featuredWorklist(site: DerivedSite): Worklist {
   return worklist;
 }
 
+/** The surface's Korean label; derive already writes it into `Surface.name`, the table backs it up. */
 export function surfaceName(surfaces: readonly Surface[], id: SurfaceId): string {
-  return surfaces.find((s) => s.id === id)?.name ?? id;
+  return surfaceLabelKo(id, surfaces.find((s) => s.id === id)?.name ?? id);
 }
 
 /** Brand chips for the landing page: one link per brand, to its first listed category. */
@@ -158,11 +169,13 @@ export function buildSearchIndex(site: DerivedSite): SearchIndex {
       return worklist === undefined ? [] : [{ ...category, path: auditPath(worklist) }];
     });
     if (categories.length === 0) return [];
+    const keyInput = { name: brand.name, aliases: brand.aliases, hosts: brand.websiteHosts };
     return [
       {
         id: brand.id,
         name: brand.name,
-        keys: searchKeys({ name: brand.name, aliases: brand.aliases, hosts: brand.websiteHosts }),
+        keys: searchKeys(keyInput),
+        partialKeys: partialSearchKeys(keyInput),
         hosts: brand.websiteHosts.map(canonicalHost),
         categories,
       },

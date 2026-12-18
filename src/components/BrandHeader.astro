@@ -20,6 +20,8 @@ interface Props {
 const { worklist } = Astro.props;
 const { brand, category, change } = worklist;
 const notes = [...new Set([...worklist.notes, ...change.notes])];
+const notesId = `notes-${brand.id}-${category.key}`;
+const NOTES_TITLE = '최근 4주와 그 전 4주를 비교할 때 참고';
 ---
 
 <header class="brand-header" data-block="brand">
@@ -54,6 +56,18 @@ const notes = [...new Set([...worklist.notes, ...change.notes])];
         <span class="change-counts" data-testid="change-counts">
           <Derived>{changeCountsLine(change)}</Derived>
         </span>
+        {notes.length > 0 && (
+          <div class="notes-wrap" data-testid="change-notes">
+            <p class="notes-title" id={notesId}>
+              {NOTES_TITLE}
+            </p>
+            <ul class="notes" aria-labelledby={notesId}>
+              {notes.map((note) => (
+                <li>{CONTINUITY_NOTE[note]}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </dd>
     </div>
   </dl>
@@ -61,13 +75,6 @@ const notes = [...new Set([...worklist.notes, ...change.notes])];
     <DerivedShort />
   </p>
   <RankHistory worklist={worklist} />
-  {notes.length > 0 && (
-    <ul class="notes" aria-label="비교 시 참고">
-      {notes.map((note) => (
-        <li>{CONTINUITY_NOTE[note]}</li>
-      ))}
-    </ul>
-  )}
   <div class="block-foot">
     <SourceLine week={worklist.window.toWeek} />
   </div>

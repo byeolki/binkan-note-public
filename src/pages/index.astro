@@ -44,7 +44,11 @@ const finding = findingSentence({
   topGap:
     topGap === undefined
       ? undefined
-      : { brandRate: topGap.brandRate, benchmarkRate: topGap.benchmark.rate },
+      : {
+          verdict: topGap.verdict,
+          brandRate: topGap.brandRate,
+          benchmarkRate: topGap.benchmark.rate,
+        },
 });
 ---
 
