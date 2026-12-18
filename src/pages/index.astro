@@ -1,13 +1,146 @@
 ---
+import ActionList from '../components/ActionList.astro';
+import CitedPageRow from '../components/CitedPageRow.astro';
+import Derived from '../components/Derived.astro';
+import DerivedNote from '../components/DerivedNote.astro';
+import GapList from '../components/GapList.astro';
+import MentionGrid from '../components/MentionGrid.astro';
+import SourceLine from '../components/SourceLine.astro';
+import {
+  GENRANK_LINK,
+  HEADLINE_LEAD,
+  HEADLINE_REST,
+  PAGE_CHECK_SECONDARY_NOTE,
+  SUB_HEADLINE,
+  findingSentence,
+} from '../components/copy.ts';
+import {
+  auditPath,
+  exampleBrands,
+  featuredWorklist,
+  getSite,
+  topCitedPages,
+} from '../components/site-data.ts';
+import Base from '../layouts/Base.astro';
+
+const FEATURED_GAPS = 3;
+const FEATURED_PAGES = 5;
+const FEATURED_ACTIONS = 2;
+const EXAMPLE_CHIPS = 6;
+
+const site = getSite();
+const { surfaces } = site;
+const featured = featuredWorklist(site);
+const pages = topCitedPages(featured, FEATURED_PAGES);
+const panelWeek = featured.gaps[0]?.sources.week ?? featured.window.toWeek;
+const chips = exampleBrands(site, EXAMPLE_CHIPS);
+const topGap = featured.gaps[0];
+const finding = findingSentence({
+  brand: featured.brand.name,
+  questions: featured.grid.length,
+  gapQuestions: featured.gaps.length,
+  topGap:
+    topGap === undefined
+      ? undefined
+      : { brandRate: topGap.brandRate, benchmarkRate: topGap.benchmark.rate },
+});
 ---
 
-<html lang="ko">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>빈칸노트</title>
-  </head>
-  <body>
-    <footer>출처: GenRank.com</footer>
-  </body>
-</html>
+<Base title={HEADLINE_LEAD.replace(/:$/, '')} description={SUB_HEADLINE}>
+  <section class="hero" aria-labelledby="headline">
+    <h1 id="headline" class="headline">
+      <span class="headline-lead">{HEADLINE_LEAD}</span> <span>{HEADLINE_REST}</span>
+    </h1>
+    <p class="sub-headline">{SUB_HEADLINE}</p>
+    <nav aria-labelledby="chips-title" class="chips-nav">
+      <h2 id="chips-title" class="chips-title">
+        예시 브랜드 감사 보기
+      </h2>
+      <ul class="chips">
+        {chips.map(({ brand, worklist }) => (
+          <li>
+            <a class="chip" href={auditPath(worklist)} data-chip={brand.id}>
+              {brand.name}
+              <span class="sr-only">{worklist.category.nameKo}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </section>
+
+  <section class="featured" aria-labelledby="featured-title">
+    <header class="featured-head" data-block="brand">
+      <h2 id="featured-title" class="featured-brand">
+        이번 주 사례: {featured.brand.name}
+      </h2>
+      <p class="brand-category">
+        <span>{featured.category.nameKo}</span>
+        <span>
+          GenRank 순위 <span data-testid="genrank-rank">{featured.category.rank}위</span> (
+          {featured.category.totalRanked}개 브랜드 중)
+        </span>
+        <a href={featured.brand.genrankUrl} data-genrank-link>
+          {GENRANK_LINK}
+          <span class="sr-only"> ({featured.brand.name} 순위)</span>
+        </a>
+        <a class="audit-link" href={auditPath(featured)} data-testid="featured-audit-link">
+          {featured.brand.name} 감사 전체 보기
+        </a>
+      </p>
+      <DerivedNote />
+      <p class="finding" data-testid="finding">
+        <Derived>{finding}</Derived>
+      </p>
+      <div class="block-foot">
+        <SourceLine week={featured.window.toWeek} />
+      </div>
+    </header>
+    <MentionGrid worklist={featured} surfaces={surfaces} headingLevel="h3" />
+    <GapList
+      worklist={featured}
+      surfaces={surfaces}
+      limit={FEATURED_GAPS}
+      headingLevel="h3"
+      quoteUnderGap
+    />
+    {pages.length > 0 && (
+      <section class="block" aria-labelledby="pages-title" data-block="pages">
+        <div class="block-head">
+          <h3 id="pages-title">많이 인용된 페이지</h3>
+          <p class="block-sub">경쟁사만 나온 답변들이 인용한 페이지, 인용 횟수 순</p>
+          <DerivedNote />
+          {site.pageCheck.mode === 'secondary' && (
+            <p class="check-note" data-testid="page-check-secondary">
+              {PAGE_CHECK_SECONDARY_NOTE}
+            </p>
+          )}
+        </div>
+        <ul class="page-list">
+          {pages.map((page) => (
+            <CitedPageRow
+              page={page}
+              surfaces={surfaces}
+              pageCheckMode={site.pageCheck.mode}
+              brandName={featured.brand.name}
+              variant="summary"
+            />
+          ))}
+        </ul>
+        <div class="block-foot">
+          <SourceLine week={panelWeek} />
+        </div>
+      </section>
+    )}
+    <ActionList
+      worklist={featured}
+      surfaces={surfaces}
+      limit={FEATURED_ACTIONS}
+      showNotRecommended={false}
+      headingLevel="h3"
+    />
+    <p class="featured-more">
+      <a href={auditPath(featured)}>{featured.brand.name} 감사 전체 보기</a>
+    </p>
+  </section>
+</Base>
