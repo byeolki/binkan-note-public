@@ -134,7 +134,7 @@ describe('scope', () => {
     expect(isInScope(named, 'b', kept)).toBe(true);
     expect(partitionScope([named, never], 'b', kept)).toEqual({
       inScope: [named],
-      outOfScopeCount: 1,
+      outOfScope: [never],
     });
   });
 

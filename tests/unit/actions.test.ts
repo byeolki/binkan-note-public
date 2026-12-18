@@ -230,7 +230,13 @@ describe('buildActions', () => {
       ],
       OPTIONS,
     );
-    expect(action?.titleKo).toBe('ranking.example: 비교·순위 페이지에 등재 요청');
+    expect(action?.titleKo).toBe("ranking.example '카페 TOP 10'에 등재 요청하기");
+    expect(action?.whyKo).toBe(
+      '왜: 경쟁사만 나온 답변 2개가 이 페이지를 인용했습니다. 그 답변에 나온 경쟁 브랜드: 리드커피, 라이벌커피. 페이지 본문에서 구름다방 이름을 찾지 못했습니다.',
+    );
+    expect(action?.howKo).toBe(
+      '방법: 근거 자료를 붙여 운영자에게 등재를 요청합니다. 순위를 돈으로 사는 계약은 하지 않습니다.',
+    );
     expect(action?.detailKo).toContain('ranking.example의 "카페 TOP 10"');
     expect(action?.detailKo).toContain(
       '인용한 답변 2개: ChatGPT(12월 6일 주), Claude(12월 13일 주).',
@@ -314,10 +320,20 @@ describe('buildActions', () => {
           ]),
         ],
         OPTIONS,
-      )[0]?.detailKo;
-    expect(titled('leadersfact.co.kr')).toContain('인용 페이지: www.leadersfact.co.kr.');
-    expect(titled('www.leadersfact.co.kr')).toContain('인용 페이지: www.leadersfact.co.kr.');
-    expect(titled('리더스팩트 순위')).toContain('www.leadersfact.co.kr의 "리더스팩트 순위"');
+      )[0];
+    expect(titled('leadersfact.co.kr')?.detailKo).toContain('인용 페이지: www.leadersfact.co.kr.');
+    expect(titled('leadersfact.co.kr')?.titleKo).toBe(
+      'www.leadersfact.co.kr에 사실 기반 자료 제공하기',
+    );
+    expect(titled('www.leadersfact.co.kr')?.detailKo).toContain(
+      '인용 페이지: www.leadersfact.co.kr.',
+    );
+    expect(titled('리더스팩트 순위')?.detailKo).toContain(
+      'www.leadersfact.co.kr의 "리더스팩트 순위"',
+    );
+    expect(titled('리더스팩트 순위')?.titleKo).toBe(
+      "www.leadersfact.co.kr '리더스팩트 순위'에 사실 기반 자료 제공하기",
+    );
   });
 
   it('summarises more than three rivals', () => {
@@ -376,12 +392,50 @@ describe('checklist copy', () => {
       buildActions(
         [gap('q1', [page({ url: 'https://a.example/', label, check, cites: [['a', W3]] })])],
         OPTIONS,
-      ).flatMap((action) => [action.titleKo, action.detailKo]),
+      ).flatMap((action) => [
+        action.titleKo,
+        action.detailKo,
+        action.whyKo ?? '',
+        action.howKo ?? '',
+      ]),
     ),
   );
 
   it('has a template for every actionable label and check state', () => {
-    expect(allCopy).toHaveLength(labels.length * checks.length * 2);
+    expect(allCopy).toHaveLength(labels.length * checks.length * 4);
+    expect(allCopy.every((text) => text.length > 0)).toBe(true);
+  });
+
+  it('leads every title with the page and ends it with the action', () => {
+    for (const label of labels) {
+      for (const check of checks) {
+        const [action] = buildActions(
+          [gap('q1', [page({ url: 'https://a.example/', label, check, cites: [['a', W3]] })])],
+          OPTIONS,
+        );
+        expect(action?.titleKo.startsWith('a.example')).toBe(true);
+        expect(action?.titleKo).toMatch(/기$/u);
+        expect(action?.titleKo).not.toContain(':');
+        expect(action?.whyKo).toMatch(/^왜: 경쟁사만 나온 답변 1개가 이 페이지를 인용했습니다\./u);
+        expect(action?.whyKo).toContain('구름다방');
+        expect(action?.howKo).toMatch(/^방법: /u);
+      }
+    }
+  });
+
+  it('keeps the never-recommended practices out of titles', () => {
+    const titles = labels.flatMap((label) =>
+      checks.flatMap((check) =>
+        buildActions(
+          [gap('q1', [page({ url: 'https://a.example/', label, check, cites: [['a', W3]] })])],
+          OPTIONS,
+        ).map((action) => action.titleKo),
+      ),
+    );
+    for (const title of titles) {
+      for (const practice of NOT_RECOMMENDED_PRACTICES_KO) expect(title).not.toContain(practice);
+      expect(title).not.toMatch(/대가|협찬|순위 보장|후기 요청/u);
+    }
   });
 
   it('is descriptive: no imperative or request endings', () => {
@@ -431,12 +485,14 @@ describe('checklist copy', () => {
     for (const action of own) {
       expect(action.titleKo).toContain('자사');
       expect(action.detailKo).toMatch(/같은 (?:플랫폼|목록)/u);
+      expect(action.howKo).toMatch(/같은 (?:플랫폼|목록)/u);
     }
   });
 
   it('uses the reviewed wording', () => {
     const text = allCopy.join(' ');
-    expect(text).toContain('공식 채널 운영과 대가 표시 협업');
+    expect(text).toContain('공식 채널 운영하기');
+    expect(text).toContain('협업 콘텐츠에는 대가 관계를 표시합니다');
     expect(text).toContain('협업 콘텐츠에는 대가 관계 표시가 필요합니다');
     expect(text).toContain('후기를 남길 수 있는 곳을 안내하는');
     expect(text).toContain('등록된 정보');

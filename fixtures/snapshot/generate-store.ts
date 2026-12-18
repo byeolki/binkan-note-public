@@ -33,6 +33,7 @@ const DESSERT_QUESTIONS = [
   { slug: 'q-gelato', text: '젤라또 맛집 추천해줘', score: 70 },
   { slug: 'q-cake', text: '케이크 예쁜 카페는?', score: 60 },
 ];
+const DESSERT_RANKINGS_TOTAL = 20;
 const TEXT_MENTION = { slug: 'q-premium', week: '2026-12-13', model: 'anthropic/claude' };
 const UNCITED_QUESTION = { slug: 'q-quiet', text: '조용한 카페 알려줘', score: 40 };
 
@@ -85,6 +86,7 @@ function snapshotSpec(): StoreSpec {
           { ...OTHER, rank: 1 },
           { ...BRAND, rank: 4 },
         ],
+        total: DESSERT_RANKINGS_TOTAL,
         history: {
           [OTHER.id]: [2, 1, 1, 2, 1, 1, 1, 1],
           [BRAND.id]: [5, 4, 6, 5, 4, 3, 4, 4],

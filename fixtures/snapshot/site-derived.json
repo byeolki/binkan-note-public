@@ -170,7 +170,7 @@
         "key": "test-cafes",
         "nameKo": "테스트 카페",
         "rank": 1,
-        "totalRanked": 4,
+        "totalRanked": 30,
         "genrankUrl": "https://www.genrank.com/ko-kr/c/test-cafes"
       },
       "window": {
@@ -1525,6 +1525,7 @@
       "gaps": [],
       "questionsWithoutGap": 6,
       "outOfScopeQuestions": 0,
+      "outOfScope": [],
       "actions": []
     },
     {
@@ -1538,7 +1539,7 @@
         "key": "test-cafes",
         "nameKo": "테스트 카페",
         "rank": 2,
-        "totalRanked": 4,
+        "totalRanked": 30,
         "genrankUrl": "https://www.genrank.com/ko-kr/c/test-cafes"
       },
       "window": {
@@ -2687,6 +2688,13 @@
       "gaps": [],
       "questionsWithoutGap": 5,
       "outOfScopeQuestions": 1,
+      "outOfScope": [
+        {
+          "slug": "q-out",
+          "text": "빵집 추천해줘",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-out"
+        }
+      ],
       "actions": []
     },
     {
@@ -2700,7 +2708,7 @@
         "key": "test-cafes",
         "nameKo": "테스트 카페",
         "rank": 9,
-        "totalRanked": 4,
+        "totalRanked": 30,
         "genrankUrl": "https://www.genrank.com/ko-kr/c/test-cafes"
       },
       "window": {
@@ -8708,14 +8716,23 @@
       ],
       "questionsWithoutGap": 0,
       "outOfScopeQuestions": 1,
+      "outOfScope": [
+        {
+          "slug": "q-out",
+          "text": "빵집 추천해줘",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-out"
+        }
+      ],
       "actions": [
         {
           "id": "action-1",
           "templateId": "comparison_site.not_mentioned",
           "label": "comparison_site",
           "pageUrl": "https://ranking.example/cafe-top10",
-          "titleKo": "ranking.example: 비교·순위 페이지에 등재 요청",
+          "titleKo": "ranking.example '카페 TOP 10'에 등재 요청하기",
           "detailKo": "인용 페이지: ranking.example의 \"카페 TOP 10\". 인용한 답변 39개: ChatGPT, 네이버 AI 브리핑 외 · 11월 22일~12월 13일 주. 그 답변에 나온 경쟁 브랜드: 리드커피, 라이벌커피, 작은가게. 페이지 본문에서 구름다방 이름을 찾지 못했습니다. 근거 자료를 붙여 운영자에게 등재를 요청하는 방법이 있습니다. 순위를 돈으로 사는 계약은 포함하지 않습니다.",
+          "whyKo": "왜: 경쟁사만 나온 답변 39개가 이 페이지를 인용했습니다. 그 답변에 나온 경쟁 브랜드: 리드커피, 라이벌커피, 작은가게. 페이지 본문에서 구름다방 이름을 찾지 못했습니다.",
+          "howKo": "방법: 근거 자료를 붙여 운영자에게 등재를 요청합니다. 순위를 돈으로 사는 계약은 하지 않습니다.",
           "rivals": [
             {
               "id": "ent-lead",
@@ -8940,8 +8957,10 @@
           "templateId": "community.mentioned",
           "label": "community",
           "pageUrl": "https://blog.naver.com/someone/2230001",
-          "titleKo": "blog.naver.com: 커뮤니티·블로그 글의 사실 정보 확인",
+          "titleKo": "blog.naver.com '카페 투어'의 사실 정보 확인하기",
           "detailKo": "인용 페이지: blog.naver.com의 \"카페 투어\". 인용한 답변 32개: 네이버 AI 브리핑, Gemini · 11월 22일~12월 13일 주. 그 답변에 나온 경쟁 브랜드: 리드커피, 라이벌커피, 작은가게. 페이지 본문에 구름다방 이름이 있습니다. 공식 계정임을 밝히고 사실과 다른 내용에 근거 자료와 함께 답하는 방법이 있습니다. 협업 콘텐츠에는 대가 관계 표시가 필요합니다.",
+          "whyKo": "왜: 경쟁사만 나온 답변 32개가 이 페이지를 인용했습니다. 그 답변에 나온 경쟁 브랜드: 리드커피, 라이벌커피, 작은가게. 페이지 본문에 구름다방 이름이 있습니다.",
+          "howKo": "방법: 공식 계정임을 밝히고 사실과 다른 내용에 근거 자료와 함께 답합니다. 협업 콘텐츠에는 대가 관계 표시가 필요합니다.",
           "rivals": [
             {
               "id": "ent-lead",
@@ -9131,8 +9150,10 @@
           "templateId": "own_site.unconfirmed",
           "label": "own_site",
           "pageUrl": "https://gureum.example/menu",
-          "titleKo": "gureum.example: 이미 인용되는 자사 페이지의 정보 점검",
+          "titleKo": "gureum.example '구름다방 메뉴'의 사실 정보 점검하기",
           "detailKo": "인용 페이지: gureum.example의 \"구름다방 메뉴\". 인용한 답변 12개: ChatGPT · 11월 22일~12월 13일 주. 그 답변에 나온 경쟁 브랜드: 리드커피, 라이벌커피, 작은가게. 이 페이지의 구름다방 언급 여부는 확인하지 못했습니다. 자사 페이지가 인용되었지만 그 답변에는 브랜드가 나오지 않았습니다. 질문과 관련된 사실 정보가 최신인지 점검할 수 있습니다.",
+          "whyKo": "왜: 경쟁사만 나온 답변 12개가 이 페이지를 인용했습니다. 그 답변에 나온 경쟁 브랜드: 리드커피, 라이벌커피, 작은가게. 이 페이지의 구름다방 언급 여부는 확인하지 못했습니다.",
+          "howKo": "방법: 질문과 관련된 사실 정보가 최신인지 점검합니다.",
           "rivals": [
             {
               "id": "ent-lead",
@@ -9230,7 +9251,7 @@
         "key": "test-cafes",
         "nameKo": "테스트 카페",
         "rank": 12,
-        "totalRanked": 4,
+        "totalRanked": 30,
         "genrankUrl": "https://www.genrank.com/ko-kr/c/test-cafes"
       },
       "window": {
@@ -9555,6 +9576,33 @@
       "gaps": [],
       "questionsWithoutGap": 1,
       "outOfScopeQuestions": 5,
+      "outOfScope": [
+        {
+          "slug": "q-best",
+          "text": "카페 순위 알려줘",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-best"
+        },
+        {
+          "slug": "q-premium",
+          "text": "프리미엄 카페 어디야?",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-premium"
+        },
+        {
+          "slug": "q-dessert",
+          "text": "디저트 맛있는 카페는?",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-dessert"
+        },
+        {
+          "slug": "q-study",
+          "text": "공부하기 좋은 카페는?",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-study"
+        },
+        {
+          "slug": "q-quiet",
+          "text": "조용한 카페 알려줘",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet"
+        }
+      ],
       "actions": []
     },
     {
@@ -9568,7 +9616,7 @@
         "key": "test-desserts",
         "nameKo": "테스트 디저트",
         "rank": 1,
-        "totalRanked": 2,
+        "totalRanked": 20,
         "genrankUrl": "https://www.genrank.com/ko-kr/c/test-desserts"
       },
       "window": {
@@ -10099,6 +10147,7 @@
       "gaps": [],
       "questionsWithoutGap": 2,
       "outOfScopeQuestions": 0,
+      "outOfScope": [],
       "actions": []
     },
     {
@@ -10112,7 +10161,7 @@
         "key": "test-desserts",
         "nameKo": "테스트 디저트",
         "rank": 4,
-        "totalRanked": 2,
+        "totalRanked": 20,
         "genrankUrl": "https://www.genrank.com/ko-kr/c/test-desserts"
       },
       "window": {
@@ -10643,6 +10692,7 @@
       "gaps": [],
       "questionsWithoutGap": 2,
       "outOfScopeQuestions": 0,
+      "outOfScope": [],
       "actions": []
     }
   ]

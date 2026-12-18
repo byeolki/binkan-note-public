@@ -311,8 +311,14 @@ export interface ActionItem {
   templateId: string;
   label: ActionabilityClass;
   pageUrl: string;
+  /** Action-led title naming the page, e.g. "ranking.example '카페 TOP 10'에 등재 요청하기". */
   titleKo: string;
+  /** The full text: evidence sentence, page-check sentence and the template's next step. */
   detailKo: string;
+  /** "왜: …", why this page: the citing answers and the page-check result. */
+  whyKo?: string;
+  /** "방법: …", the template's next step with its caution where it has one. */
+  howKo?: string;
   rivals: BrandRef[];
   evidence: EvidenceRef[]; // each ref appears in the page's citedBy of that question's gap
   evidenceCount: number; // = evidence.length; evidence never empty; max 5 items per worklist
@@ -343,6 +349,11 @@ export interface GapItem {
    */
   textMentionsNotCounted?: number;
 }
+export interface OutOfScopeQuestion {
+  slug: string;
+  text: string;
+  genrankUrl: string;
+}
 export interface Worklist {
   brand: BrandRef;
   category: { key: string; nameKo: string; rank: number; totalRanked: number; genrankUrl: string };
@@ -357,6 +368,11 @@ export interface Worklist {
   gaps: GapItem[]; // only `clear` and `possible` items, display order
   questionsWithoutGap: number; // = grid.length - gaps.length
   outOfScopeQuestions: number;
+  /**
+   * The category's questions out of scope for this brand (named on no current surface in any kept
+   * week), in GenRank question order. When present, its length equals `outOfScopeQuestions`.
+   */
+  outOfScope?: OutOfScopeQuestion[];
   actions: ActionItem[]; // display order
 }
 export type PageCheckMode = 'headline' | 'secondary' | 'off';

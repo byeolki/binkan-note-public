@@ -306,6 +306,36 @@ describe('DerivedSiteSchema invariants', () => {
     ).toMatch(/evidence\.length/);
   });
 
+  it('rejects an outOfScope list whose length differs from outOfScopeQuestions', () => {
+    expect(
+      issueAfter((site) => {
+        featuredWorklist(site).outOfScope = [];
+        featuredWorklist(site).outOfScopeQuestions = 1;
+      }),
+    ).toMatch(/outOfScope\.length/);
+    expect(
+      issueAfter((site) => {
+        delete featuredWorklist(site).outOfScope;
+      }),
+    ).toBeUndefined();
+  });
+
+  it('accepts actions without whyKo and howKo, but not with empty ones', () => {
+    expect(
+      issueAfter((site) => {
+        for (const action of featuredWorklist(site).actions) {
+          delete action.whyKo;
+          delete action.howKo;
+        }
+      }),
+    ).toBeUndefined();
+    expect(
+      issueAfter((site) => {
+        first(featuredWorklist(site).actions, 'action').howKo = '';
+      }),
+    ).toBeDefined();
+  });
+
   describe('grid rival side', () => {
     type GridSurface = DerivedSite['worklists'][number]['grid'][number]['bySurface'][number];
     const isAnswered = (state: string) => state === 'mentioned' || state === 'not_mentioned';

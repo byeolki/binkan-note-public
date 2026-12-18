@@ -390,7 +390,7 @@ function buildWorklist(
   brand: CoveredBrand,
 ): Worklist {
   const brandId = brand.ref.id;
-  const { inScope, outOfScopeCount } = partitionScope(
+  const { inScope, outOfScope } = partitionScope(
     category.view.answers,
     brandId,
     site.view.keptWeeks,
@@ -450,7 +450,12 @@ function buildWorklist(
     change: changeResult(site, inScope, brandId),
     gaps,
     questionsWithoutGap: grid.length - gaps.length,
-    outOfScopeQuestions: outOfScopeCount,
+    outOfScopeQuestions: outOfScope.length,
+    outOfScope: outOfScope.map((question) => ({
+      slug: question.slug,
+      text: questionMeta(category, question.slug).text,
+      genrankUrl: genrankUrl('q', question.slug),
+    })),
     actions: buildActions(gaps, {
       brandName: brand.ref.name,
       surfaceIds: site.surfaceIds,

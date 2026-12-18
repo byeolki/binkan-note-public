@@ -24,12 +24,16 @@ export function isInScope(
   });
 }
 
-/** Splits a category's questions into in-scope ones (input order kept) and the out-of-scope count. */
+/** Splits a category's questions into in-scope and out-of-scope ones, input order kept in both. */
 export function partitionScope(
   questions: readonly QuestionWeeks[],
   brandId: EntityId,
   keptWeeks: readonly WeekStart[],
-): { inScope: QuestionWeeks[]; outOfScopeCount: number } {
-  const inScope = questions.filter((question) => isInScope(question, brandId, keptWeeks));
-  return { inScope, outOfScopeCount: questions.length - inScope.length };
+): { inScope: QuestionWeeks[]; outOfScope: QuestionWeeks[] } {
+  const inScope: QuestionWeeks[] = [];
+  const outOfScope: QuestionWeeks[] = [];
+  for (const question of questions) {
+    (isInScope(question, brandId, keptWeeks) ? inScope : outOfScope).push(question);
+  }
+  return { inScope, outOfScope };
 }

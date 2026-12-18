@@ -24,11 +24,13 @@ import {
   OTHER,
   RIVAL,
   SAMPLE_BRAND_HOSTS,
+  SAMPLE_RANKINGS_TOTAL,
   SURFACES,
   UNCOVERED,
   URLS,
   WEEKS,
   checkRecord,
+  rankingsTotal,
   sampleCurated,
   sampleSpec,
   writeStore,
@@ -154,6 +156,47 @@ describe('worklist', () => {
       'q-study',
     ]);
     expect(w.outOfScopeQuestions).toBe(1);
+    expect(w.outOfScope).toEqual([
+      { slug: 'q-out', text: '빵집 추천해줘', genrankUrl: 'https://www.genrank.com/ko-kr/q/q-out' },
+    ]);
+  });
+
+  it('lists out-of-scope questions in GenRank question order', () => {
+    // OTHER is named only in q-out, so the other four questions are out of scope, in list order.
+    const other = worklistOf(deriveSite(inputsFor(sampleDir)).worklists, OTHER.id);
+    expect(other.outOfScope?.map((question) => question.slug)).toEqual([
+      'q-best',
+      'q-premium',
+      'q-dessert',
+      'q-study',
+    ]);
+    expect(other.outOfScope).toHaveLength(other.outOfScopeQuestions);
+  });
+
+  it('takes the ranking total from GenRank, never below the larger of total and rows', () => {
+    const [cafes] = sampleSpec().categories;
+    if (cafes === undefined) throw new Error('no sample category');
+    expect(rankingsTotal({ key: cafes.key, questions: cafes.questions, rankings: [LEAD] })).toBe(1);
+    expect(() => rankingsTotal({ ...cafes, total: 4 })).toThrow(/exceeds the rankings total/u);
+    const spec = {
+      ...sampleSpec(),
+      categories: [
+        {
+          key: cafes.key,
+          questions: cafes.questions,
+          total: 1,
+          rankings: [
+            { ...LEAD, rank: 1 },
+            { ...RIVAL, rank: 1 },
+            { ...BRAND, rank: 1 },
+            { ...OTHER, rank: 1 },
+          ],
+        },
+      ],
+    };
+    // A GenRank total below its own row count still counts every row.
+    const w = worklistOf(deriveSite(inputsFor(storeDir(spec))).worklists, BRAND.id);
+    expect(w.category.totalRanked).toBe(4);
   });
 
   it('fills the grid for six surfaces over the four-week window', () => {
@@ -264,7 +307,9 @@ describe('worklist', () => {
     const w = worklist();
     expect(w.rankSeries.map((point) => point.rank)).toEqual([11, 10, 12, 10, 9, 11, 10, 9]);
     expect(w.rankNoiseBand).toBe(1);
-    expect(w.category).toMatchObject({ rank: 9, totalRanked: 4 });
+    // GenRank's total, not the four covered brands, and never below the brand's rank.
+    expect(w.category).toMatchObject({ rank: 9, totalRanked: SAMPLE_RANKINGS_TOTAL });
+    expect(w.category.rank).toBeLessThanOrEqual(w.category.totalRanked);
   });
 
   it('quotes rival spans verbatim with keyword tags', () => {

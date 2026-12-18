@@ -38,6 +38,11 @@ export interface CategorySpec {
   key: string;
   questions: QuestionSpec[];
   rankings: (EntitySpec & { rank: number })[];
+  /**
+   * GenRank's `rankings.total`, the brands it ranks in the category; defaults to the rows given.
+   * No rank in `rankings` or `history` may exceed it.
+   */
+  total?: number;
   /** Rank per kept week, oldest first; null where unranked. */
   history?: Record<string, (number | null)[]>;
   graphLinks?: { domain: string; entity_id: string; answers: number }[] | undefined;
@@ -114,6 +119,7 @@ function categoryRecords(dir: string, week: string, category: CategorySpec, spec
   const key = (kind: string) => `categories/${category.key}/${kind}`;
   const ref = { key: category.key, name_ko: category.key };
   const keptWeeks = spec.weeks.map((w) => w.week);
+  const total = rankingsTotal(category);
   const records = [
     writeResponse(dir, `${base}/questions.json`, key('questions'), key('questions'), {
       category: ref,
@@ -128,7 +134,7 @@ function categoryRecords(dir: string, week: string, category: CategorySpec, spec
     }),
     writeResponse(dir, `${base}/rankings.json`, key('rankings'), key('rankings'), {
       category: ref,
-      total: category.rankings.length,
+      total,
       rankings: category.rankings,
     }),
   ];
@@ -359,6 +365,25 @@ function sampleAnswers(week: string, slug: string): AnswerSpec[] | null {
   return null;
 }
 
+/** The category's ranking total; throws on a rank above it, which no GenRank list can hold. */
+export function rankingsTotal(category: CategorySpec): number {
+  const total = category.total ?? category.rankings.length;
+  const ranks = [
+    ...category.rankings.map((row) => row.rank),
+    ...Object.values(category.history ?? {}).flat(),
+  ];
+  const over = ranks.find((rank) => rank !== null && rank > total);
+  if (over !== undefined) {
+    throw new Error(
+      `rank ${String(over)} exceeds the rankings total ${String(total)} in ${category.key}`,
+    );
+  }
+  return total;
+}
+
+/** GenRank ranks the top 30 brands of a category; the sample covers four of them. */
+export const SAMPLE_RANKINGS_TOTAL = 30;
+
 export function sampleSpec(): StoreSpec {
   return {
     weeks: WEEKS,
@@ -374,6 +399,7 @@ export function sampleSpec(): StoreSpec {
           { slug: 'q-out', text: '빵집 추천해줘', score: 50 },
         ],
         rankings: [LEAD, RIVAL, BRAND, OTHER],
+        total: SAMPLE_RANKINGS_TOTAL,
         history: {
           [BRAND.id]: [11, 10, 12, 10, 9, 11, 10, 9],
           [LEAD.id]: [1, 1, 1, 1, 1, 1, 1, 1],

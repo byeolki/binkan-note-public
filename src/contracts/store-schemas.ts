@@ -617,6 +617,8 @@ const ActionItemSchema = z
     pageUrl: CitedUrlSchema,
     titleKo: z.string().min(1),
     detailKo: z.string().min(1),
+    whyKo: z.string().min(1).exactOptional(),
+    howKo: z.string().min(1).exactOptional(),
     rivals: z.array(BrandRefSchema),
     evidence: z.array(EvidenceRefSchema).min(1),
     evidenceCount: z.number().int().positive(),
@@ -725,10 +727,18 @@ const WorklistSchema = z
     gaps: z.array(GapItemSchema),
     questionsWithoutGap: NonNegativeInt,
     outOfScopeQuestions: NonNegativeInt,
+    outOfScope: z
+      .array(
+        z.strictObject({ slug: z.string().min(1), text: z.string().min(1), genrankUrl: z.url() }),
+      )
+      .exactOptional(),
     actions: z.array(ActionItemSchema).max(MAX_ACTIONS_PER_WORKLIST),
   })
   .refine((w) => w.gaps.every((gap) => GAP_VERDICTS_LISTED.includes(gap.verdict)), {
     error: 'gaps holds only clear and possible items',
+  })
+  .refine((w) => w.outOfScope === undefined || w.outOfScope.length === w.outOfScopeQuestions, {
+    error: 'outOfScope.length must equal outOfScopeQuestions',
   })
   .refine((w) => w.questionsWithoutGap === w.grid.length - w.gaps.length, {
     error: 'questionsWithoutGap must equal grid rows minus gaps',
