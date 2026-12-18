@@ -53,6 +53,7 @@ const brand = worklist.brand.name;
 const gap = worklist.gaps.find((item) => item.question.slug === row.questionSlug);
 const weeks = row.bySurface[0]?.weeks.map((cell) => cell.week) ?? [];
 const showsRival = row.bySurface.some((surface) => surface.rivalCount !== undefined);
+const everySurfaceHasRival = row.bySurface.every((surface) => surface.rivalCount !== undefined);
 ---
 
 <Base title={`${row.questionText} | ${brand}`}>
@@ -116,9 +117,18 @@ const showsRival = row.bySurface.some((surface) => surface.rivalCount !== undefi
       <p class="block-sub">
         {showsRival ? (
           <span data-testid="strip-rival-explainer">
-            한 주에 칸 두 개: 윗칸은 {brand}, 아랫칸은{' '}
-            <a href={`${ABOUT_PATH}#benchmark`}>{BENCHMARK_TERM}</a>입니다. 찬 칸은 그 주 답변에
-            이름이 나왔다는 뜻입니다.
+            {everySurfaceHasRival ? (
+              <>
+                한 주에 칸 두 개: 윗칸은 {brand}, 아랫칸은{' '}
+                <a href={`${ABOUT_PATH}#benchmark`}>{BENCHMARK_TERM}</a>입니다.
+              </>
+            ) : (
+              <>
+                한 주에 칸 두 개인 AI는 윗칸이 {brand}, 아랫칸이{' '}
+                <a href={`${ABOUT_PATH}#benchmark`}>{BENCHMARK_TERM}</a>입니다.
+              </>
+            )}{' '}
+            찬 칸은 그 주 답변에 이름이 나왔다는 뜻입니다.
           </span>
         ) : (
           <>칸 하나가 한 주입니다. 빈칸은 그 주 답변에 {brand} 이름이 없었다는 뜻입니다.</>

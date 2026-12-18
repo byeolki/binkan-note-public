@@ -552,11 +552,13 @@ test.describe('grid rival side', () => {
   });
 });
 
+// Stands in for the wider Hangul fallback fonts on Linux, Windows and many Android phones, which
+// pushed the question page's week strip 61px past a 390px screen and the landing's first grid row
+// 27px further down in CI.
+const WIDER_TEXT =
+  "* { font-family: AppleMyungjo, 'Noto Serif CJK KR', serif !important; letter-spacing: 0.04em !important; }";
+
 test.describe('wider fallback fonts', () => {
-  // Stands in for the wider Hangul fallback fonts on Linux and many Android phones, which pushed
-  // the question page's week strip 61px past a 390px screen in CI.
-  const WIDER_TEXT =
-    "* { font-family: AppleMyungjo, 'Noto Serif CJK KR', serif !important; letter-spacing: 0.04em !important; }";
   const firstGap = featured.gaps[0];
   if (firstGap === undefined) throw new Error('featured case has no gap');
 
@@ -576,23 +578,33 @@ test.describe('wider fallback fonts', () => {
 });
 
 test.describe('landing first screen and 404', () => {
-  test('the first grid row is visible at 1280x800', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop-1280', 'desktop fold only');
-    await page.goto('/');
-    // The row's top, not its bottom: wider fallback Hangul fonts can wrap a line above it.
-    const firstRow = page.locator('[data-block="grid"] tbody tr').first();
-    const top = await firstRow.evaluate((row) => row.getBoundingClientRect().top + window.scrollY);
-    expect(top).toBeLessThan(DESKTOP_FOLD);
-    // With the default font both count lines of the first row end inside the first screen.
-    const countsBottom = await firstRow.evaluate((row) =>
-      Math.max(
-        ...[...row.querySelectorAll('.cell-count, .cell-text')].map(
-          (count) => count.getBoundingClientRect().bottom + window.scrollY,
+  for (const font of ['default', 'wider'] as const) {
+    test(`the first grid row is visible at 1280x800 with the ${font} font`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== 'desktop-1280', 'desktop fold only');
+      await page.goto('/');
+      if (font === 'wider') await page.addStyleTag({ content: WIDER_TEXT });
+      const firstRow = page.locator('[data-block="grid"] tbody tr').first();
+      const top = await firstRow.evaluate(
+        (row) => row.getBoundingClientRect().top + window.scrollY,
+      );
+      expect(top).toBeLessThan(DESKTOP_FOLD);
+      // Both count lines of every cell in the row, not just the row's top.
+      const countsBottom = await firstRow.evaluate((row) =>
+        Math.max(
+          ...[...row.querySelectorAll('.cell-count')].map(
+            (count) => count.getBoundingClientRect().bottom + window.scrollY,
+          ),
         ),
-      ),
-    );
-    expect(countsBottom).toBeLessThan(DESKTOP_FOLD);
-  });
+      );
+      info.annotations.push({
+        type: 'counts-bottom',
+        description: `${font}: ${String(countsBottom)}`,
+      });
+      expect(countsBottom).toBeLessThan(DESKTOP_FOLD);
+    });
+  }
 
   test('404 offers search and the covered-brand list', async ({ page }) => {
     await page.goto('/no-such-page/');
