@@ -1,0 +1,131 @@
+---
+import type { Worklist } from '@contracts/types.ts';
+import Derived from './Derived.astro';
+import { RANK_BAND_UNAVAILABLE, rankMoveLine, rankMoveWithinBand, shortWeek } from './copy.ts';
+
+interface Props {
+  worklist: Pick<Worklist, 'rankSeries' | 'rankNoiseBand'>;
+}
+
+const { rankSeries, rankNoiseBand } = Astro.props.worklist;
+
+const WIDTH = 320;
+const HEIGHT = 96;
+const PAD_X = 14;
+const PAD_TOP = 14;
+const PAD_BOTTOM = 14;
+const MARKER_RADIUS = 4;
+
+const moveResult = rankMoveWithinBand(rankSeries, rankNoiseBand);
+const previousRank = rankSeries.at(-2)?.rank ?? null;
+const ranks = rankSeries.flatMap((point) => (point.rank === null ? [] : [point.rank]));
+const band =
+  rankNoiseBand !== null && previousRank !== null
+    ? { top: previousRank - rankNoiseBand, bottom: previousRank + rankNoiseBand }
+    : null;
+const extent = [...ranks, ...(band === null ? [] : [band.top, band.bottom])];
+const best = Math.min(...extent);
+const worst = Math.max(...extent);
+const [low, high] = best === worst ? [best - 1, worst + 1] : [best, worst];
+const step = rankSeries.length > 1 ? (WIDTH - 2 * PAD_X) / (rankSeries.length - 1) : 0;
+
+const x = (index: number): number => PAD_X + index * step;
+// Rank 1 is best, so smaller ranks sit higher.
+const y = (rank: number): number =>
+  PAD_TOP + ((rank - low) / (high - low)) * (HEIGHT - PAD_TOP - PAD_BOTTOM);
+
+const points = rankSeries.flatMap((point, index) =>
+  point.rank === null ? [] : [{ index, week: point.week, rank: point.rank }],
+);
+
+/** One path that lifts the pen across weeks without a rank. */
+const linePath = rankSeries
+  .map((point, index) => {
+    if (point.rank === null) return '';
+    const startsSegment = index === 0 || rankSeries[index - 1]?.rank === null;
+    return `${startsSegment ? 'M' : 'L'}${x(index).toFixed(1)} ${y(point.rank).toFixed(1)}`;
+  })
+  .join(' ');
+const last = points.at(-1);
+const summary =
+  points.length === 0
+    ? '순위 기록 없음'
+    : `GenRank 순위 ${points.map((p) => `${shortWeek(p.week)} ${String(p.rank)}위`).join(', ')}`;
+---
+
+<div class="rank-history" data-testid="rank-history">
+  <p class="rank-history-title">GenRank 순위 {rankSeries.length}주 기록</p>
+  {points.length > 0 && (
+    <svg
+      class="rank-chart"
+      viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
+      role="img"
+      aria-label={summary}
+    >
+      {band !== null && rankSeries.length > 1 && (
+        <rect
+          class="rank-band"
+          x={x(rankSeries.length - 2)}
+          y={y(band.top)}
+          width={step}
+          height={y(band.bottom) - y(band.top)}
+          data-rank-band
+        />
+      )}
+      <path class="rank-line" d={linePath} />
+      {points.map((point) => (
+        <circle class="rank-point" cx={x(point.index)} cy={y(point.rank)} r={MARKER_RADIUS}>
+          <title>
+            {shortWeek(point.week)} {point.rank}위
+          </title>
+        </circle>
+      ))}
+      {last !== undefined && (
+        <text
+          class="rank-label"
+          x={x(last.index) - MARKER_RADIUS - 3}
+          y={y(last.rank) - MARKER_RADIUS - 3}
+          text-anchor="end"
+        >
+          {last.rank}위
+        </text>
+      )}
+    </svg>
+  )}
+  <p class="rank-move" data-testid="rank-move">
+    {moveResult !== null && rankNoiseBand !== null ? (
+      <Derived>{rankMoveLine(moveResult, rankNoiseBand)}</Derived>
+    ) : (
+      RANK_BAND_UNAVAILABLE
+    )}
+  </p>
+  {band !== null && (
+    <p class="rank-legend">
+      <span class="rank-band-swatch" aria-hidden="true" /> 흔들림 범위: 지난주 순위에서 지난 주간
+      이동의 중앙값만큼 위아래
+    </p>
+  )}
+  <details class="rank-table-wrap">
+    <summary>주별 순위 표</summary>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="주별 GenRank 순위">
+      <table class="rank-table">
+        <thead>
+          <tr>
+            <th scope="row">주</th>
+            {rankSeries.map((point) => (
+              <th scope="col">{shortWeek(point.week)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">순위</th>
+            {rankSeries.map((point) => (
+              <td data-genrank-number>{point.rank === null ? '-' : `${String(point.rank)}위`}</td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>

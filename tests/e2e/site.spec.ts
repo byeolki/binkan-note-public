@@ -29,7 +29,16 @@ const auditRoutes = site.worklists.map((w) => `/b/${w.brand.id}/${w.category.key
 const questionRoutes = site.worklists.flatMap((w) =>
   w.grid.map((row) => `/b/${w.brand.id}/${w.category.key}/q/${row.questionSlug}/`),
 );
-const ALL_ROUTES = ['/', ...auditRoutes, ...questionRoutes, '/no-such-page/'];
+const actionRoutes = auditRoutes.map((route) => `${route}actions/`);
+const ALL_ROUTES = [
+  '/',
+  ...auditRoutes,
+  ...actionRoutes,
+  ...questionRoutes,
+  '/brands/',
+  '/about/',
+  '/no-such-page/',
+];
 
 const featured = site.worklists.find(
   (w) => w.brand.id === site.featured.entityId && w.category.key === site.featured.categoryKey,
@@ -101,11 +110,14 @@ function expectedBlockWeeks(route: string): Record<string, string[]> {
       actions: [week],
     };
   }
-  const match = /^\/b\/([^/]+)\/([^/]+)\/(?:q\/([^/]+)\/)?$/.exec(route);
+  if (route === '/brands/') return { brands: [manifest.latestWeek] };
+  if (route === '/about/') return { provenance: [manifest.latestWeek] };
+  const match = /^\/b\/([^/]+)\/([^/]+)\/(?:q\/([^/]+)\/|(actions)\/)?$/.exec(route);
   if (match === null) return {};
-  const [, entityId = '', categoryKey = '', slug] = match;
+  const [, entityId = '', categoryKey = '', slug, actions] = match;
   const worklist = worklistAt(entityId, categoryKey);
   const week = worklist.window.toWeek;
+  if (actions !== undefined) return { actions: [week] };
   if (slug === undefined) return { brand: [week], grid: [week], gaps: [week], actions: [week] };
   const gap = worklist.gaps.find((g) => g.question.slug === slug);
   const weeks: Record<string, string[]> = { question: [week], strip: [week], quotes: [week] };

@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { loadDerivedSite } from '@contracts/load-derived-site.ts';
+import { CuratedConfigSchema } from '@contracts/store-schemas.ts';
 import type {
   BrandIndexEntry,
   CitedPage,
+  CuratedConfig,
   DerivedSite,
   GapVerdict,
   SourcePanel,
@@ -9,8 +12,10 @@ import type {
   SurfaceId,
   Worklist,
 } from '@contracts/types.ts';
+import { searchKeys, canonicalHost, type SearchIndex } from './search.ts';
 
 const DEFAULT_SITE_JSON = 'fixtures/snapshot/site.json';
+const CURATED_JSON = 'config/curated.json';
 
 let cachedSite: DerivedSite | undefined;
 
@@ -20,8 +25,24 @@ export function getSite(): DerivedSite {
   return cachedSite;
 }
 
+let cachedCurated: CuratedConfig | undefined;
+
+/** The curated config; `/about` quotes its page-check settings. */
+export function getCurated(): CuratedConfig {
+  cachedCurated ??= CuratedConfigSchema.parse(JSON.parse(readFileSync(CURATED_JSON, 'utf8')));
+  return cachedCurated;
+}
+
+export const BRANDS_PATH = '/brands/';
+export const ABOUT_PATH = '/about/';
+export const SEARCH_INDEX_PATH = '/search-index.json';
+
 export function auditPath(worklist: Pick<Worklist, 'brand' | 'category'>): string {
   return `/b/${worklist.brand.id}/${worklist.category.key}/`;
+}
+
+export function actionsPath(worklist: Pick<Worklist, 'brand' | 'category'>): string {
+  return `${auditPath(worklist)}actions/`;
 }
 
 export function questionPath(
@@ -103,4 +124,50 @@ export function topCitedPages(worklist: Worklist, limit: number): CitedPage[] {
 /** Verdict of the gap on a question, or undefined when the question has no gap. */
 export function gapVerdictFor(worklist: Worklist, questionSlug: string): GapVerdict | undefined {
   return worklist.gaps.find((gap) => gap.question.slug === questionSlug)?.verdict;
+}
+
+export interface CategoryGroup {
+  key: string;
+  nameKo: string;
+  genrankUrl: string;
+  brands: { brand: BrandIndexEntry; rank: number; path: string }[];
+}
+
+/** Covered brands grouped by category, categories in manifest order and brands by GenRank rank. */
+export function coveredByCategory(site: DerivedSite): CategoryGroup[] {
+  const groups = new Map<string, CategoryGroup>();
+  for (const worklist of site.worklists) {
+    const { key, nameKo, genrankUrl } = worklist.category;
+    const brand = site.brands.find((b) => b.id === worklist.brand.id);
+    if (brand === undefined) continue;
+    const group = groups.get(key) ?? { key, nameKo, genrankUrl, brands: [] };
+    group.brands.push({ brand, rank: worklist.category.rank, path: auditPath(worklist) });
+    groups.set(key, group);
+  }
+  const order = site.manifest.categories;
+  return [...groups.values()]
+    .map((group) => ({ ...group, brands: group.brands.sort((a, b) => a.rank - b.rank) }))
+    .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+}
+
+/** The client search index: covered brands only, each with the audit pages it has. */
+export function buildSearchIndex(site: DerivedSite): SearchIndex {
+  const entries = site.brands.flatMap((brand) => {
+    const categories = brand.categories.flatMap((category) => {
+      const worklist = findWorklist(site, brand.id, category.key);
+      return worklist === undefined ? [] : [{ ...category, path: auditPath(worklist) }];
+    });
+    if (categories.length === 0) return [];
+    return [
+      {
+        id: brand.id,
+        name: brand.name,
+        keys: searchKeys({ name: brand.name, aliases: brand.aliases, hosts: brand.websiteHosts }),
+        hosts: brand.websiteHosts.map(canonicalHost),
+        categories,
+      },
+    ];
+  });
+  const categories = coveredByCategory(site).map(({ key, nameKo }) => ({ key, nameKo }));
+  return { entries, categories };
 }

@@ -9,7 +9,7 @@ import {
   kstDateTime,
   staleBanner,
 } from '../components/copy.ts';
-import { getSite } from '../components/site-data.ts';
+import { ABOUT_PATH, BRANDS_PATH, getSite } from '../components/site-data.ts';
 
 interface Props {
   title: string;
@@ -49,6 +49,10 @@ const pageTitle = title === '' ? '빈칸노트' : `${title} | 빈칸노트`;
         <a class="site-name" href="/">
           빈칸노트
         </a>
+        <nav class="site-nav" aria-label="사이트 메뉴">
+          <a href={BRANDS_PATH}>다루는 브랜드</a>
+          <a href={ABOUT_PATH}>계산 방법</a>
+        </nav>
         <p class="edition-meta" data-testid="header-edition">
           <span>{manifest.editionLabel}</span>
           <a href={GENRANK_HOME}>{ATTRIBUTION}</a>

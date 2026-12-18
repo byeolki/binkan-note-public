@@ -1,5 +1,6 @@
 ---
 import ActionList from '../components/ActionList.astro';
+import BrandSearch from '../components/BrandSearch.astro';
 import CitedPageRow from '../components/CitedPageRow.astro';
 import Derived from '../components/Derived.astro';
 import DerivedNote from '../components/DerivedNote.astro';
@@ -53,21 +54,24 @@ const finding = findingSentence({
       <span class="headline-lead">{HEADLINE_LEAD}</span> <span>{HEADLINE_REST}</span>
     </h1>
     <p class="sub-headline">{SUB_HEADLINE}</p>
-    <nav aria-labelledby="chips-title" class="chips-nav">
-      <h2 id="chips-title" class="chips-title">
-        예시 브랜드 감사 보기
-      </h2>
-      <ul class="chips">
-        {chips.map(({ brand, worklist }) => (
-          <li>
-            <a class="chip" href={auditPath(worklist)} data-chip={brand.id}>
-              {brand.name}
-              <span class="sr-only">{worklist.category.nameKo}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div class="hero-find">
+      <BrandSearch />
+      <nav aria-labelledby="chips-title" class="chips-nav">
+        <h2 id="chips-title" class="chips-title">
+          예시 브랜드 감사 보기
+        </h2>
+        <ul class="chips">
+          {chips.map(({ brand, worklist }) => (
+            <li>
+              <a class="chip" href={auditPath(worklist)} data-chip={brand.id}>
+                {brand.name}
+                <span class="sr-only">{worklist.category.nameKo}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
   </section>
 
   <section class="featured" aria-labelledby="featured-title">
@@ -89,11 +93,11 @@ const finding = findingSentence({
           {featured.brand.name} 감사 전체 보기
         </a>
       </p>
-      <DerivedNote />
       <p class="finding" data-testid="finding">
         <Derived>{finding}</Derived>
       </p>
-      <div class="block-foot">
+      <div class="block-foot featured-foot">
+        <DerivedNote />
         <SourceLine week={featured.window.toWeek} />
       </div>
     </header>

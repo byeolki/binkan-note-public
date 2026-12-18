@@ -1,0 +1,191 @@
+---
+import { SEARCH_LABEL, SEARCH_PLACEHOLDER, SEARCH_SUBMIT } from './copy.ts';
+import { BRANDS_PATH } from './site-data.ts';
+
+interface Props {
+  /** Input id, unique per page. */
+  id?: string;
+}
+
+const { id = 'brand-search' } = Astro.props;
+---
+
+<div class="search" data-search-root>
+  <form class="search-form" role="search" action={BRANDS_PATH} method="get" data-search-form>
+    <label class="search-label" for={id}>
+      {SEARCH_LABEL}
+    </label>
+    <div class="search-row">
+      <input
+        id={id}
+        class="search-input"
+        type="search"
+        name="q"
+        placeholder={SEARCH_PLACEHOLDER}
+        autocomplete="off"
+        spellcheck="false"
+        data-search-input
+      />
+      <button class="search-submit" type="submit">
+        {SEARCH_SUBMIT}
+      </button>
+    </div>
+  </form>
+  <div class="search-results" aria-live="polite" data-search-results></div>
+</div>
+
+<script>
+  import { GENRANK_HOME, uncoveredLead, SEARCH_FAILED } from './copy.ts';
+  import {
+    searchBrands,
+    singleDestination,
+    type SearchEntry,
+    type SearchIndex,
+    type SearchResult,
+  } from './search.ts';
+
+  const INDEX_URL = '/search-index.json';
+  const BRANDS_URL = '/brands/';
+  let indexPromise: Promise<SearchIndex> | undefined;
+
+  function loadIndex(): Promise<SearchIndex> {
+    indexPromise ??= fetch(INDEX_URL)
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`search index: HTTP ${String(response.status)}`);
+        return (await response.json()) as SearchIndex;
+      })
+      .catch((error: unknown) => {
+        // A failed load is shown once and retried on the next keystroke.
+        indexPromise = undefined;
+        throw error;
+      });
+    return indexPromise;
+  }
+
+  function element<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className: string,
+    text?: string,
+  ): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (className !== '') node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function link(href: string, text: string, className = ''): HTMLAnchorElement {
+    const anchor = element('a', className, text);
+    anchor.href = href;
+    return anchor;
+  }
+
+  function matchList(entries: readonly SearchEntry[]): HTMLElement {
+    const list = element('ul', 'search-list');
+    list.dataset['searchMatches'] = '';
+    for (const entry of entries) {
+      const item = element('li', 'search-item');
+      item.dataset['searchBrand'] = entry.id;
+      item.append(element('span', 'search-brand', entry.name));
+      const categories = element('span', 'search-categories');
+      for (const category of entry.categories) {
+        const anchor = link(
+          category.path,
+          `${category.nameKo} (GenRank ${String(category.rank)}위)`,
+        );
+        anchor.dataset['searchCategory'] = category.key;
+        categories.append(anchor);
+      }
+      item.append(categories);
+      list.append(item);
+    }
+    return list;
+  }
+
+  function uncoveredState(index: SearchIndex, nearest: readonly SearchEntry[]): HTMLElement {
+    const box = element('div', 'uncovered');
+    box.dataset['testid'] = 'uncovered';
+    box.append(element('p', 'uncovered-lead', uncoveredLead(index.categories.length)));
+    const chips = element('ul', 'chips uncovered-chips');
+    for (const category of index.categories) {
+      const item = element('li', '');
+      const anchor = link(`${BRANDS_URL}#cat-${category.key}`, category.nameKo, 'chip');
+      anchor.dataset['coveredCategory'] = category.key;
+      item.append(anchor);
+      chips.append(item);
+    }
+    box.append(chips);
+    if (nearest.length > 0) {
+      const line = element('p', 'uncovered-nearest', '가장 가까운 브랜드: ');
+      line.dataset['testid'] = 'nearest';
+      nearest.forEach((entry, position) => {
+        const first = entry.categories[0];
+        if (position > 0) line.append(', ');
+        line.append(first === undefined ? entry.name : link(first.path, entry.name));
+      });
+      box.append(line);
+    }
+    const out = element('p', 'uncovered-out');
+    out.append(link(GENRANK_HOME, 'GenRank.com에서 찾아보기'));
+    box.append(out);
+    return box;
+  }
+
+  function render(target: HTMLElement, index: SearchIndex, result: SearchResult): void {
+    target.replaceChildren();
+    if (result.kind === 'match') target.append(matchList(result.entries));
+    if (result.kind === 'uncovered') target.append(uncoveredState(index, result.nearest));
+  }
+
+  function showFailure(target: HTMLElement, error: unknown): void {
+    const message = element('p', 'empty', `${SEARCH_FAILED} `);
+    message.append(link(BRANDS_URL, '다루는 브랜드 전체 보기'));
+    target.replaceChildren(message);
+    console.error(error);
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-search-root]')) {
+    const form = root.querySelector<HTMLFormElement>('[data-search-form]');
+    const input = root.querySelector<HTMLInputElement>('[data-search-input]');
+    const results = root.querySelector<HTMLElement>('[data-search-results]');
+    if (form === null || input === null || results === null) continue;
+
+    input.addEventListener('input', () => {
+      loadIndex()
+        .then((index) => {
+          const result = searchBrands(index, input.value);
+          render(results, index, result.kind === 'match' ? result : { kind: 'empty' });
+        })
+        .catch((error: unknown) => {
+          showFailure(results, error);
+        });
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      loadIndex()
+        .then((index) => {
+          const result = searchBrands(index, input.value);
+          const destination = singleDestination(result);
+          if (destination !== null) {
+            window.location.assign(destination);
+            return;
+          }
+          render(results, index, result);
+        })
+        .catch((error: unknown) => {
+          showFailure(results, error);
+        });
+    });
+
+    const initial = new URLSearchParams(window.location.search).get('q');
+    if (initial !== null && initial.trim() !== '') {
+      input.value = initial;
+      loadIndex()
+        .then((index) => {
+          render(results, index, searchBrands(index, initial));
+        })
+        .catch((error: unknown) => {
+          showFailure(results, error);
+        });
+    }
+  }
+</script>

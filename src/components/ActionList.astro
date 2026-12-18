@@ -11,7 +11,7 @@ import {
   SOURCE_LABEL,
   shortWeek,
 } from './copy.ts';
-import { questionPath, surfaceName } from './site-data.ts';
+import { actionsPath, questionPath, surfaceName } from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
@@ -19,9 +19,19 @@ interface Props {
   limit?: number;
   showNotRecommended?: boolean;
   headingLevel?: 'h2' | 'h3';
+  /** `checklist` opens the evidence, names the rivals and drops the link to the checklist page. */
+  variant?: 'summary' | 'checklist';
 }
 
-const { worklist, surfaces, limit, showNotRecommended = true, headingLevel = 'h2' } = Astro.props;
+const {
+  worklist,
+  surfaces,
+  limit,
+  showNotRecommended = true,
+  headingLevel = 'h2',
+  variant = 'summary',
+} = Astro.props;
+const isChecklist = variant === 'checklist';
 const Heading = headingLevel;
 const actions = limit === undefined ? worklist.actions : worklist.actions.slice(0, limit);
 const headingId = `actions-${worklist.brand.id}-${worklist.category.key}`;
@@ -64,11 +74,16 @@ function questionText(slug: string): string {
             <p>{action.detailKo}</p>
             <p class="page-detail">
               대상 페이지:{' '}
-              <a href={action.pageUrl} rel="nofollow noopener">
+              <a href={action.pageUrl} rel="nofollow noopener" data-url-shown>
                 {action.pageUrl}
               </a>
             </p>
-            <details class="evidence">
+            {isChecklist && action.rivals.length > 0 && (
+              <p class="page-detail" data-action-rivals>
+                그 답변에 나온 경쟁사: {action.rivals.map((rival) => rival.name).join(', ')}
+              </p>
+            )}
+            <details class="evidence" open={isChecklist}>
               <summary>
                 근거 <Derived>{action.evidenceCount}건</Derived> 보기
               </summary>
@@ -103,6 +118,13 @@ function questionText(slug: string): string {
           ))}
         </ul>
       </div>
+    )}
+    {!isChecklist && (
+      <p class="checklist-link">
+        <a href={actionsPath(worklist)} data-testid="checklist-link">
+          체크리스트 전체 보기 (인쇄용)
+        </a>
+      </p>
     )}
     <div class="block-foot">
       <SourceLine week={worklist.window.toWeek} />

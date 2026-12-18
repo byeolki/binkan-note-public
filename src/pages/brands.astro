@@ -1,0 +1,55 @@
+---
+import BrandSearch from '../components/BrandSearch.astro';
+import SourceLine from '../components/SourceLine.astro';
+import { BRANDS_TITLE, GENRANK_LINK } from '../components/copy.ts';
+import { coveredByCategory, getSite } from '../components/site-data.ts';
+import Base from '../layouts/Base.astro';
+
+const site = getSite();
+const groups = coveredByCategory(site);
+---
+
+<Base title={BRANDS_TITLE}>
+  <nav class="crumbs" aria-label="현재 위치">
+    <a href="/">처음</a>
+    <span aria-current="page">{BRANDS_TITLE}</span>
+  </nav>
+  <header class="page-header">
+    <h1 class="question-title">{BRANDS_TITLE}</h1>
+    <p class="sub-headline">
+      카테고리 {groups.length}개에서 GenRank 순위 상위 브랜드를 다룹니다. 여기에 없는 브랜드는 아직
+      분석하지 않았습니다.
+    </p>
+  </header>
+  <BrandSearch id="brands-search" />
+  <section class="block" aria-labelledby="covered-title" data-block="brands">
+    <div class="block-head">
+      <h2 id="covered-title">카테고리별 브랜드</h2>
+      <p class="block-sub">브랜드 이름을 누르면 그 카테고리의 감사 화면으로 갑니다.</p>
+    </div>
+    <div class="category-groups">
+      {groups.map((group) => (
+        <section class="category-group" id={`cat-${group.key}`} data-category={group.key}>
+          <h3>
+            {group.nameKo}
+            <a class="genrank-out" href={group.genrankUrl} data-genrank-link>
+              {GENRANK_LINK}
+              <span class="sr-only"> ({group.nameKo})</span>
+            </a>
+          </h3>
+          <ol class="brand-list">
+            {group.brands.map(({ brand, rank, path }) => (
+              <li data-covered-brand={brand.id}>
+                <span class="brand-rank">GenRank {rank}위</span>
+                <a href={path}>{brand.name}</a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+    <div class="block-foot">
+      <SourceLine week={site.manifest.latestWeek} />
+    </div>
+  </section>
+</Base>

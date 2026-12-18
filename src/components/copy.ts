@@ -30,6 +30,17 @@ export const TAGS_NOTE = '키워드 일치 (자체 분류)';
 export const GRAPH_FALLBACK_TITLE =
   '경쟁사를 언급한 답변이 인용한 도메인 vs 우리 브랜드를 언급한 답변이 인용한 도메인';
 export const GRAPH_FALLBACK_LABEL = '4주 도메인 흐름 (GenRank.com 집계)';
+export const SEARCH_LABEL = '브랜드 찾기';
+export const SEARCH_PLACEHOLDER = '브랜드 이름 또는 홈페이지 주소';
+export const SEARCH_SUBMIT = '찾기';
+export const SEARCH_FAILED = '브랜드 목록을 불러오지 못했습니다.';
+export const BRANDS_TITLE = '다루는 브랜드';
+
+/** The "Not covered" lead from the copy table; the chips and nearest brands follow it. */
+export function uncoveredLead(categoryCount: number): string {
+  return `아직 분석 범위에 없는 브랜드입니다. 지금 다루는 카테고리 ${String(categoryCount)}개:`;
+}
+
 export const CHECKLIST_TITLE = '할 수 있는 일';
 export const GENRANK_LINK = 'GenRank.com에서 보기';
 export const NOT_RECOMMENDED_TITLE = '권하지 않는 방법';
