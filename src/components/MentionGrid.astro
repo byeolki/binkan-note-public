@@ -38,7 +38,9 @@ function hasRivalSide(row: MentionGridRow): boolean {
 
 const showsRival = worklist.grid.some(hasRivalSide);
 // The column header shows "4주 중" to the eye only, so screen readers do not repeat it on every
-// row header; each cell's own lead carries it, visible when fewer weeks were measured.
+// row header; each cell's own lead carries it. When fewer weeks were measured the lead shows
+// beside the brand count, and on phones on the surface-name line so both rows keep "n회" beside
+// their marks.
 const windowWeeks = worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
 ---
 
@@ -134,69 +136,71 @@ const windowWeeks = worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
                 const cell = row.bySurface.find((s) => s.surfaceId === surface.id);
                 if (cell === undefined) return <td class="cell-empty">-</td>;
                 const shown = measuredWeeks(cell.weeks);
+                const marks = (
+                  <span class="marks">
+                    {cell.weeks.map((w) => (
+                      <span
+                        class={`mark mark-${w.state}`}
+                        role="img"
+                        aria-label={gridMarkLabel(surface.name, w)}
+                      />
+                    ))}
+                  </span>
+                );
+                if (!showsRival) {
+                  return (
+                    <td class="cell">
+                      <span class="cell-surface" aria-hidden="true">
+                        {surface.name}
+                      </span>
+                      {marks}
+                      <span class="cell-text">
+                        <Derived>{cellCountLine(shown.length, cell.count.k, cell.count.n)}</Derived>
+                      </span>
+                    </td>
+                  );
+                }
+                const isPartlyMeasured = cell.count.n > 0 && shown.length !== windowWeeks;
                 return (
                   <td class="cell">
                     <span class="cell-surface" aria-hidden="true">
                       {surface.name}
+                      {isPartlyMeasured && ` · ${weeksLead(shown.length)}`}
                     </span>
-                    {cell.rivalCount === undefined ? (
-                      <>
-                        <span class="marks">
-                          {cell.weeks.map((w) => (
+                    <span class="cell-row" data-brand-count={cell.count.k}>
+                      {marks}
+                      <span class="cell-count">
+                        {cell.count.n === 0 ? (
+                          <Derived>{cellCountLine(shown.length, 0, 0)}</Derived>
+                        ) : (
+                          <Derived>
                             <span
-                              class={`mark mark-${w.state}`}
-                              role="img"
-                              aria-label={gridMarkLabel(surface.name, w)}
-                            />
+                              class:list={{
+                                'sr-only': !isPartlyMeasured,
+                                'cell-lead': isPartlyMeasured,
+                              }}
+                            >
+                              {weeksLead(shown.length)}{' '}
+                            </span>
+                            {timesLine(cell.count.k)}
+                          </Derived>
+                        )}
+                      </span>
+                    </span>
+                    {cell.rivalCount !== undefined && cell.count.n > 0 && (
+                      <span class="cell-row" data-rival-count={cell.rivalCount.k}>
+                        <span class="marks marks-rival" aria-hidden="true">
+                          {cell.weeks.map((w) => (
+                            <span class={`mark mark-${rivalMarkState(w)}`} />
                           ))}
                         </span>
-                        <span class="cell-text">
+                        <span class="cell-count">
                           <Derived>
-                            {cellCountLine(shown.length, cell.count.k, cell.count.n)}
+                            <span class="sr-only">{BENCHMARK_TERM} </span>
+                            {timesLine(cell.rivalCount.k)}
                           </Derived>
                         </span>
-                      </>
-                    ) : (
-                      <>
-                        <span class="cell-row" data-brand-count={cell.count.k}>
-                          <span class="marks">
-                            {cell.weeks.map((w) => (
-                              <span
-                                class={`mark mark-${w.state}`}
-                                role="img"
-                                aria-label={gridMarkLabel(surface.name, w)}
-                              />
-                            ))}
-                          </span>
-                          <span class="cell-count">
-                            {cell.count.n === 0 ? (
-                              <Derived>{cellCountLine(shown.length, 0, 0)}</Derived>
-                            ) : (
-                              <Derived>
-                                <span class:list={{ 'sr-only': shown.length === windowWeeks }}>
-                                  {weeksLead(shown.length)}{' '}
-                                </span>
-                                {timesLine(cell.count.k)}
-                              </Derived>
-                            )}
-                          </span>
-                        </span>
-                        {cell.count.n > 0 && (
-                          <span class="cell-row" data-rival-count={cell.rivalCount.k}>
-                            <span class="marks marks-rival" aria-hidden="true">
-                              {cell.weeks.map((w) => (
-                                <span class={`mark mark-${rivalMarkState(w)}`} />
-                              ))}
-                            </span>
-                            <span class="cell-count">
-                              <Derived>
-                                <span class="sr-only">{BENCHMARK_TERM} </span>
-                                {timesLine(cell.rivalCount.k)}
-                              </Derived>
-                            </span>
-                          </span>
-                        )}
-                      </>
+                      </span>
                     )}
                   </td>
                 );

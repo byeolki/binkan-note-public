@@ -11,6 +11,8 @@ const SITE_JSON = 'fixtures/snapshot/site-derived.json';
 const SCREENS_DIR = 'test-results/screens';
 const WIDTHS = [390, 1280] as const;
 const VIEWPORT_HEIGHT = 844;
+// The card layout's breakpoint, 40rem.
+const PHONE_BREAK_PX = 640;
 // Sub-pixel rounding between text ranges and the cell box.
 const EDGE_TOLERANCE_PX = 0.5;
 const CONTENT_TYPES: Record<string, string> = {
@@ -155,7 +157,10 @@ async function cellEscapes(page: Page, tolerance: number): Promise<Escape[]> {
       const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
         const text = node.textContent?.trim() ?? '';
-        if (text === '' || node.parentElement?.closest('.sr-only') !== null) continue;
+        const parent = node.parentElement;
+        // Clipped text is for screen readers only and draws nothing outside the cell.
+        if (text === '' || parent === null || parent.closest('.sr-only') !== null) continue;
+        if (getComputedStyle(parent).clipPath !== 'none') continue;
         const range = document.createRange();
         range.selectNodeContents(node);
         for (const rect of range.getClientRects()) rects.push({ rect, text });
@@ -174,6 +179,30 @@ async function cellEscapes(page: Page, tolerance: number): Promise<Escape[]> {
     });
     return found;
   }, tolerance);
+}
+
+/**
+ * The mock's first row on the audit page: a surface without the comparison side keeps one
+ * `.cell-row` like the others, and a partly measured cell names its weeks once, beside the brand
+ * count on wide screens and on the surface-name line on phones.
+ */
+async function expectMixedRowLayout(page: Page, width: number): Promise<void> {
+  const cells = page.locator('[data-block="grid"] tbody tr').first().locator('td.cell');
+  const noRival = cells.nth(3);
+  await expect(noRival.locator('.cell-row')).toHaveCount(1);
+  await expect(noRival.locator('.cell-text')).toHaveCount(0);
+  const partial = cells.nth(0);
+  await expect(partial.locator('.cell-row')).toHaveCount(2);
+  const lead = partial.locator('.cell-lead');
+  await expect(lead).toHaveText('3주 중');
+  if (width < PHONE_BREAK_PX) {
+    await expect(partial.locator('.cell-surface')).toContainText('· 3주 중');
+    await expect(partial.locator('.cell-surface')).toBeVisible();
+    expect(await lead.evaluate((el) => getComputedStyle(el).clipPath)).not.toBe('none');
+  } else {
+    await expect(lead).toBeVisible();
+    expect(await lead.evaluate((el) => getComputedStyle(el).clipPath)).toBe('none');
+  }
 }
 
 test.describe('grid with mixed cell data', () => {
@@ -217,7 +246,13 @@ test.describe('grid with mixed cell data', () => {
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
           );
           expect(sideways, `sideways scroll on ${path} at ${String(width)}`).toBeLessThanOrEqual(0);
-          if (path === firstQuestion) continue;
+          if (path === firstQuestion) {
+            // The first row mixes surfaces with and without the comparison side.
+            await expect(page.getByTestId('strip-rival-explainer')).toContainText(
+              `한 주에 칸 두 개인 AI는 윗칸이 ${featured.brand.name}, 아랫칸이 비교 브랜드입니다.`,
+            );
+            continue;
+          }
           expect(await page.locator('[data-block="grid"] td.cell').count()).toBeGreaterThan(0);
           expect(
             await cellEscapes(page, EDGE_TOLERANCE_PX),
@@ -225,6 +260,7 @@ test.describe('grid with mixed cell data', () => {
           ).toEqual([]);
         }
         await page.goto(`${base}${audit}`);
+        await expectMixedRowLayout(page, width);
         await page
           .locator('[data-block="grid"]')
           .screenshot({ path: join(SCREENS_DIR, `grid-mixed-${String(width)}.png`) });

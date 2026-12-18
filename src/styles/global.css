@@ -272,6 +272,43 @@ main {
   margin-bottom: 0.5rem;
 }
 
+/*
+ * At desktop widths the grid's legend shares the heading line and the calculation note shares the
+ * explainer line, so the first grid row ends well inside the first screen even with wider Hangul
+ * fonts. Line breaks come from wrapping alone: the heading and legend fill the first line, the
+ * explainer does not fit beside them, and the table takes a full line.
+ */
+@media (min-width: 64rem) {
+  .featured > [data-block='grid'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1.5rem;
+  }
+
+  .featured > [data-block='grid'] > .block-head {
+    display: contents;
+  }
+
+  .featured > [data-block='grid'] :is(.block-sub, .derived-note) {
+    order: 1;
+    margin: 0;
+  }
+
+  .featured > [data-block='grid'] .legend-block {
+    margin: 0;
+  }
+
+  .featured > [data-block='grid'] :is(.table-scroll, .block-foot) {
+    flex-basis: 100%;
+    order: 2;
+  }
+
+  .featured > [data-block='grid'] .table-scroll {
+    margin-top: 0.35rem;
+  }
+}
+
 /* The case's note and source share one line beneath the finding. */
 .featured-head .featured-foot {
   display: flex;
@@ -771,6 +808,16 @@ tbody tr:last-child > * {
   .cell-row {
     flex-wrap: wrap;
     row-gap: 0.15rem;
+  }
+
+  /* The surface-name line carries this lead on phones; screen readers still read it here. */
+  .cell-lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .cell-surface {
