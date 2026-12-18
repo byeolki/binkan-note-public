@@ -218,6 +218,52 @@ describe('stores written before /matrix and /citations were dropped', () => {
     expect(bundle.categories[CATEGORY]?.map((record) => record.key)).not.toContain(matrixKey);
     expect(existsSync(join(dir, matrixFile))).toBe(false);
   });
+
+  it('deletes the files of stale records dropped from a week that is no longer the target', async () => {
+    const dir = tempDir();
+    const writer = new RawStoreWriter(dir, () => MONDAY_RUN);
+    const week = BACKFILL_WEEKS[0] ?? '';
+    const runs = (await new FakeClient().getRuns({ weeks: 12 })).data;
+    const runId = runs?.runs.find((run) => run.week_start === week)?.id;
+    if (runId === undefined) throw new Error('fixture runs lost the backfill week');
+    writer.ensureBundle(week, runId, UNKNOWN_METHODOLOGY);
+    const staleAt = MONDAY_RUN.toISOString();
+    const retiredFile = `raw/${week}/${CATEGORY}/matrix.json`;
+    const retiredMeta = { ...legacyMeta('matrix'), staleAt };
+    writer.writeEnvelope(retiredFile, matrixKey, { data: { surfaces: [] }, meta: retiredMeta });
+    writer.upsertRecord(week, slot, {
+      key: matrixKey,
+      file: retiredFile,
+      outcome: 'stale',
+      meta: retiredMeta,
+    });
+    const historyKey = `categories/${CATEGORY}/history`;
+    const historyFile = `raw/${week}/${CATEGORY}/history.json`;
+    const historyMeta = {
+      ...legacyMeta('matrix'),
+      route: `/categories/${CATEGORY}/history`,
+      staleAt,
+    };
+    writer.writeEnvelope(historyFile, historyKey, { data: { points: [] }, meta: historyMeta });
+    writer.upsertRecord(week, slot, {
+      key: historyKey,
+      file: historyFile,
+      outcome: 'stale',
+      meta: historyMeta,
+    });
+
+    const result = await prefetchWithoutRetiredRoutes(dir);
+    expect(result.sealedWeeks).toContain(week);
+    const bundle = readEverything(dir).week(week);
+    expect(bundle.sealed).toBe(true);
+    const keys = Object.values(bundle.categories)
+      .flat()
+      .map((record) => record.key);
+    expect(keys).not.toContain(matrixKey);
+    expect(keys).not.toContain(historyKey);
+    expect(existsSync(join(dir, retiredFile))).toBe(false);
+    expect(existsSync(join(dir, historyFile))).toBe(false);
+  });
 });
 
 describe('repeat runs', () => {

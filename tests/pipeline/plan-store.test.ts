@@ -354,6 +354,38 @@ describe('superseded weeks (item 5)', () => {
     expect(bundle?.questions[SLUGS[0] ?? '']).toEqual(questionRecord);
   });
 
+  it('deletes the files of dropped records unless a kept record still references them', () => {
+    const dir = tempDir();
+    const writer = new RawStoreWriter(dir, () => MONDAY_RUN);
+    const week = '2026-12-06';
+    writer.ensureBundle(week, 'run', '7.0');
+    const slot = { section: 'categories', categoryKey: CATEGORY } as const;
+    const keptFile = `raw/${week}/${CATEGORY}/rankings.json`;
+    const kept = { ...categoryRecord('rankings', 'ok'), file: keptFile };
+    writer.writeEnvelope(keptFile, kept.key, { data: {}, meta: kept.meta });
+    writer.upsertRecord(week, slot, kept);
+    // Points at the kept record's file, so dropping it must leave that file in place.
+    writer.upsertRecord(week, slot, { ...categoryRecord('history', 'stale'), file: keptFile });
+    const droppedFile = `raw/${week}/${CATEGORY}/questions.json`;
+    const dropped = { ...categoryRecord('questions', 'stale'), file: droppedFile };
+    writer.writeEnvelope(droppedFile, dropped.key, { data: {}, meta: dropped.meta });
+    writer.upsertRecord(week, slot, dropped);
+    const modelsFile = `raw/${week}/models.json`;
+    const modelsMeta = meta({ staleAt: stale });
+    writer.writeEnvelope(modelsFile, 'models', { data: {}, meta: modelsMeta });
+    writer.upsertRecord(
+      week,
+      { section: 'globals' },
+      { key: 'models', file: modelsFile, outcome: 'stale', meta: modelsMeta },
+    );
+
+    writer.dropUnsettledNonQuestionRecords(week);
+    expect(writer.bundle(week)?.categories[CATEGORY]).toEqual([kept]);
+    expect(existsSync(join(dir, keptFile))).toBe(true);
+    expect(existsSync(join(dir, droppedFile))).toBe(false);
+    expect(existsSync(join(dir, modelsFile))).toBe(false);
+  });
+
   it('never makes a week with partial category reads the latest week', () => {
     const dir = tempDir();
     const writer = new RawStoreWriter(dir, () => MONDAY_RUN);

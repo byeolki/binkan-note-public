@@ -298,16 +298,15 @@ export class RawStoreWriter {
     if (blockingRecords(bundle, requirements).length > 0) return false;
     const kept = withoutUnsettledRetiredReads(bundle);
     this.writeBundle({ ...kept, sealed: true, sealedAt: this.now().toISOString() });
-    // Deleted only after the bundle stops pointing at them, so a crash leaves an unreferenced
-    // file rather than a record whose file is gone.
-    for (const file of droppedCategoryFiles(bundle, kept)) rmSync(this.path(file), { force: true });
+    this.deleteDroppedFiles(bundle, kept);
     return true;
   }
 
   /**
    * Removes the unsealed week's stale and retryable global and category records. Those routes
    * only answer for the newest edition, so once the week is no longer the target no retry can
-   * settle them; question records stay because `results?week=` can still read them.
+   * settle them; question records stay because `results?week=` can still read them. The dropped
+   * records' response files are deleted too, so the data branch keeps no unreferenced bodies.
    */
   dropUnsettledNonQuestionRecords(week: WeekStart): void {
     const bundle = this.bundle(week);
@@ -323,7 +322,17 @@ export class RawStoreWriter {
       globals.length === bundle.globals.length &&
       Object.values(categories).flat().length === Object.values(bundle.categories).flat().length;
     if (unchanged) return;
-    this.writeBundle({ ...bundle, globals, categories });
+    const kept = { ...bundle, globals, categories };
+    this.writeBundle(kept);
+    this.deleteDroppedFiles(bundle, kept);
+  }
+
+  /**
+   * Must run after the bundle without the dropped records is written, so a crash leaves an
+   * unreferenced file rather than a record whose file is gone.
+   */
+  private deleteDroppedFiles(before: RawWeekBundle, after: RawWeekBundle): void {
+    for (const file of droppedFiles(before, after)) rmSync(this.path(file), { force: true });
   }
 
   sealedWeeks(): RawWeekBundle[] {
@@ -571,11 +580,22 @@ function withoutUnsettledRetiredReads(bundle: RawWeekBundle): RawWeekBundle {
   return { ...bundle, categories };
 }
 
-function droppedCategoryFiles(before: RawWeekBundle, after: RawWeekBundle): string[] {
-  const keptFiles = new Set(
-    Object.values(after.categories).flatMap((records) => records.map((record) => record.file)),
+function recordFiles(bundle: RawWeekBundle): (string | null)[] {
+  return [
+    ...bundle.globals,
+    ...Object.values(bundle.categories).flat(),
+    ...Object.values(bundle.questions),
+  ].map((record) => record.file);
+}
+
+/**
+ * Files referenced by `before` that no record of `after` still references. Only the same week is
+ * checked: a record can point at another week's file only as `not_modified`, and the pipeline
+ * never sends If-None-Match, so it never writes one.
+ */
+function droppedFiles(before: RawWeekBundle, after: RawWeekBundle): string[] {
+  const keptFiles = new Set(recordFiles(after));
+  return [...new Set(recordFiles(before))].filter(
+    (file): file is string => file !== null && !keptFiles.has(file),
   );
-  return Object.values(before.categories)
-    .flatMap((records) => records.map((record) => record.file))
-    .filter((file): file is string => file !== null && !keptFiles.has(file));
 }
