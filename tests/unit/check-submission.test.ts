@@ -103,6 +103,11 @@ describe('findDenyListedPaths', () => {
       'CLAUDE-notes.txt',
       'gemini_notes',
       'src/Claude_Rules.MDC',
+      'src/claude-3.5-rules.md',
+      'claude_rules.md',
+      'AGENTS-guide',
+      'src/claude-notes.markdown',
+      'src/gemini_v2.TXT',
       'llms.txt',
       'public/llms.txt',
       'public/LLMS-full.txt',
@@ -135,6 +140,8 @@ describe('findDenyListedPaths', () => {
       'src/gemini-3.5-flash.svg',
       'public/claude-haiku-5.5.png',
       'gemini_config.json',
+      'src/agents/x.ts',
+      'src/claude-3.5-sonnet.webp',
       '',
     ];
     expect(findDenyListedPaths(kept)).toEqual([]);
