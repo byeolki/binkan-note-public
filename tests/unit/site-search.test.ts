@@ -82,6 +82,14 @@ describe('host keys (V6)', () => {
     expect(partial.kind === 'match' && partial.entries.map((item) => item.id)).toEqual(['s6']);
   });
 
+  it.each(['gureum.co', 'gureum-dabang.co', 'www.gureum-dabang.co'])(
+    'a partly typed host "%s" matches live through its labels',
+    (query) => {
+      const result = searchBrands(INDEX, query);
+      expect(result.kind === 'match' && result.entries.map((item) => item.id)).toEqual(['s4']);
+    },
+  );
+
   it('another host on a brand domain is suggested as the same host', () => {
     expect(nearestNames('order.gureum-dabang.co.kr')).toEqual(['구름다방']);
   });

@@ -168,6 +168,15 @@ function nearestEntries(index: SearchIndex, query: string, queryHost: string): S
 }
 
 /**
+ * The query for partial matching. Partial keys hold host labels without their public suffix, so a
+ * host-like query ("gureum.co") is cut the same way; a bare suffix ("co.kr") leaves nothing.
+ */
+function partialQueryOf(rawQuery: string, query: string): string {
+  const host = canonicalHost(rawQuery);
+  return HOST_LIKE.test(host) ? normalizeForMatch(hostLabels(host)) : query;
+}
+
+/**
  * Exact key matches win; otherwise partial keys that contain the query. A query under two
  * characters asks for more; any other miss gives the uncovered state with the nearest covered
  * brands, same host first.
@@ -178,9 +187,13 @@ export function searchBrands(index: SearchIndex, rawQuery: string): SearchResult
   const exact = index.entries.filter((entry) => entry.keys.includes(query));
   if (exact.length > 0) return { kind: 'match', entries: exact };
   if (query.length < MIN_PARTIAL_CHARS) return { kind: 'too_short' };
-  const partial = index.entries.filter((entry) =>
-    entry.partialKeys.some((key) => key.includes(query)),
-  );
+  const partialQuery = partialQueryOf(rawQuery, query);
+  const partial =
+    partialQuery === ''
+      ? []
+      : index.entries.filter((entry) =>
+          entry.partialKeys.some((key) => key.includes(partialQuery)),
+        );
   if (partial.length > 0) return { kind: 'match', entries: partial };
   return { kind: 'uncovered', nearest: nearestEntries(index, query, canonicalHost(rawQuery)) };
 }
