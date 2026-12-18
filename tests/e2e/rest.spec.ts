@@ -353,7 +353,8 @@ test.describe('/about', () => {
     await expect(page.getByTestId('benchmark-grid-marker')).toContainText(
       '윗줄은 비고 아랫줄은 찬 주가 격차 답변',
     );
-    await expect(page.getByTestId('tools-used')).toContainText('작성 예정');
+    await expect(page.getByTestId('tools-used')).toContainText('Claude Code');
+    await expect(page.getByTestId('tools-used')).not.toContainText('작성 예정');
     await expect(page.locator('#provenance')).toContainText(site.manifest.provenance.runId);
     for (const route of site.manifest.provenance.routes) {
       await expect(page.locator('#provenance')).toContainText(route.route);
