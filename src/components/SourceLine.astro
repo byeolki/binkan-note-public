@@ -1,0 +1,14 @@
+---
+import { ATTRIBUTION, GENRANK_HOME } from './copy.ts';
+
+interface Props {
+  editionLabel: string;
+}
+
+const { editionLabel } = Astro.props;
+---
+
+<p class="source-line" data-source-line>
+  <a href={GENRANK_HOME}>{ATTRIBUTION}</a>
+  <span data-edition>{editionLabel}</span>
+</p>

@@ -1,0 +1,12 @@
+---
+import { DERIVED_TAG, DERIVED_TAG_SHORT } from './copy.ts';
+---
+
+<span class="derived">
+  <span data-derived>
+    <slot />
+  </span>
+  <span class="derived-tag" title={DERIVED_TAG}>
+    {DERIVED_TAG_SHORT}
+  </span>
+</span>

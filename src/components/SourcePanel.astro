@@ -1,0 +1,99 @@
+---
+import type { PageCheckMode, SourcePanel, Surface } from '@contracts/types.ts';
+import CitedPageRow from './CitedPageRow.astro';
+import Derived from './Derived.astro';
+import DerivedNote from './DerivedNote.astro';
+import SourceLine from './SourceLine.astro';
+import {
+  GRAPH_FALLBACK_LABEL,
+  GRAPH_FALLBACK_TITLE,
+  SOURCE_LABEL,
+  UNCITED,
+  coverageLine,
+  editionLabelFor,
+  shortWeek,
+} from './copy.ts';
+import { surfaceName } from './site-data.ts';
+
+interface Props {
+  panel: SourcePanel;
+  surfaces: readonly Surface[];
+  pageCheckMode: PageCheckMode;
+}
+
+const { panel, surfaces, pageCheckMode } = Astro.props;
+const shownPages = panel.groups.reduce((sum, group) => sum + group.pages.length, 0);
+const notRunPages = panel.groups
+  .flatMap((group) => group.pages)
+  .filter((page) => page.check.reason === 'not_run').length;
+const fallback = panel.graphFallback;
+---
+
+<section class="block" id="sources" aria-labelledby="sources-title" data-block="sources">
+  <div class="block-head">
+    <h2 id="sources-title">경쟁사만 나온 답변이 인용한 페이지</h2>
+    <p class="block-sub">
+      <Derived>
+        인용된 페이지 {panel.citedPages}개 중 상위 {shownPages}개
+      </Derived>
+      {panel.unclassifiedPages > 0 && (
+        <Derived>{`${SOURCE_LABEL.unclassified} ${String(panel.unclassifiedPages)}개`}</Derived>
+      )}
+    </p>
+    {pageCheckMode !== 'off' && (
+      <p class="coverage" data-testid="coverage-line">
+        <Derived>{coverageLine(panel.coverage)}</Derived>
+        {notRunPages > 0 && <span> (아직 확인하지 않은 페이지 {notRunPages}개)</span>}
+      </p>
+    )}
+    {panel.uncitedSurfaces.length > 0 && (
+      <p class="uncited" data-testid="uncited">
+        {panel.uncitedSurfaces.map((id) => `${surfaceName(surfaces, id)}: ${UNCITED}`).join(', ')}
+      </p>
+    )}
+  </div>
+  {panel.groups.map((group) => (
+    <div class="source-group">
+      <h3 class={`label label-${group.label}`}>{SOURCE_LABEL[group.label]}</h3>
+      <ul class="page-list">
+        {group.pages.map((page) => (
+          <CitedPageRow page={page} surfaces={surfaces} pageCheckMode={pageCheckMode} />
+        ))}
+      </ul>
+    </div>
+  ))}
+  {fallback !== null && (
+    <div class="fallback" data-testid="graph-fallback">
+      <h3>{GRAPH_FALLBACK_TITLE}</h3>
+      <p class="block-sub">
+        {GRAPH_FALLBACK_LABEL}, {shortWeek(fallback.window.fromWeek)}~
+        {shortWeek(fallback.window.toWeek)}
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="도메인 흐름 표">
+        <table class="flow">
+          <thead>
+            <tr>
+              <th scope="col">도메인</th>
+              <th scope="col">경쟁사 언급 답변</th>
+              <th scope="col">우리 브랜드 언급 답변</th>
+            </tr>
+          </thead>
+          <tbody>
+            {fallback.domains.map((flow) => (
+              <tr>
+                <th scope="row">{flow.domain}</th>
+                <td>{flow.rivalAnswers}</td>
+                <td>{flow.brandAnswers}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <SourceLine editionLabel={editionLabelFor(fallback.window.toWeek)} />
+    </div>
+  )}
+  <div class="block-foot">
+    <DerivedNote />
+    <SourceLine editionLabel={editionLabelFor(panel.week)} />
+  </div>
+</section>

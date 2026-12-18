@@ -1,0 +1,178 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { MentionGridRow, Worklist } from '@contracts/types.ts';
+import Derived from '../../../../../components/Derived.astro';
+import DerivedNote from '../../../../../components/DerivedNote.astro';
+import SourceLine from '../../../../../components/SourceLine.astro';
+import SourcePanel from '../../../../../components/SourcePanel.astro';
+import {
+  CELL_STATE,
+  GAP_VERDICT,
+  NEW_QUESTION,
+  TAGS_NOTE,
+  cellCountLine,
+  countLine,
+  editionLabelFor,
+  intervalLine,
+  shortWeek,
+} from '../../../../../components/copy.ts';
+import { auditPath, getSite, surfaceName } from '../../../../../components/site-data.ts';
+import Base from '../../../../../layouts/Base.astro';
+
+export const getStaticPaths = (() =>
+  getSite().worklists.flatMap((worklist) =>
+    worklist.grid.map((row) => ({
+      params: {
+        entityId: worklist.brand.id,
+        categoryKey: worklist.category.key,
+        slug: row.questionSlug,
+      },
+      props: { worklist, row },
+    })),
+  )) satisfies GetStaticPaths;
+
+interface Props {
+  worklist: Worklist;
+  row: MentionGridRow;
+}
+
+const { worklist, row } = Astro.props;
+const site = getSite();
+const { manifest, surfaces } = site;
+const gap = worklist.gaps.find((item) => item.question.slug === row.questionSlug);
+const weeks = row.bySurface[0]?.weeks.map((cell) => cell.week) ?? [];
+---
+
+<Base title={`${row.questionText} | ${worklist.brand.name}`}>
+  <nav class="crumbs" aria-label="현재 위치">
+    <a href="/">처음</a>
+    <a href={auditPath(worklist)}>
+      {worklist.brand.name}, {worklist.category.nameKo}
+    </a>
+    <span aria-current="page">질문</span>
+  </nav>
+  <header class="question-header" data-block="question">
+    <h1 class="question-title">{row.questionText}</h1>
+    <p class="brand-category">
+      {row.questionState === 'new_question' && <span class="tag">{NEW_QUESTION}</span>}
+      <a href={row.genrankUrl}>GenRank.com에서 이 질문 보기</a>
+    </p>
+    {gap === undefined ? (
+      <p class="empty">이 질문에서는 경쟁사와 비교해 격차로 볼 차이가 없습니다.</p>
+    ) : (
+      <>
+        <p>
+          <span class={`verdict verdict-${gap.verdict}`}>{GAP_VERDICT[gap.verdict]}</span>
+        </p>
+        <dl class="facts">
+          <div>
+            <dt>{worklist.brand.name}</dt>
+            <dd>
+              <Derived>{intervalLine(gap.brandRate)}</Derived>
+            </dd>
+          </div>
+          <div>
+            <dt>비교 브랜드 ({gap.benchmark.brands.map((b) => b.name).join(', ')})</dt>
+            <dd>
+              <Derived>{countLine(gap.benchmark.rate)} (중앙값)</Derived>
+            </dd>
+          </div>
+          {gap.question.genrankQuestionScore !== null && (
+            <div>
+              <dt>GenRank 질문 점수</dt>
+              <dd>
+                <a href={gap.question.genrankUrl}>{gap.question.genrankQuestionScore}</a>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </>
+    )}
+    <div class="block-foot">
+      {gap !== undefined && <DerivedNote />}
+      <SourceLine editionLabel={manifest.editionLabel} />
+    </div>
+  </header>
+
+  <section class="block" aria-labelledby="strip-title" data-block="strip">
+    <div class="block-head">
+      <h2 id="strip-title">AI별 4주 기록</h2>
+      <p class="block-sub">주마다 {worklist.brand.name} 이름이 답변에 나왔는지</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="AI별 주간 기록">
+      <table class="strip">
+        <thead>
+          <tr>
+            <th scope="col">AI</th>
+            {weeks.map((week) => (
+              <th scope="col">{shortWeek(week)}</th>
+            ))}
+            <th scope="col">합계</th>
+          </tr>
+        </thead>
+        <tbody>
+          {row.bySurface.map((surface) => (
+            <tr>
+              <th scope="row">{surfaceName(surfaces, surface.surfaceId)}</th>
+              {surface.weeks.map((cell) => (
+                <td class={`strip-cell strip-${cell.state}`}>
+                  <span class={`mark mark-${cell.state}`} aria-hidden="true" />
+                  {CELL_STATE[cell.state]}
+                </td>
+              ))}
+              <td>
+                {cellCountLine(
+                  surface.weeks.filter((cell) => cell.state !== 'not_measured').length,
+                  surface.count.k,
+                  surface.count.n,
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <div class="block-foot">
+      <DerivedNote />
+      <SourceLine editionLabel={manifest.editionLabel} />
+    </div>
+  </section>
+
+  {gap !== undefined && gap.quotes.length > 0 && (
+    <section class="block" aria-labelledby="quotes-title" data-block="quotes">
+      <div class="block-head">
+        <h2 id="quotes-title">경쟁사를 추천한 답변</h2>
+        <p class="block-sub">답변 원문에서 경쟁사 이름이 나온 부분만 옮겼습니다.</p>
+      </div>
+      <ul class="quote-list">
+        {gap.quotes.map((quote) => (
+          <li>
+            <figure class="quote">
+              <blockquote cite={quote.genrankUrl}>
+                <p>{quote.text}</p>
+              </blockquote>
+              <figcaption>
+                {surfaceName(surfaces, quote.surfaceId)}, {shortWeek(quote.week)} 답변, 언급된
+                경쟁사 {quote.rival.name}.{' '}
+                <a href={quote.genrankUrl}>전체 답변은 GenRank.com에서</a>
+              </figcaption>
+            </figure>
+            {quote.attributeTags.length > 0 && (
+              <p class="tags">
+                <span class="tags-note">{TAGS_NOTE}</span>
+                {quote.attributeTags.map((tag) => (
+                  <span class="tag">{tag}</span>
+                ))}
+              </p>
+            )}
+            <SourceLine editionLabel={editionLabelFor(quote.week)} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {gap !== undefined && (
+    <SourcePanel panel={gap.sources} surfaces={surfaces} pageCheckMode={site.pageCheck.mode} />
+  )}
+</Base>

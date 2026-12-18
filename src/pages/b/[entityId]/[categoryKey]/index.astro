@@ -1,0 +1,36 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { Worklist } from '@contracts/types.ts';
+import ActionList from '../../../../components/ActionList.astro';
+import BrandHeader from '../../../../components/BrandHeader.astro';
+import GapList from '../../../../components/GapList.astro';
+import MentionGrid from '../../../../components/MentionGrid.astro';
+import { getSite } from '../../../../components/site-data.ts';
+import Base from '../../../../layouts/Base.astro';
+
+export const getStaticPaths = (() =>
+  getSite().worklists.map((worklist) => ({
+    params: { entityId: worklist.brand.id, categoryKey: worklist.category.key },
+    props: { worklist },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  worklist: Worklist;
+}
+
+const { worklist } = Astro.props;
+const { manifest, surfaces } = getSite();
+---
+
+<Base title={`${worklist.brand.name} ${worklist.category.nameKo} 감사`}>
+  <nav class="crumbs" aria-label="현재 위치">
+    <a href="/">처음</a>
+    <span aria-current="page">
+      {worklist.brand.name}, {worklist.category.nameKo}
+    </span>
+  </nav>
+  <BrandHeader worklist={worklist} editionLabel={manifest.editionLabel} />
+  <MentionGrid worklist={worklist} surfaces={surfaces} editionLabel={manifest.editionLabel} />
+  <GapList worklist={worklist} editionLabel={manifest.editionLabel} />
+  <ActionList worklist={worklist} surfaces={surfaces} editionLabel={manifest.editionLabel} />
+</Base>

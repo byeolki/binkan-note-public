@@ -1,0 +1,97 @@
+---
+import type { Surface, Worklist } from '@contracts/types.ts';
+import Derived from './Derived.astro';
+import DerivedNote from './DerivedNote.astro';
+import SourceLine from './SourceLine.astro';
+import {
+  CHECKLIST_TITLE,
+  EVIDENCE_LINK,
+  NOT_RECOMMENDED,
+  NOT_RECOMMENDED_TITLE,
+  SOURCE_LABEL,
+  shortWeek,
+} from './copy.ts';
+import { questionPath, surfaceName } from './site-data.ts';
+
+interface Props {
+  worklist: Worklist;
+  surfaces: readonly Surface[];
+  editionLabel: string;
+  limit?: number;
+  showNotRecommended?: boolean;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const {
+  worklist,
+  surfaces,
+  editionLabel,
+  limit,
+  showNotRecommended = true,
+  headingLevel = 'h2',
+} = Astro.props;
+const Heading = headingLevel;
+const actions = limit === undefined ? worklist.actions : worklist.actions.slice(0, limit);
+const headingId = `actions-${worklist.brand.id}-${worklist.category.key}`;
+---
+
+{actions.length > 0 && (
+  <section class="block" aria-labelledby={headingId} data-block="actions">
+    <div class="block-head">
+      <Heading id={headingId}>{CHECKLIST_TITLE}</Heading>
+      {limit !== undefined && worklist.actions.length > limit && (
+        <p class="block-sub">
+          {worklist.actions.length}개 중 근거가 많은 {limit}개
+        </p>
+      )}
+    </div>
+    <ol class="action-list">
+      {actions.map((action) => {
+        const first = action.evidence[0];
+        const evidence = action.evidence
+          .map((ref) => `${surfaceName(surfaces, ref.surfaceId)} ${shortWeek(ref.week)}`)
+          .join(', ');
+        return (
+          <li class="action" data-action={action.id}>
+            <div class="action-head">
+              <span class={`label label-${action.label}`}>{SOURCE_LABEL[action.label]}</span>
+              <strong>{action.titleKo}</strong>
+            </div>
+            <p>{action.detailKo}</p>
+            <p class="page-detail">
+              대상 페이지:{' '}
+              <a href={action.pageUrl} rel="nofollow noopener">
+                {action.pageUrl}
+              </a>
+            </p>
+            <details class="evidence">
+              <summary>
+                {EVIDENCE_LINK} <Derived>근거 {action.evidenceCount}건</Derived>
+              </summary>
+              <p class="page-detail">{evidence}</p>
+              {first !== undefined && (
+                <a href={`${questionPath(worklist, first.questionSlug)}#sources`}>
+                  인용 출처 자세히
+                </a>
+              )}
+            </details>
+          </li>
+        );
+      })}
+    </ol>
+    {showNotRecommended && (
+      <div class="not-recommended">
+        <h3>{NOT_RECOMMENDED_TITLE}</h3>
+        <ul>
+          {NOT_RECOMMENDED.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+    <div class="block-foot">
+      <DerivedNote />
+      <SourceLine editionLabel={editionLabel} />
+    </div>
+  </section>
+)}

@@ -1,0 +1,60 @@
+---
+import type { Worklist } from '@contracts/types.ts';
+import Derived from './Derived.astro';
+import DerivedNote from './DerivedNote.astro';
+import SourceLine from './SourceLine.astro';
+import { CHANGE_VERDICT, CONTINUITY_NOTE, intervalLine } from './copy.ts';
+
+interface Props {
+  worklist: Worklist;
+  editionLabel: string;
+  headingLevel?: 'h1' | 'h2';
+  href?: string;
+}
+
+const { worklist, editionLabel, headingLevel = 'h1', href } = Astro.props;
+const Heading = headingLevel;
+const { brand, category, change } = worklist;
+const notes = [...new Set([...worklist.notes, ...change.notes])];
+---
+
+<header class="brand-header" data-block="brand">
+  <Heading class="brand-name">
+    {href === undefined ? brand.name : <a href={href}>{brand.name}</a>}
+  </Heading>
+  <p class="brand-category">
+    <a href={category.genrankUrl}>{category.nameKo}</a>
+    <span>
+      GenRank 순위{' '}
+      <a href={brand.genrankUrl} data-testid="genrank-rank">
+        {category.rank}위
+      </a>{' '}
+      ({category.totalRanked}개 브랜드 중)
+    </span>
+  </p>
+  <dl class="facts">
+    <div>
+      <dt>질문 전체에서 {brand.name} 언급</dt>
+      <dd>
+        <Derived>{intervalLine(worklist.categoryRate)}</Derived>
+      </dd>
+    </div>
+    <div>
+      <dt>최근 4주와 그 전 4주 비교</dt>
+      <dd>
+        <Derived>{CHANGE_VERDICT[change.verdict]}</Derived>
+      </dd>
+    </div>
+  </dl>
+  {notes.length > 0 && (
+    <ul class="notes" aria-label="비교 시 참고">
+      {notes.map((note) => (
+        <li>{CONTINUITY_NOTE[note]}</li>
+      ))}
+    </ul>
+  )}
+  <div class="block-foot">
+    <DerivedNote />
+    <SourceLine editionLabel={editionLabel} />
+  </div>
+</header>
