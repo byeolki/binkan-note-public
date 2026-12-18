@@ -1,0 +1,245 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import type { CellState, DerivedSite, MentionGridRow } from '../../src/contracts/types.ts';
+
+const SITE_JSON = 'fixtures/snapshot/site-derived.json';
+const SCREENS_DIR = 'test-results/screens';
+const WIDTHS = [390, 1280] as const;
+const VIEWPORT_HEIGHT = 844;
+// Sub-pixel rounding between text ranges and the cell box.
+const EDGE_TOLERANCE_PX = 0.5;
+const CONTENT_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+};
+
+type SurfaceCells = MentionGridRow['bySurface'][number];
+
+function isAnswered(state: CellState): boolean {
+  return state === 'mentioned' || state === 'not_mentioned';
+}
+
+/** Recomputes both counts from the cells, as the loader checks them. */
+function recount(surface: SurfaceCells): SurfaceCells {
+  const answered = surface.weeks.filter((cell) => isAnswered(cell.state));
+  const count = {
+    k: answered.filter((cell) => cell.state === 'mentioned').length,
+    n: answered.length,
+  };
+  if (surface.rivalCount === undefined) return { ...surface, count };
+  const rivalCount = { k: answered.filter((cell) => cell.rivalNamed === true).length, n: count.n };
+  return { ...surface, count, rivalCount };
+}
+
+function withWeekState(surface: SurfaceCells, index: number, state: CellState): SurfaceCells {
+  const weeks = surface.weeks.map((cell, i) => {
+    if (i !== index) return cell;
+    const { rivalNamed, ...rest } = cell;
+    if (isAnswered(state) && rivalNamed !== undefined) return { ...rest, state, rivalNamed };
+    return { ...rest, state };
+  });
+  return recount({ ...surface, weeks });
+}
+
+function allNoAnswer(surface: SurfaceCells): SurfaceCells {
+  return surface.weeks.reduce((acc, _cell, i) => withWeekState(acc, i, 'no_answer'), surface);
+}
+
+function withoutRivalSide(surface: SurfaceCells): SurfaceCells {
+  const weeks = surface.weeks.map((cell) => ({ week: cell.week, state: cell.state }));
+  return recount({ surfaceId: surface.surfaceId, weeks, count: surface.count });
+}
+
+function brandOnlyWeek(surface: SurfaceCells, index: number): SurfaceCells {
+  const weeks = surface.weeks.map((cell, i) =>
+    i === index ? { ...cell, state: 'mentioned' as const, rivalNamed: false } : cell,
+  );
+  return recount({ ...surface, weeks });
+}
+
+type Edit = (surface: SurfaceCells) => SurfaceCells;
+
+function editRow(row: MentionGridRow, edits: readonly (Edit | undefined)[]): MentionGridRow {
+  return {
+    ...row,
+    bySurface: row.bySurface.map((surface, i) => edits[i]?.(surface) ?? surface),
+  };
+}
+
+/**
+ * The snapshot with the featured worklist's first two rows carrying every cell kind the sample
+ * lacks: partly measured windows, unanswered weeks, an all-unanswered cell, a surface without a
+ * comparison side and a week where only the brand is named. The edits sit in every column of the
+ * three-column phone cards.
+ */
+function mixedSite(site: DerivedSite): DerivedSite {
+  const copy = structuredClone(site);
+  const featured = copy.worklists.find(
+    (w) => w.brand.id === copy.featured.entityId && w.category.key === copy.featured.categoryKey,
+  );
+  if (featured === undefined) throw new Error('fixture has no featured worklist');
+  const [first, second, ...rest] = featured.grid;
+  if (first === undefined || second === undefined) throw new Error('featured grid is too short');
+  featured.grid = [
+    editRow(first, [
+      (s) => withWeekState(s, 0, 'not_measured'),
+      (s) => withWeekState(s, 1, 'no_answer'),
+      allNoAnswer,
+      withoutRivalSide,
+      (s) => brandOnlyWeek(s, 0),
+      (s) => withWeekState(withWeekState(s, 0, 'not_measured'), 1, 'not_measured'),
+    ]),
+    editRow(second, [
+      allNoAnswer,
+      (s) => withoutRivalSide(withWeekState(s, 2, 'no_answer')),
+      (s) => withWeekState(s, 0, 'not_measured'),
+      (s) => withWeekState(s, 3, 'no_answer'),
+      withoutRivalSide,
+      allNoAnswer,
+    ]),
+    ...rest,
+  ];
+  return copy;
+}
+
+function serveDir(root: string): Promise<Server> {
+  const server = createServer((request, response) => {
+    const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname);
+    let file = join(root, normalize(pathname));
+    if (!file.startsWith(root)) {
+      response.writeHead(403).end();
+      return;
+    }
+    if (pathname.endsWith('/')) file = join(file, 'index.html');
+    try {
+      if (!statSync(file).isFile()) throw new Error(`not a file: ${file}`);
+      response.writeHead(200, {
+        'content-type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
+      });
+      response.end(readFileSync(file));
+    } catch {
+      // Any missing path is a plain 404, as the deployed host answers.
+      response.writeHead(404).end();
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve(server);
+    });
+  });
+}
+
+interface Escape {
+  cell: string;
+  text: string;
+  overflowLeft: number;
+  overflowRight: number;
+}
+
+/** Visible text and marks in each grid cell that reach past the cell's own box. */
+async function cellEscapes(page: Page, tolerance: number): Promise<Escape[]> {
+  return page.locator('[data-block="grid"] td.cell').evaluateAll((cells, tol) => {
+    const found: Escape[] = [];
+    cells.forEach((cell, index) => {
+      const box = cell.getBoundingClientRect();
+      const rects: { rect: DOMRect; text: string }[] = [];
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const text = node.textContent?.trim() ?? '';
+        if (text === '' || node.parentElement?.closest('.sr-only') !== null) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) rects.push({ rect, text });
+      }
+      for (const mark of cell.querySelectorAll('.mark')) {
+        rects.push({ rect: mark.getBoundingClientRect(), text: 'mark' });
+      }
+      for (const { rect, text } of rects) {
+        if (rect.width === 0) continue;
+        const overflowLeft = box.left - rect.left;
+        const overflowRight = rect.right - box.right;
+        if (overflowLeft > tol || overflowRight > tol) {
+          found.push({ cell: `#${String(index)}`, text, overflowLeft, overflowRight });
+        }
+      }
+    });
+    return found;
+  }, tolerance);
+}
+
+test.describe('grid with mixed cell data', () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from an object pattern
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one build, both widths set in the test');
+  });
+
+  test('every cell keeps its text inside its column at 390 and 1280', async ({ page }) => {
+    test.setTimeout(240_000);
+    const site = JSON.parse(readFileSync(SITE_JSON, 'utf8')) as DerivedSite;
+    const mixed = mixedSite(site);
+    const featured = mixed.worklists.find(
+      (w) =>
+        w.brand.id === mixed.featured.entityId && w.category.key === mixed.featured.categoryKey,
+    );
+    if (featured === undefined) throw new Error('mock has no featured worklist');
+    const audit = `/b/${featured.brand.id}/${featured.category.key}/`;
+    const firstQuestion = `${audit}q/${featured.grid[0]?.questionSlug ?? ''}/`;
+
+    const dir = mkdtempSync(join(tmpdir(), 'bn-grid-mixed-'));
+    let server: Server | undefined;
+    try {
+      const siteJson = join(dir, 'site.json');
+      writeFileSync(siteJson, JSON.stringify(mixed));
+      const outDir = join(dir, 'dist');
+      execFileSync('npx', ['astro', 'build', '--outDir', outDir], {
+        env: { ...process.env, SITE_JSON: siteJson },
+        stdio: 'pipe',
+      });
+      server = await serveDir(outDir);
+      const { port } = server.address() as AddressInfo;
+      const base = `http://127.0.0.1:${String(port)}`;
+      mkdirSync(SCREENS_DIR, { recursive: true });
+
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+        for (const path of ['/', audit, firstQuestion]) {
+          await page.goto(`${base}${path}`);
+          const sideways = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          );
+          expect(sideways, `sideways scroll on ${path} at ${String(width)}`).toBeLessThanOrEqual(0);
+          if (path === firstQuestion) continue;
+          expect(await page.locator('[data-block="grid"] td.cell').count()).toBeGreaterThan(0);
+          expect(
+            await cellEscapes(page, EDGE_TOLERANCE_PX),
+            `cell text outside its column on ${path} at ${String(width)}`,
+          ).toEqual([]);
+        }
+        await page.goto(`${base}${audit}`);
+        await page
+          .locator('[data-block="grid"]')
+          .screenshot({ path: join(SCREENS_DIR, `grid-mixed-${String(width)}.png`) });
+      }
+    } finally {
+      await new Promise<void>((resolve) => {
+        if (server === undefined) {
+          resolve();
+          return;
+        }
+        server.close(() => {
+          resolve();
+        });
+      });
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

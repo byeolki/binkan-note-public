@@ -509,6 +509,7 @@ test.describe('grid rival side', () => {
     ).toHaveText(`비교 브랜드 ${String(gapSurface.rivalCount?.k)}회`);
     await expect(page.getByTestId('grid-lead')).toBeVisible();
     await expect(page.getByTestId('grid-lead')).toContainText('4주 중');
+    await expect(page.getByTestId('grid-lead')).toHaveAttribute('aria-hidden', 'true');
     if (info.project.name === 'mobile-390') {
       // The card layout names the surface above its marks, so the same mark reads in place.
       await expect(cell.locator('.cell-surface')).toHaveText(surfaceLabel);
@@ -528,6 +529,12 @@ test.describe('grid rival side', () => {
   test('the question strip shows both sides per week', async ({ page }) => {
     await page.goto(`${auditPath(featured)}q/${gapRow.questionSlug}/`);
     await expect(page.getByTestId('strip-rival-explainer')).toBeVisible();
+    await expect(page.getByTestId('strip-rival-explainer')).toContainText(
+      `윗칸은 ${featured.brand.name}, 아랫칸은 비교 브랜드입니다.`,
+    );
+    await expect(
+      page.getByTestId('strip-rival-explainer').getByRole('link', { name: '비교 브랜드' }),
+    ).toHaveAttribute('href', '/about/#benchmark');
     const total = page.locator(
       `.strip-total[data-rival-count="${String(gapSurface.rivalCount?.k)}"]`,
     );

@@ -763,6 +763,16 @@ tbody tr:last-child > * {
     border: 0;
   }
 
+  /*
+   * A card column is about a third of the phone width: a visible "3주 중" lead or "답변 없음"
+   * beside four marks does not fit, so the count drops under the marks instead of running into
+   * the next column.
+   */
+  .cell-row {
+    flex-wrap: wrap;
+    row-gap: 0.15rem;
+  }
+
   .cell-surface {
     display: block;
     margin-bottom: 0.2rem;

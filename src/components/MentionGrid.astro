@@ -37,7 +37,8 @@ function hasRivalSide(row: MentionGridRow): boolean {
 }
 
 const showsRival = worklist.grid.some(hasRivalSide);
-// The column header carries "4주 중"; a cell with fewer measured weeks shows its own lead.
+// The column header shows "4주 중" to the eye only, so screen readers do not repeat it on every
+// row header; each cell's own lead carries it, visible when fewer weeks were measured.
 const windowWeeks = worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
 ---
 
@@ -103,7 +104,7 @@ const windowWeeks = worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
           <th scope="col" class="grid-question">
             질문
             {showsRival && (
-              <span class="grid-lead" data-testid="grid-lead">
+              <span class="grid-lead" data-testid="grid-lead" aria-hidden="true">
                 칸 옆 숫자: {weeksLead(windowWeeks)} 나온 횟수
               </span>
             )}

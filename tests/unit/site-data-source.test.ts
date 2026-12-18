@@ -80,6 +80,25 @@ describe('build input (siteSource, loadSite)', () => {
     expect(() => siteSource({ DATA_DIR: dataDir })).toThrow(/manifest\.json cannot be read/u);
   });
 
+  // The schema requires latestWeek to be one of weeks, so an empty list never reaches the
+  // "lists no sealed week" guard; it is reported as an unreadable manifest with that cause.
+  it('fails on a manifest that lists no sealed week', () => {
+    writeJson(join(dataDir, 'manifest.json'), {
+      ...liveSite.manifest,
+      weeks: [],
+      methodologyVersions: {},
+    });
+    let thrown: unknown;
+    try {
+      siteSource({ DATA_DIR: dataDir });
+    } catch (error) {
+      thrown = error;
+    }
+    if (!(thrown instanceof Error)) throw new Error('siteSource did not throw an Error');
+    expect(thrown.message).toMatch(/manifest\.json cannot be read/u);
+    expect(String(thrown.cause)).toContain('latestWeek must be one of weeks');
+  });
+
   it('fails instead of using the fixture when the week has no site.json', () => {
     writeManifest();
     writeJson(sitePath(OLDER_WEEK), liveSite);
