@@ -97,6 +97,14 @@ describe('findDenyListedPaths', () => {
       '.roo/rules/a.md',
       '.continue/config.yaml',
       '.amazonq/rules/a.md',
+      'src/CLAUDE-notes.md',
+      'src/claude_rules.md',
+      'src/AGENTS-guide.md',
+      'CLAUDE-notes.txt',
+      'gemini_config.json',
+      'llms.txt',
+      'public/llms.txt',
+      'public/LLMS-full.txt',
     ];
     const result = findDenyListedPaths(flagged);
     expect(result).toHaveLength(flagged.length);
@@ -106,7 +114,6 @@ describe('findDenyListedPaths', () => {
   it('keeps ordinary paths, including look-alikes', () => {
     const kept = [
       'README.md',
-      'CLAUDE-notes.txt',
       'src/docs/a.md',
       'src/ops/thing.ts',
       'tests/probe.test.ts',
@@ -120,6 +127,10 @@ describe('findDenyListedPaths', () => {
       '.roomodes',
       '.github/workflows/instructions.yml',
       'mcp.json',
+      'src/agentic-card.ts',
+      'src/agents-list/a.ts',
+      'public/llms.json',
+      'src/llms.ts',
       '',
     ];
     expect(findDenyListedPaths(kept)).toEqual([]);

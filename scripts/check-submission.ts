@@ -30,14 +30,15 @@ export function caseless(text: string): string {
 }
 
 /**
- * Any file whose name is an agent instruction name, alone or followed by a dot: CLAUDE.md,
- * CLAUDE.local.md, CLAUDE.md.orig, claude.markdown, AGENT.md, agents. Product code never uses
- * these names; a directory with such a name (src/agents/) is not matched.
+ * Any file whose name is an agent instruction name, alone or followed by a dot, dash or underscore:
+ * CLAUDE.md, CLAUDE.local.md, CLAUDE.md.orig, claude.markdown, AGENT.md, agents, CLAUDE-notes.md,
+ * claude_rules.md. Product code never uses these names; a directory with such a name (src/agents/)
+ * is not matched.
  */
 const AGENT_FILE_NAMES = ['claude', 'agents', 'agent', 'gemini'] as const;
 const agentFiles: DenyRule = {
   label: 'agent instruction file',
-  pattern: `(^|/)(${AGENT_FILE_NAMES.map(caseless).join('|')})(\\.[^/]*)?$`,
+  pattern: `(^|/)(${AGENT_FILE_NAMES.map(caseless).join('|')})([._-][^/]*)?$`,
 };
 const directory = (name: string, scope: 'anywhere' | 'root' = 'anywhere'): DenyRule => ({
   label: `${name}/`,
@@ -70,6 +71,9 @@ export const DENY_RULES: readonly DenyRule[] = [
   exactName('.clinerules'),
   exactName('.mcp.json'),
   exactName('paseo.json'),
+  // llms.txt and llms-full.txt are files addressed to language models by convention.
+  exactName('llms.txt'),
+  exactName('llms-full.txt'),
   {
     label: '.github/copilot-instructions.md',
     pattern: `^\\.github/${caseless('copilot-instructions.md')}$`,
