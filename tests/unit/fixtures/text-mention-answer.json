@@ -1,0 +1,55 @@
+{
+  "source": "GenRank.com API v2 /questions/results, week 2026-12-13 (response_text trimmed to one section; entities trimmed to id and name)",
+  "answer": {
+    "slug": "cafes-best-general",
+    "week": "2026-12-13",
+    "modelId": "serpapi/google-ai-overview",
+    "entities": [
+      {
+        "id": "282abef2-e78e-4ce2-a253-c51f7b69e5f1",
+        "name": "메가엠지씨커피"
+      },
+      {
+        "id": "2c441e63-29f9-4098-ad0e-30a228c02e07",
+        "name": "컴포즈커피"
+      },
+      {
+        "id": "b9c10084-8e81-4855-8dde-e110bdf56321",
+        "name": "파스쿠찌"
+      },
+      {
+        "id": "0dcec988-af33-4d25-aca3-f1f2023c14c5",
+        "name": "스타벅스"
+      },
+      {
+        "id": "584de72b-9e20-4b14-8b4c-fdadcbff42a7",
+        "name": "이디야"
+      },
+      {
+        "id": "f26edc7b-eb82-41fe-a451-0c4bc8b79dec",
+        "name": "에이바우트커피"
+      },
+      {
+        "id": "d27bd428-334c-4d40-87cb-c22df97a8647",
+        "name": "빽다방"
+      },
+      {
+        "id": "6430163d-d5f7-4ba2-81bb-bc6b8aeb5e1d",
+        "name": "백억커피"
+      },
+      {
+        "id": "8c70ec1f-7452-4020-bce1-5a6d659dd5f2",
+        "name": "투썸"
+      },
+      {
+        "id": "6d9fcefe-b435-44e1-a53c-aa14339624b9",
+        "name": "더벤티"
+      }
+    ],
+    "text": "## 2. 브랜드 지수·이용률 기준 상위권\n\n- 2026년 6월 K-브랜드지수: 1위 메가MGC커피, 2위 투썸플레이스, 3위 스타벅스, 4위 컴포즈커피, 5위 빽다방 순으로 나타났어요.\n\n- 소비자 이용률(오픈서베이 리포트): 전체 이용률은 스타벅스(40.9%)와 메가커피(26.6%)가 높고, 커피 맛은 스타벅스·폴바셋, 베이커리·케이크는 투썸플레이스가 강세를 보였어요."
+  },
+  "notListed": {
+    "id": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf",
+    "name": "폴바셋"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "categories": [{ "key": "places-cafes", "nameKo": "카페 및 베이커리", "coveredTopN": 30 }],
+  "featuredShortlist": [
+    { "entityId": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf", "categoryKey": "places-cafes" },
+    { "entityId": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b", "categoryKey": "places-cafes" }
+  ],
+  "pageCheck": { "topPagesPerGapQuestion": 5, "reachThreshold": 0.4 }
+}
