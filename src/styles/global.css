@@ -72,11 +72,16 @@
   }
 
   h2 {
-    font-size: 1.3rem;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  h3 {
+    font-size: 1.25rem;
     font-weight: 700;
   }
 
-  h3,
   h4 {
     font-size: 1.05rem;
     font-weight: 700;
@@ -152,8 +157,7 @@
 }
 
 .edition-meta,
-.source-line,
-.hero-edition {
+.source-line {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
@@ -166,32 +170,26 @@ main {
   padding-block: 2rem 3rem;
 }
 
-/* Landing hero: the headline is the type moment, set large and tight. */
+/*
+ * Landing hero: the headline is the type moment, set large and tight, and kept to two lines at
+ * desktop widths so the featured grid starts inside the first screen.
+ */
 .hero {
-  padding-block: 1.5rem 2.5rem;
-  max-width: 52rem;
+  padding-block: 0 2rem;
 }
 
 .headline {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15em;
-  margin: 0 0 1rem;
-  font-size: clamp(1.85rem, 4.4vw, 3rem);
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.6rem, 3.1vw, 2.5rem);
   font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  letter-spacing: -0.025em;
+  line-height: 1.22;
 }
 
 .sub-headline {
-  max-width: 40rem;
+  max-width: 44rem;
   margin: 0 0 1.25rem;
-  font-size: 1.1rem;
-  color: var(--color-ink);
-}
-
-.hero-edition {
-  margin-bottom: 1.5rem;
+  font-size: 1.05rem;
   color: var(--color-ink);
 }
 
@@ -237,29 +235,40 @@ main {
   color: var(--color-muted);
 }
 
+@media (width < 40rem) {
+  .chip {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+
+  .chip-category {
+    display: none;
+  }
+}
+
 .featured {
   border-top: 2px solid var(--color-ink);
   padding-top: 1.5rem;
 }
 
-.featured-intro h2 {
-  margin: 0;
+.featured-brand {
+  margin: 0 0 0.25rem;
 }
 
-.featured-intro p {
-  margin: 0.25rem 0 1.5rem;
-  color: var(--color-muted);
+.featured-head .brand-category {
+  margin-bottom: 0.5rem;
 }
 
-.featured-split {
-  display: grid;
-  gap: 0 2.5rem;
+.audit-link {
+  font-weight: 700;
 }
 
-@media (min-width: 64rem) {
-  .featured-split {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
+.finding {
+  max-width: 50rem;
+  margin: 0.5rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.55;
 }
 
 .featured-more {
@@ -279,7 +288,7 @@ main {
 
 .crumbs > * + *::before {
   content: '/';
-  margin-right: 0.5rem;
+  margin-inline-end: 0.5rem;
   color: var(--color-rule);
 }
 
@@ -296,8 +305,20 @@ main {
   letter-spacing: -0.015em;
 }
 
-.brand-name a {
-  color: inherit;
+.question-title > span {
+  display: block;
+}
+
+.question-brand {
+  margin-bottom: 0.2rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--color-muted);
+}
+
+.question-verdict {
+  margin: 0.75rem 0 0.5rem;
 }
 
 .brand-category {
@@ -309,7 +330,7 @@ main {
 }
 
 .block {
-  margin-top: 2rem;
+  margin-top: 2.5rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--color-rule);
 }
@@ -338,26 +359,103 @@ main {
 }
 
 .derived-note {
-  margin: 0;
+  margin: 0.25rem 0 0;
   font-size: 0.8rem;
   color: var(--color-muted);
 }
 
-.derived {
-  display: inline;
+.derived-short,
+.caveat,
+.check-note {
+  font-size: 0.8rem;
+  color: var(--color-muted);
 }
 
-.derived-tag {
+.caveat {
+  margin: 0;
+}
+
+.check-note {
+  max-width: 46rem;
+  margin: 0.3rem 0 0;
+}
+
+.fact-tag {
+  margin: 0.4rem 0 0;
+}
+
+/* Standalone small links keep a 24px target (WCAG 2.5.8); they do not sit inside a sentence. */
+.genrank-out,
+.genrank-ref a {
   display: inline-block;
-  margin-inline-start: 0.4rem;
-  padding: 0 0.3rem;
-  border: 1px solid var(--color-rule);
-  border-radius: 0.2rem;
-  font-size: 0.7rem;
-  line-height: 1.4;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
+}
+
+.genrank-out {
+  font-size: 0.85rem;
+}
+
+.facts .genrank-out {
+  margin-inline-start: 0.6rem;
+}
+
+/* Gap comparison: the two counts are the figures; interval and sample size sit beneath. */
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 0.75rem clamp(1.25rem, 5vw, 3rem);
+  margin: 0.25rem 0 0.6rem;
+}
+
+.compare-side p {
+  margin: 0;
+}
+
+.compare-label {
+  font-size: 0.85rem;
   color: var(--color-muted);
-  vertical-align: 0.1em;
-  white-space: nowrap;
+}
+
+.figure {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.gap-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.genrank-ref {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.gap .quote-wrap {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  background: var(--color-wash);
 }
 
 .facts {
@@ -461,8 +559,26 @@ tbody tr:last-child > * {
   color: var(--color-ink);
 }
 
+.grid-question .verdict {
+  display: table;
+  margin-bottom: 0.3rem;
+}
+
+.grid-question .genrank-out {
+  display: block;
+  width: fit-content;
+  margin-top: 0.25rem;
+  color: var(--color-pen);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
 .cell {
   white-space: nowrap;
+}
+
+.cell-surface {
+  display: none;
 }
 
 .cell-text {
@@ -471,8 +587,60 @@ tbody tr:last-child > * {
   font-size: 0.8rem;
 }
 
-.cell-zero .cell-text {
-  color: var(--color-pencil);
+/*
+ * Below 40rem six columns cannot fit, so each question becomes one full-width card with the six
+ * surfaces' week marks beneath it under their names, and nothing scrolls sideways.
+ */
+@media (width < 40rem) {
+  .grid-scroll {
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+
+  .mention-grid,
+  .mention-grid tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .mention-grid thead {
+    display: none;
+  }
+
+  .mention-grid tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.85rem;
+    border: 1px solid var(--color-rule);
+    background: var(--color-sheet);
+  }
+
+  .mention-grid tbody .grid-question {
+    grid-column: 1 / -1;
+    position: static;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .mention-grid td,
+  .mention-grid tbody tr:last-child > * {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .cell-surface {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    white-space: normal;
+  }
 }
 
 .marks {
@@ -708,8 +876,12 @@ tbody tr:last-child > * {
 }
 
 .check-not_mentioned {
-  border-color: var(--color-pencil);
-  color: var(--color-pencil);
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+}
+
+.check-mode-secondary {
+  font-size: 0.72rem;
 }
 
 .check-unreachable,
@@ -736,8 +908,12 @@ tbody tr:last-child > * {
 }
 
 .strip th,
-.flow th {
+.flow tbody th {
   white-space: nowrap;
+}
+
+.flow thead th {
+  white-space: normal;
 }
 
 .action {
@@ -766,6 +942,26 @@ tbody tr:last-child > * {
 .evidence {
   margin-top: 0.5rem;
   font-size: 0.9rem;
+}
+
+.evidence-groups {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidence-groups > li + li {
+  margin-top: 0.6rem;
+}
+
+.evidence-question {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.page-count {
+  color: var(--color-ink);
 }
 
 .evidence summary {
@@ -801,12 +997,37 @@ tbody tr:last-child > * {
 }
 
 .strip-cell .mark {
-  margin-right: 0.35rem;
+  margin-inline-end: 0.35rem;
   vertical-align: -0.1em;
 }
 
-.strip-not_mentioned {
-  color: var(--color-pencil);
+.strip-total {
+  white-space: nowrap;
+}
+
+/* Marks only on phones: the state words stay for screen readers. */
+@media (width < 40rem) {
+  .strip {
+    min-width: 0;
+  }
+
+  .strip th,
+  .strip td {
+    padding: 0.55rem 0.4rem;
+  }
+
+  .strip-state {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .strip-cell .mark {
+    margin-inline-end: 0;
+  }
 }
 
 .limits {

@@ -1,15 +1,17 @@
 ---
-import type { PageCheck } from '@contracts/types.ts';
+import type { PageCheck, PageCheckMode } from '@contracts/types.ts';
 import { pageCheckText } from './copy.ts';
 
 interface Props {
   check: PageCheck;
+  brandName: string;
+  mode: Exclude<PageCheckMode, 'off'>;
 }
 
-const { check } = Astro.props;
+const { check, brandName, mode } = Astro.props;
 const tone = check.status === 'mentioned' && check.ambiguous ? 'ambiguous' : check.status;
 ---
 
-<span class={`check check-${tone}`} data-page-check>
-  {pageCheckText(check)}
+<span class={`check check-${tone} check-mode-${mode}`} data-page-check>
+  {pageCheckText(check, brandName)}
 </span>

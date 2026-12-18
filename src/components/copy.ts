@@ -3,6 +3,7 @@ import type {
   CellState,
   ChangeVerdict,
   ContinuityNote,
+  Count,
   GapVerdict,
   PageCheck,
   PageCoverage,
@@ -28,7 +29,7 @@ export const GRAPH_FALLBACK_TITLE =
   '경쟁사를 언급한 답변이 인용한 도메인 vs 우리 브랜드를 언급한 답변이 인용한 도메인';
 export const GRAPH_FALLBACK_LABEL = '4주 도메인 흐름 (GenRank.com 집계)';
 export const CHECKLIST_TITLE = '할 수 있는 일';
-export const EVIDENCE_LINK = '근거 보기';
+export const GENRANK_LINK = 'GenRank.com에서 보기';
 export const NOT_RECOMMENDED_TITLE = '권하지 않는 방법';
 export const NOT_RECOMMENDED = [
   '가짜 후기',
@@ -53,7 +54,7 @@ export const GAP_VERDICT: Record<GapVerdict, string> = {
 
 export const CHANGE_VERDICT: Record<ChangeVerdict, string> = {
   real_change: '4주 단위로 실제 변화로 보임',
-  within_noise: '주별 흔들림 범위',
+  within_noise: '주별 흔들림 범위 안 (변화로 보기 어려움)',
   insufficient_data: '판단 불가 (주 수 부족)',
 };
 
@@ -113,9 +114,69 @@ export function countLine(rate: Pick<Rate, 'k' | 'n'>): string {
   return `답변 ${String(rate.n)}개 중 ${String(rate.k)}개`;
 }
 
+export const INTERVAL_CAVEAT = '같은 질문의 반복이라 실제보다 좁게 보일 수 있음';
+
+/** "참고 구간 0~14%": the Wilson bounds alone, for blocks that state the caveat once. */
+export function intervalRange(rate: Rate): string {
+  return `참고 구간 ${percent(rate.low)}~${percent(rate.high)}%`;
+}
+
 /** The interval line from the copy table: count, Wilson bounds and the honest caveat. */
 export function intervalLine(rate: Rate): string {
-  return `${countLine(rate)} · 참고 구간 ${percent(rate.low)}~${percent(rate.high)}% (같은 질문의 반복이라 실제보다 좁게 보일 수 있음)`;
+  return `${countLine(rate)} · ${intervalRange(rate)} (${INTERVAL_CAVEAT})`;
+}
+
+/** "0 / 23": the large figure of a gap comparison. */
+export function ratioFigure(rate: Pick<Rate, 'k' | 'n'>): string {
+  return `${String(rate.k)} / ${String(rate.n)}`;
+}
+
+export function benchmarkLine(rate: Pick<Rate, 'k' | 'n'>): string {
+  return `비교 브랜드 중앙값: ${String(rate.n)}개 중 ${String(rate.k)}개`;
+}
+
+const HANGUL_START = 0xac00;
+const HANGUL_END = 0xd7a3;
+const JONGSEONG_COUNT = 28;
+
+/** Whether the last syllable of a Korean word ends in a consonant (받침), which picks the particle. */
+function endsWithConsonant(word: string): boolean {
+  const code = word.trim().codePointAt(word.trim().length - 1) ?? 0;
+  if (code < HANGUL_START || code > HANGUL_END) return false;
+  return (code - HANGUL_START) % JONGSEONG_COUNT !== 0;
+}
+
+/** "구름다방은" / "모퉁이커피는". */
+export function withTopic(word: string): string {
+  return `${word}${endsWithConsonant(word) ? '은' : '는'}`;
+}
+
+/** "구름다방이" / "모퉁이커피가". */
+export function withSubject(word: string): string {
+  return `${word}${endsWithConsonant(word) ? '이' : '가'}`;
+}
+
+/** "구름다방을" / "모퉁이커피를". */
+export function withObject(word: string): string {
+  return `${word}${endsWithConsonant(word) ? '을' : '를'}`;
+}
+
+/** The landing's one-sentence finding for the featured case, from fields already on the page. */
+export function findingSentence(input: {
+  brand: string;
+  questions: number;
+  gapQuestions: number;
+  topGap: { brandRate: Count; benchmarkRate: Count } | undefined;
+}): string {
+  const { brand, questions, gapQuestions, topGap } = input;
+  if (gapQuestions === 0) return NO_GAP;
+  const lead = `${withTopic(brand)} 질문 ${String(questions)}개 중 ${String(gapQuestions)}개에서 경쟁사만 나온 답변이 많았`;
+  if (topGap === undefined) return `${lead}습니다.`;
+  return `${lead}고, 맨 위 질문에서는 비교 브랜드가 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개에 나올 때 ${withTopic(brand)} ${String(topGap.brandRate.k)}개에 나왔습니다.`;
+}
+
+export function surfacesLine(rivalSurfaces: number, brandSurfaces: number, brand: string): string {
+  return `경쟁사를 언급한 AI ${String(rivalSurfaces)}곳 · ${withObject(brand)} 언급한 AI ${String(brandSurfaces)}곳`;
 }
 
 /** Grid cell text: "4주 중 n회", or "답변 없음" when no week was answered. */
@@ -124,18 +185,24 @@ export function cellCountLine(weeksShown: number, mentions: number, answered: nu
   return `${String(weeksShown)}주 중 ${String(mentions)}회`;
 }
 
-export function pageCheckText(check: PageCheck): string {
+export function pageCheckText(check: PageCheck, brand: string): string {
   switch (check.status) {
     case 'mentioned':
-      return check.ambiguous ? '언급 추정' : '브랜드 언급 있음';
+      return `이 페이지에 ${brand} 이름 ${check.ambiguous ? '추정' : '있음'}`;
     case 'not_mentioned':
-      return '언급 없음';
+      return `이 페이지에 ${brand} 이름 없음`;
     case 'unreachable':
       return '열리지 않음';
     case 'not_checked':
       return check.reason === 'policy' ? '정책상 확인 안 함' : '아직 확인하지 않음';
   }
 }
+
+export const PAGE_CHECK_EXPLAINER =
+  '정책상 확인 안 함: 사이트가 자동 접근을 막고 있어 열지 않은 페이지. 열리지 않음: 열려고 했지만 오류나 시간 초과로 내용을 읽지 못한 페이지.';
+export const PAGE_CHECK_SECONDARY_NOTE =
+  '대부분의 인용 페이지를 열 수 없어서, 페이지 확인 결과는 일부 페이지에만 있습니다.';
+export const NO_CITED_PAGES = '이 질문의 격차 답변은 출처를 표시하지 않았습니다';
 
 export function coverageLine(coverage: PageCoverage): string {
   return `확인 ${String(coverage.checked)}개 중 ${String(coverage.reachable)}개 열림 · ${String(coverage.notCheckedPolicy)}개 정책상 확인 안 함 · ${String(coverage.unreachable)}개 열리지 않음`;

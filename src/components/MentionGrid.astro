@@ -1,18 +1,25 @@
 ---
 import type { MentionGridCell, Surface, Worklist } from '@contracts/types.ts';
+import Derived from './Derived.astro';
 import DerivedNote from './DerivedNote.astro';
 import SourceLine from './SourceLine.astro';
-import { CELL_STATE, NEW_QUESTION, cellCountLine, shortWeek } from './copy.ts';
-import { questionPath } from './site-data.ts';
+import {
+  CELL_STATE,
+  GAP_VERDICT,
+  GENRANK_LINK,
+  NEW_QUESTION,
+  cellCountLine,
+  shortWeek,
+} from './copy.ts';
+import { gapVerdictFor, questionPath } from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
   surfaces: readonly Surface[];
-  editionLabel: string;
   headingLevel?: 'h2' | 'h3';
 }
 
-const { worklist, surfaces, editionLabel, headingLevel = 'h2' } = Astro.props;
+const { worklist, surfaces, headingLevel = 'h2' } = Astro.props;
 const Heading = headingLevel;
 const headingId = `grid-${worklist.brand.id}-${worklist.category.key}`;
 const legend = ['mentioned', 'not_mentioned', 'no_answer', 'not_measured'] as const;
@@ -29,10 +36,12 @@ function weekSummary(weeks: readonly MentionGridCell[]): string {
 <section class="block" aria-labelledby={headingId} data-block="grid">
   <div class="block-head">
     <Heading id={headingId}>AI {surfaces.length}곳 × 질문 표</Heading>
-    <p class="block-sub">
-      {shortWeek(worklist.window.fromWeek)}~{shortWeek(worklist.window.toWeek)} 4주 동안 각 AI
-      답변에 {worklist.brand.name} 이름이 나온 횟수
+    <p class="block-sub" data-testid="grid-explainer">
+      칸 하나가 한 주입니다. 왼쪽이 {shortWeek(worklist.window.fromWeek)}, 오른쪽이{' '}
+      {shortWeek(worklist.window.toWeek)}. 빈칸은 그 주 답변에 {worklist.brand.name} 이름이 없었다는
+      뜻입니다.
     </p>
+    <DerivedNote />
   </div>
   <ul class="legend" aria-label="표 읽는 법">
     {legend.map((state) => (
@@ -42,7 +51,7 @@ function weekSummary(weeks: readonly MentionGridCell[]): string {
       </li>
     ))}
   </ul>
-  <div class="table-scroll" tabindex="0" role="region" aria-label="AI별 질문별 언급 표">
+  <div class="table-scroll grid-scroll" tabindex="0" role="region" aria-label="AI별 질문별 언급 표">
     <table class="mention-grid">
       <thead>
         <tr>
@@ -55,37 +64,51 @@ function weekSummary(weeks: readonly MentionGridCell[]): string {
         </tr>
       </thead>
       <tbody>
-        {worklist.grid.map((row) => (
-          <tr>
-            <th scope="row" class="grid-question">
-              <a href={questionPath(worklist, row.questionSlug)}>{row.questionText}</a>
-              {row.questionState === 'new_question' && <span class="tag">{NEW_QUESTION}</span>}
-            </th>
-            {surfaces.map((surface) => {
-              const cell = row.bySurface.find((s) => s.surfaceId === surface.id);
-              if (cell === undefined) return <td class="cell-empty">-</td>;
-              const shown = measuredWeeks(cell.weeks);
-              return (
-                <td class={cell.count.k === 0 ? 'cell cell-zero' : 'cell'}>
-                  <span class="marks" aria-hidden="true">
-                    {cell.weeks.map((w) => (
-                      <span class={`mark mark-${w.state}`} />
-                    ))}
-                  </span>
-                  <span class="cell-text">
-                    {cellCountLine(shown.length, cell.count.k, cell.count.n)}
-                  </span>
-                  <span class="sr-only">{weekSummary(cell.weeks)}</span>
-                </td>
-              );
-            })}
-          </tr>
-        ))}
+        {worklist.grid.map((row) => {
+          const verdict = gapVerdictFor(worklist, row.questionSlug);
+          return (
+            <tr data-grid-row={row.questionSlug}>
+              <th scope="row" class="grid-question">
+                {verdict !== undefined && (
+                  <span class={`verdict verdict-${verdict}`}>{GAP_VERDICT[verdict]}</span>
+                )}
+                <a href={questionPath(worklist, row.questionSlug)}>{row.questionText}</a>
+                {row.questionState === 'new_question' && <span class="tag">{NEW_QUESTION}</span>}
+                <a class="genrank-out" href={row.genrankUrl} data-genrank-link>
+                  {GENRANK_LINK}
+                  <span class="sr-only"> ({row.questionText})</span>
+                </a>
+              </th>
+              {surfaces.map((surface) => {
+                const cell = row.bySurface.find((s) => s.surfaceId === surface.id);
+                if (cell === undefined) return <td class="cell-empty">-</td>;
+                const shown = measuredWeeks(cell.weeks);
+                return (
+                  <td class="cell">
+                    <span class="cell-surface" aria-hidden="true">
+                      {surface.name}
+                    </span>
+                    <span class="marks" aria-hidden="true">
+                      {cell.weeks.map((w) => (
+                        <span class={`mark mark-${w.state}`} />
+                      ))}
+                    </span>
+                    <span class="cell-text">
+                      <Derived>{cellCountLine(shown.length, cell.count.k, cell.count.n)}</Derived>
+                    </span>
+                    <span class="sr-only">
+                      {surface.name}: {weekSummary(cell.weeks)}
+                    </span>
+                  </td>
+                );
+              })}
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   </div>
   <div class="block-foot">
-    <DerivedNote />
-    <SourceLine editionLabel={editionLabel} />
+    <SourceLine week={worklist.window.toWeek} />
   </div>
 </section>

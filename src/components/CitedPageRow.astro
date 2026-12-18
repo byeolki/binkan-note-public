@@ -9,10 +9,12 @@ interface Props {
   page: CitedPage;
   surfaces: readonly Surface[];
   pageCheckMode: PageCheckMode;
-  showLabel?: boolean;
+  brandName: string;
+  /** `summary` keeps title, label, page check and count; `detail` adds who cited it. */
+  variant: 'summary' | 'detail';
 }
 
-const { page, surfaces, pageCheckMode, showLabel = false } = Astro.props;
+const { page, surfaces, pageCheckMode, brandName, variant } = Astro.props;
 const citations = page.citedBy
   .map((c) => `${surfaceName(surfaces, c.surfaceId)} ${shortWeek(c.week)}`)
   .join(', ');
@@ -27,10 +29,18 @@ const rivals = [...new Set(page.citedBy.flatMap((c) => c.rivalsNamed.map((r) => 
     <span class="page-domain">{page.domain}</span>
   </div>
   <div class="page-meta">
-    {showLabel && <span class={`label label-${page.label}`}>{SOURCE_LABEL[page.label]}</span>}
-    {pageCheckMode !== 'off' && <PageCheckBadge check={page.check} />}
-    <Derived>인용 {page.evidenceCount}회</Derived>
+    <span class={`label label-${page.label}`}>{SOURCE_LABEL[page.label]}</span>
+    {pageCheckMode !== 'off' && (
+      <PageCheckBadge check={page.check} brandName={brandName} mode={pageCheckMode} />
+    )}
+    <span class="page-count" data-evidence-count={page.evidenceCount}>
+      인용 <Derived>{page.evidenceCount}회</Derived>
+    </span>
   </div>
-  <p class="page-detail">인용한 답변: {citations}</p>
-  {rivals.length > 0 && <p class="page-detail">그 답변이 언급한 경쟁사: {rivals.join(', ')}</p>}
+  {variant === 'detail' && (
+    <>
+      <p class="page-detail">인용한 답변: {citations}</p>
+      {rivals.length > 0 && <p class="page-detail">그 답변이 언급한 경쟁사: {rivals.join(', ')}</p>}
+    </>
+  )}
 </li>

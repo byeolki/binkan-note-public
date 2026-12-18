@@ -3,18 +3,20 @@ import type { GetStaticPaths } from 'astro';
 import type { MentionGridRow, Worklist } from '@contracts/types.ts';
 import Derived from '../../../../../components/Derived.astro';
 import DerivedNote from '../../../../../components/DerivedNote.astro';
+import DerivedShort from '../../../../../components/DerivedShort.astro';
+import GapCompare from '../../../../../components/GapCompare.astro';
+import QuoteFigure from '../../../../../components/QuoteFigure.astro';
 import SourceLine from '../../../../../components/SourceLine.astro';
 import SourcePanel from '../../../../../components/SourcePanel.astro';
 import {
   CELL_STATE,
   GAP_VERDICT,
+  GENRANK_LINK,
+  INTERVAL_CAVEAT,
   NEW_QUESTION,
-  TAGS_NOTE,
   cellCountLine,
-  countLine,
-  editionLabelFor,
-  intervalLine,
   shortWeek,
+  surfacesLine,
 } from '../../../../../components/copy.ts';
 import { auditPath, getSite, surfaceName } from '../../../../../components/site-data.ts';
 import Base from '../../../../../layouts/Base.astro';
@@ -38,68 +40,71 @@ interface Props {
 
 const { worklist, row } = Astro.props;
 const site = getSite();
-const { manifest, surfaces } = site;
+const { surfaces } = site;
+const brand = worklist.brand.name;
 const gap = worklist.gaps.find((item) => item.question.slug === row.questionSlug);
 const weeks = row.bySurface[0]?.weeks.map((cell) => cell.week) ?? [];
 ---
 
-<Base title={`${row.questionText} | ${worklist.brand.name}`}>
+<Base title={`${row.questionText} | ${brand}`}>
   <nav class="crumbs" aria-label="현재 위치">
     <a href="/">처음</a>
     <a href={auditPath(worklist)}>
-      {worklist.brand.name}, {worklist.category.nameKo}
+      {brand}, {worklist.category.nameKo}
     </a>
-    <span aria-current="page">질문</span>
+    <span aria-current="page">{row.questionText}</span>
   </nav>
   <header class="question-header" data-block="question">
-    <h1 class="question-title">{row.questionText}</h1>
+    <h1 class="question-title">
+      <span class="question-brand">{brand} 질문 감사</span>
+      <span class="question-text">{row.questionText}</span>
+    </h1>
     <p class="brand-category">
       {row.questionState === 'new_question' && <span class="tag">{NEW_QUESTION}</span>}
-      <a href={row.genrankUrl}>GenRank.com에서 이 질문 보기</a>
+      {gap !== undefined && gap.question.genrankQuestionScore !== null && (
+        <span>
+          GenRank 질문 점수 <span data-genrank-number>{gap.question.genrankQuestionScore}</span>
+        </span>
+      )}
+      <a href={row.genrankUrl} data-genrank-link>
+        {GENRANK_LINK}
+      </a>
     </p>
     {gap === undefined ? (
       <p class="empty">이 질문에서는 경쟁사와 비교해 격차로 볼 차이가 없습니다.</p>
     ) : (
       <>
-        <p>
+        <DerivedNote />
+        <p class="question-verdict">
           <span class={`verdict verdict-${gap.verdict}`}>{GAP_VERDICT[gap.verdict]}</span>
         </p>
-        <dl class="facts">
-          <div>
-            <dt>{worklist.brand.name}</dt>
-            <dd>
-              <Derived>{intervalLine(gap.brandRate)}</Derived>
-            </dd>
-          </div>
-          <div>
-            <dt>비교 브랜드 ({gap.benchmark.brands.map((b) => b.name).join(', ')})</dt>
-            <dd>
-              <Derived>{countLine(gap.benchmark.rate)} (중앙값)</Derived>
-            </dd>
-          </div>
-          {gap.question.genrankQuestionScore !== null && (
-            <div>
-              <dt>GenRank 질문 점수</dt>
-              <dd>
-                <a href={gap.question.genrankUrl}>{gap.question.genrankQuestionScore}</a>
-              </dd>
-            </div>
-          )}
-        </dl>
+        <GapCompare gap={gap} brandName={brand} />
+        <ul class="gap-facts">
+          <li>
+            <Derived>{surfacesLine(gap.rivalSurfaces, gap.brandSurfaces, brand)}</Derived>
+          </li>
+          <li>비교 브랜드: {gap.benchmark.brands.map((b) => b.name).join(', ')}</li>
+          <li>
+            <DerivedShort />
+          </li>
+        </ul>
+        <p class="caveat">참고 구간은 {INTERVAL_CAVEAT}.</p>
       </>
     )}
     <div class="block-foot">
-      {gap !== undefined && <DerivedNote />}
-      <SourceLine editionLabel={manifest.editionLabel} />
+      <SourceLine week={worklist.window.toWeek} />
     </div>
   </header>
 
   <section class="block" aria-labelledby="strip-title" data-block="strip">
     <div class="block-head">
       <h2 id="strip-title">AI별 4주 기록</h2>
-      <p class="block-sub">주마다 {worklist.brand.name} 이름이 답변에 나왔는지</p>
+      <p class="block-sub">
+        칸 하나가 한 주입니다. 빈칸은 그 주 답변에 {brand} 이름이 없었다는 뜻입니다.
+      </p>
+      <DerivedNote />
     </div>
-    <div class="table-scroll" tabindex="0" role="region" aria-label="AI별 주간 기록">
+    <div class="table-scroll strip-scroll" tabindex="0" role="region" aria-label="AI별 주간 기록">
       <table class="strip">
         <thead>
           <tr>
@@ -115,17 +120,19 @@ const weeks = row.bySurface[0]?.weeks.map((cell) => cell.week) ?? [];
             <tr>
               <th scope="row">{surfaceName(surfaces, surface.surfaceId)}</th>
               {surface.weeks.map((cell) => (
-                <td class={`strip-cell strip-${cell.state}`}>
+                <td class="strip-cell">
                   <span class={`mark mark-${cell.state}`} aria-hidden="true" />
-                  {CELL_STATE[cell.state]}
+                  <span class="strip-state">{CELL_STATE[cell.state]}</span>
                 </td>
               ))}
-              <td>
-                {cellCountLine(
-                  surface.weeks.filter((cell) => cell.state !== 'not_measured').length,
-                  surface.count.k,
-                  surface.count.n,
-                )}
+              <td class="strip-total">
+                <Derived>
+                  {cellCountLine(
+                    surface.weeks.filter((cell) => cell.state !== 'not_measured').length,
+                    surface.count.k,
+                    surface.count.n,
+                  )}
+                </Derived>
               </td>
             </tr>
           ))}
@@ -133,8 +140,7 @@ const weeks = row.bySurface[0]?.weeks.map((cell) => cell.week) ?? [];
       </table>
     </div>
     <div class="block-foot">
-      <DerivedNote />
-      <SourceLine editionLabel={manifest.editionLabel} />
+      <SourceLine week={worklist.window.toWeek} />
     </div>
   </section>
 
@@ -147,32 +153,22 @@ const weeks = row.bySurface[0]?.weeks.map((cell) => cell.week) ?? [];
       <ul class="quote-list">
         {gap.quotes.map((quote) => (
           <li>
-            <figure class="quote">
-              <blockquote cite={quote.genrankUrl}>
-                <p>{quote.text}</p>
-              </blockquote>
-              <figcaption>
-                {surfaceName(surfaces, quote.surfaceId)}, {shortWeek(quote.week)} 답변, 언급된
-                경쟁사 {quote.rival.name}.{' '}
-                <a href={quote.genrankUrl}>전체 답변은 GenRank.com에서</a>
-              </figcaption>
-            </figure>
-            {quote.attributeTags.length > 0 && (
-              <p class="tags">
-                <span class="tags-note">{TAGS_NOTE}</span>
-                {quote.attributeTags.map((tag) => (
-                  <span class="tag">{tag}</span>
-                ))}
-              </p>
-            )}
-            <SourceLine editionLabel={editionLabelFor(quote.week)} />
+            <QuoteFigure quote={quote} surfaces={surfaces} />
           </li>
         ))}
       </ul>
+      <div class="block-foot">
+        <SourceLine week={worklist.window.toWeek} />
+      </div>
     </section>
   )}
 
   {gap !== undefined && (
-    <SourcePanel panel={gap.sources} surfaces={surfaces} pageCheckMode={site.pageCheck.mode} />
+    <SourcePanel
+      panel={gap.sources}
+      surfaces={surfaces}
+      pageCheckMode={site.pageCheck.mode}
+      brandName={brand}
+    />
   )}
 </Base>

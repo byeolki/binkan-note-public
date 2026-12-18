@@ -1,11 +1,11 @@
 ---
 import type { Surface, Worklist } from '@contracts/types.ts';
+import type { EvidenceRef } from '@contracts/types.ts';
 import Derived from './Derived.astro';
 import DerivedNote from './DerivedNote.astro';
 import SourceLine from './SourceLine.astro';
 import {
   CHECKLIST_TITLE,
-  EVIDENCE_LINK,
   NOT_RECOMMENDED,
   NOT_RECOMMENDED_TITLE,
   SOURCE_LABEL,
@@ -16,23 +16,27 @@ import { questionPath, surfaceName } from './site-data.ts';
 interface Props {
   worklist: Worklist;
   surfaces: readonly Surface[];
-  editionLabel: string;
   limit?: number;
   showNotRecommended?: boolean;
   headingLevel?: 'h2' | 'h3';
 }
 
-const {
-  worklist,
-  surfaces,
-  editionLabel,
-  limit,
-  showNotRecommended = true,
-  headingLevel = 'h2',
-} = Astro.props;
+const { worklist, surfaces, limit, showNotRecommended = true, headingLevel = 'h2' } = Astro.props;
 const Heading = headingLevel;
 const actions = limit === undefined ? worklist.actions : worklist.actions.slice(0, limit);
 const headingId = `actions-${worklist.brand.id}-${worklist.category.key}`;
+
+/** Evidence grouped by question, in first-seen order, so each group can link to its own panel. */
+function byQuestion(evidence: readonly EvidenceRef[]): { slug: string; refs: EvidenceRef[] }[] {
+  const groups = new Map<string, EvidenceRef[]>();
+  for (const ref of evidence)
+    groups.set(ref.questionSlug, [...(groups.get(ref.questionSlug) ?? []), ref]);
+  return [...groups].map(([slug, refs]) => ({ slug, refs }));
+}
+
+function questionText(slug: string): string {
+  return worklist.grid.find((row) => row.questionSlug === slug)?.questionText ?? slug;
+}
 ---
 
 {actions.length > 0 && (
@@ -41,16 +45,16 @@ const headingId = `actions-${worklist.brand.id}-${worklist.category.key}`;
       <Heading id={headingId}>{CHECKLIST_TITLE}</Heading>
       {limit !== undefined && worklist.actions.length > limit && (
         <p class="block-sub">
-          {worklist.actions.length}개 중 근거가 많은 {limit}개
+          <Derived>
+            {worklist.actions.length}개 중 근거가 많은 {limit}개
+          </Derived>
         </p>
       )}
+      <DerivedNote />
     </div>
     <ol class="action-list">
       {actions.map((action) => {
-        const first = action.evidence[0];
-        const evidence = action.evidence
-          .map((ref) => `${surfaceName(surfaces, ref.surfaceId)} ${shortWeek(ref.week)}`)
-          .join(', ');
+        const groups = byQuestion(action.evidence);
         return (
           <li class="action" data-action={action.id}>
             <div class="action-head">
@@ -66,14 +70,25 @@ const headingId = `actions-${worklist.brand.id}-${worklist.category.key}`;
             </p>
             <details class="evidence">
               <summary>
-                {EVIDENCE_LINK} <Derived>근거 {action.evidenceCount}건</Derived>
+                근거 <Derived>{action.evidenceCount}건</Derived> 보기
               </summary>
-              <p class="page-detail">{evidence}</p>
-              {first !== undefined && (
-                <a href={`${questionPath(worklist, first.questionSlug)}#sources`}>
-                  인용 출처 자세히
-                </a>
-              )}
+              <ul class="evidence-groups">
+                {groups.map((group) => (
+                  <li data-evidence-question={group.slug}>
+                    <p class="evidence-question">{questionText(group.slug)}</p>
+                    <p class="page-detail">
+                      {group.refs
+                        .map(
+                          (ref) => `${surfaceName(surfaces, ref.surfaceId)} ${shortWeek(ref.week)}`,
+                        )
+                        .join(', ')}
+                    </p>
+                    <a href={`${questionPath(worklist, group.slug)}#sources`}>
+                      이 질문의 인용 출처 보기
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </details>
           </li>
         );
@@ -90,8 +105,7 @@ const headingId = `actions-${worklist.brand.id}-${worklist.category.key}`;
       </div>
     )}
     <div class="block-foot">
-      <DerivedNote />
-      <SourceLine editionLabel={editionLabel} />
+      <SourceLine week={worklist.window.toWeek} />
     </div>
   </section>
 )}

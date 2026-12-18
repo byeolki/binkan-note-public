@@ -3,6 +3,8 @@ import type {
   BrandIndexEntry,
   CitedPage,
   DerivedSite,
+  GapVerdict,
+  SourcePanel,
   Surface,
   SurfaceId,
   Worklist,
@@ -67,20 +69,38 @@ export function exampleBrands(
   return chips;
 }
 
-/** Distinct cited pages across a worklist's gaps, highest evidence count first. */
+/** A panel's shown pages as one list, highest evidence count first (ties: URL order). */
+export function panelPages(panel: SourcePanel): CitedPage[] {
+  return panel.groups.flatMap((group) => group.pages).sort(byEvidence);
+}
+
+function byEvidence(a: CitedPage, b: CitedPage): number {
+  return b.evidenceCount - a.evidenceCount || a.url.localeCompare(b.url);
+}
+
+/**
+ * Distinct cited pages across a worklist's gaps, highest evidence count first. A page cited in
+ * several gaps counts every citation once, keyed by (question, surface, week), so its count
+ * matches the checklist's evidence count for the same page.
+ */
 export function topCitedPages(worklist: Worklist, limit: number): CitedPage[] {
-  const byUrl = new Map<string, CitedPage>();
+  const byUrl = new Map<string, { page: CitedPage; keys: Set<string> }>();
   for (const gap of worklist.gaps) {
-    for (const group of gap.sources.groups) {
-      for (const page of group.pages) {
-        const seen = byUrl.get(page.url);
-        if (seen === undefined || seen.evidenceCount < page.evidenceCount) {
-          byUrl.set(page.url, page);
-        }
+    for (const page of panelPages(gap.sources)) {
+      const entry = byUrl.get(page.url) ?? { page, keys: new Set<string>() };
+      for (const citation of page.citedBy) {
+        entry.keys.add(`${gap.question.slug}|${citation.surfaceId}|${citation.week}`);
       }
+      byUrl.set(page.url, entry);
     }
   }
   return [...byUrl.values()]
-    .sort((a, b) => b.evidenceCount - a.evidenceCount || a.url.localeCompare(b.url))
+    .map(({ page, keys }) => ({ ...page, evidenceCount: keys.size }))
+    .sort(byEvidence)
     .slice(0, limit);
+}
+
+/** Verdict of the gap on a question, or undefined when the question has no gap. */
+export function gapVerdictFor(worklist: Worklist, questionSlug: string): GapVerdict | undefined {
+  return worklist.gaps.find((gap) => gap.question.slug === questionSlug)?.verdict;
 }

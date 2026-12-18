@@ -19,7 +19,7 @@ interface Props {
 }
 
 const { worklist } = Astro.props;
-const { manifest, surfaces } = getSite();
+const { surfaces } = getSite();
 ---
 
 <Base title={`${worklist.brand.name} ${worklist.category.nameKo} 감사`}>
@@ -29,8 +29,8 @@ const { manifest, surfaces } = getSite();
       {worklist.brand.name}, {worklist.category.nameKo}
     </span>
   </nav>
-  <BrandHeader worklist={worklist} editionLabel={manifest.editionLabel} />
-  <MentionGrid worklist={worklist} surfaces={surfaces} editionLabel={manifest.editionLabel} />
-  <GapList worklist={worklist} editionLabel={manifest.editionLabel} />
-  <ActionList worklist={worklist} surfaces={surfaces} editionLabel={manifest.editionLabel} />
+  <BrandHeader worklist={worklist} />
+  <MentionGrid worklist={worklist} surfaces={surfaces} />
+  <GapList worklist={worklist} surfaces={surfaces} />
+  <ActionList worklist={worklist} surfaces={surfaces} />
 </Base>

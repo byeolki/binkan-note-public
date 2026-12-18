@@ -1,28 +1,24 @@
 ---
 import ActionList from '../components/ActionList.astro';
-import BrandHeader from '../components/BrandHeader.astro';
 import CitedPageRow from '../components/CitedPageRow.astro';
+import Derived from '../components/Derived.astro';
 import DerivedNote from '../components/DerivedNote.astro';
 import GapList from '../components/GapList.astro';
 import MentionGrid from '../components/MentionGrid.astro';
 import SourceLine from '../components/SourceLine.astro';
 import {
-  ATTRIBUTION,
-  GENRANK_HOME,
+  GENRANK_LINK,
   HEADLINE_LEAD,
   HEADLINE_REST,
+  PAGE_CHECK_SECONDARY_NOTE,
   SUB_HEADLINE,
-  TAGS_NOTE,
-  editionLabelFor,
-  shortWeek,
+  findingSentence,
 } from '../components/copy.ts';
 import {
   auditPath,
   exampleBrands,
   featuredWorklist,
   getSite,
-  questionPath,
-  surfaceName,
   topCitedPages,
 } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
@@ -33,36 +29,39 @@ const FEATURED_ACTIONS = 2;
 const EXAMPLE_CHIPS = 6;
 
 const site = getSite();
-const { manifest, surfaces } = site;
+const { surfaces } = site;
 const featured = featuredWorklist(site);
-const quoteGap = featured.gaps.find((gap) => gap.quotes.length > 0);
-const quote = quoteGap?.quotes[0];
 const pages = topCitedPages(featured, FEATURED_PAGES);
-const panelWeek = featured.gaps[0]?.sources.week ?? manifest.latestWeek;
+const panelWeek = featured.gaps[0]?.sources.week ?? featured.window.toWeek;
 const chips = exampleBrands(site, EXAMPLE_CHIPS);
+const topGap = featured.gaps[0];
+const finding = findingSentence({
+  brand: featured.brand.name,
+  questions: featured.grid.length,
+  gapQuestions: featured.gaps.length,
+  topGap:
+    topGap === undefined
+      ? undefined
+      : { brandRate: topGap.brandRate, benchmarkRate: topGap.benchmark.rate },
+});
 ---
 
-<Base title="" description={SUB_HEADLINE}>
+<Base title={HEADLINE_LEAD.replace(/:$/, '')} description={SUB_HEADLINE}>
   <section class="hero" aria-labelledby="headline">
     <h1 id="headline" class="headline">
-      <span>{HEADLINE_LEAD}</span>
-      <span>{HEADLINE_REST}</span>
+      <span class="headline-lead">{HEADLINE_LEAD}</span> <span>{HEADLINE_REST}</span>
     </h1>
     <p class="sub-headline">{SUB_HEADLINE}</p>
-    <p class="hero-edition" data-testid="hero-edition">
-      <strong>{manifest.editionLabel}</strong>
-      <a href={GENRANK_HOME}>{ATTRIBUTION}</a>
-    </p>
     <nav aria-labelledby="chips-title" class="chips-nav">
       <h2 id="chips-title" class="chips-title">
-        예시 브랜드
+        예시 브랜드 감사 보기
       </h2>
       <ul class="chips">
         {chips.map(({ brand, worklist }) => (
           <li>
             <a class="chip" href={auditPath(worklist)} data-chip={brand.id}>
               {brand.name}
-              <span class="chip-category">{worklist.category.nameKo}</span>
+              <span class="sr-only">{worklist.category.nameKo}</span>
             </a>
           </li>
         ))}
@@ -71,68 +70,51 @@ const chips = exampleBrands(site, EXAMPLE_CHIPS);
   </section>
 
   <section class="featured" aria-labelledby="featured-title">
-    <div class="featured-intro">
-      <h2 id="featured-title">이번 주 사례</h2>
-      <p>
-        {featured.category.nameKo}에서 {featured.category.rank}위인 브랜드와, 같은 질문에서 더 자주
-        추천된 경쟁사
+    <header class="featured-head" data-block="brand">
+      <h2 id="featured-title" class="featured-brand">
+        이번 주 사례: {featured.brand.name}
+      </h2>
+      <p class="brand-category">
+        <span>{featured.category.nameKo}</span>
+        <span>
+          GenRank 순위 <span data-testid="genrank-rank">{featured.category.rank}위</span> (
+          {featured.category.totalRanked}개 브랜드 중)
+        </span>
+        <a href={featured.brand.genrankUrl} data-genrank-link>
+          {GENRANK_LINK}
+          <span class="sr-only"> ({featured.brand.name} 순위)</span>
+        </a>
+        <a class="audit-link" href={auditPath(featured)} data-testid="featured-audit-link">
+          {featured.brand.name} 감사 전체 보기
+        </a>
       </p>
-    </div>
-    <BrandHeader
-      worklist={featured}
-      editionLabel={manifest.editionLabel}
-      headingLevel="h2"
-      href={auditPath(featured)}
-    />
-    <MentionGrid
+      <DerivedNote />
+      <p class="finding" data-testid="finding">
+        <Derived>{finding}</Derived>
+      </p>
+      <div class="block-foot">
+        <SourceLine week={featured.window.toWeek} />
+      </div>
+    </header>
+    <MentionGrid worklist={featured} surfaces={surfaces} headingLevel="h3" />
+    <GapList
       worklist={featured}
       surfaces={surfaces}
-      editionLabel={manifest.editionLabel}
+      limit={FEATURED_GAPS}
       headingLevel="h3"
+      quoteUnderGap
     />
-    <div class="featured-split">
-      <GapList
-        worklist={featured}
-        editionLabel={manifest.editionLabel}
-        limit={FEATURED_GAPS}
-        headingLevel="h3"
-      />
-      {quote !== undefined && quoteGap !== undefined && (
-        <section class="block" aria-labelledby="quote-title" data-block="quote">
-          <div class="block-head">
-            <h3 id="quote-title">답변 속 한 줄</h3>
-            <p class="block-sub">
-              <a href={questionPath(featured, quoteGap.question.slug)}>{quoteGap.question.text}</a>
-            </p>
-          </div>
-          <figure class="quote">
-            <blockquote cite={quote.genrankUrl}>
-              <p>{quote.text}</p>
-            </blockquote>
-            <figcaption>
-              {surfaceName(surfaces, quote.surfaceId)}, {shortWeek(quote.week)} 답변.{' '}
-              <a href={quote.genrankUrl}>전체 답변은 GenRank.com에서</a>
-            </figcaption>
-          </figure>
-          {quote.attributeTags.length > 0 && (
-            <p class="tags">
-              <span class="tags-note">{TAGS_NOTE}</span>
-              {quote.attributeTags.map((tag) => (
-                <span class="tag">{tag}</span>
-              ))}
-            </p>
-          )}
-          <div class="block-foot">
-            <SourceLine editionLabel={editionLabelFor(quote.week)} />
-          </div>
-        </section>
-      )}
-    </div>
     {pages.length > 0 && (
       <section class="block" aria-labelledby="pages-title" data-block="pages">
         <div class="block-head">
           <h3 id="pages-title">많이 인용된 페이지</h3>
           <p class="block-sub">경쟁사만 나온 답변들이 인용한 페이지, 인용 횟수 순</p>
+          <DerivedNote />
+          {site.pageCheck.mode === 'secondary' && (
+            <p class="check-note" data-testid="page-check-secondary">
+              {PAGE_CHECK_SECONDARY_NOTE}
+            </p>
+          )}
         </div>
         <ul class="page-list">
           {pages.map((page) => (
@@ -140,28 +122,25 @@ const chips = exampleBrands(site, EXAMPLE_CHIPS);
               page={page}
               surfaces={surfaces}
               pageCheckMode={site.pageCheck.mode}
-              showLabel
+              brandName={featured.brand.name}
+              variant="summary"
             />
           ))}
         </ul>
         <div class="block-foot">
-          <DerivedNote />
-          <SourceLine editionLabel={editionLabelFor(panelWeek)} />
+          <SourceLine week={panelWeek} />
         </div>
       </section>
     )}
     <ActionList
       worklist={featured}
       surfaces={surfaces}
-      editionLabel={manifest.editionLabel}
       limit={FEATURED_ACTIONS}
       showNotRecommended={false}
       headingLevel="h3"
     />
     <p class="featured-more">
-      <a href={auditPath(featured)} data-testid="featured-audit-link">
-        {featured.brand.name} 감사 전체 보기
-      </a>
+      <a href={auditPath(featured)}>{featured.brand.name} 감사 전체 보기</a>
     </p>
   </section>
 </Base>

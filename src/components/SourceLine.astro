@@ -1,14 +1,15 @@
 ---
-import { ATTRIBUTION, GENRANK_HOME } from './copy.ts';
+import type { WeekStart } from '@contracts/types.ts';
+import { ATTRIBUTION, editionLabelFor } from './copy.ts';
 
 interface Props {
-  editionLabel: string;
+  week: WeekStart;
 }
 
-const { editionLabel } = Astro.props;
+const { week } = Astro.props;
 ---
 
-<p class="source-line" data-source-line>
-  <a href={GENRANK_HOME}>{ATTRIBUTION}</a>
-  <span data-edition>{editionLabel}</span>
+<p class="source-line" data-source-line data-week={week}>
+  <span>{ATTRIBUTION}</span>
+  <span data-edition>{editionLabelFor(week)}</span>
 </p>
