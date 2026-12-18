@@ -1,7 +1,8 @@
 // Writes the synthetic raw store behind fixtures/snapshot/site-derived.json. Regenerate with:
 //   npx tsx fixtures/snapshot/generate-store.ts <dir>
 //   npm run derive -- --data-dir <dir>/store --curated <dir>/curated.json \
-//     --brand-hosts <dir>/brand-hosts.json --out fixtures/snapshot/site-derived.json
+//     --brand-hosts <dir>/brand-hosts.json --now 2026-12-14T00:00:00Z \
+//     --out fixtures/snapshot/site-derived.json
 //   npx prettier --write fixtures/snapshot/site-derived.json
 // (the repository formats every JSON file, so the derive output is formatted before committing).
 // The store is the analysis tests' sample scenario plus: a second category, so one brand is covered
@@ -10,6 +11,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
   BRAND,
   CATEGORY,
@@ -97,23 +99,34 @@ function snapshotSpec(): StoreSpec {
   };
 }
 
-const dir = process.argv[2];
-if (dir === undefined) throw new Error('usage: generate-store.ts <dir>');
-mkdirSync(dir, { recursive: true });
-writeStore(join(dir, 'store'), snapshotSpec());
-const curated = sampleCurated({
-  categories: [
-    { key: CATEGORY, nameKo: '테스트 카페', coveredTopN: 4 },
-    { key: DESSERT_CATEGORY, nameKo: '테스트 디저트', coveredTopN: 2 },
-  ],
-});
-writeFileSync(join(dir, 'curated.json'), `${JSON.stringify(curated, null, 2)}\n`);
-const brandHosts = {
-  ...SAMPLE_BRAND_HOSTS,
-  brands: {
-    ...SAMPLE_BRAND_HOSTS.brands,
-    [RIVAL.id]: { hosts: ['rival-coffee.example'], pathPrefixes: [] },
-    [OTHER.id]: { hosts: ['other-bakery.example'], pathPrefixes: [] },
-  },
-};
-writeFileSync(join(dir, 'brand-hosts.json'), `${JSON.stringify(brandHosts, null, 2)}\n`);
+/** Fixed build time, equal to the store's generatedAt, so every regeneration writes the same bytes. */
+export const SNAPSHOT_NOW = '2026-12-14T00:00:00Z';
+
+/** Writes `<dir>/store`, `<dir>/curated.json` and `<dir>/brand-hosts.json` for `npm run derive`. */
+export function writeSnapshotInputs(dir: string): void {
+  mkdirSync(dir, { recursive: true });
+  writeStore(join(dir, 'store'), snapshotSpec());
+  const curated = sampleCurated({
+    categories: [
+      { key: CATEGORY, nameKo: '테스트 카페', coveredTopN: 4 },
+      { key: DESSERT_CATEGORY, nameKo: '테스트 디저트', coveredTopN: 2 },
+    ],
+  });
+  writeFileSync(join(dir, 'curated.json'), `${JSON.stringify(curated, null, 2)}\n`);
+  const brandHosts = {
+    ...SAMPLE_BRAND_HOSTS,
+    brands: {
+      ...SAMPLE_BRAND_HOSTS.brands,
+      [RIVAL.id]: { hosts: ['rival-coffee.example'], pathPrefixes: [] },
+      [OTHER.id]: { hosts: ['other-bakery.example'], pathPrefixes: [] },
+    },
+  };
+  writeFileSync(join(dir, 'brand-hosts.json'), `${JSON.stringify(brandHosts, null, 2)}\n`);
+}
+
+const entry = process.argv[1];
+if (entry !== undefined && pathToFileURL(entry).href === import.meta.url) {
+  const dir = process.argv[2];
+  if (dir === undefined) throw new Error('usage: generate-store.ts <dir>');
+  writeSnapshotInputs(dir);
+}
