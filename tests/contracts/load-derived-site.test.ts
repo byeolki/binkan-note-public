@@ -306,6 +306,83 @@ describe('DerivedSiteSchema invariants', () => {
     ).toMatch(/evidence\.length/);
   });
 
+  describe('grid rival side', () => {
+    type GridSurface = DerivedSite['worklists'][number]['grid'][number]['bySurface'][number];
+    const isAnswered = (state: string) => state === 'mentioned' || state === 'not_mentioned';
+
+    function answeredSurface(site: DerivedSite): GridSurface {
+      const surface = featuredWorklist(site)
+        .grid.flatMap((row) => row.bySurface)
+        .find((s) => s.weeks.some((cell) => isAnswered(cell.state)));
+      if (!surface) throw new Error('fixture lost an answered grid surface');
+      return surface;
+    }
+
+    function withRivalSide(surface: GridSurface, named: boolean): void {
+      surface.weeks = surface.weeks.map((cell) =>
+        isAnswered(cell.state) ? { ...cell, rivalNamed: named } : cell,
+      );
+      const k = named ? surface.weeks.filter((cell) => isAnswered(cell.state)).length : 0;
+      surface.rivalCount = { k, n: surface.count.n };
+    }
+
+    it('accepts a consistent rival side and a grid without one', () => {
+      expect(issueAfter(() => undefined)).toBeUndefined();
+      expect(issueAfter((site) => withRivalSide(answeredSurface(site), false))).toBeUndefined();
+    });
+
+    it('rejects rivalNamed on a cell without an answer', () => {
+      expect(
+        issueAfter((site) => {
+          const surface = featuredWorklist(site)
+            .grid.flatMap((row) => row.bySurface)
+            .find((s) => s.weeks.some((cell) => !isAnswered(cell.state)));
+          const cell = surface?.weeks.find((c) => !isAnswered(c.state));
+          if (!cell) throw new Error('fixture lost an unanswered cell');
+          cell.rivalNamed = false;
+        }),
+      ).toMatch(/answered cells/);
+    });
+
+    it('rejects a rivalCount whose n differs from count.n', () => {
+      expect(
+        issueAfter((site) => {
+          const surface = answeredSurface(site);
+          withRivalSide(surface, false);
+          surface.rivalCount = { k: 0, n: surface.count.n + 1 };
+        }),
+      ).toMatch(/rivalCount/);
+    });
+
+    it('rejects a rival side on only some cells, or without its count', () => {
+      expect(
+        issueAfter((site) => {
+          const surface = answeredSurface(site);
+          withRivalSide(surface, true);
+          const cell = surface.weeks.find((c) => isAnswered(c.state));
+          if (cell) delete cell.rivalNamed;
+        }),
+      ).toMatch(/rivalCount/);
+      expect(
+        issueAfter((site) => {
+          const surface = answeredSurface(site);
+          withRivalSide(surface, true);
+          delete surface.rivalCount;
+        }),
+      ).toMatch(/rivalCount/);
+    });
+
+    it('rejects a rivalCount.k that does not count the flagged cells', () => {
+      expect(
+        issueAfter((site) => {
+          const surface = answeredSurface(site);
+          withRivalSide(surface, true);
+          surface.rivalCount = { k: 0, n: surface.count.n };
+        }),
+      ).toMatch(/rivalCount/);
+    });
+  });
+
   it('rejects ambiguous on a page that is not mentioned', () => {
     expect(
       issueAfter((site) => {

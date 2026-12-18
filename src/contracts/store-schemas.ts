@@ -401,17 +401,57 @@ const ChangeResultSchema = z.strictObject({
   notes: z.array(ContinuityNoteSchema),
 });
 
+function isAnsweredCell(state: CellState): boolean {
+  return state === 'mentioned' || state === 'not_mentioned';
+}
+
+interface RivalSideInput {
+  weeks: { state: CellState; rivalNamed?: boolean }[];
+  count: { k: number; n: number };
+  rivalCount?: { k: number; n: number };
+}
+
+/** The rival side is all or nothing per surface, and its count agrees with its cells. */
+function hasConsistentRivalSide(surface: RivalSideInput): boolean {
+  const answered = surface.weeks.filter((cell) => isAnsweredCell(cell.state));
+  if (surface.rivalCount === undefined) {
+    return surface.weeks.every((cell) => cell.rivalNamed === undefined);
+  }
+  return (
+    surface.rivalCount.n === surface.count.n &&
+    answered.every((cell) => cell.rivalNamed !== undefined) &&
+    surface.rivalCount.k === answered.filter((cell) => cell.rivalNamed === true).length
+  );
+}
+
 const MentionGridRowSchema = z.strictObject({
   questionSlug: z.string().min(1),
   questionText: z.string().min(1),
   genrankUrl: z.url(),
   questionState: QuestionStateSchema,
   bySurface: z.array(
-    z.strictObject({
-      surfaceId: z.string().min(1),
-      weeks: z.array(z.strictObject({ week: WeekStartSchema, state: z.enum(CELL_STATES) })),
-      count: CountSchema,
-    }),
+    z
+      .strictObject({
+        surfaceId: z.string().min(1),
+        weeks: z.array(
+          z
+            .strictObject({
+              week: WeekStartSchema,
+              state: z.enum(CELL_STATES),
+              rivalNamed: z.boolean().exactOptional(),
+            })
+            .refine((cell) => cell.rivalNamed === undefined || isAnsweredCell(cell.state), {
+              error: 'rivalNamed is only set on answered cells (mentioned or not_mentioned)',
+            }),
+        ),
+        count: CountSchema,
+        rivalCount: CountSchema.exactOptional(),
+      })
+      .refine(hasConsistentRivalSide, {
+        error:
+          'rivalCount and rivalNamed go together: rivalCount.n equals count.n, every answered cell ' +
+          'carries rivalNamed and rivalCount.k counts the true ones',
+      }),
   ),
 });
 

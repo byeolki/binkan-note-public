@@ -200,13 +200,30 @@ export interface ChangeResult {
 export interface MentionGridCell {
   week: WeekStart;
   state: CellState;
+  /**
+   * Whether GenRank's listed brands for this surface-week answer include at least one of the
+   * question's benchmark brands (the same list `count` reads). Present exactly when `state` is
+   * `mentioned` or `not_mentioned` and the row has a benchmark; absent for `no_answer` and
+   * `not_measured`. A gap answer is `state: 'not_mentioned'` with `rivalNamed: true`.
+   */
+  rivalNamed?: boolean;
 }
 export interface MentionGridRow {
   questionSlug: string;
   questionText: string;
   genrankUrl: string;
   questionState: QuestionState;
-  bySurface: { surfaceId: SurfaceId; weeks: MentionGridCell[]; count: Count }[];
+  bySurface: {
+    surfaceId: SurfaceId;
+    weeks: MentionGridCell[];
+    count: Count;
+    /**
+     * Same pooled shape as `count`, from GenRank's listed brands: k = answers in the window that
+     * list at least one benchmark brand, so `rivalCount.n === count.n`. Absent, with every cell's
+     * `rivalNamed`, when the question has no benchmark brand.
+     */
+    rivalCount?: Count;
+  }[];
 }
 /**
  * Page-check verdict for one brand on one cited page, derived from the fetch-level record.
