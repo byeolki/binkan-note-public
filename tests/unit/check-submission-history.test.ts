@@ -153,6 +153,20 @@ describe('checkRepository on real history', () => {
     expect(failedNames(check(repo))).toEqual(['readme-present']);
   });
 
+  it('fails the release gate on a fill-in token and a license without a LICENSE file', () => {
+    const repo = cleanRepo();
+    write(
+      repo,
+      'README.md',
+      '# x\n\n- 배포 주소: `<배포 주소>`\n\n## AI 도구 사용\n\n- 코드 라이선스: MIT\n',
+    );
+    commit(repo, 'docs: draft readme');
+    expect(failuresOf(check(repo), 'readme-release-ready')).toEqual([
+      'README.md:3 still has a fill-in token (<...>)',
+      'README.md names a license but no LICENSE file is tracked',
+    ]);
+  });
+
   it('applies the top-level allow-list to a path that was added and later removed', () => {
     const repo = cleanRepo();
     write(repo, 'notes/plan.md', 'private plan\n');
