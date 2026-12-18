@@ -2,11 +2,16 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   BrandHostMapSchema,
+  EntityFileSchema,
   IdAliasFileSchema,
+  ManifestSchema,
   RawRequestRecordSchema,
   RawResponseFileSchema,
+  RawWeekBundleSchema,
+  TERMINAL_ERROR_CODES,
   WeekStartSchema,
 } from '@contracts/index';
+import { RAW_FIXTURE, readJsonFile } from './helpers.ts';
 
 const META = {
   route: '/runs',
@@ -73,6 +78,79 @@ describe('RawRequestRecordSchema', () => {
     expect(() =>
       RawRequestRecordSchema.parse({ ...failed, meta: { ...META, errorCode: undefined } }),
     ).toThrow();
+  });
+});
+
+describe('RawWeekBundleSchema sealing', () => {
+  const sealed = readJsonFile(`${RAW_FIXTURE}/raw/2026-12-13/bundle.json`) as {
+    questions: Record<string, unknown>;
+  };
+  const withFailure = (errorCode: string | null, status: number) => ({
+    ...sealed,
+    questions: {
+      ...sealed.questions,
+      'cafes-best-general-5': {
+        key: 'questions/cafes-best-general-5/results?week=2026-12-13',
+        file: null,
+        outcome: 'failed',
+        meta: { ...META, route: '/questions/cafes-best-general-5/results', status, errorCode },
+      },
+    },
+  });
+
+  it('lists the terminal error codes', () => {
+    expect(TERMINAL_ERROR_CODES).toEqual(['WEEK_NOT_MEASURED', 'NOT_FOUND', 'GONE']);
+  });
+
+  it('accepts a sealed week whose failures are all terminal', () => {
+    expect(() => RawWeekBundleSchema.parse(sealed)).not.toThrow();
+    for (const code of TERMINAL_ERROR_CODES) {
+      expect(() => RawWeekBundleSchema.parse(withFailure(code, 404))).not.toThrow();
+    }
+  });
+
+  it('rejects a sealed week holding a retryable failure', () => {
+    expect(() => RawWeekBundleSchema.parse(withFailure('UNAVAILABLE', 503))).toThrow(/terminal/);
+    expect(() => RawWeekBundleSchema.parse(withFailure(null, 500))).toThrow(/terminal/);
+    expect(() =>
+      RawWeekBundleSchema.parse({
+        ...withFailure('UNAVAILABLE', 503),
+        sealed: false,
+        sealedAt: null,
+      }),
+    ).not.toThrow();
+  });
+});
+
+describe('EntityFileSchema', () => {
+  const file = (status: number, data: unknown) => ({
+    schemaVersion: 2,
+    key: 'entities/e1',
+    meta: { ...META, route: '/entities/e1', status },
+    data,
+  });
+
+  it('stores 200, 301 and 410 reads only, with no body exactly on a 410', () => {
+    expect(() => EntityFileSchema.parse(file(200, { entity: {} }))).not.toThrow();
+    expect(() => EntityFileSchema.parse(file(301, { redirected_to: {} }))).not.toThrow();
+    expect(() => EntityFileSchema.parse(file(410, null))).not.toThrow();
+    expect(() => EntityFileSchema.parse(file(404, null))).toThrow(/200, 301 and 410/);
+    expect(() => EntityFileSchema.parse(file(410, { entity: {} }))).toThrow(/410/);
+    expect(() => EntityFileSchema.parse(file(200, null))).toThrow(/410/);
+  });
+});
+
+describe('ManifestSchema', () => {
+  it('needs a methodology version for every listed week', () => {
+    const manifest = readJsonFile(`${RAW_FIXTURE}/manifest.json`) as {
+      methodologyVersions: Record<string, string>;
+    };
+    expect(() => ManifestSchema.parse(manifest)).not.toThrow();
+    const { ['2026-11-15']: dropped, ...rest } = manifest.methodologyVersions;
+    expect(dropped).toBeDefined();
+    expect(() => ManifestSchema.parse({ ...manifest, methodologyVersions: rest })).toThrow(
+      /methodologyVersions/,
+    );
   });
 });
 

@@ -81,14 +81,23 @@ export function findCategoryRecord(
   return bundle.categories[categoryKey]?.find((record) => record.key === key) ?? null;
 }
 
+function assertWeek(result: QuestionResult, week: WeekStart, source: string): QuestionResult {
+  if (result.week_start !== week) {
+    throw new Error(`${source}: result week_start ${result.week_start} is not week ${week}`);
+  }
+  return result;
+}
+
 /**
  * Reads one question's results for `week`, whether the week holds a bulk read or a single-week
- * read for it, picking the matching schema from the record key.
+ * read for it, picking the matching schema from the record key. A question record always points
+ * at a body of its own week, so a result for another week is an error, never a fallback.
  *
- * @returns null when the week has no record for the slug, or the record has no body
- *   (`missing`, `failed`, or a stored null body).
- * @throws Error when the record key does not belong to the slug or week, or a bulk body lacks
- *   the slug's result.
+ * @returns null when the week has no record for the slug, the record has no body (`missing`,
+ *   `failed`, or a stored null body), or the bulk body lists the slug under `missing` or
+ *   `unchanged`.
+ * @throws Error when the record key does not belong to the slug or week, the result's
+ *   `week_start` is not `week`, or a bulk body neither holds nor lists the slug.
  */
 export function readQuestionResult(
   store: RawStore,
@@ -101,17 +110,20 @@ export function readQuestionResult(
   if (parsed?.slug !== slug) {
     throw new Error(`week ${week}: record key ${record.key} does not belong to question ${slug}`);
   }
+  const source = record.file ?? record.key;
   if (parsed.kind === 'week') {
     if (parsed.week !== week) {
       throw new Error(`week ${week}: record key ${record.key} names another week`);
     }
-    return store.read(record, QuestionResultsResponseSchema);
+    const result = store.read(record, QuestionResultsResponseSchema);
+    return result === null ? null : assertWeek(result, week, source);
   }
   const bulk = store.read(record, BulkResultsResponseSchema);
   if (bulk === null) return null;
+  if (bulk.missing?.includes(slug) || bulk.unchanged?.includes(slug)) return null;
   const result = bulk.results.find((item) => item.question.slug === slug);
   if (!result) {
-    throw new Error(`${record.file ?? record.key}: bulk body has no result for ${slug}`);
+    throw new Error(`${source}: bulk body has no result for ${slug}`);
   }
-  return result;
+  return assertWeek(result, week, source);
 }

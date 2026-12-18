@@ -10,7 +10,6 @@
  * Shapes follow the saved probe responses where they differ from the API reference.
  */
 import { z } from 'zod';
-import type { EntityRedirect } from './types.ts';
 
 const str = z.string().nullish();
 const num = z.number().nullish();
@@ -340,9 +339,11 @@ export const EntityDetailResponseSchema = z.looseObject({
 });
 export type EntityDetailResponse = z.infer<typeof EntityDetailResponseSchema>;
 
+/** Body of a 301 on an entity route: the entity was merged into `redirected_to`. */
 export const EntityRedirectSchema = z.looseObject({
   redirected_to: z.looseObject({ id: z.string(), slug: z.string() }),
 });
+export type EntityRedirect = z.infer<typeof EntityRedirectSchema>;
 
 /** A stored entity body: either the detail or, after a 301, the merge redirect. */
 export const EntityReadSchema = z.union([EntityRedirectSchema, EntityDetailResponseSchema]);
@@ -352,14 +353,3 @@ export const EntitySearchResponseSchema = z.looseObject({
   entities: z.array(EntityCoreSchema),
 });
 export type EntitySearchResponse = z.infer<typeof EntitySearchResponseSchema>;
-
-type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-type AssertTrue<T extends true> = T;
-type WithoutIndex<T> = { [K in keyof T as string extends K ? never : K]: T[K] };
-/** Fails `tsc` if the redirect schema drifts from the hand-written EntityRedirect contract. */
-export type RedirectMatchesContract = AssertTrue<
-  Exact<
-    { redirected_to: WithoutIndex<z.infer<typeof EntityRedirectSchema>['redirected_to']> },
-    EntityRedirect
-  >
->;

@@ -23,6 +23,7 @@ const CATEGORY = 'places-cafes';
 const PAUL_BASSETT = 'a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf';
 const OLD_ID = '00000000-0000-4000-8000-000000000104';
 const KEEPER = '3d8f9016-55c6-4b6b-a656-b9d38c60e3fa';
+const GONE_ID = '00000000-0000-4000-8000-000000000105';
 
 function required<T>(value: T | null | undefined, what: string): T {
   if (value === null || value === undefined) throw new Error(`fixture lost ${what}`);
@@ -101,12 +102,27 @@ describe('loadRaw on the fixture store', () => {
     const paul = required(store.entity(PAUL_BASSETT), 'entity');
     expect(paul.meta.etag).not.toBeNull();
     expect(paul.meta.fetchedAt).toMatch(/^2026-12-18T/);
-    if (!('entity' in paul.data)) throw new Error('expected an entity detail');
+    if (paul.kind !== 'detail') throw new Error('expected an entity detail');
     expect(paul.data.entity.name).toBe('폴바셋');
     const merged = required(store.entity(OLD_ID), 'redirect');
+    expect(merged.kind).toBe('redirect');
     expect(merged.meta.status).toBe(301);
     expect(merged.data).toMatchObject({ redirected_to: { id: KEEPER } });
     expect(store.entity('unknown-entity')).toBeNull();
+  });
+
+  it('tells a removed entity (410) apart from one never fetched', () => {
+    const gone = required(store.entity(GONE_ID), 'gone entity');
+    expect(gone).toMatchObject({ kind: 'gone', data: null });
+    expect(gone.meta).toMatchObject({ status: 410, errorCode: 'GONE' });
+  });
+
+  it('holds a not-measured question as a terminal failure inside a sealed week', () => {
+    const bundle = store.week(LATEST_WEEK);
+    expect(bundle.sealed).toBe(true);
+    const notMeasured = required(bundle.questions['cafes-best-general-3'], 'not measured');
+    expect(notMeasured).toMatchObject({ outcome: 'failed', file: null });
+    expect(notMeasured.meta.errorCode).toBe('WEEK_NOT_MEASURED');
   });
 
   it('has backfilled data under a merged id so the alias map can be applied', () => {
@@ -197,6 +213,8 @@ describe('loadRaw failure modes', () => {
     editJson(join(storeDir, 'manifest.json'), (manifest) => {
       manifest['weeks'] = [BACKFILL_WEEK, LATEST_WEEK, UNSEALED_WEEK];
       manifest['latestWeek'] = UNSEALED_WEEK;
+      const versions = manifest['methodologyVersions'] as Record<string, string>;
+      versions[UNSEALED_WEEK] = '7.1';
     });
     expect(() => loadRaw(storeDir).week(UNSEALED_WEEK)).toThrow(
       /listed in the manifest but not sealed/,
@@ -220,13 +238,35 @@ describe('loadRaw failure modes', () => {
     expect(() => loadRaw(storeDir).entity(PAUL_BASSETT)).toThrow(StoreFileError);
   });
 
-  it('rejects a 301 entity read without a redirect body', () => {
+  it('rejects an entity body that does not fit its status', () => {
     const storeDir = freshCopy();
     editJson(join(storeDir, 'raw', 'entities', `${PAUL_BASSETT}.json`), (file) => {
       const meta = file['meta'] as Record<string, unknown>;
       meta['status'] = 301;
     });
-    expect(() => loadRaw(storeDir).entity(PAUL_BASSETT)).toThrow(/301 entity read/);
+    editJson(join(storeDir, 'raw', 'entities', `${OLD_ID}.json`), (file) => {
+      const meta = file['meta'] as Record<string, unknown>;
+      meta['status'] = 200;
+    });
+    const store = loadRaw(storeDir);
+    expect(() => store.entity(PAUL_BASSETT)).toThrow(StoreFileError);
+    expect(() => store.entity(OLD_ID)).toThrow(StoreFileError);
+  });
+
+  it('rejects entity files for other statuses and a body on a 410', () => {
+    const storeDir = freshCopy();
+    editJson(join(storeDir, 'raw', 'entities', `${PAUL_BASSETT}.json`), (file) => {
+      const meta = file['meta'] as Record<string, unknown>;
+      meta['status'] = 404;
+      meta['errorCode'] = 'NOT_FOUND';
+      file['data'] = null;
+    });
+    editJson(join(storeDir, 'raw', 'entities', `${GONE_ID}.json`), (file) => {
+      file['data'] = { redirected_to: { id: KEEPER, slug: '성심당' } };
+    });
+    const store = loadRaw(storeDir);
+    expect(() => store.entity(PAUL_BASSETT)).toThrow(StoreFileError);
+    expect(() => store.entity(GONE_ID)).toThrow(StoreFileError);
   });
 
   it('refuses record files outside the store', () => {

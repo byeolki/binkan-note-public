@@ -21,6 +21,7 @@ import { SITE_FIXTURE, STALE_SITE_FIXTURE, editJson, readJsonFile } from './help
 
 const NON_ACTIONABLE = ['out_of_reach', 'unclassified'];
 const MIN_CHIP_BRANDS = 6;
+const TOP_PAGES_PER_GAP_QUESTION = 5;
 
 function allGaps(site: DerivedSite) {
   return site.worklists.flatMap((worklist) => worklist.gaps);
@@ -59,6 +60,15 @@ function first<T>(items: readonly T[], what: string): T {
   const item = items[0];
   if (item === undefined) throw new Error(`fixture lost ${what}`);
   return item;
+}
+
+function gapOf(site: DerivedSite, entityId: string, slug: string) {
+  const gap = site.worklists
+    .filter((w) => w.brand.id === entityId)
+    .flatMap((w) => w.gaps)
+    .find((g) => g.question.slug === slug);
+  if (!gap) throw new Error(`fixture lost the ${entityId} gap ${slug}`);
+  return gap;
 }
 
 function featuredWorklist(site: DerivedSite) {
@@ -141,6 +151,58 @@ describe('loadDerivedSite', () => {
       expect(worklist.gaps.every((gap) => gap.verdict !== 'none')).toBe(true);
       expect(worklist.questionsWithoutGap).toBe(worklist.grid.length - worklist.gaps.length);
     }
+  });
+
+  it('cuts each panel to the top pages and keeps the counts of all cited pages', () => {
+    for (const gap of allGaps(site)) {
+      const pages = gap.sources.groups.flatMap((group) => group.pages);
+      expect(pages.length).toBeLessThanOrEqual(TOP_PAGES_PER_GAP_QUESTION);
+      expect(gap.actionableShare.n).toBe(gap.sources.citedPages - gap.sources.unclassifiedPages);
+    }
+    const cut = gapOf(site, 'ent-s004', 'sample-bakery-best');
+    expect(cut.sources.citedPages).toBeGreaterThan(TOP_PAGES_PER_GAP_QUESTION);
+    expect(cut.actionableShare).toEqual({ k: 7, n: 8 });
+    expect(gapOf(site, 'ent-s004', 'sample-bakery-study').actionableShare).toEqual({ k: 3, n: 3 });
+  });
+
+  it('delivers groups and pages in one display order across panels', () => {
+    for (const gap of allGaps(site)) {
+      const labels = gap.sources.groups.map((group) => ACTIONABILITY_CLASSES.indexOf(group.label));
+      expect(labels).toEqual([...labels].sort((a, b) => a - b));
+      for (const group of gap.sources.groups) {
+        const counts = group.pages.map((page) => page.evidenceCount);
+        expect(counts).toEqual([...counts].sort((a, b) => b - a));
+      }
+    }
+    for (const worklist of site.worklists) {
+      const counts = worklist.actions.map((action) => action.evidenceCount);
+      expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    }
+  });
+
+  it('carries a site-wide page-check state deduplicated by url', () => {
+    const urls = new Set(allPages(site).map((page) => page.url));
+    const { coverage, mode } = site.pageCheck;
+    expect(mode).toBe('headline');
+    expect(coverage.checked + coverage.notRun).toBe(urls.size);
+    expect(coverage.notRun).toBeGreaterThan(0);
+  });
+
+  it('keeps match terms that include the brand name, and a list of hosts', () => {
+    for (const brand of site.brands) {
+      expect(brand.aliases).toContain(brand.name);
+      expect(Array.isArray(brand.websiteHosts)).toBe(true);
+    }
+  });
+
+  it('takes category names from the worklists for every manifest category', () => {
+    const named = new Set(site.worklists.map((w) => w.category.key));
+    for (const key of site.manifest.categories) expect(named).toContain(key);
+  });
+
+  it('can note the Gemini model change inside a change window', () => {
+    expect(CONTINUITY_NOTES).toContain('surface_model_change');
+    expect(site.worklists.some((w) => w.change.notes.includes('surface_model_change'))).toBe(true);
   });
 
   it('throws on a schemaVersion mismatch', () => {
@@ -228,6 +290,142 @@ describe('DerivedSiteSchema invariants', () => {
         page.check = { ...page.check, checkedAt: '2026-12-18T05:00:00Z' };
       }),
     ).toMatch(/never checked/);
+  });
+
+  it('rejects an actionable share that is not over all cited pages', () => {
+    expect(
+      issueAfter((site) => {
+        gapOf(site, 'ent-s004', 'sample-bakery-best').actionableShare = { k: 4, n: 4 };
+      }),
+    ).toMatch(/actionableShare/);
+    expect(
+      issueAfter((site) => {
+        gapOf(site, 'ent-s004', 'sample-bakery-best').actionableShare = { k: 2, n: 8 };
+      }),
+    ).toMatch(/actionableShare/);
+    expect(
+      issueAfter((site) => {
+        gapOf(site, 'ent-s004', 'sample-bakery-best').sources.citedPages = 4;
+      }),
+    ).toMatch(/actionableShare/);
+    expect(
+      issueAfter((site) => {
+        const sources = gapOf(site, 'ent-s003', 'sample-bakery-best').sources;
+        sources.unclassifiedPages = 0;
+        sources.citedPages = 4;
+      }),
+    ).toMatch(/actionableShare/);
+  });
+
+  it('rejects panel coverage that does not count the panel pages', () => {
+    expect(
+      issueAfter((site) => {
+        const coverage = first(featuredWorklist(site).gaps, 'gap').sources.coverage;
+        coverage.reachable += 1;
+        coverage.unreachable -= 1;
+      }),
+    ).toMatch(/count this panel's pages/);
+  });
+
+  it('rejects a page outside the group of its label', () => {
+    expect(
+      issueAfter((site) => {
+        const group = first(first(featuredWorklist(site).gaps, 'gap').sources.groups, 'group');
+        group.label = 'media';
+      }),
+    ).toMatch(/group of its own label/);
+  });
+
+  it('rejects site page-check coverage that does not match the panels', () => {
+    expect(
+      issueAfter((site) => {
+        site.pageCheck.coverage.notRun += 1;
+      }),
+    ).toMatch(/pageCheck\.coverage/);
+    expect(
+      issueAfter((site) => {
+        site.pageCheck.mode = 'off';
+      }),
+    ).toMatch(/mode off/);
+  });
+
+  it('rejects one url with two fetch outcomes across panels', () => {
+    expect(
+      issueAfter((site) => {
+        const panel = gapOf(site, 'ent-s004', 'sample-bakery-salt-bread').sources;
+        const page = panel.groups
+          .flatMap((group) => group.pages)
+          .find((p) => p.check.status === 'unreachable');
+        if (!page) throw new Error('fixture lost the unreachable page');
+        page.check = {
+          status: 'not_mentioned',
+          checkedAt: '2026-12-15T02:00:00Z',
+          matchedChars: 0,
+          ambiguous: false,
+        };
+        panel.coverage = { checked: 2, reachable: 2, notCheckedPolicy: 0, unreachable: 0 };
+      }),
+    ).toMatch(/one fetch outcome/);
+  });
+
+  it('rejects page-check reasons that do not fit the status', () => {
+    const withCheck = (check: Record<string, unknown>) =>
+      issueAfter((site) => {
+        const page = first(
+          first(first(featuredWorklist(site).gaps, 'gap').sources.groups, 'group').pages,
+          'page',
+        );
+        Object.assign(page, {
+          check: { checkedAt: '2026-12-15T02:00:00Z', matchedChars: 0, ambiguous: false, ...check },
+        });
+      });
+    expect(withCheck({ status: 'not_checked', reason: 'timeout' })).toMatch(/reason pairs/);
+    expect(withCheck({ status: 'not_checked', reason: 'http_error' })).toMatch(/reason pairs/);
+    expect(withCheck({ status: 'unreachable', reason: 'policy' })).toMatch(/reason pairs/);
+    expect(withCheck({ status: 'unreachable', reason: 'not_run', checkedAt: null })).toMatch(
+      /reason pairs/,
+    );
+    expect(withCheck({ status: 'unreachable', reason: 'timeout', checkedAt: null })).toMatch(
+      /never checked/,
+    );
+    expect(withCheck({ status: 'not_checked', reason: 'policy', checkedAt: null })).toMatch(
+      /never checked/,
+    );
+  });
+
+  it('rejects match terms without the brand name and a single host string', () => {
+    expect(
+      issueAfter((site) => {
+        first(site.brands, 'brand').aliases = [];
+      }),
+    ).toMatch(/brand name/);
+    expect(
+      issueAfter((site) => {
+        Object.assign(first(site.brands, 'brand'), { websiteHosts: 'dalbit-bakery.example' });
+      }),
+    ).toBeDefined();
+    expect(
+      issueAfter((site) => {
+        first(site.brands, 'brand').websiteHosts = [
+          'dalbit-bakery.example',
+          'shop.dalbit-bakery.example',
+        ];
+      }),
+    ).toBeUndefined();
+  });
+
+  it('rejects an evidence url and a surface weight given as a percent', () => {
+    expect(
+      issueAfter((site) => {
+        const action = first(featuredWorklist(site).actions, 'action');
+        Object.assign(first(action.evidence, 'evidence'), { url: action.pageUrl });
+      }),
+    ).toBeDefined();
+    expect(
+      issueAfter((site) => {
+        first(site.surfaces, 'surface').weight = 25;
+      }),
+    ).toBeDefined();
   });
 
   it('rejects a listed brand category without a worklist', () => {

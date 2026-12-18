@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "key": "entities/00000000-0000-4000-8000-000000000105",
+  "meta": {
+    "route": "/entities/00000000-0000-4000-8000-000000000105",
+    "params": {
+      "language": "ko"
+    },
+    "fetchedAt": "2026-12-21T20:11:00Z",
+    "status": 410,
+    "errorCode": "GONE",
+    "etag": null,
+    "staleAt": null,
+    "quotaRemaining": 939,
+    "quotaMonthRemaining": 9099
+  },
+  "data": null
+}

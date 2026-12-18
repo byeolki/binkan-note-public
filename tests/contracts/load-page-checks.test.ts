@@ -67,6 +67,23 @@ describe('PageCheckRecordSchema', () => {
     ).toThrow();
   });
 
+  it('pairs not_checked with policy only and unreachable with fetch failures only', () => {
+    for (const reason of ['http_error', 'timeout', 'not_html', 'too_large']) {
+      expect(() => PageCheckRecordSchema.parse({ ...BASE, status: 'not_checked', reason })).toThrow(
+        /reason pairs/,
+      );
+      expect(() =>
+        PageCheckRecordSchema.parse({ ...BASE, status: 'unreachable', reason }),
+      ).not.toThrow();
+    }
+    expect(() =>
+      PageCheckRecordSchema.parse({ ...BASE, status: 'unreachable', reason: 'policy' }),
+    ).toThrow(/reason pairs/);
+    expect(() => PageCheckRecordSchema.parse({ ...BASE, status: 'unreachable' })).toThrow(
+      /reason pairs/,
+    );
+  });
+
   it('has no not_run reason and no per-brand status', () => {
     expect(() =>
       PageCheckRecordSchema.parse({ ...BASE, status: 'not_checked', reason: 'not_run' }),

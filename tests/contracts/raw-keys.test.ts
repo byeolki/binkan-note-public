@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   BULK_RESULTS_KEY,
+  BulkResultsResponseSchema,
   CATEGORY_KINDS,
   bulkQuestionKey,
   categoryRequestKey,
@@ -17,6 +18,10 @@ import {
   weekQuestionKey,
 } from '@contracts/index';
 import { RAW_FIXTURE, copyRawFixture, editJson } from './helpers.ts';
+
+function fail(what: string): never {
+  throw new Error(`fixture lost ${what}`);
+}
 
 describe('raw key builders', () => {
   it('builds one key per request kind', () => {
@@ -98,6 +103,47 @@ describe('readQuestionResult', () => {
     expect(readQuestionResult(store, '2026-12-20', 'cafes-best-general-9')).toBeNull();
     expect(readQuestionResult(store, '2026-12-20', 'cafes-best-general-6')).toBeNull();
     expect(readQuestionResult(store, '2026-12-13', 'not-a-question')).toBeNull();
+  });
+
+  it('returns null for a slug the bulk body lists as unchanged or missing', () => {
+    expect(
+      store.read(
+        store.week('2026-12-20').questions['cafes-best-general'] ?? fail('bulk record'),
+        BulkResultsResponseSchema,
+      )?.unchanged,
+    ).toEqual(['cafes-best-general-6']);
+    dir = copyRawFixture();
+    editJson(join(dir, 'raw', '2026-12-13', 'questions-results.json'), (file) => {
+      const data = file['data'] as { unchanged: string[]; missing: string[] };
+      data.unchanged = ['cafes-best-general'];
+      data.missing = ['cafes-best-general-2'];
+    });
+    const edited = loadRaw(dir);
+    expect(readQuestionResult(edited, '2026-12-13', 'cafes-best-general')).toBeNull();
+    expect(readQuestionResult(edited, '2026-12-13', 'cafes-best-general-2')).toBeNull();
+    expect(readQuestionResult(edited, '2026-12-13', 'cafes-best-general-6')).not.toBeNull();
+  });
+
+  it('throws when a bulk result is for another week', () => {
+    dir = copyRawFixture();
+    editJson(join(dir, 'raw', '2026-12-13', 'questions-results.json'), (file) => {
+      const data = file['data'] as { results: { week_start: string }[] };
+      for (const result of data.results) result.week_start = '2026-12-06';
+    });
+    expect(() =>
+      readQuestionResult(loadRaw(dir ?? ''), '2026-12-13', 'cafes-best-general'),
+    ).toThrow(/week_start 2026-12-06 is not week 2026-12-13/);
+  });
+
+  it('throws when a single-week result is for another week', () => {
+    dir = copyRawFixture();
+    editJson(join(dir, 'raw', '2026-11-15', 'questions', 'cafes-best-general-6.json'), (file) => {
+      const data = file['data'] as { week_start: string };
+      data.week_start = '2026-11-08';
+    });
+    expect(() =>
+      readQuestionResult(loadRaw(dir ?? ''), '2026-11-15', 'cafes-best-general-6'),
+    ).toThrow(/is not week 2026-11-15/);
   });
 
   it('throws when a bulk body lacks the slug', () => {

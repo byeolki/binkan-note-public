@@ -7,3 +7,5 @@ test-results/
 package-lock.json
 data/
 *.md
+# Verbatim probe captures (API responses, robots evidence); reformatting would alter the evidence.
+probe/

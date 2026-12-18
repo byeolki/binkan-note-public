@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import {
   SCHEMA_VERSION,
+  TERMINAL_ERROR_CODES,
   type ActionabilityClass,
   type BrandHostMap,
   type CellState,
@@ -18,7 +19,9 @@ import {
   type PageCheck,
   type PageCheckReason,
   type PageCheckRecord,
+  type PageCheckMode,
   type PageCheckStatus,
+  type SourcePanel,
   type PageFetchReason,
   type PageFetchStatus,
   type QuestionState,
@@ -113,23 +116,34 @@ export const QUESTION_STATES = [
 export const CONTINUITY_NOTES = [
   'panel_change',
   'entity_merge',
+  'surface_model_change',
 ] as const satisfies readonly ContinuityNote[];
+export const PAGE_CHECK_MODES = [
+  'headline',
+  'secondary',
+  'off',
+] as const satisfies readonly PageCheckMode[];
 
-const STATUSES_WITH_REASON: readonly string[] = ['unreachable', 'not_checked'];
-const REASONS_ONLY_FOR_NOT_CHECKED: readonly string[] = ['policy', 'not_run'];
+const UNREACHABLE_REASONS: readonly string[] = ['http_error', 'timeout', 'not_html', 'too_large'];
+const RECORD_NOT_CHECKED_REASONS: readonly string[] = ['policy'];
+const DERIVED_NOT_CHECKED_REASONS: readonly string[] = ['policy', 'not_run'];
 
 /**
- * A reason explains why a page has no verdict, so it is present exactly when there is none;
- * a policy skip or a missing record is never "unreachable".
+ * A reason explains why a page has no verdict, so it is present exactly when there is none, and
+ * each no-verdict status has its own reasons: a policy skip or a missing record is never
+ * "unreachable", and a failed fetch is never "not checked".
  */
-function hasConsistentReason(check: { status: string; reason?: string | undefined }) {
-  if (STATUSES_WITH_REASON.includes(check.status) !== (check.reason !== undefined)) return false;
-  return (
-    !REASONS_ONLY_FOR_NOT_CHECKED.includes(check.reason ?? '') || check.status === 'not_checked'
-  );
+function reasonPairing(notCheckedReasons: readonly string[]) {
+  return (check: { status: string; reason?: string | undefined }) => {
+    if (check.status === 'unreachable') return UNREACHABLE_REASONS.includes(check.reason ?? '');
+    if (check.status === 'not_checked') return notCheckedReasons.includes(check.reason ?? '');
+    return check.reason === undefined;
+  };
 }
-const REASON_MESSAGE =
-  'reason is required for unreachable/not_checked and forbidden otherwise; policy and not_run imply not_checked';
+const RECORD_REASON_MESSAGE =
+  'reason pairs: not_checked + policy; unreachable + http_error/timeout/not_html/too_large; fetched has none';
+const DERIVED_REASON_MESSAGE =
+  'reason pairs: not_checked + policy/not_run; unreachable + http_error/timeout/not_html/too_large; verdicts have none';
 
 // ---- raw store ----
 export const ApiMetaSchema = z.strictObject({
@@ -160,6 +174,8 @@ export const RawRequestRecordSchema = z
     error: 'ok/not_modified/stale records need a file; missing/failed records have file: null',
   });
 
+const TERMINAL_CODES: readonly (string | null)[] = TERMINAL_ERROR_CODES;
+
 export const RawWeekBundleSchema = z
   .strictObject({
     schemaVersion: SchemaVersionSchema,
@@ -177,7 +193,15 @@ export const RawWeekBundleSchema = z
   })
   .refine((bundle) => !bundle.sealed || !allRecords(bundle).some((r) => r.outcome === 'stale'), {
     error: 'a week with a stale record can never be sealed',
-  });
+  })
+  .refine(
+    (bundle) =>
+      !bundle.sealed ||
+      allRecords(bundle).every(
+        (r) => r.outcome !== 'failed' || TERMINAL_CODES.includes(r.meta.errorCode),
+      ),
+    { error: 'a sealed week may hold failed records only with a terminal errorCode' },
+  );
 
 function allRecords(bundle: Pick<RawWeekBundle, 'globals' | 'categories' | 'questions'>) {
   return [
@@ -199,8 +223,20 @@ export const RawResponseFileSchema = z.strictObject({
 });
 export type RawResponseFile = z.infer<typeof RawResponseFileSchema>;
 
-/** Envelope of `raw/entities/{id}.json`. */
-export const EntityFileSchema = RawResponseFileSchema.extend({ meta: ApiMetaSchema });
+const ENTITY_FILE_STATUSES: readonly number[] = [200, 301, 410];
+const HTTP_GONE = 410;
+
+/**
+ * Envelope of `raw/entities/{id}.json`, written only for a 200, a 301 or a 410. A 410 (`GONE`)
+ * stores `data: null`; every other entity file has a body.
+ */
+export const EntityFileSchema = RawResponseFileSchema.extend({ meta: ApiMetaSchema })
+  .refine((file) => ENTITY_FILE_STATUSES.includes(file.meta.status), {
+    error: 'entity files are written only for 200, 301 and 410',
+  })
+  .refine((file) => (file.data === null) === (file.meta.status === HTTP_GONE), {
+    error: 'an entity file has data: null exactly when meta.status is 410',
+  });
 
 /**
  * `raw/idAlias.json`: merged old entity id -> the id kept by GenRank. Stored resolved, so no
@@ -243,7 +279,7 @@ export const PageCheckRecordSchema = z
     matchedChars: z.record(z.string(), NonNegativeInt),
     ambiguous: z.record(z.string(), z.boolean()),
   })
-  .refine(hasConsistentReason, { error: REASON_MESSAGE })
+  .refine(reasonPairing(RECORD_NOT_CHECKED_REASONS), { error: RECORD_REASON_MESSAGE })
   .refine(hasConsistentMatches, {
     error:
       'only a fetched page has matches; ambiguous ids must be evaluated and ambiguous implies matchedChars > 0',
@@ -311,7 +347,13 @@ export const ManifestSchema = z
   })
   .refine((manifest) => manifest.weeks.includes(manifest.latestWeek), {
     error: 'latestWeek must be one of weeks',
-  });
+  })
+  .refine(
+    (manifest) => manifest.weeks.every((week) => Object.hasOwn(manifest.methodologyVersions, week)),
+    {
+      error: 'every week in weeks needs a methodologyVersions entry',
+    },
+  );
 
 const CountSchema = z
   .strictObject({ k: NonNegativeInt, n: NonNegativeInt })
@@ -331,11 +373,13 @@ const BrandRefSchema = z.strictObject({
 });
 
 const BrandIndexEntrySchema = BrandRefSchema.extend({
-  aliases: z.array(z.string()),
-  websiteHost: z.string().nullable(),
+  aliases: z.array(z.string().min(1)),
+  websiteHosts: z.array(HostSchema),
   categories: z.array(
     z.strictObject({ key: z.string(), nameKo: z.string(), rank: z.number().int().positive() }),
   ),
+}).refine((brand) => brand.aliases.includes(brand.name), {
+  error: 'aliases are the match terms and must include the brand name',
 });
 
 const WeeklyRateSchema = z.strictObject({ week: WeekStartSchema, count: CountSchema });
@@ -380,12 +424,12 @@ const PageCheckSchema = z
     matchedChars: NonNegativeInt,
     ambiguous: z.boolean(),
   })
-  .refine(hasConsistentReason, { error: REASON_MESSAGE })
+  .refine(reasonPairing(DERIVED_NOT_CHECKED_REASONS), { error: DERIVED_REASON_MESSAGE })
   .refine(hasConsistentVerdict, {
     error: 'mentioned needs matchedChars > 0; other statuses have no matches and are not ambiguous',
   })
-  .refine((check) => check.reason !== 'not_run' || check.checkedAt === null, {
-    error: 'a page that was never checked has no checkedAt',
+  .refine((check) => (check.reason === 'not_run') === (check.checkedAt === null), {
+    error: 'checkedAt is null exactly when the page was never checked (not_run)',
   });
 
 const CitedPageSchema = z
@@ -410,35 +454,92 @@ const CitedPageSchema = z
     error: 'evidenceCount must equal citedBy.length (one citation per surface and week)',
   });
 
-const SourcePanelSchema = z.strictObject({
-  week: WeekStartSchema,
-  groups: z.array(
-    z.strictObject({ label: ActionabilityClassSchema, pages: z.array(CitedPageSchema) }),
-  ),
-  uncitedSurfaces: z.array(z.string().min(1)),
-  coverage: z
-    .strictObject({
-      checked: NonNegativeInt,
-      reachable: NonNegativeInt,
-      notCheckedPolicy: NonNegativeInt,
-      unreachable: NonNegativeInt,
-    })
-    .refine((c) => c.checked === c.reachable + c.notCheckedPolicy + c.unreachable, {
-      error: 'coverage.checked must equal reachable + notCheckedPolicy + unreachable',
-    }),
-  graphFallback: z
-    .strictObject({
-      window: WindowSchema,
-      domains: z.array(
-        z.strictObject({
-          domain: z.string().min(1),
-          rivalAnswers: NonNegativeInt,
-          brandAnswers: NonNegativeInt,
-        }),
-      ),
-    })
-    .nullable(),
-});
+type CoverageClass = 'reachable' | 'notCheckedPolicy' | 'unreachable' | 'notRun';
+
+function coverageClassOf(check: Pick<PageCheck, 'status' | 'reason'>): CoverageClass {
+  if (check.status === 'unreachable') return 'unreachable';
+  if (check.status === 'not_checked')
+    return check.reason === 'policy' ? 'notCheckedPolicy' : 'notRun';
+  return 'reachable';
+}
+
+function tallyCoverage(classes: readonly CoverageClass[]) {
+  const count = (wanted: CoverageClass) => classes.filter((c) => c === wanted).length;
+  const reachable = count('reachable');
+  const notCheckedPolicy = count('notCheckedPolicy');
+  const unreachable = count('unreachable');
+  return {
+    checked: reachable + notCheckedPolicy + unreachable,
+    reachable,
+    notCheckedPolicy,
+    unreachable,
+    notRun: count('notRun'),
+  };
+}
+
+const coverageShape = {
+  checked: NonNegativeInt,
+  reachable: NonNegativeInt,
+  notCheckedPolicy: NonNegativeInt,
+  unreachable: NonNegativeInt,
+};
+const COVERAGE_SUM_MESSAGE =
+  'coverage.checked must equal reachable + notCheckedPolicy + unreachable';
+const hasCoverageSum = (c: {
+  checked: number;
+  reachable: number;
+  notCheckedPolicy: number;
+  unreachable: number;
+}) => c.checked === c.reachable + c.notCheckedPolicy + c.unreachable;
+
+const SourcePanelSchema = z
+  .strictObject({
+    week: WeekStartSchema,
+    groups: z.array(
+      z.strictObject({ label: ActionabilityClassSchema, pages: z.array(CitedPageSchema) }),
+    ),
+    citedPages: NonNegativeInt,
+    unclassifiedPages: NonNegativeInt,
+    uncitedSurfaces: z.array(z.string().min(1)),
+    coverage: z.strictObject(coverageShape).refine(hasCoverageSum, { error: COVERAGE_SUM_MESSAGE }),
+    graphFallback: z
+      .strictObject({
+        window: WindowSchema,
+        domains: z.array(
+          z.strictObject({
+            domain: z.string().min(1),
+            rivalAnswers: NonNegativeInt,
+            brandAnswers: NonNegativeInt,
+          }),
+        ),
+      })
+      .nullable(),
+  })
+  .refine(
+    (panel) => {
+      const pages = panel.groups.flatMap((group) => group.pages);
+      return (
+        panel.groups.every((group) => group.pages.every((page) => page.label === group.label)) &&
+        new Set(pages.map((page) => page.url)).size === pages.length
+      );
+    },
+    { error: 'each page sits once, in the group of its own label' },
+  )
+  .refine(
+    (panel) => {
+      const tally = tallyCoverage(
+        panel.groups.flatMap((group) => group.pages.map((page) => coverageClassOf(page.check))),
+      );
+      const { coverage } = panel;
+      return (
+        coverage.checked === tally.checked &&
+        coverage.reachable === tally.reachable &&
+        coverage.notCheckedPolicy === tally.notCheckedPolicy &&
+        coverage.unreachable === tally.unreachable
+      );
+    },
+    { error: "coverage must count this panel's pages (not_run pages excluded)" },
+  );
 
 const QuoteSpanSchema = z
   .strictObject({
@@ -459,7 +560,6 @@ const EvidenceRefSchema = z.strictObject({
   questionSlug: z.string().min(1),
   week: WeekStartSchema,
   surfaceId: z.string().min(1),
-  url: CitedUrlSchema.exactOptional(),
 });
 
 const MAX_ACTIONS_PER_WORKLIST = 5;
@@ -478,31 +578,55 @@ const ActionItemSchema = z
   })
   .refine((action) => action.evidenceCount === action.evidence.length, {
     error: 'evidenceCount must equal evidence.length (one ref per citation)',
-  })
-  .refine(
-    (action) => action.evidence.every((ref) => ref.url === undefined || ref.url === action.pageUrl),
-    {
-      error: 'an evidence url must be the action page url',
-    },
-  );
+  });
 
-const GapItemSchema = z.strictObject({
-  question: z.strictObject({
-    slug: z.string().min(1),
-    text: z.string().min(1),
-    state: QuestionStateSchema,
-    genrankQuestionScore: z.number().nullable(),
-    genrankUrl: z.url(),
-  }),
-  brandRate: RateSchema,
-  benchmark: z.strictObject({ brands: z.array(BrandRefSchema), rate: RateSchema }),
-  rivalSurfaces: NonNegativeInt,
-  brandSurfaces: NonNegativeInt,
-  verdict: z.enum(GAP_VERDICTS),
-  quotes: z.array(QuoteSpanSchema),
-  sources: SourcePanelSchema,
-  actionableShare: CountSchema,
-});
+const NOT_ACTIONABLE: readonly ActionabilityClass[] = ['out_of_reach', 'unclassified'];
+
+/**
+ * The shown pages are a cut of all cited pages, so their counts bound the panel totals, and the
+ * actionable share is computed over all cited pages minus the unclassified ones.
+ */
+function shareMatchesPanel(gap: {
+  sources: SourcePanel;
+  actionableShare: { k: number; n: number };
+}) {
+  const pages = gap.sources.groups.flatMap((group) => group.pages);
+  const shownUnclassified = pages.filter((page) => page.label === 'unclassified').length;
+  const shownOutOfReach = pages.filter((page) => page.label === 'out_of_reach').length;
+  const shownActionable = pages.filter((page) => !NOT_ACTIONABLE.includes(page.label)).length;
+  const { citedPages, unclassifiedPages } = gap.sources;
+  const { k, n } = gap.actionableShare;
+  return (
+    pages.length <= citedPages &&
+    shownUnclassified <= unclassifiedPages &&
+    n === citedPages - unclassifiedPages &&
+    k >= shownActionable &&
+    n - k >= shownOutOfReach
+  );
+}
+
+const GapItemSchema = z
+  .strictObject({
+    question: z.strictObject({
+      slug: z.string().min(1),
+      text: z.string().min(1),
+      state: QuestionStateSchema,
+      genrankQuestionScore: z.number().nullable(),
+      genrankUrl: z.url(),
+    }),
+    brandRate: RateSchema,
+    benchmark: z.strictObject({ brands: z.array(BrandRefSchema), rate: RateSchema }),
+    rivalSurfaces: NonNegativeInt,
+    brandSurfaces: NonNegativeInt,
+    verdict: z.enum(GAP_VERDICTS),
+    quotes: z.array(QuoteSpanSchema),
+    sources: SourcePanelSchema,
+    actionableShare: CountSchema,
+  })
+  .refine(shareMatchesPanel, {
+    error:
+      'actionableShare.n must equal citedPages - unclassifiedPages, and the shown pages must fit within the panel counts',
+  });
 
 const GAP_VERDICTS_LISTED: readonly GapVerdict[] = ['clear', 'possible'];
 
@@ -568,9 +692,54 @@ function worklistKey(entityId: string, categoryKey: string) {
   return JSON.stringify([entityId, categoryKey]);
 }
 
+/** The coverage class of each distinct URL in the panels; a URL counts as not run only if no panel has it checked. */
+function siteCoverageClasses(
+  site: Pick<DerivedSite, 'worklists'>,
+): { checked: CoverageClass[]; resolved: CoverageClass }[] {
+  const byUrl = new Map<string, Set<CoverageClass>>();
+  for (const worklist of site.worklists) {
+    for (const gap of worklist.gaps) {
+      for (const page of gap.sources.groups.flatMap((group) => group.pages)) {
+        const classes = byUrl.get(page.url) ?? new Set<CoverageClass>();
+        classes.add(coverageClassOf(page.check));
+        byUrl.set(page.url, classes);
+      }
+    }
+  }
+  return [...byUrl.values()].map((classes) => {
+    const checked = [...classes].filter((c) => c !== 'notRun');
+    return { checked, resolved: checked[0] ?? 'notRun' };
+  });
+}
+
+function siteCoverageMatches(site: Pick<DerivedSite, 'worklists' | 'pageCheck'>) {
+  const classes = siteCoverageClasses(site);
+  if (classes.some((url) => url.checked.length > 1)) return false;
+  const tally = tallyCoverage(classes.map((url) => url.resolved));
+  const { coverage } = site.pageCheck;
+  return (Object.keys(tally) as (keyof typeof tally)[]).every(
+    (key) => coverage[key] === tally[key],
+  );
+}
+
+const SitePageCheckSchema = z
+  .strictObject({
+    mode: z.enum(PAGE_CHECK_MODES),
+    coverage: z
+      .strictObject({ ...coverageShape, notRun: NonNegativeInt })
+      .refine(hasCoverageSum, { error: COVERAGE_SUM_MESSAGE }),
+  })
+  .refine((pageCheck) => pageCheck.mode !== 'off' || pageCheck.coverage.checked === 0, {
+    error: 'mode off means no page was checked',
+  })
+  .refine((pageCheck) => pageCheck.mode !== 'headline' || pageCheck.coverage.reachable > 0, {
+    error: 'mode headline needs reachable pages',
+  });
+
 export const DerivedSiteSchema = z
   .strictObject({
     manifest: ManifestSchema,
+    pageCheck: SitePageCheckSchema,
     surfaces: z.array(
       z.strictObject({ id: z.string().min(1), name: z.string().min(1), weight: Probability }),
     ),
@@ -598,7 +767,11 @@ export const DerivedSiteSchema = z
           w.brand.id === site.featured.entityId && w.category.key === site.featured.categoryKey,
       ),
     { error: 'the featured case must have a worklist' },
-  );
+  )
+  .refine(siteCoverageMatches, {
+    error:
+      'pageCheck.coverage must count each distinct panel URL once, and a URL must have one fetch outcome across panels',
+  });
 
 // Compile-time guarantee that each schema parses to exactly the hand-written contract type.
 type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;

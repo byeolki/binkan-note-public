@@ -219,6 +219,25 @@
         "quotaRemaining": 35,
         "quotaMonthRemaining": 935
       }
+    },
+    "cafes-best-general-3": {
+      "key": "questions/cafes-best-general-3/results?week=2026-12-13",
+      "file": null,
+      "outcome": "failed",
+      "meta": {
+        "route": "/questions/cafes-best-general-3/results",
+        "params": {
+          "language": "ko",
+          "week": "2026-12-13"
+        },
+        "fetchedAt": "2026-12-18T03:42:10Z",
+        "status": 404,
+        "errorCode": "WEEK_NOT_MEASURED",
+        "etag": null,
+        "staleAt": null,
+        "quotaRemaining": 34,
+        "quotaMonthRemaining": 934
+      }
     }
   },
   "sealed": true,

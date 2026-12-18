@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { EntityReadSchema } from './api-schemas.ts';
+import { EntityDetailResponseSchema, EntityRedirectSchema } from './api-schemas.ts';
 import { entityKey, fileKeyOf } from './raw-keys.ts';
 import { StoreFileError, readVersionedJson } from './read-json.ts';
 import {
@@ -60,7 +60,8 @@ function parseAt<T>(path: string, schema: { parse(x: unknown): T }, value: unkno
  *
  * @throws SchemaVersionMismatchError when any file read carries another schemaVersion.
  * @throws StoreFileError when a file is missing, does not match its schema, or its envelope key
- *   does not match the record that points at it.
+ *   does not match the record that points at it; for an entity file also when its status is not
+ *   200, 301 or 410, or its body does not fit that status.
  * @throws Error from week() when a week listed in the manifest is not sealed.
  */
 export function loadRaw(dir: string): RawStore {
@@ -112,13 +113,20 @@ export function loadRaw(dir: string): RawStore {
         cause: new Error(`file key ${file.key} is not ${entityKey(id)}`),
       });
     }
-    const data = parseAt(path, EntityReadSchema, file.data);
-    if ((file.meta.status === HTTP_MOVED_PERMANENTLY) !== 'redirected_to' in data) {
-      throw new StoreFileError(path, {
-        cause: new Error('a 301 entity read must hold a redirect body, and only a 301 may'),
-      });
+    if (file.data === null) return { kind: 'gone', data: null, meta: file.meta };
+    // The status picks the schema, so a 301 without a redirect body (or a 200 with one) fails.
+    if (file.meta.status === HTTP_MOVED_PERMANENTLY) {
+      return {
+        kind: 'redirect',
+        data: parseAt(path, EntityRedirectSchema, file.data),
+        meta: file.meta,
+      };
     }
-    return { data, meta: file.meta };
+    return {
+      kind: 'detail',
+      data: parseAt(path, EntityDetailResponseSchema, file.data),
+      meta: file.meta,
+    };
   }
 
   return {

@@ -98,9 +98,10 @@ describe('raw fixture store', () => {
   it.each(files)('%s parses with its schema', (path) => {
     const { file, data } = schemaFor(path);
     const parsed = file.parse(readJsonFile(path));
-    if (data) {
-      const envelope = RawResponseFileSchema.parse(parsed);
-      expect(() => data.parse(envelope.data)).not.toThrow();
+    const envelope = data ? RawResponseFileSchema.parse(parsed) : null;
+    // A 410 entity file stores no body.
+    if (data && envelope?.data !== null) {
+      expect(() => data.parse(envelope?.data)).not.toThrow();
     }
   });
 
