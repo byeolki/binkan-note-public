@@ -12,6 +12,7 @@ import {
   formatSummary,
   maskKeys,
   findReadmeProblems,
+  findReadmeReleaseProblems,
   findTopLevelOutsideAllowList,
   markedElementText,
   parseCommitMessages,
@@ -324,6 +325,38 @@ describe('top-level allow-list and README', () => {
   });
 });
 
+describe('findReadmeReleaseProblems', () => {
+  const readmeWith = (content: string) => [file('README.md', content)];
+
+  it('reports every line that still holds a Hangul fill-in token', () => {
+    const readme = readmeWith(
+      '# x\n\n- 배포 주소: `<배포 주소>`\n| `<공개 시 기입>` | `<공개 시 기입>` |\n',
+    );
+    expect(findReadmeReleaseProblems(readme, ['README.md'])).toEqual([
+      'README.md:3 still has a fill-in token (<...>)',
+      'README.md:4 still has a fill-in token (<...>)',
+    ]);
+  });
+
+  it('ignores HTML tags and generic types', () => {
+    const readme = readmeWith('<details>\n<summary>a</summary>\n`Array<string>`\n</details>\n');
+    expect(findReadmeReleaseProblems(readme, ['README.md'])).toEqual([]);
+  });
+
+  it('requires a LICENSE file when the README names a license', () => {
+    const readme = readmeWith('- 코드 라이선스: MIT\n');
+    expect(findReadmeReleaseProblems(readme, ['README.md'])).toEqual([
+      'README.md names a license but no LICENSE file is tracked',
+    ]);
+    expect(findReadmeReleaseProblems(readme, ['README.md', 'LICENSE'])).toEqual([]);
+  });
+
+  it('passes a README without a license line or fill-ins, and leaves a missing README to readme-present', () => {
+    expect(findReadmeReleaseProblems(readmeWith('# x\n'), ['README.md'])).toEqual([]);
+    expect(findReadmeReleaseProblems([], [])).toEqual([]);
+  });
+});
+
 describe('runChecks', () => {
   const history = {
     paths: ['src/a.ts', 'README.md'],
@@ -346,6 +379,7 @@ describe('runChecks', () => {
       'api-key-in-history',
       'top-level-allow-list',
       'readme-present',
+      'readme-release-ready',
       'api-key-pattern',
       'attribution-on-every-page',
       'edition-label-on-every-page',
@@ -363,6 +397,7 @@ describe('runChecks', () => {
       'api-key-in-history',
       'top-level-allow-list',
       'readme-present',
+      'readme-release-ready',
       'attribution-on-every-page',
       'edition-label-on-every-page',
       'no-genrank-api-in-shipped-js',
@@ -413,7 +448,7 @@ describe('runChecks', () => {
 
   it('summarises passed, failed and skipped checks', () => {
     const results = runChecks({ ...clean, history: null, dist: [] });
-    expect(formatSummary(results)).toBe('check-submission: 4 passed, 1 failed, 4 skipped');
+    expect(formatSummary(results)).toBe('check-submission: 4 passed, 1 failed, 5 skipped');
   });
 });
 

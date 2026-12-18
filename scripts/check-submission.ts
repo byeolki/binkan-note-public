@@ -4,7 +4,7 @@
 //        tsx scripts/check-submission.ts --print-filter-paths
 //
 // --tree-only   skips the checks that read the whole history (paths, keys, commit messages), the
-//               top-level allow-list and the README check, for a checkout whose history keeps
+//               top-level allow-list and the README checks, for a checkout whose history keeps
 //               working files that are removed before publication.
 // --no-dist     skips the checks that read the built site (for a source-only tree).
 // --dist <dir>  reads the built site from <dir> instead of <root>/dist.
@@ -132,6 +132,14 @@ export function maskKeys(text: string): string {
 export const API_HOST_PATTERN = /genrank\.com\\?\/api(?!-key)/;
 export const PLACEHOLDER_TEXT = '작성 예정';
 export const README_AI_TOOLS_HEADING = /^##\s+AI 도구 사용\s*$/m;
+/**
+ * Fill-in tokens such as `<배포 주소>`: Hangul inside angle brackets is never HTML or a generic
+ * type, so any such token is text left to be filled at release.
+ */
+export const README_FILL_IN_PATTERN = /<[가-힣][^<>\n]*>/;
+/** A license line in the README (`코드 라이선스: MIT`) promises a LICENSE file next to it. */
+export const README_LICENSE_PATTERN = /라이선스\s*:\s*\S/;
+export const LICENSE_FILE = 'LICENSE';
 
 export interface TextFile {
   path: string;
@@ -288,6 +296,24 @@ export function findReadmeProblems(trackedFiles: readonly TextFile[]): string[] 
     : ['README.md has no "## AI 도구 사용" section'];
 }
 
+/** README problems that block the public release but not day-to-day work on the branch. */
+export function findReadmeReleaseProblems(
+  trackedFiles: readonly TextFile[],
+  trackedPaths: readonly string[],
+): string[] {
+  const readme = trackedFiles.find((file) => file.path === 'README.md');
+  if (readme === undefined) return [];
+  const fillIns = linesMatching(readme, README_FILL_IN_PATTERN).map(
+    (line) => `README.md:${String(line)} still has a fill-in token (<...>)`,
+  );
+  const namesLicense = README_LICENSE_PATTERN.test(readme.content);
+  const licenseMissing =
+    namesLicense && !trackedPaths.includes(LICENSE_FILE)
+      ? [`README.md names a license but no ${LICENSE_FILE} file is tracked`]
+      : [];
+  return [...fillIns, ...licenseMissing];
+}
+
 export function toFilterRepoPathLines(rules: readonly DenyRule[] = DENY_RULES): string {
   return rules.map((rule) => `regex:${rule.pattern}\n`).join('');
 }
@@ -349,6 +375,9 @@ export function runChecks(inputs: CheckInputs): CheckResult[] {
     ]),
     historyResult('top-level-allow-list', (h) => findTopLevelOutsideAllowList(h.paths)),
     historyResult('readme-present', () => findReadmeProblems(trackedFiles)),
+    historyResult('readme-release-ready', () =>
+      findReadmeReleaseProblems(trackedFiles, trackedPaths),
+    ),
     {
       name: 'api-key-pattern',
       failures: [
