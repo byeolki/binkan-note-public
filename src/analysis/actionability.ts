@@ -59,7 +59,8 @@ interface ActionabilityRule {
   type?: (page: RuleContext) => boolean;
 }
 
-const RANKING_WORDS = /순위|비교|추천|랭킹|베스트|(?<![a-z])(?:top|ranking|best)(?![a-z])/iu;
+/** Rule 7's ranking words in a page title or path; the site lists the same words in its method notes. */
+export const RANKING_WORDS = /순위|비교|추천|랭킹|베스트|(?<![a-z])(?:top|ranking|best)(?![a-z])/iu;
 const NAVER_PLACE_ID = /\/[a-z]+\/(\d+)(?=\/|$)/u;
 const UNCLASSIFIED_RULE_ID = 11;
 const LEADING_SUBDOMAIN = /^(?:www|m)\./u;

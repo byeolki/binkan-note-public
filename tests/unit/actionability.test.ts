@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BrandHostMapSchema, type BrandHostMap } from '@contracts/index';
-import { actionableShare, classifyPage, type PageInput } from '../../src/analysis/actionability.ts';
+import {
+  RANKING_WORDS,
+  actionableShare,
+  classifyPage,
+  type PageInput,
+} from '../../src/analysis/actionability.ts';
 
 const TENPERCENT = '0931c0a3-e704-42fa-aebf-7c4d1cee0a5b';
 const PAUL = 'a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf';
@@ -294,5 +299,15 @@ describe('actionable share', () => {
       n: 4,
     });
     expect(actionableShare(['unclassified'])).toEqual({ k: 0, n: 0 });
+  });
+});
+
+describe('RANKING_WORDS', () => {
+  it('is exported and matches the rule 7 words as whole Latin words only', () => {
+    for (const word of ['순위', '비교', '추천', '랭킹', '베스트', 'TOP', 'ranking', 'Best']) {
+      expect(RANKING_WORDS.test(word)).toBe(true);
+    }
+    expect(RANKING_WORDS.test('desktop')).toBe(false);
+    expect(RANKING_WORDS.test('bestseller')).toBe(false);
   });
 });
