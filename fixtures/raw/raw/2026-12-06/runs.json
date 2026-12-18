@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "key": "runs",
+  "data": {
+    "meta": {
+      "generated_at": "2026-12-14T19:00:00Z",
+      "methodology_version": "7.1"
+    },
+    "runs": [
+      {
+        "id": "run-sample-20261213",
+        "week_start": "2026-12-13",
+        "scope": "national",
+        "language": "ko",
+        "trigger_type": "schedule",
+        "status": "completed",
+        "questions_total": 3,
+        "questions_completed": 3,
+        "started_at": "2026-12-13T00:05:00Z",
+        "completed_at": "2026-12-14T06:00:00Z",
+        "routes": {
+          "batch": 12,
+          "direct": 4,
+          "openrouter": 2
+        },
+        "unknown_future_field": "kept"
+      },
+      {
+        "id": "run-sample-20261206",
+        "week_start": "2026-12-06",
+        "scope": "national",
+        "language": "ko",
+        "trigger_type": "schedule",
+        "status": "completed",
+        "questions_total": 3,
+        "questions_completed": 3,
+        "started_at": "2026-12-06T00:05:00Z",
+        "completed_at": "2026-12-07T06:00:00Z",
+        "routes": null
+      }
+    ]
+  }
+}

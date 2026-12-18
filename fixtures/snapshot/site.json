@@ -1,0 +1,3670 @@
+{
+  "manifest": {
+    "schemaVersion": 2,
+    "dataMode": "sample",
+    "latestWeek": "2026-12-13",
+    "editionLabel": "2026년 12월 13일 에디션",
+    "weeks": [
+      "2026-10-25",
+      "2026-11-01",
+      "2026-11-08",
+      "2026-11-15",
+      "2026-11-22",
+      "2026-11-29",
+      "2026-12-06",
+      "2026-12-13"
+    ],
+    "methodologyVersions": {
+      "2026-10-25": "4.3",
+      "2026-11-01": "4.3",
+      "2026-11-08": "4.3",
+      "2026-11-15": "4.3",
+      "2026-11-22": "4.3",
+      "2026-11-29": "4.3",
+      "2026-12-06": "7.0",
+      "2026-12-13": "7.1"
+    },
+    "categories": ["sample-bakery-cafe"],
+    "generatedAt": "2026-12-14T20:40:00Z",
+    "provenance": {
+      "runId": "run-sample-20261213",
+      "fetchedAt": "2026-12-14T20:10:00Z",
+      "requestCount": 11,
+      "routes": [
+        {
+          "route": "/runs",
+          "count": 1
+        },
+        {
+          "route": "/models",
+          "count": 1
+        },
+        {
+          "route": "/categories/{key}/*",
+          "count": 6
+        },
+        {
+          "route": "/questions/results",
+          "count": 1
+        },
+        {
+          "route": "/entities/{id}",
+          "count": 2
+        }
+      ]
+    },
+    "newerRunAtBuild": null
+  },
+  "surfaces": [
+    {
+      "id": "sample/surface-a",
+      "name": "AI 서비스 A",
+      "weight": 0.25
+    },
+    {
+      "id": "sample/surface-b",
+      "name": "AI 서비스 B",
+      "weight": 0.2
+    },
+    {
+      "id": "sample/surface-c",
+      "name": "AI 서비스 C",
+      "weight": 0.18
+    },
+    {
+      "id": "sample/surface-d",
+      "name": "AI 서비스 D",
+      "weight": 0.15
+    },
+    {
+      "id": "sample/surface-e",
+      "name": "AI 서비스 E",
+      "weight": 0.12
+    },
+    {
+      "id": "sample/surface-f",
+      "name": "AI 서비스 F",
+      "weight": 0.1
+    }
+  ],
+  "brands": [
+    {
+      "id": "ent-s001",
+      "slug": "dalbit-bakery",
+      "name": "달빛제과",
+      "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery",
+      "aliases": [],
+      "websiteHost": "dalbit-bakery.example",
+      "categories": [
+        {
+          "key": "sample-bakery-cafe",
+          "nameKo": "베이커리 카페 (샘플)",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "id": "ent-s002",
+      "slug": "sogeum-workshop",
+      "name": "소금빵공방",
+      "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop",
+      "aliases": [],
+      "websiteHost": "sogeum-workshop.example",
+      "categories": [
+        {
+          "key": "sample-bakery-cafe",
+          "nameKo": "베이커리 카페 (샘플)",
+          "rank": 2
+        }
+      ]
+    },
+    {
+      "id": "ent-s003",
+      "slug": "motungi-coffee",
+      "name": "모퉁이커피",
+      "genrankUrl": "https://www.genrank.com/entities/motungi-coffee",
+      "aliases": [],
+      "websiteHost": null,
+      "categories": [
+        {
+          "key": "sample-bakery-cafe",
+          "nameKo": "베이커리 카페 (샘플)",
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "id": "ent-s004",
+      "slug": "gureum-dabang",
+      "name": "구름다방",
+      "genrankUrl": "https://www.genrank.com/entities/gureum-dabang",
+      "aliases": ["구름 다방"],
+      "websiteHost": "gureum-dabang.example",
+      "categories": [
+        {
+          "key": "sample-bakery-cafe",
+          "nameKo": "베이커리 카페 (샘플)",
+          "rank": 9
+        }
+      ]
+    }
+  ],
+  "featured": {
+    "entityId": "ent-s004",
+    "categoryKey": "sample-bakery-cafe",
+    "gate": "clear"
+  },
+  "worklists": [
+    {
+      "brand": {
+        "id": "ent-s004",
+        "slug": "gureum-dabang",
+        "name": "구름다방",
+        "genrankUrl": "https://www.genrank.com/entities/gureum-dabang"
+      },
+      "category": {
+        "key": "sample-bakery-cafe",
+        "nameKo": "베이커리 카페 (샘플)",
+        "rank": 9,
+        "totalRanked": 31,
+        "genrankUrl": "https://www.genrank.com/categories/sample-bakery-cafe"
+      },
+      "window": {
+        "fromWeek": "2026-11-22",
+        "toWeek": "2026-12-13"
+      },
+      "notes": ["panel_change", "entity_merge"],
+      "categoryRate": {
+        "k": 2,
+        "n": 66,
+        "low": 0.0083,
+        "high": 0.1039
+      },
+      "grid": [
+        {
+          "questionSlug": "sample-bakery-best",
+          "questionState": "active",
+          "bySurface": [
+            {
+              "surfaceId": "sample/surface-a",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-b",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-c",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-d",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-e",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-f",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "no_answer"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 3
+              }
+            }
+          ]
+        },
+        {
+          "questionSlug": "sample-bakery-salt-bread",
+          "questionState": "active",
+          "bySurface": [
+            {
+              "surfaceId": "sample/surface-a",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-b",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-c",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-d",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-e",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "no_answer"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 3
+              }
+            },
+            {
+              "surfaceId": "sample/surface-f",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            }
+          ]
+        },
+        {
+          "questionSlug": "sample-bakery-study",
+          "questionState": "active",
+          "bySurface": [
+            {
+              "surfaceId": "sample/surface-a",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 1,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-b",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-c",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-d",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-e",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-f",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 1,
+                "n": 4
+              }
+            }
+          ]
+        },
+        {
+          "questionSlug": "sample-bakery-gift-2027",
+          "questionState": "new_question",
+          "bySurface": [
+            {
+              "surfaceId": "sample/surface-a",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "sample/surface-b",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "sample/surface-c",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "sample/surface-d",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "sample/surface-e",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "sample/surface-f",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            }
+          ]
+        }
+      ],
+      "rankSeries": [
+        {
+          "week": "2026-10-25",
+          "rank": 11
+        },
+        {
+          "week": "2026-11-01",
+          "rank": 10
+        },
+        {
+          "week": "2026-11-08",
+          "rank": 12
+        },
+        {
+          "week": "2026-11-15",
+          "rank": 10
+        },
+        {
+          "week": "2026-11-22",
+          "rank": 9
+        },
+        {
+          "week": "2026-11-29",
+          "rank": 11
+        },
+        {
+          "week": "2026-12-06",
+          "rank": 10
+        },
+        {
+          "week": "2026-12-13",
+          "rank": 9
+        }
+      ],
+      "rankNoiseBand": 1,
+      "change": {
+        "verdict": "within_noise",
+        "previous": [
+          {
+            "week": "2026-10-25",
+            "count": {
+              "k": 1,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-11-01",
+            "count": {
+              "k": 0,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-11-08",
+            "count": {
+              "k": 1,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-11-15",
+            "count": {
+              "k": 0,
+              "n": 18
+            }
+          }
+        ],
+        "current": [
+          {
+            "week": "2026-11-22",
+            "count": {
+              "k": 0,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-11-29",
+            "count": {
+              "k": 1,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-12-06",
+            "count": {
+              "k": 0,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-12-13",
+            "count": {
+              "k": 1,
+              "n": 18
+            }
+          }
+        ],
+        "pValue": 0.5143,
+        "notes": ["panel_change", "entity_merge"]
+      },
+      "gaps": [
+        {
+          "question": {
+            "slug": "sample-bakery-best",
+            "text": "동네에서 가장 좋은 베이커리 카페는 어디인가요?",
+            "state": "active",
+            "genrankQuestionScore": 0.82,
+            "genrankUrl": "https://www.genrank.com/questions/sample-bakery-best"
+          },
+          "brandRate": {
+            "k": 0,
+            "n": 23,
+            "low": 0,
+            "high": 0.1431
+          },
+          "benchmark": {
+            "brands": [
+              {
+                "id": "ent-s001",
+                "slug": "dalbit-bakery",
+                "name": "달빛제과",
+                "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+              },
+              {
+                "id": "ent-s002",
+                "slug": "sogeum-workshop",
+                "name": "소금빵공방",
+                "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+              }
+            ],
+            "rate": {
+              "k": 17,
+              "n": 23,
+              "low": 0.5353,
+              "high": 0.8745
+            }
+          },
+          "rivalSurfaces": 6,
+          "brandSurfaces": 0,
+          "verdict": "clear",
+          "quotes": [
+            {
+              "surfaceId": "sample/surface-a",
+              "week": "2026-12-13",
+              "rival": {
+                "id": "ent-s001",
+                "slug": "dalbit-bakery",
+                "name": "달빛제과",
+                "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+              },
+              "text": "1. 달빛제과: 매일 아침 굽는 식빵과 넓은 좌석으로 후기가 좋습니다.",
+              "start": 20,
+              "end": 59,
+              "attributeTags": ["맛·품질", "후기·평판"],
+              "genrankUrl": "https://www.genrank.com/questions/sample-bakery-best"
+            },
+            {
+              "surfaceId": "sample/surface-b",
+              "week": "2026-12-13",
+              "rival": {
+                "id": "ent-s002",
+                "slug": "sogeum-workshop",
+                "name": "소금빵공방",
+                "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+              },
+              "text": "2. 소금빵공방: 소금빵 전문점으로 가격 대비 만족도가 높습니다.",
+              "start": 60,
+              "end": 96,
+              "attributeTags": ["가격", "전문성"],
+              "genrankUrl": "https://www.genrank.com/questions/sample-bakery-best"
+            }
+          ],
+          "sources": {
+            "week": "2026-12-13",
+            "groups": [
+              {
+                "label": "own_site",
+                "pages": [
+                  {
+                    "url": "https://gureum-dabang.example/menu",
+                    "domain": "gureum-dabang.example",
+                    "title": "구름다방 메뉴",
+                    "genrankType": null,
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 2,
+                    "ruleId": 1,
+                    "label": "own_site",
+                    "check": {
+                      "status": "mentioned",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 12,
+                      "ambiguous": false
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "directory_listing",
+                "pages": [
+                  {
+                    "url": "https://place.naver.com/place/9000004",
+                    "domain": "place.naver.com",
+                    "title": null,
+                    "genrankType": "directory",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 3,
+                    "ruleId": 5,
+                    "label": "directory_listing",
+                    "check": {
+                      "status": "unreachable",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false,
+                      "reason": "timeout"
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "review_platform",
+                "pages": [
+                  {
+                    "url": "https://review-sample.example/bakery/9000004",
+                    "domain": "review-sample.example",
+                    "title": "베이커리 카페 후기 모음",
+                    "genrankType": "directory",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-d",
+                        "week": "2026-11-22",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 4,
+                    "ruleId": 4,
+                    "label": "review_platform",
+                    "check": {
+                      "status": "not_mentioned",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "media",
+                "pages": [
+                  {
+                    "url": "https://n.news.naver.com/article/000/0000000001",
+                    "domain": "n.news.naver.com",
+                    "title": "골목 베이커리 카페가 늘어난다",
+                    "genrankType": "media",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 2,
+                    "ruleId": 6,
+                    "label": "media",
+                    "check": {
+                      "status": "unreachable",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false,
+                      "reason": "http_error"
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "comparison_site",
+                "pages": [
+                  {
+                    "url": "https://ranking-sample.example/bakery-cafe-top10",
+                    "domain": "ranking-sample.example",
+                    "title": "베이커리 카페 TOP 10",
+                    "genrankType": "other",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-d",
+                        "week": "2026-11-22",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-e",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 5,
+                    "ruleId": 7,
+                    "label": "comparison_site",
+                    "check": {
+                      "status": "not_mentioned",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "community",
+                "pages": [
+                  {
+                    "url": "https://cafe.naver.com/sample-bread-club/12345",
+                    "domain": "cafe.naver.com",
+                    "title": "빵 좋아하는 사람들 모임",
+                    "genrankType": "community",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 3,
+                    "ruleId": 8,
+                    "label": "community",
+                    "check": {
+                      "status": "not_checked",
+                      "checkedAt": null,
+                      "matchedChars": 0,
+                      "ambiguous": false,
+                      "reason": "policy"
+                    }
+                  },
+                  {
+                    "url": "https://blog.naver.com/sample-writer/100000001",
+                    "domain": "blog.naver.com",
+                    "title": "동네 베이커리 카페 탐방기",
+                    "genrankType": "community",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-d",
+                        "week": "2026-11-22",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 4,
+                    "ruleId": 8,
+                    "label": "community",
+                    "check": {
+                      "status": "unreachable",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false,
+                      "reason": "too_large"
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "out_of_reach",
+                "pages": [
+                  {
+                    "url": "https://place.naver.com/place/9000001",
+                    "domain": "place.naver.com",
+                    "title": null,
+                    "genrankType": "directory",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 2,
+                    "ruleId": 3,
+                    "label": "out_of_reach",
+                    "check": {
+                      "status": "unreachable",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false,
+                      "reason": "not_html"
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "unclassified",
+                "pages": [
+                  {
+                    "url": "https://misc-sample.example/notes/1",
+                    "domain": "misc-sample.example",
+                    "title": null,
+                    "genrankType": null,
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 1,
+                    "ruleId": 11,
+                    "label": "unclassified",
+                    "check": {
+                      "status": "not_mentioned",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 4,
+                      "ambiguous": true
+                    }
+                  }
+                ]
+              }
+            ],
+            "coverage": {
+              "checked": 8,
+              "reachable": 4,
+              "notCheckedPolicy": 1,
+              "unreachable": 4
+            },
+            "graphFallback": {
+              "window": {
+                "fromWeek": "2026-11-22",
+                "toWeek": "2026-12-13"
+              },
+              "domains": [
+                {
+                  "domain": "blog.naver.com",
+                  "rivalAnswers": 11,
+                  "brandAnswers": 1
+                },
+                {
+                  "domain": "ranking-sample.example",
+                  "rivalAnswers": 6,
+                  "brandAnswers": 0
+                }
+              ]
+            }
+          },
+          "actionableShare": {
+            "k": 7,
+            "n": 8
+          }
+        },
+        {
+          "question": {
+            "slug": "sample-bakery-salt-bread",
+            "text": "소금빵이 맛있는 베이커리 카페를 추천해 주세요.",
+            "state": "active",
+            "genrankQuestionScore": 0.64,
+            "genrankUrl": "https://www.genrank.com/questions/sample-bakery-salt-bread"
+          },
+          "brandRate": {
+            "k": 0,
+            "n": 23,
+            "low": 0,
+            "high": 0.1431
+          },
+          "benchmark": {
+            "brands": [
+              {
+                "id": "ent-s002",
+                "slug": "sogeum-workshop",
+                "name": "소금빵공방",
+                "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+              },
+              {
+                "id": "ent-s001",
+                "slug": "dalbit-bakery",
+                "name": "달빛제과",
+                "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+              }
+            ],
+            "rate": {
+              "k": 15,
+              "n": 23,
+              "low": 0.4489,
+              "high": 0.8119
+            }
+          },
+          "rivalSurfaces": 5,
+          "brandSurfaces": 0,
+          "verdict": "clear",
+          "quotes": [
+            {
+              "surfaceId": "sample/surface-c",
+              "week": "2026-12-13",
+              "rival": {
+                "id": "ent-s002",
+                "slug": "sogeum-workshop",
+                "name": "소금빵공방",
+                "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+              },
+              "text": "소금빵공방은 버터 향이 진한 소금빵으로 알려져 있습니다.",
+              "start": 0,
+              "end": 31,
+              "attributeTags": ["맛·품질"],
+              "genrankUrl": "https://www.genrank.com/questions/sample-bakery-salt-bread"
+            }
+          ],
+          "sources": {
+            "week": "2026-12-13",
+            "groups": [
+              {
+                "label": "comparison_site",
+                "pages": [
+                  {
+                    "url": "https://ranking-sample.example/bakery-cafe-top10",
+                    "domain": "ranking-sample.example",
+                    "title": "베이커리 카페 TOP 10",
+                    "genrankType": "other",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-d",
+                        "week": "2026-11-22",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-e",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 5,
+                    "ruleId": 7,
+                    "label": "comparison_site",
+                    "check": {
+                      "status": "not_mentioned",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "community",
+                "pages": [
+                  {
+                    "url": "https://blog.naver.com/sample-writer/100000001",
+                    "domain": "blog.naver.com",
+                    "title": "동네 베이커리 카페 탐방기",
+                    "genrankType": "community",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-d",
+                        "week": "2026-11-22",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 4,
+                    "ruleId": 8,
+                    "label": "community",
+                    "check": {
+                      "status": "unreachable",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false,
+                      "reason": "too_large"
+                    }
+                  }
+                ]
+              }
+            ],
+            "coverage": {
+              "checked": 2,
+              "reachable": 1,
+              "notCheckedPolicy": 0,
+              "unreachable": 1
+            },
+            "graphFallback": null
+          },
+          "actionableShare": {
+            "k": 2,
+            "n": 2
+          }
+        },
+        {
+          "question": {
+            "slug": "sample-bakery-study",
+            "text": "오래 앉아 공부하기 좋은 베이커리 카페는 어디인가요?",
+            "state": "active",
+            "genrankQuestionScore": 0.41,
+            "genrankUrl": "https://www.genrank.com/questions/sample-bakery-study"
+          },
+          "brandRate": {
+            "k": 2,
+            "n": 24,
+            "low": 0.0232,
+            "high": 0.2585
+          },
+          "benchmark": {
+            "brands": [
+              {
+                "id": "ent-s003",
+                "slug": "motungi-coffee",
+                "name": "모퉁이커피",
+                "genrankUrl": "https://www.genrank.com/entities/motungi-coffee"
+              },
+              {
+                "id": "ent-s001",
+                "slug": "dalbit-bakery",
+                "name": "달빛제과",
+                "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+              }
+            ],
+            "rate": {
+              "k": 12,
+              "n": 24,
+              "low": 0.3143,
+              "high": 0.6857
+            }
+          },
+          "rivalSurfaces": 4,
+          "brandSurfaces": 1,
+          "verdict": "clear",
+          "quotes": [
+            {
+              "surfaceId": "sample/surface-d",
+              "week": "2026-12-13",
+              "rival": {
+                "id": "ent-s003",
+                "slug": "motungi-coffee",
+                "name": "모퉁이커피",
+                "genrankUrl": "https://www.genrank.com/entities/motungi-coffee"
+              },
+              "text": "모퉁이커피는 콘센트 좌석이 많아 오래 머물기 좋습니다.",
+              "start": 0,
+              "end": 30,
+              "attributeTags": ["접근성·매장 수"],
+              "genrankUrl": "https://www.genrank.com/questions/sample-bakery-study"
+            }
+          ],
+          "sources": {
+            "week": "2026-12-13",
+            "groups": [
+              {
+                "label": "community",
+                "pages": [
+                  {
+                    "url": "https://blog.naver.com/sample-diary/100000002",
+                    "domain": "blog.naver.com",
+                    "title": "공부하기 좋은 카페 정리",
+                    "genrankType": "community",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s003",
+                            "slug": "motungi-coffee",
+                            "name": "모퉁이커피",
+                            "genrankUrl": "https://www.genrank.com/entities/motungi-coffee"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s003",
+                            "slug": "motungi-coffee",
+                            "name": "모퉁이커피",
+                            "genrankUrl": "https://www.genrank.com/entities/motungi-coffee"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 2,
+                    "ruleId": 8,
+                    "label": "community",
+                    "check": {
+                      "status": "not_mentioned",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "comparison_site",
+                "pages": [
+                  {
+                    "url": "https://ranking-sample.example/bakery-cafe-top10",
+                    "domain": "ranking-sample.example",
+                    "title": "베이커리 카페 TOP 10",
+                    "genrankType": "other",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-d",
+                        "week": "2026-11-22",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-e",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 5,
+                    "ruleId": 7,
+                    "label": "comparison_site",
+                    "check": {
+                      "status": "not_mentioned",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false
+                    }
+                  }
+                ]
+              }
+            ],
+            "coverage": {
+              "checked": 2,
+              "reachable": 2,
+              "notCheckedPolicy": 0,
+              "unreachable": 0
+            },
+            "graphFallback": {
+              "window": {
+                "fromWeek": "2026-11-22",
+                "toWeek": "2026-12-13"
+              },
+              "domains": [
+                {
+                  "domain": "blog.naver.com",
+                  "rivalAnswers": 11,
+                  "brandAnswers": 1
+                },
+                {
+                  "domain": "ranking-sample.example",
+                  "rivalAnswers": 6,
+                  "brandAnswers": 0
+                }
+              ]
+            }
+          },
+          "actionableShare": {
+            "k": 2,
+            "n": 2
+          }
+        },
+        {
+          "question": {
+            "slug": "sample-bakery-gift-2027",
+            "text": "선물하기 좋은 빵을 파는 베이커리 카페는 어디인가요?",
+            "state": "new_question",
+            "genrankQuestionScore": 0.37,
+            "genrankUrl": "https://www.genrank.com/questions/sample-bakery-gift-2027"
+          },
+          "brandRate": {
+            "k": 0,
+            "n": 12,
+            "low": 0,
+            "high": 0.2425
+          },
+          "benchmark": {
+            "brands": [
+              {
+                "id": "ent-s001",
+                "slug": "dalbit-bakery",
+                "name": "달빛제과",
+                "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+              }
+            ],
+            "rate": {
+              "k": 7,
+              "n": 12,
+              "low": 0.3195,
+              "high": 0.8067
+            }
+          },
+          "rivalSurfaces": 2,
+          "brandSurfaces": 0,
+          "verdict": "possible",
+          "quotes": [],
+          "sources": {
+            "week": "2026-12-13",
+            "groups": [
+              {
+                "label": "review_platform",
+                "pages": [
+                  {
+                    "url": "https://review-sample.example/bakery/9000004",
+                    "domain": "review-sample.example",
+                    "title": "베이커리 카페 후기 모음",
+                    "genrankType": "directory",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-d",
+                        "week": "2026-11-22",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 4,
+                    "ruleId": 4,
+                    "label": "review_platform",
+                    "check": {
+                      "status": "not_mentioned",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false
+                    }
+                  }
+                ]
+              }
+            ],
+            "coverage": {
+              "checked": 1,
+              "reachable": 1,
+              "notCheckedPolicy": 0,
+              "unreachable": 0
+            },
+            "graphFallback": null
+          },
+          "actionableShare": {
+            "k": 1,
+            "n": 1
+          }
+        }
+      ],
+      "questionsWithoutGap": 0,
+      "outOfScopeQuestions": 0,
+      "actions": [
+        {
+          "id": "act-gureum-1",
+          "templateId": "comparison_site.not_mentioned",
+          "label": "comparison_site",
+          "pageUrl": "https://ranking-sample.example/bakery-cafe-top10",
+          "titleKo": "비교·순위 페이지에 등재 요청",
+          "detailKo": "ranking-sample.example의 \"베이커리 카페 TOP 10\"이 AI 서비스 A~E 답변에서 인용되었고, 그 답변은 달빛제과와 소금빵공방을 언급했습니다.",
+          "rivals": [
+            {
+              "id": "ent-s001",
+              "slug": "dalbit-bakery",
+              "name": "달빛제과",
+              "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+            },
+            {
+              "id": "ent-s002",
+              "slug": "sogeum-workshop",
+              "name": "소금빵공방",
+              "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+            }
+          ],
+          "evidence": [
+            {
+              "questionSlug": "sample-bakery-best",
+              "week": "2026-12-13",
+              "surfaceId": "sample/surface-a",
+              "url": "https://ranking-sample.example/bakery-cafe-top10"
+            },
+            {
+              "questionSlug": "sample-bakery-salt-bread",
+              "week": "2026-12-13",
+              "surfaceId": "sample/surface-b",
+              "url": "https://ranking-sample.example/bakery-cafe-top10"
+            }
+          ],
+          "evidenceCount": 5
+        },
+        {
+          "id": "act-gureum-2",
+          "templateId": "review_platform.not_mentioned",
+          "label": "review_platform",
+          "pageUrl": "https://review-sample.example/bakery/9000004",
+          "titleKo": "리뷰 플랫폼 후기 확보",
+          "detailKo": "후기 모음 페이지가 4회 인용되었지만 구름다방은 언급되지 않았습니다.",
+          "rivals": [
+            {
+              "id": "ent-s001",
+              "slug": "dalbit-bakery",
+              "name": "달빛제과",
+              "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+            }
+          ],
+          "evidence": [
+            {
+              "questionSlug": "sample-bakery-best",
+              "week": "2026-12-13",
+              "surfaceId": "sample/surface-c",
+              "url": "https://review-sample.example/bakery/9000004"
+            }
+          ],
+          "evidenceCount": 4
+        },
+        {
+          "id": "act-gureum-3",
+          "templateId": "directory_listing.unreachable",
+          "label": "directory_listing",
+          "pageUrl": "https://place.naver.com/place/9000004",
+          "titleKo": "플레이스 정보 보완",
+          "detailKo": "자사 플레이스 페이지가 3회 인용되었습니다. 열리지 않아 내용은 확인하지 못했습니다.",
+          "rivals": [
+            {
+              "id": "ent-s001",
+              "slug": "dalbit-bakery",
+              "name": "달빛제과",
+              "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+            },
+            {
+              "id": "ent-s002",
+              "slug": "sogeum-workshop",
+              "name": "소금빵공방",
+              "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+            }
+          ],
+          "evidence": [
+            {
+              "questionSlug": "sample-bakery-best",
+              "week": "2026-12-13",
+              "surfaceId": "sample/surface-d",
+              "url": "https://place.naver.com/place/9000004"
+            }
+          ],
+          "evidenceCount": 3
+        },
+        {
+          "id": "act-gureum-4",
+          "templateId": "own_site.mentioned",
+          "label": "own_site",
+          "pageUrl": "https://gureum-dabang.example/menu",
+          "titleKo": "인용된 자사 메뉴 페이지 보강",
+          "detailKo": "자사 메뉴 페이지가 2회 인용되었습니다.",
+          "rivals": [
+            {
+              "id": "ent-s001",
+              "slug": "dalbit-bakery",
+              "name": "달빛제과",
+              "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+            }
+          ],
+          "evidence": [
+            {
+              "questionSlug": "sample-bakery-best",
+              "week": "2026-12-13",
+              "surfaceId": "sample/surface-a",
+              "url": "https://gureum-dabang.example/menu"
+            }
+          ],
+          "evidenceCount": 2
+        },
+        {
+          "id": "act-gureum-5",
+          "templateId": "media.unreachable",
+          "label": "media",
+          "pageUrl": "https://n.news.naver.com/article/000/0000000001",
+          "titleKo": "사실 기반 보도자료 준비",
+          "detailKo": "기사 페이지가 2회 인용되었고 그 답변은 소금빵공방을 언급했습니다.",
+          "rivals": [
+            {
+              "id": "ent-s002",
+              "slug": "sogeum-workshop",
+              "name": "소금빵공방",
+              "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+            }
+          ],
+          "evidence": [
+            {
+              "questionSlug": "sample-bakery-best",
+              "week": "2026-12-13",
+              "surfaceId": "sample/surface-b",
+              "url": "https://n.news.naver.com/article/000/0000000001"
+            }
+          ],
+          "evidenceCount": 2
+        }
+      ]
+    },
+    {
+      "brand": {
+        "id": "ent-s003",
+        "slug": "motungi-coffee",
+        "name": "모퉁이커피",
+        "genrankUrl": "https://www.genrank.com/entities/motungi-coffee"
+      },
+      "category": {
+        "key": "sample-bakery-cafe",
+        "nameKo": "베이커리 카페 (샘플)",
+        "rank": 3,
+        "totalRanked": 31,
+        "genrankUrl": "https://www.genrank.com/categories/sample-bakery-cafe"
+      },
+      "window": {
+        "fromWeek": "2026-11-22",
+        "toWeek": "2026-12-13"
+      },
+      "notes": ["panel_change", "entity_merge"],
+      "categoryRate": {
+        "k": 25,
+        "n": 69,
+        "low": 0.259,
+        "high": 0.4802
+      },
+      "grid": [
+        {
+          "questionSlug": "sample-bakery-best",
+          "questionState": "active",
+          "bySurface": [
+            {
+              "surfaceId": "sample/surface-a",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 2,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-b",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 1,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-c",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 2,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-d",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 1,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-e",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 1,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-f",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "no_answer"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 3
+              }
+            }
+          ]
+        },
+        {
+          "questionSlug": "sample-bakery-study",
+          "questionState": "active",
+          "bySurface": [
+            {
+              "surfaceId": "sample/surface-a",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 4,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-b",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 3,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-c",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 3,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-d",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 4,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-e",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 3,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-f",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "no_answer"
+                }
+              ],
+              "count": {
+                "k": 3,
+                "n": 3
+              }
+            }
+          ]
+        },
+        {
+          "questionSlug": "sample-bakery-gift",
+          "questionState": "retired",
+          "bySurface": [
+            {
+              "surfaceId": "sample/surface-a",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_measured"
+                }
+              ],
+              "count": {
+                "k": 1,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "sample/surface-b",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_measured"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "sample/surface-c",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_measured"
+                }
+              ],
+              "count": {
+                "k": 1,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "sample/surface-d",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_measured"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "sample/surface-e",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_measured"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "sample/surface-f",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_measured"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            }
+          ]
+        }
+      ],
+      "rankSeries": [
+        {
+          "week": "2026-10-25",
+          "rank": 6
+        },
+        {
+          "week": "2026-11-01",
+          "rank": 6
+        },
+        {
+          "week": "2026-11-08",
+          "rank": 5
+        },
+        {
+          "week": "2026-11-15",
+          "rank": 6
+        },
+        {
+          "week": "2026-11-22",
+          "rank": 4
+        },
+        {
+          "week": "2026-11-29",
+          "rank": 3
+        },
+        {
+          "week": "2026-12-06",
+          "rank": 3
+        },
+        {
+          "week": "2026-12-13",
+          "rank": 3
+        }
+      ],
+      "rankNoiseBand": 0.5,
+      "change": {
+        "verdict": "real_change",
+        "previous": [
+          {
+            "week": "2026-10-25",
+            "count": {
+              "k": 3,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-11-01",
+            "count": {
+              "k": 4,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-11-08",
+            "count": {
+              "k": 3,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-11-15",
+            "count": {
+              "k": 2,
+              "n": 18
+            }
+          }
+        ],
+        "current": [
+          {
+            "week": "2026-11-22",
+            "count": {
+              "k": 6,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-11-29",
+            "count": {
+              "k": 7,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-12-06",
+            "count": {
+              "k": 6,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-12-13",
+            "count": {
+              "k": 6,
+              "n": 18
+            }
+          }
+        ],
+        "pValue": 0.0286,
+        "notes": ["panel_change", "entity_merge"]
+      },
+      "gaps": [
+        {
+          "question": {
+            "slug": "sample-bakery-best",
+            "text": "동네에서 가장 좋은 베이커리 카페는 어디인가요?",
+            "state": "active",
+            "genrankQuestionScore": 0.82,
+            "genrankUrl": "https://www.genrank.com/questions/sample-bakery-best"
+          },
+          "brandRate": {
+            "k": 7,
+            "n": 23,
+            "low": 0.156,
+            "high": 0.5087
+          },
+          "benchmark": {
+            "brands": [
+              {
+                "id": "ent-s001",
+                "slug": "dalbit-bakery",
+                "name": "달빛제과",
+                "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+              },
+              {
+                "id": "ent-s002",
+                "slug": "sogeum-workshop",
+                "name": "소금빵공방",
+                "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+              }
+            ],
+            "rate": {
+              "k": 15,
+              "n": 23,
+              "low": 0.4489,
+              "high": 0.8119
+            }
+          },
+          "rivalSurfaces": 6,
+          "brandSurfaces": 3,
+          "verdict": "possible",
+          "quotes": [
+            {
+              "surfaceId": "sample/surface-a",
+              "week": "2026-12-13",
+              "rival": {
+                "id": "ent-s001",
+                "slug": "dalbit-bakery",
+                "name": "달빛제과",
+                "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+              },
+              "text": "1. 달빛제과: 매일 아침 굽는 식빵과 넓은 좌석으로 후기가 좋습니다.",
+              "start": 20,
+              "end": 59,
+              "attributeTags": ["맛·품질"],
+              "genrankUrl": "https://www.genrank.com/questions/sample-bakery-best"
+            }
+          ],
+          "sources": {
+            "week": "2026-12-13",
+            "groups": [
+              {
+                "label": "community",
+                "pages": [
+                  {
+                    "url": "https://blog.naver.com/sample-writer/100000001",
+                    "domain": "blog.naver.com",
+                    "title": "동네 베이커리 카페 탐방기",
+                    "genrankType": "community",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-d",
+                        "week": "2026-11-22",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 4,
+                    "ruleId": 8,
+                    "label": "community",
+                    "check": {
+                      "status": "unreachable",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false,
+                      "reason": "too_large"
+                    }
+                  }
+                ]
+              },
+              {
+                "label": "comparison_site",
+                "pages": [
+                  {
+                    "url": "https://ranking-sample.example/bakery-cafe-top10",
+                    "domain": "ranking-sample.example",
+                    "title": "베이커리 카페 TOP 10",
+                    "genrankType": "other",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-c",
+                        "week": "2026-11-29",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-d",
+                        "week": "2026-11-22",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-e",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s001",
+                            "slug": "dalbit-bakery",
+                            "name": "달빛제과",
+                            "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+                          },
+                          {
+                            "id": "ent-s002",
+                            "slug": "sogeum-workshop",
+                            "name": "소금빵공방",
+                            "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 5,
+                    "ruleId": 7,
+                    "label": "comparison_site",
+                    "check": {
+                      "status": "not_mentioned",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false
+                    }
+                  }
+                ]
+              }
+            ],
+            "coverage": {
+              "checked": 2,
+              "reachable": 1,
+              "notCheckedPolicy": 0,
+              "unreachable": 1
+            },
+            "graphFallback": null
+          },
+          "actionableShare": {
+            "k": 2,
+            "n": 2
+          }
+        },
+        {
+          "question": {
+            "slug": "sample-bakery-study",
+            "text": "오래 앉아 공부하기 좋은 베이커리 카페는 어디인가요?",
+            "state": "active",
+            "genrankQuestionScore": 0.41,
+            "genrankUrl": "https://www.genrank.com/questions/sample-bakery-study"
+          },
+          "brandRate": {
+            "k": 20,
+            "n": 23,
+            "low": 0.6787,
+            "high": 0.9546
+          },
+          "benchmark": {
+            "brands": [
+              {
+                "id": "ent-s001",
+                "slug": "dalbit-bakery",
+                "name": "달빛제과",
+                "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+              }
+            ],
+            "rate": {
+              "k": 10,
+              "n": 23,
+              "low": 0.2563,
+              "high": 0.6319
+            }
+          },
+          "rivalSurfaces": 2,
+          "brandSurfaces": 6,
+          "verdict": "none",
+          "quotes": [],
+          "sources": {
+            "week": "2026-12-13",
+            "groups": [
+              {
+                "label": "community",
+                "pages": [
+                  {
+                    "url": "https://blog.naver.com/sample-diary/100000002",
+                    "domain": "blog.naver.com",
+                    "title": "공부하기 좋은 카페 정리",
+                    "genrankType": "community",
+                    "citedBy": [
+                      {
+                        "surfaceId": "sample/surface-a",
+                        "week": "2026-12-13",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s003",
+                            "slug": "motungi-coffee",
+                            "name": "모퉁이커피",
+                            "genrankUrl": "https://www.genrank.com/entities/motungi-coffee"
+                          }
+                        ]
+                      },
+                      {
+                        "surfaceId": "sample/surface-b",
+                        "week": "2026-12-06",
+                        "rivalsNamed": [
+                          {
+                            "id": "ent-s003",
+                            "slug": "motungi-coffee",
+                            "name": "모퉁이커피",
+                            "genrankUrl": "https://www.genrank.com/entities/motungi-coffee"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidenceCount": 2,
+                    "ruleId": 8,
+                    "label": "community",
+                    "check": {
+                      "status": "not_mentioned",
+                      "checkedAt": "2026-12-15T02:00:00Z",
+                      "matchedChars": 0,
+                      "ambiguous": false
+                    }
+                  }
+                ]
+              }
+            ],
+            "coverage": {
+              "checked": 1,
+              "reachable": 1,
+              "notCheckedPolicy": 0,
+              "unreachable": 0
+            },
+            "graphFallback": null
+          },
+          "actionableShare": {
+            "k": 1,
+            "n": 1
+          }
+        }
+      ],
+      "questionsWithoutGap": 1,
+      "outOfScopeQuestions": 1,
+      "actions": [
+        {
+          "id": "act-motungi-1",
+          "templateId": "community.not_mentioned",
+          "label": "community",
+          "pageUrl": "https://blog.naver.com/sample-writer/100000001",
+          "titleKo": "공식 블로그 채널 운영",
+          "detailKo": "\"동네 베이커리 카페 탐방기\"가 4회 인용되었고 그 답변은 달빛제과와 소금빵공방을 언급했습니다.",
+          "rivals": [
+            {
+              "id": "ent-s001",
+              "slug": "dalbit-bakery",
+              "name": "달빛제과",
+              "genrankUrl": "https://www.genrank.com/entities/dalbit-bakery"
+            },
+            {
+              "id": "ent-s002",
+              "slug": "sogeum-workshop",
+              "name": "소금빵공방",
+              "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+            }
+          ],
+          "evidence": [
+            {
+              "questionSlug": "sample-bakery-best",
+              "week": "2026-12-13",
+              "surfaceId": "sample/surface-a",
+              "url": "https://blog.naver.com/sample-writer/100000001"
+            },
+            {
+              "questionSlug": "sample-bakery-best",
+              "week": "2026-12-13",
+              "surfaceId": "sample/surface-c"
+            }
+          ],
+          "evidenceCount": 4
+        }
+      ]
+    },
+    {
+      "brand": {
+        "id": "ent-s002",
+        "slug": "sogeum-workshop",
+        "name": "소금빵공방",
+        "genrankUrl": "https://www.genrank.com/entities/sogeum-workshop"
+      },
+      "category": {
+        "key": "sample-bakery-cafe",
+        "nameKo": "베이커리 카페 (샘플)",
+        "rank": 2,
+        "totalRanked": 31,
+        "genrankUrl": "https://www.genrank.com/categories/sample-bakery-cafe"
+      },
+      "window": {
+        "fromWeek": "2026-11-22",
+        "toWeek": "2026-12-13"
+      },
+      "notes": ["entity_merge"],
+      "categoryRate": {
+        "k": 39,
+        "n": 69,
+        "low": 0.4479,
+        "high": 0.6757
+      },
+      "grid": [
+        {
+          "questionSlug": "sample-bakery-salt-bread",
+          "questionState": "active",
+          "bySurface": [
+            {
+              "surfaceId": "sample/surface-a",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 4,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-b",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 4,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-c",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 3,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-d",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 4,
+                "n": 4
+              }
+            },
+            {
+              "surfaceId": "sample/surface-e",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "no_answer"
+                }
+              ],
+              "count": {
+                "k": 3,
+                "n": 3
+              }
+            },
+            {
+              "surfaceId": "sample/surface-f",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 3,
+                "n": 4
+              }
+            }
+          ]
+        }
+      ],
+      "rankSeries": [
+        {
+          "week": "2026-10-25",
+          "rank": null
+        },
+        {
+          "week": "2026-11-01",
+          "rank": null
+        },
+        {
+          "week": "2026-11-08",
+          "rank": null
+        },
+        {
+          "week": "2026-11-15",
+          "rank": null
+        },
+        {
+          "week": "2026-11-22",
+          "rank": 3
+        },
+        {
+          "week": "2026-11-29",
+          "rank": 2
+        },
+        {
+          "week": "2026-12-06",
+          "rank": 2
+        },
+        {
+          "week": "2026-12-13",
+          "rank": 2
+        }
+      ],
+      "rankNoiseBand": null,
+      "change": {
+        "verdict": "insufficient_data",
+        "previous": [],
+        "current": [
+          {
+            "week": "2026-11-22",
+            "count": {
+              "k": 10,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-11-29",
+            "count": {
+              "k": 11,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-12-06",
+            "count": {
+              "k": 10,
+              "n": 18
+            }
+          },
+          {
+            "week": "2026-12-13",
+            "count": {
+              "k": 11,
+              "n": 18
+            }
+          }
+        ],
+        "pValue": null,
+        "notes": ["entity_merge"]
+      },
+      "gaps": [],
+      "questionsWithoutGap": 3,
+      "outOfScopeQuestions": 0,
+      "actions": []
+    }
+  ]
+}

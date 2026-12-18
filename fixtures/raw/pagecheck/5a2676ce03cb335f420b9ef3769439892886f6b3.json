@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 2,
+  "url": "https://place.naver.com/place/9000004",
+  "status": "unreachable",
+  "reason": "timeout",
+  "checkedAt": "2026-12-15T02:00:03Z",
+  "matchedChars": {},
+  "ambiguous": {}
+}

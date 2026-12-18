@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 2,
+  "key": "categories/sample-bakery-cafe/history",
+  "data": {
+    "meta": {
+      "generated_at": "2026-12-14T19:00:00Z",
+      "methodology_version": "7.0"
+    },
+    "category": {
+      "key": "sample-bakery-cafe",
+      "name_ko": "베이커리 카페 (샘플)",
+      "name_en": "Bakery cafes (sample)",
+      "level": 3,
+      "geo_mode": "country"
+    },
+    "weeks": [
+      {
+        "week_start": "2026-10-25",
+        "methodology_version": "4.3"
+      },
+      {
+        "week_start": "2026-11-01",
+        "methodology_version": "4.3"
+      },
+      {
+        "week_start": "2026-11-08",
+        "methodology_version": "4.3"
+      },
+      {
+        "week_start": "2026-11-15",
+        "methodology_version": "4.3"
+      },
+      {
+        "week_start": "2026-11-22",
+        "methodology_version": "4.3"
+      },
+      {
+        "week_start": "2026-11-29",
+        "methodology_version": "4.3"
+      },
+      {
+        "week_start": "2026-12-06",
+        "methodology_version": "7.0"
+      },
+      {
+        "week_start": "2026-12-13",
+        "methodology_version": "7.1"
+      }
+    ],
+    "entities": [
+      {
+        "id": "ent-s001",
+        "slug": "dalbit-bakery",
+        "name": "달빛제과",
+        "current_rank": 1,
+        "points": [
+          {
+            "week_start": "2026-12-06",
+            "entity_id": "ent-s001",
+            "rank": 1,
+            "score": 30
+          },
+          {
+            "week_start": "2026-12-13",
+            "entity_id": "ent-s001",
+            "rank": 1,
+            "score": 31
+          }
+        ]
+      },
+      {
+        "id": "ent-s002",
+        "slug": "sogeum-workshop",
+        "name": "소금빵공방",
+        "current_rank": 2,
+        "points": [
+          {
+            "week_start": "2026-12-06",
+            "entity_id": "ent-s002",
+            "rank": 2,
+            "score": 30
+          },
+          {
+            "week_start": "2026-12-13",
+            "entity_id": "ent-s002",
+            "rank": 2,
+            "score": 31
+          }
+        ]
+      },
+      {
+        "id": "ent-s003",
+        "slug": "motungi-coffee",
+        "name": "모퉁이커피",
+        "current_rank": 3,
+        "points": [
+          {
+            "week_start": "2026-12-06",
+            "entity_id": "ent-s003",
+            "rank": 3,
+            "score": 30
+          },
+          {
+            "week_start": "2026-12-13",
+            "entity_id": "ent-s003",
+            "rank": 3,
+            "score": 31
+          }
+        ]
+      },
+      {
+        "id": "ent-s004",
+        "slug": "gureum-dabang",
+        "name": "구름다방",
+        "current_rank": 9,
+        "points": [
+          {
+            "week_start": "2026-12-06",
+            "entity_id": "ent-s004",
+            "rank": 10,
+            "score": 30
+          },
+          {
+            "week_start": "2026-12-13",
+            "entity_id": "ent-s004",
+            "rank": 9,
+            "score": 31
+          }
+        ]
+      }
+    ]
+  }
+}

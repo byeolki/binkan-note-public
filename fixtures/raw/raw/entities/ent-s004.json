@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 2,
+  "key": "entities/ent-s004",
+  "data": {
+    "meta": {
+      "generated_at": "2026-12-14T19:00:00Z",
+      "methodology_version": "7.1"
+    },
+    "entity": {
+      "id": "ent-s004",
+      "slug": "gureum-dabang",
+      "name": "구름다방",
+      "type": "brand",
+      "aliases": ["구름 다방", "구름다방 (베이커리 카페)"],
+      "website": "https://gureum-dabang.example",
+      "region_id": null,
+      "parent_entity_id": null,
+      "categories": [
+        {
+          "key": "sample-bakery-cafe",
+          "name_ko": "베이커리 카페 (샘플)",
+          "name_en": "Bakery cafes (sample)",
+          "level": 3,
+          "geo_mode": "country"
+        }
+      ],
+      "description": "샘플 데이터용 가상 브랜드입니다.",
+      "region": null,
+      "parent": null,
+      "score_summary": {
+        "inclusion_rate_4w": 0.03,
+        "trials_4w": 69,
+        "mentions_4w": 2,
+        "questions": 1
+      }
+    },
+    "questions": [
+      {
+        "slug": "sample-bakery-study",
+        "text": "오래 앉아 공부하기 좋은 베이커리 카페는 어디인가요?",
+        "status": "active",
+        "from_week": "2026-11-22",
+        "to_week": "2026-12-13",
+        "inclusion_rate_4w": 0.03,
+        "mean_rank": 3,
+        "models": [
+          {
+            "model_id": "sample/surface-a",
+            "trials": 4,
+            "mentions": 1,
+            "mean_rank": 3,
+            "cited": null
+          }
+        ]
+      }
+    ],
+    "peers": [
+      {
+        "id": "ent-s001",
+        "slug": "dalbit-bakery",
+        "name": "달빛제과",
+        "category_key": "sample-bakery-cafe",
+        "rank": 1,
+        "inclusion_rate_4w": 0.74
+      }
+    ]
+  }
+}

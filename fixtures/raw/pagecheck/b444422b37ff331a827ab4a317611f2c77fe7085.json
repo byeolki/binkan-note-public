@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 2,
+  "url": "https://cafe.naver.com/sample-bread-club/12345",
+  "status": "not_checked",
+  "reason": "policy",
+  "checkedAt": null,
+  "matchedChars": {},
+  "ambiguous": {}
+}

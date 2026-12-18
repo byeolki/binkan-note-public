@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 2,
+  "dataMode": "sample",
+  "latestWeek": "2026-12-13",
+  "editionLabel": "2026년 12월 13일 에디션",
+  "weeks": ["2026-12-13"],
+  "methodologyVersions": {
+    "2026-12-13": "7.1"
+  },
+  "categories": ["sample-bakery-cafe"],
+  "generatedAt": "2026-12-14T20:30:00Z",
+  "provenance": {
+    "runId": "run-sample-20261213",
+    "fetchedAt": "2026-12-14T20:10:00Z",
+    "requestCount": 11,
+    "routes": [
+      {
+        "route": "/runs",
+        "count": 1
+      },
+      {
+        "route": "/models",
+        "count": 1
+      },
+      {
+        "route": "/categories/{key}/*",
+        "count": 6
+      },
+      {
+        "route": "/questions/results",
+        "count": 1
+      },
+      {
+        "route": "/entities/{id}",
+        "count": 2
+      }
+    ]
+  },
+  "newerRunAtBuild": null
+}
