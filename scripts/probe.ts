@@ -6,7 +6,14 @@
 // probe/ledger.jsonl, so a re-run reads the saved answer instead of spending a unit again.
 
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 const API_BASE = 'https://www.genrank.com/api/v2';
@@ -97,13 +104,16 @@ function readLedger(): LedgerEntry[] {
 function requestKey(route: string, params: Params, ifNoneMatch: string | null): string {
   const sorted = Object.keys(params)
     .sort()
-    .map((name) => `${name}=${params[name]}`)
+    .map((name) => `${name}=${String(params[name])}`)
     .join('&');
   return `${route}?${sorted}${ifNoneMatch === null ? '' : '#inm'}`;
 }
 
 function routeSlug(route: string): string {
-  return route.replace(/^\//, '').replace(/[^a-zA-Z0-9]+/g, '-').slice(0, 60);
+  return route
+    .replace(/^\//, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .slice(0, 60);
 }
 
 function headerNumber(headers: Headers, name: string): number | null {
@@ -146,27 +156,40 @@ interface CallOptions {
   phase: string;
 }
 
-async function callApi(route: string, params: Params, options: CallOptions): Promise<SavedResponse> {
+async function callApi(
+  route: string,
+  params: Params,
+  options: CallOptions,
+): Promise<SavedResponse> {
   const fullParams: Params = { language: LANGUAGE, ...params };
   const ifNoneMatch = options.ifNoneMatch ?? null;
   const key = requestKey(route, fullParams, ifNoneMatch);
   const ledger = readLedger();
   // Only successful answers are reused; an error status is asked again on the next run.
-  const previous = ledger.find((entry) => entry.key === key && (entry.status === 200 || entry.status === 304));
+  const previous = ledger.find(
+    (entry) => entry.key === key && (entry.status === 200 || entry.status === 304),
+  );
   if (previous !== undefined) return readSaved(previous.file);
 
   const apiKey = process.env['GENRANK_API_KEY'];
-  if (apiKey === undefined || apiKey === '') throw new Error('GENRANK_API_KEY is not set; run with --env-file=.env');
+  if (apiKey === undefined || apiKey === '')
+    throw new Error('GENRANK_API_KEY is not set; run with --env-file=.env');
 
   const cost = options.cost ?? 1;
   const spent = unitsSpent(ledger);
-  if (spent + cost > UNIT_CAP) throw new QuotaStop(`cap: ${spent} spent + ${cost} would exceed ${UNIT_CAP}`);
+  if (spent + cost > UNIT_CAP)
+    throw new QuotaStop(
+      `cap: ${String(spent)} spent + ${String(cost)} would exceed ${String(UNIT_CAP)}`,
+    );
   const remaining = lastQuotaRemaining(ledger);
   if (remaining !== null && remaining - cost < MIN_UNITS_LEFT) {
-    throw new QuotaStop(`reserve: ${remaining} left, call costs ${cost}, floor ${MIN_UNITS_LEFT}`);
+    throw new QuotaStop(
+      `reserve: ${String(remaining)} left, call costs ${String(cost)}, floor ${String(MIN_UNITS_LEFT)}`,
+    );
   }
 
-  const lastTime = ledger.length > 0 ? Date.parse(ledger[ledger.length - 1]!.time) : 0;
+  const lastEntry = ledger.at(-1);
+  const lastTime = lastEntry === undefined ? 0 : Date.parse(lastEntry.time);
   const wait = lastTime + MIN_GAP_MS - Date.now();
   if (wait > 0) await sleep(wait);
 
@@ -174,7 +197,10 @@ async function callApi(route: string, params: Params, options: CallOptions): Pro
   for (const [name, value] of Object.entries(fullParams)) url.searchParams.set(name, value);
 
   for (;;) {
-    const requestHeaders: Record<string, string> = { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' };
+    const requestHeaders: Record<string, string> = {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: 'application/json',
+    };
     if (ifNoneMatch !== null) requestHeaders['If-None-Match'] = ifNoneMatch;
     const response = await fetch(url, {
       headers: requestHeaders,
@@ -182,7 +208,7 @@ async function callApi(route: string, params: Params, options: CallOptions): Pro
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
     const text = await response.text();
-    let body: unknown = null;
+    let body: unknown;
     try {
       body = text === '' ? null : JSON.parse(text);
     } catch {
@@ -193,7 +219,9 @@ async function callApi(route: string, params: Params, options: CallOptions): Pro
       if (!DROPPED_RESPONSE_HEADERS.has(name.toLowerCase())) headers[name] = value;
     });
     const code =
-      body !== null && typeof body === 'object' && 'code' in body && typeof body.code === 'string' ? body.code : null;
+      body !== null && typeof body === 'object' && 'code' in body && typeof body.code === 'string'
+        ? body.code
+        : null;
 
     const seq = readLedger().length + 1;
     const file = join(RAW_DIR, `${String(seq).padStart(3, '0')}-${routeSlug(route)}.json`);
@@ -226,10 +254,11 @@ async function callApi(route: string, params: Params, options: CallOptions): Pro
     };
     appendFileSync(LEDGER_PATH, `${JSON.stringify(entry)}\n`);
     console.log(
-      `[${seq}] ${response.status} ${route} ${JSON.stringify(fullParams).slice(0, 120)} quota=${entry.quotaRemaining} month=${entry.quotaMonthRemaining}`,
+      `[${String(seq)}] ${String(response.status)} ${route} ${JSON.stringify(fullParams).slice(0, 120)} quota=${String(entry.quotaRemaining)} month=${String(entry.quotaMonthRemaining)}`,
     );
 
-    if (response.status === 429 && code === 'QUOTA_EXCEEDED') throw new QuotaStop('429 QUOTA_EXCEEDED');
+    if (response.status === 429 && code === 'QUOTA_EXCEEDED')
+      throw new QuotaStop('429 QUOTA_EXCEEDED');
     if (response.status === 429 && code === 'RATE_LIMITED') {
       await sleep(retryAfterSeconds(response.headers) * 1000 + 500);
       continue;
@@ -239,12 +268,15 @@ async function callApi(route: string, params: Params, options: CallOptions): Pro
 }
 
 function readSelection(): Selection {
-  if (!existsSync(SELECTION_PATH)) throw new Error(`${SELECTION_PATH} is missing; write it after the globals phase`);
+  if (!existsSync(SELECTION_PATH))
+    throw new Error(`${SELECTION_PATH} is missing; write it after the globals phase`);
   return JSON.parse(readFileSync(SELECTION_PATH, 'utf8')) as Selection;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 }
 
 function asArray(value: unknown): unknown[] {
@@ -328,7 +360,8 @@ function weeklyRuns(): WeekRun[] {
       questions: asNumber(run['questions_completed']) ?? 0,
     };
     const current = byWeek.get(candidate.week);
-    if (current === undefined || candidate.questions > current.questions) byWeek.set(candidate.week, candidate);
+    if (current === undefined || candidate.questions > current.questions)
+      byWeek.set(candidate.week, candidate);
   }
   return [...byWeek.values()].sort((a, b) => b.week.localeCompare(a.week));
 }
@@ -345,7 +378,8 @@ async function phaseBulk(): Promise<void> {
   const selection = readSelection();
   for (const [index, key] of selection.bulk.entries()) {
     const slugs = questionSlugsOf(key, true);
-    if (slugs.length === 0) throw new Error(`no saved questions for ${key}; run the leaves phase first`);
+    if (slugs.length === 0)
+      throw new Error(`no saved questions for ${key}; run the leaves phase first`);
     const params: Params = { slugs: (index === 0 ? [...slugs, BOGUS_SLUG] : slugs).join(',') };
     if (key === selection.bulkUpdatedSinceLeaf) {
       const since = previousRunCompletedAt();
@@ -359,7 +393,11 @@ async function phaseBulk(): Promise<void> {
   const latest = latestRunCompletedAt();
   if (firstSlugs.length === 2 && latest !== null) {
     const since = new Date(Date.parse(latest) + 60_000).toISOString();
-    await callApi('/questions/results', { slugs: firstSlugs.join(','), updated_since: since }, { phase: 'bulk', cost: 2 });
+    await callApi(
+      '/questions/results',
+      { slugs: firstSlugs.join(','), updated_since: since },
+      { phase: 'bulk', cost: 2 },
+    );
   }
 }
 
@@ -385,7 +423,8 @@ async function phaseEntities(): Promise<void> {
     if (search.domain !== undefined) params['domain'] = search.domain;
     await callApi('/entities/search', params, { phase: 'entities' });
   }
-  for (const id of selection.entityDetail) await callApi(`/entities/${id}`, {}, { phase: 'entities' });
+  for (const id of selection.entityDetail)
+    await callApi(`/entities/${id}`, {}, { phase: 'entities' });
 }
 
 async function phaseEtag(): Promise<void> {
@@ -393,7 +432,8 @@ async function phaseEtag(): Promise<void> {
   if (target === null) return;
   const key = requestKey(target.route, { language: LANGUAGE, ...target.params }, null);
   const original = readLedger().find((entry) => entry.key === key && entry.status === 200);
-  if (original === undefined || original.etag === null) throw new Error('etag target has no saved 200 with an ETag');
+  if (original === undefined || original.etag === null)
+    throw new Error('etag target has no saved 200 with an ETag');
   await callApi(target.route, target.params, { phase: 'etag', ifNoneMatch: original.etag });
   // A 304 carries no X-Quota-* headers, so the next counted call shows whether it cost a unit.
   await callApi('/categories/places-cafes', {}, { phase: 'etag' });
@@ -438,7 +478,8 @@ function hostClassOf(host: string): string {
   if (host === 'blog.naver.com' || host === 'm.blog.naver.com') return 'naver_blog';
   if (host.endsWith('cafe.naver.com')) return 'naver_cafe';
   if (host.includes('instagram.com')) return 'instagram';
-  if (host.endsWith('news.naver.com') || host === 'v.daum.net' || host === 'news.nate.com') return 'news_portal';
+  if (host.endsWith('news.naver.com') || host === 'v.daum.net' || host === 'news.nate.com')
+    return 'news_portal';
   if (host.endsWith('.naver.com') || host === 'naver.me') return 'naver_other';
   if (host.endsWith('tistory.com')) return 'tistory';
   if (host.includes('youtube.com') || host === 'youtu.be') return 'youtube';
@@ -488,7 +529,9 @@ function parseRobots(text: string): { allow: string[]; disallow: string[] } {
     if (field === 'disallow' && value !== '') current.disallow.push(value);
   }
   const token = 'binkan-note-probe';
-  const own = groups.filter((group) => group.agents.some((agent) => agent !== '*' && token.startsWith(agent)));
+  const own = groups.filter((group) =>
+    group.agents.some((agent) => agent !== '*' && token.startsWith(agent)),
+  );
   const chosen = own.length > 0 ? own : groups.filter((group) => group.agents.includes('*'));
   return {
     allow: chosen.flatMap((group) => group.allow),
@@ -499,7 +542,12 @@ function parseRobots(text: string): { allow: string[]; disallow: string[] } {
 function robotsPatternMatches(pattern: string, path: string): boolean {
   const anchored = pattern.endsWith('$');
   const body = anchored ? pattern.slice(0, -1) : pattern;
-  const regex = new RegExp(`^${body.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}${anchored ? '$' : ''}`);
+  const regex = new RegExp(
+    `^${body
+      .split('*')
+      .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+      .join('.*')}${anchored ? '$' : ''}`,
+  );
   return regex.test(path);
 }
 
@@ -527,7 +575,11 @@ async function robotsFor(origin: URL, phase: string): Promise<RobotsRules> {
     if (response.status >= 400 && response.status < 500 && response.status !== 429) {
       rules = { allow: [], disallow: [], fetchStatus: response.status, fetchedAt };
     } else if (response.ok) {
-      rules = { ...parseRobots((await response.text()).slice(0, 500_000)), fetchStatus: response.status, fetchedAt };
+      rules = {
+        ...parseRobots((await response.text()).slice(0, 500_000)),
+        fetchStatus: response.status,
+        fetchedAt,
+      };
     } else {
       // RFC 9309: an unreachable robots.txt (5xx) means full disallow.
       rules = { allow: [], disallow: ['/'], fetchStatus: response.status, fetchedAt };
@@ -540,7 +592,9 @@ async function robotsFor(origin: URL, phase: string): Promise<RobotsRules> {
 }
 
 function readRobotsEvidence(): RobotsEvidence {
-  return existsSync(ROBOTS_PATH) ? (JSON.parse(readFileSync(ROBOTS_PATH, 'utf8')) as RobotsEvidence) : {};
+  return existsSync(ROBOTS_PATH)
+    ? (JSON.parse(readFileSync(ROBOTS_PATH, 'utf8')) as RobotsEvidence)
+    : {};
 }
 
 function saveRobotsEvidence(): void {
@@ -582,7 +636,10 @@ function htmlToText(html: string): string {
 }
 
 function stripForMatch(text: string): string {
-  return text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+  return text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]+/gu, '');
 }
 
 function aliasesFor(name: string, extra: string[]): string[] {
@@ -606,7 +663,10 @@ function countMatches(pageText: string, aliases: string[]): number {
       if (needle === '') continue;
       matched += (stripped.split(needle).length - 1) * needle.length;
     } else {
-      const needle = alias.normalize('NFKC').toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const needle = alias
+        .normalize('NFKC')
+        .toLowerCase()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const hits = lowered.match(new RegExp(`(?<![a-z0-9])${needle}(?![a-z0-9])`, 'g')) ?? [];
       matched += hits.length * alias.length;
     }
@@ -617,7 +677,15 @@ function countMatches(pageText: string, aliases: string[]): number {
 type PageOutcome = Omit<PageRecord, 'url' | 'hostClass' | 'namedBrandIds' | 'checkedAt'>;
 
 function policySkip(fetchedUrl: string | null, host: string, detail: PolicyDetail): PageOutcome {
-  return { fetchedUrl, host, status: 'not_checked', reason: 'policy', detail, httpStatus: null, matchedChars: {} };
+  return {
+    fetchedUrl,
+    host,
+    status: 'not_checked',
+    reason: 'policy',
+    detail,
+    httpStatus: null,
+    matchedChars: {},
+  };
 }
 
 function robotsDetail(rules: RobotsRules): PolicyDetail {
@@ -639,7 +707,8 @@ async function fetchPage(rawUrl: string, brands: BrandAliases[]): Promise<PageOu
   }
   for (let hop = 0; hop <= PAGE_MAX_REDIRECTS; hop += 1) {
     const rules = await robotsFor(url, 'pages');
-    if (!robotsAllows(rules, url.pathname + url.search)) return policySkip(url.href, originalHost, robotsDetail(rules));
+    if (!robotsAllows(rules, url.pathname + url.search))
+      return policySkip(url.href, originalHost, robotsDetail(rules));
     await waitForHost(url.host);
     let response: Response;
     try {
@@ -649,8 +718,17 @@ async function fetchPage(rawUrl: string, brands: BrandAliases[]): Promise<PageOu
         signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
       });
     } catch (error) {
-      const reason = error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'http_error';
-      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason, detail: null, httpStatus: null, matchedChars: {} };
+      const reason =
+        error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'http_error';
+      return {
+        fetchedUrl: url.href,
+        host: originalHost,
+        status: 'unreachable',
+        reason,
+        detail: null,
+        httpStatus: null,
+        matchedChars: {},
+      };
     }
     const location = response.headers.get('location');
     if (response.status >= 300 && response.status < 400 && location !== null) {
@@ -660,22 +738,55 @@ async function fetchPage(rawUrl: string, brands: BrandAliases[]): Promise<PageOu
     }
     if (!response.ok) {
       await response.body?.cancel();
-      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'http_error', detail: null, httpStatus: response.status, matchedChars: {} };
+      return {
+        fetchedUrl: url.href,
+        host: originalHost,
+        status: 'unreachable',
+        reason: 'http_error',
+        detail: null,
+        httpStatus: response.status,
+        matchedChars: {},
+      };
     }
     const contentType = response.headers.get('content-type') ?? '';
     if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
       await response.body?.cancel();
-      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'not_html', detail: null, httpStatus: response.status, matchedChars: {} };
+      return {
+        fetchedUrl: url.href,
+        host: originalHost,
+        status: 'unreachable',
+        reason: 'not_html',
+        detail: null,
+        httpStatus: response.status,
+        matchedChars: {},
+      };
     }
     let body: { text: string; tooLarge: boolean };
     try {
       body = await readCapped(response);
     } catch (error) {
-      const reason = error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'http_error';
-      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason, detail: null, httpStatus: response.status, matchedChars: {} };
+      const reason =
+        error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'http_error';
+      return {
+        fetchedUrl: url.href,
+        host: originalHost,
+        status: 'unreachable',
+        reason,
+        detail: null,
+        httpStatus: response.status,
+        matchedChars: {},
+      };
     }
     if (body.tooLarge) {
-      return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'too_large', detail: null, httpStatus: response.status, matchedChars: {} };
+      return {
+        fetchedUrl: url.href,
+        host: originalHost,
+        status: 'unreachable',
+        reason: 'too_large',
+        detail: null,
+        httpStatus: response.status,
+        matchedChars: {},
+      };
     }
     const text = htmlToText(body.text);
     const matchedChars: Record<string, number> = {};
@@ -693,7 +804,15 @@ async function fetchPage(rawUrl: string, brands: BrandAliases[]): Promise<PageOu
       matchedChars,
     };
   }
-  return { fetchedUrl: url.href, host: originalHost, status: 'unreachable', reason: 'http_error', detail: null, httpStatus: null, matchedChars: {} };
+  return {
+    fetchedUrl: url.href,
+    host: originalHost,
+    status: 'unreachable',
+    reason: 'http_error',
+    detail: null,
+    httpStatus: null,
+    matchedChars: {},
+  };
 }
 
 interface CitedSample {
@@ -705,7 +824,8 @@ interface CitedSample {
 function bulkResults(): { categoryKey: string; result: Record<string, unknown> }[] {
   const selection = readSelection();
   const slugToCategory = new Map<string, string>();
-  for (const key of selection.leaves) for (const slug of questionSlugsOf(key, false)) slugToCategory.set(slug, key);
+  for (const key of selection.leaves)
+    for (const slug of questionSlugsOf(key, false)) slugToCategory.set(slug, key);
   const out: { categoryKey: string; result: Record<string, unknown> }[] = [];
   for (const { body } of savedBodies('/questions/results')) {
     for (const result of asArray(asRecord(body)['results']).map(asRecord)) {
@@ -741,7 +861,10 @@ function stratifiedSample(samples: CitedSample[], size: number): CitedSample[] {
   // one dominant class (usually Naver blog) does not crowd out the rest.
   const byClass = new Map<string, CitedSample[]>();
   const hashed = [...samples].sort((a, b) =>
-    createHash('sha1').update(a.url).digest('hex').localeCompare(createHash('sha1').update(b.url).digest('hex')),
+    createHash('sha1')
+      .update(a.url)
+      .digest('hex')
+      .localeCompare(createHash('sha1').update(b.url).digest('hex')),
   );
   for (const sample of hashed) {
     const hostClass = hostClassOf(new URL(sample.url).hostname);
@@ -765,10 +888,18 @@ function brandsByCategory(): Map<string, BrandAliases[]> {
   for (const { body } of savedBodies('/entities/')) {
     const entity = asRecord(asRecord(body)['entity']);
     const id = asString(entity['id']);
-    if (id !== null) detailAliases.set(id, asArray(entity['aliases']).map(asString).filter((a): a is string => a !== null));
+    if (id !== null)
+      detailAliases.set(
+        id,
+        asArray(entity['aliases'])
+          .map(asString)
+          .filter((a): a is string => a !== null),
+      );
   }
   for (const key of readSelection().leaves) {
-    const rankings = asArray(asRecord(savedBody(`/categories/${key}/rankings`, { limit: '100' }))['rankings']).map(asRecord);
+    const rankings = asArray(
+      asRecord(savedBody(`/categories/${key}/rankings`, { limit: '100' }))['rankings'],
+    ).map(asRecord);
     out.set(
       key,
       rankings.map((row) => {
@@ -800,17 +931,24 @@ async function phasePages(): Promise<void> {
     };
     records.push(record);
     writeFileSync(PAGES_PATH, JSON.stringify(records, null, 2));
-    console.log(`${record.status}${record.reason === null ? '' : `/${record.reason}`} ${record.hostClass} ${record.host}`);
+    console.log(
+      `${record.status}${record.reason === null ? '' : `/${record.reason}`} ${record.hostClass} ${record.host}`,
+    );
   }
   saveRobotsEvidence();
 }
 
+/** pages.json written before policy details existed has no `detail` key at all. */
+type StoredPageRecord = Omit<PageRecord, 'detail'> & { detail?: PolicyDetail | null };
+
 function readPages(): PageRecord[] {
-  return existsSync(PAGES_PATH) ? (JSON.parse(readFileSync(PAGES_PATH, 'utf8')) as PageRecord[]) : [];
+  return existsSync(PAGES_PATH)
+    ? (JSON.parse(readFileSync(PAGES_PATH, 'utf8')) as PageRecord[])
+    : [];
 }
 
 /** The origin whose robots.txt decided a page: the rewrite or redirect target if any. */
-function decidingOrigin(page: PageRecord): string {
+function decidingOrigin(page: StoredPageRecord): string {
   const target = new URL(page.fetchedUrl ?? page.url);
   if (target.hostname === 'blog.naver.com') target.hostname = 'm.blog.naver.com';
   return `${target.protocol}//${target.host}`;
@@ -818,13 +956,15 @@ function decidingOrigin(page: PageRecord): string {
 
 /** The saved robots answer in force when the page was decided: the latest one fetched
  * before the page, else the earliest saved one. */
-function rulesInForce(evidence: RobotsEvidence, page: PageRecord): RobotsRules | null {
+function rulesInForce(evidence: RobotsEvidence, page: StoredPageRecord): RobotsRules | null {
   const list = evidence[decidingOrigin(page)] ?? [];
-  const before = list.filter((rules) => rules.fetchedAt === null || rules.fetchedAt <= page.checkedAt);
+  const before = list.filter(
+    (rules) => rules.fetchedAt === null || rules.fetchedAt <= page.checkedAt,
+  );
   return before[before.length - 1] ?? list[0] ?? null;
 }
 
-function policyDetailOf(page: PageRecord, evidence: RobotsEvidence): PolicyDetail | null {
+function policyDetailOf(page: StoredPageRecord, evidence: RobotsEvidence): PolicyDetail | null {
   if (isPolicyHost(page.host)) return 'policy_host';
   const rules = rulesInForce(evidence, page);
   if (rules === null) return null;
@@ -836,7 +976,7 @@ function policyDetailOf(page: PageRecord, evidence: RobotsEvidence): PolicyDetai
 /** Re-reads robots.txt once for every sampled origin (no page fetches, no API units) and
  * fills `detail` on policy skips recorded before details existed. */
 async function phaseRobots(): Promise<void> {
-  const pages = readPages();
+  const pages: StoredPageRecord[] = readPages();
   const origins = new Set<string>();
   for (const page of pages) {
     origins.add(new URL(page.url).origin);
@@ -844,16 +984,20 @@ async function phaseRobots(): Promise<void> {
   }
   for (const origin of [...origins].sort()) {
     const rules = await robotsFor(new URL(origin), 'robots');
-    console.log(`${rules.fetchStatus} ${origin} allow=${rules.allow.length} disallow=${rules.disallow.length}`);
+    console.log(
+      `${String(rules.fetchStatus)} ${origin} allow=${String(rules.allow.length)} disallow=${String(rules.disallow.length)}`,
+    );
   }
   saveRobotsEvidence();
 
   const evidence = readRobotsEvidence();
   const updated = pages.map((page) => {
-    if (page.status !== 'not_checked' || page.reason !== 'policy') return { ...page, detail: page.detail ?? null };
+    if (page.status !== 'not_checked' || page.reason !== 'policy')
+      return { ...page, detail: page.detail ?? null };
     if (page.detail !== undefined && page.detail !== null) return page;
     const detail = policyDetailOf(page, evidence);
-    if (detail === null) console.warn(`no saved robots answer explains the policy skip of ${page.url}`);
+    if (detail === null)
+      console.warn(`no saved robots answer explains the policy skip of ${page.url}`);
     return { ...page, detail };
   });
   writeFileSync(PAGES_PATH, JSON.stringify(updated, null, 2));
@@ -908,7 +1052,9 @@ interface GapEstimate {
 
 // Older model_ids of a current surface, taken from the model_id in saved responses per week
 // (`/models` effective dates do not match them): Gemini answered as 3.6 Flash in week 10-25.
-const SURFACE_ALIASES: Record<string, string> = { 'google/gemini-3.6-flash': 'google/gemini-3.5-flash-lite' };
+const SURFACE_ALIASES: Record<string, string> = {
+  'google/gemini-3.6-flash': 'google/gemini-3.5-flash-lite',
+};
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface QuestionScope {
@@ -941,7 +1087,10 @@ function questionScopes(
 ): Map<string, QuestionScope> {
   const scopes = new Map<string, QuestionScope>();
   const scopeOf = (slug: string): QuestionScope => {
-    const scope = scopes.get(slug) ?? { weeks: new Set<string>(), scoredEntityIds: new Set<string>() };
+    const scope = scopes.get(slug) ?? {
+      weeks: new Set<string>(),
+      scoredEntityIds: new Set<string>(),
+    };
     scopes.set(slug, scope);
     return scope;
   };
@@ -950,10 +1099,12 @@ function questionScopes(
     const window = asRecord(result['cells_4w']);
     const fromWeek = asString(window['from_week']);
     const toWeek = asString(window['to_week']);
-    if (fromWeek !== null && toWeek !== null) for (const week of weeksBetween(fromWeek, toWeek)) scope.weeks.add(week);
+    if (fromWeek !== null && toWeek !== null)
+      for (const week of weeksBetween(fromWeek, toWeek)) scope.weeks.add(week);
     // cells_4w also lists entities with zero mentions, so a cell alone does not mean scored.
     for (const cell of cellsOf(result)) {
-      if (cell.mentions > 0 && currentSurfaceOf(cell.modelId, currentSurfaces) !== null) scope.scoredEntityIds.add(cell.entityId);
+      if (cell.mentions > 0 && currentSurfaceOf(cell.modelId, currentSurfaces) !== null)
+        scope.scoredEntityIds.add(cell.entityId);
     }
   }
   for (const result of weekly) {
@@ -962,7 +1113,8 @@ function questionScopes(
     if (week !== null) scope.weeks.add(week);
     for (const response of asArray(result['responses']).map(asRecord)) {
       if (response['status'] !== 'ok') continue;
-      if (currentSurfaceOf(asString(response['model_id']) ?? '', currentSurfaces) === null) continue;
+      if (currentSurfaceOf(asString(response['model_id']) ?? '', currentSurfaces) === null)
+        continue;
       for (const entity of asArray(response['entities']).map(asRecord)) {
         const id = asString(entity['id']);
         if (id !== null) scope.scoredEntityIds.add(id);
@@ -979,7 +1131,9 @@ function estimateGaps(
   scopes: Map<string, QuestionScope>,
 ): GapEstimate[] {
   const isScored = (result: Record<string, unknown>): boolean =>
-    scopes.get(asString(asRecord(result['question'])['slug']) ?? '')?.scoredEntityIds.has(entityId) ?? false;
+    scopes
+      .get(asString(asRecord(result['question'])['slug']) ?? '')
+      ?.scoredEntityIds.has(entityId) ?? false;
   // A null topic never widens the scope.
   const scoredTopics = new Set<string>();
   for (const result of results) {
@@ -1005,29 +1159,41 @@ function estimateGaps(
       .map(([id]) => id);
     if (benchmark.length === 0) continue;
     const rivalSurfaces = new Set(
-      cells.filter((cell) => benchmark.includes(cell.entityId) && cell.mentions >= RIVAL_MIN_WEEKS).map((cell) => cell.modelId),
+      cells
+        .filter((cell) => benchmark.includes(cell.entityId) && cell.mentions >= RIVAL_MIN_WEEKS)
+        .map((cell) => cell.modelId),
     ).size;
     const brandSurfaces = new Set(
-      cells.filter((cell) => cell.entityId === entityId && cell.mentions >= 1).map((cell) => cell.modelId),
+      cells
+        .filter((cell) => cell.entityId === entityId && cell.mentions >= 1)
+        .map((cell) => cell.modelId),
     ).size;
     const surfaceTrials = new Map<string, number>();
     for (const cell of cells) surfaceTrials.set(cell.modelId, cell.trials);
     const n = [...surfaceTrials.values()].reduce((sum, trials) => sum + trials, 0);
-    const kBrand = cells.filter((cell) => cell.entityId === entityId).reduce((sum, cell) => sum + cell.mentions, 0);
+    const kBrand = cells
+      .filter((cell) => cell.entityId === entityId)
+      .reduce((sum, cell) => sum + cell.mentions, 0);
     const benchmarkCounts = benchmark.map((id) => totals.get(id) ?? 0).sort((a, b) => a - b);
     const middle = Math.floor(benchmarkCounts.length / 2);
     const kRef =
       benchmarkCounts.length % 2 === 1
         ? (benchmarkCounts[middle] ?? 0)
         : ((benchmarkCounts[middle - 1] ?? 0) + (benchmarkCounts[middle] ?? 0)) / 2;
-    const clear = rivalSurfaces >= GAP_MIN_RIVAL_SURFACES && brandSurfaces <= GAP_MAX_BRAND_SURFACES;
-    const possible = !clear && n > 0 && (kRef - kBrand) / n >= POSSIBLE_MIN_RATE_GAP && kRef >= POSSIBLE_MIN_REF_COUNT;
+    const clear =
+      rivalSurfaces >= GAP_MIN_RIVAL_SURFACES && brandSurfaces <= GAP_MAX_BRAND_SURFACES;
+    const possible =
+      !clear &&
+      n > 0 &&
+      (kRef - kBrand) / n >= POSSIBLE_MIN_RATE_GAP &&
+      kRef >= POSSIBLE_MIN_REF_COUNT;
     let gapAnswers = 0;
     let gapAnswersCiting = 0;
     for (const response of asArray(result['responses']).map(asRecord)) {
       if (response['status'] !== 'ok') continue;
       const named = asArray(response['entities']).map((entity) => asString(asRecord(entity)['id']));
-      if (named.includes(entityId) || !named.some((id) => id !== null && benchmark.includes(id))) continue;
+      if (named.includes(entityId) || !named.some((id) => id !== null && benchmark.includes(id)))
+        continue;
       gapAnswers += 1;
       if (asArray(response['citations']).length > 0) gapAnswersCiting += 1;
     }
@@ -1049,16 +1215,24 @@ function phaseReport(): void {
   const selection = readSelection();
   const models = asRecord(savedBody('/models', {}));
   const currentSurfaces = new Set(
-    asArray(models['models']).map((model) => asString(asRecord(model)['model_id'])).filter((id): id is string => id !== null),
+    asArray(models['models'])
+      .map((model) => asString(asRecord(model)['model_id']))
+      .filter((id): id is string => id !== null),
   );
 
   const unitsByPhase: Record<string, number> = {};
-  for (const entry of ledger) unitsByPhase[entry.phase] = (unitsByPhase[entry.phase] ?? 0) + entry.estimatedCost;
+  for (const entry of ledger)
+    unitsByPhase[entry.phase] = (unitsByPhase[entry.phase] ?? 0) + entry.estimatedCost;
 
   const resultsByCategory = new Map<string, Record<string, unknown>[]>();
   for (const { categoryKey, result } of bulkResults()) {
     const list = resultsByCategory.get(categoryKey) ?? [];
-    if (!list.some((item) => asRecord(item['question'])['slug'] === asRecord(result['question'])['slug'])) list.push(result);
+    if (
+      !list.some(
+        (item) => asRecord(item['question'])['slug'] === asRecord(result['question'])['slug'],
+      )
+    )
+      list.push(result);
     resultsByCategory.set(categoryKey, list);
   }
 
@@ -1086,7 +1260,9 @@ function phaseReport(): void {
     basis: string;
   }[] = [];
   for (const [categoryKey, results] of resultsByCategory) {
-    const rankings = asArray(asRecord(savedBody(`/categories/${categoryKey}/rankings`, { limit: '100' }))['rankings']).map(asRecord);
+    const rankings = asArray(
+      asRecord(savedBody(`/categories/${categoryKey}/rankings`, { limit: '100' }))['rankings'],
+    ).map(asRecord);
     for (const row of rankings) {
       const rank = asNumber(row['rank']) ?? 0;
       if (rank < 8 || rank > 20) continue;
@@ -1122,10 +1298,20 @@ function phaseReport(): void {
 
   const pages = readPages();
   const checked = pages.filter((page) => page.status !== 'not_checked');
-  const reachable = checked.filter((page) => page.status === 'mentioned' || page.status === 'not_mentioned');
-  const reachByClass: Record<string, { sampled: number; policy: number; checked: number; reachable: number }> = {};
+  const reachable = checked.filter(
+    (page) => page.status === 'mentioned' || page.status === 'not_mentioned',
+  );
+  const reachByClass: Record<
+    string,
+    { sampled: number; policy: number; checked: number; reachable: number }
+  > = {};
   for (const page of pages) {
-    const bucket = reachByClass[page.hostClass] ?? { sampled: 0, policy: 0, checked: 0, reachable: 0 };
+    const bucket = reachByClass[page.hostClass] ?? {
+      sampled: 0,
+      policy: 0,
+      checked: 0,
+      reachable: 0,
+    };
     bucket.sampled += 1;
     if (page.status === 'not_checked') bucket.policy += 1;
     else bucket.checked += 1;
@@ -1147,9 +1333,12 @@ function phaseReport(): void {
       cap: UNIT_CAP,
       estimatedTotal: unitsSpent(ledger),
       byPhase: unitsByPhase,
-      firstQuotaRemaining: ledger.find((entry) => entry.quotaRemaining !== null)?.quotaRemaining ?? null,
+      firstQuotaRemaining:
+        ledger.find((entry) => entry.quotaRemaining !== null)?.quotaRemaining ?? null,
       lastQuotaRemaining: lastQuotaRemaining(ledger),
-      lastQuotaMonthRemaining: [...ledger].reverse().find((entry) => entry.quotaMonthRemaining !== null)?.quotaMonthRemaining ?? null,
+      lastQuotaMonthRemaining:
+        [...ledger].reverse().find((entry) => entry.quotaMonthRemaining !== null)
+          ?.quotaMonthRemaining ?? null,
       requests: ledger.length,
     },
     selection,
@@ -1160,7 +1349,11 @@ function phaseReport(): void {
       reachable: reachable.length,
       reachRate: checked.length === 0 ? null : reachable.length / checked.length,
       byHostClass: reachByClass,
-      mentionRecall: { pairs: recallPairs, hits: recallHits, rate: recallPairs === 0 ? null : recallHits / recallPairs },
+      mentionRecall: {
+        pairs: recallPairs,
+        hits: recallHits,
+        rate: recallPairs === 0 ? null : recallHits / recallPairs,
+      },
     },
     scopeWeeksBySlug,
     shortlistCandidates: shortlist,
@@ -1187,10 +1380,13 @@ const PHASES: Record<string, () => Promise<void> | void> = {
 
 async function main(): Promise<void> {
   const flag = process.argv.indexOf('--phase');
-  const name = flag >= 0 ? process.argv[flag + 1] : process.argv.includes('--ping') ? 'ping' : undefined;
+  const name =
+    flag >= 0 ? process.argv[flag + 1] : process.argv.includes('--ping') ? 'ping' : undefined;
   const phase = name === undefined ? undefined : PHASES[name];
   if (phase === undefined) {
-    console.error(`usage: node --env-file=.env scripts/probe.ts --phase <${Object.keys(PHASES).join('|')}>`);
+    console.error(
+      `usage: node --env-file=.env scripts/probe.ts --phase <${Object.keys(PHASES).join('|')}>`,
+    );
     process.exit(2);
   }
   ensureDirs();

@@ -3,10 +3,18 @@
     { "key": "services-restaurant-brands", "nameKo": "외식 프랜차이즈", "coveredTopN": 30 },
     { "key": "places-cafes", "nameKo": "카페 및 베이커리", "coveredTopN": 30 },
     { "key": "services-education-online", "nameKo": "인터넷 강의", "coveredTopN": 30 },
-    { "key": "services-education-home-learning", "nameKo": "학습지 및 스마트 학습", "coveredTopN": 30 },
+    {
+      "key": "services-education-home-learning",
+      "nameKo": "학습지 및 스마트 학습",
+      "coveredTopN": 30
+    },
     { "key": "products-home-mattresses", "nameKo": "매트리스", "coveredTopN": 30 },
     { "key": "places-workspaces", "nameKo": "코워킹 스페이스", "coveredTopN": 30 },
-    { "key": "software-entertainment-videostreaming", "nameKo": "영상 스트리밍 앱", "coveredTopN": 30 },
+    {
+      "key": "software-entertainment-videostreaming",
+      "nameKo": "영상 스트리밍 앱",
+      "coveredTopN": 30
+    },
     { "key": "services-rental", "nameKo": "가전 렌탈", "coveredTopN": 30 },
     { "key": "services-food", "nameKo": "음식 배달 및 밀키트", "coveredTopN": 30 },
     { "key": "services-travel-booking", "nameKo": "여행사 및 예약 플랫폼", "coveredTopN": 30 },
@@ -14,9 +22,18 @@
     { "key": "software-education-languages", "nameKo": "언어 학습 앱", "coveredTopN": 30 }
   ],
   "featuredShortlist": [
-    { "entityId": "97dcdbb4-85bc-48e0-99b5-590560bb067a", "categoryKey": "services-education-online" },
-    { "entityId": "ae63be40-6fc4-43eb-845d-040e81e09b83", "categoryKey": "services-education-online" },
-    { "entityId": "1b70dd62-2678-42ab-b84b-dbf2eeda132a", "categoryKey": "services-education-online" },
+    {
+      "entityId": "97dcdbb4-85bc-48e0-99b5-590560bb067a",
+      "categoryKey": "services-education-online"
+    },
+    {
+      "entityId": "ae63be40-6fc4-43eb-845d-040e81e09b83",
+      "categoryKey": "services-education-online"
+    },
+    {
+      "entityId": "1b70dd62-2678-42ab-b84b-dbf2eeda132a",
+      "categoryKey": "services-education-online"
+    },
     { "entityId": "a07d6819-1ceb-4a02-ac8f-af1dd20cb9bf", "categoryKey": "places-cafes" },
     { "entityId": "0931c0a3-e704-42fa-aebf-7c4d1cee0a5b", "categoryKey": "places-cafes" }
   ],
