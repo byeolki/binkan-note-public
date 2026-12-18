@@ -6,20 +6,21 @@ import SourceLine from './SourceLine.astro';
 import {
   GRAPH_FALLBACK_LABEL,
   GRAPH_FALLBACK_NOTE,
-  GRAPH_FALLBACK_TITLE,
+  graphFallbackTitle,
   shortWeek,
 } from './copy.ts';
 
 interface Props {
   fallback: NonNullable<SourcePanel['graphFallback']>;
   brandName: string;
+  categoryName: string;
 }
 
-const { fallback, brandName } = Astro.props;
+const { fallback, brandName, categoryName } = Astro.props;
 ---
 
 <div class="fallback" data-testid="graph-fallback">
-  <h3>{GRAPH_FALLBACK_TITLE}</h3>
+  <h3 data-testid="graph-fallback-title">{graphFallbackTitle(categoryName, brandName)}</h3>
   <p class="block-sub">
     {GRAPH_FALLBACK_LABEL}, {shortWeek(fallback.window.fromWeek)}~
     {shortWeek(fallback.window.toWeek)}

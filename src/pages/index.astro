@@ -8,15 +8,19 @@ import GapList from '../components/GapList.astro';
 import MentionGrid from '../components/MentionGrid.astro';
 import SourceLine from '../components/SourceLine.astro';
 import {
+  BLANK_CELL_NOTE,
   GENRANK_LINK,
-  HEADLINE_LEAD,
-  HEADLINE_REST,
+  HEADLINE,
   PAGE_CHECK_SECONDARY_NOTE,
-  SUB_HEADLINE,
-  findingSentence,
+  SITE_TAGLINE,
+  rankLine,
+  subHeadline,
+  worklistFinding,
 } from '../components/copy.ts';
 import {
   auditPath,
+  coveredByCategory,
+  coveredTopN,
   exampleBrands,
   featuredWorklist,
   getSite,
@@ -35,29 +39,23 @@ const featured = featuredWorklist(site);
 const pages = topCitedPages(featured, FEATURED_PAGES);
 const panelWeek = featured.gaps[0]?.sources.week ?? featured.window.toWeek;
 const chips = exampleBrands(site, EXAMPLE_CHIPS);
-const topGap = featured.gaps[0];
-const finding = findingSentence({
-  brand: featured.brand.name,
-  questions: featured.grid.length,
-  clearGaps: featured.gaps.filter((gap) => gap.verdict === 'clear').length,
-  possibleGaps: featured.gaps.filter((gap) => gap.verdict === 'possible').length,
-  topGap:
-    topGap === undefined
-      ? undefined
-      : {
-          verdict: topGap.verdict,
-          brandRate: topGap.brandRate,
-          benchmarkRate: topGap.benchmark.rate,
-        },
+const finding = worklistFinding(featured);
+const rank = rankLine(featured.category.rank, featured.category.totalRanked);
+const sub = subHeadline({
+  surfaceNames: surfaces.map((surface) => surface.name),
+  categoryCount: coveredByCategory(site).length,
+  coveredTopN: coveredTopN(),
 });
 ---
 
-<Base title={HEADLINE_LEAD.replace(/:$/, '')} description={SUB_HEADLINE}>
+<Base title={SITE_TAGLINE} description={sub}>
   <section class="hero" aria-labelledby="headline">
     <h1 id="headline" class="headline">
-      <span class="headline-lead">{HEADLINE_LEAD}</span> <span>{HEADLINE_REST}</span>
+      {HEADLINE}
     </h1>
-    <p class="sub-headline">{SUB_HEADLINE}</p>
+    <p class="sub-headline" data-testid="sub-headline">
+      {sub}
+    </p>
     <div class="hero-find">
       <BrandSearch />
       <nav aria-labelledby="chips-title" class="chips-nav">
@@ -80,14 +78,19 @@ const finding = findingSentence({
 
   <section class="featured" aria-labelledby="featured-title">
     <header class="featured-head" data-block="brand">
-      <h2 id="featured-title" class="featured-brand">
-        이번 주 사례: {featured.brand.name}
-      </h2>
+      <div class="featured-title-row">
+        <h2 id="featured-title" class="featured-brand">
+          이번 주 사례: {featured.brand.name}
+        </h2>
+        <p class="blank-note" data-testid="blank-note">
+          {BLANK_CELL_NOTE}
+        </p>
+      </div>
       <p class="brand-category">
         <span>{featured.category.nameKo}</span>
         <span>
-          GenRank 순위 <span data-testid="genrank-rank">{featured.category.rank}위</span> (
-          {featured.category.totalRanked}개 브랜드 중)
+          GenRank 순위 <span data-testid="genrank-rank">{rank.rank}</span>
+          {rank.total !== null && <span data-testid="genrank-total"> ({rank.total})</span>}
         </span>
         <a href={featured.brand.genrankUrl} data-genrank-link>
           {GENRANK_LINK}
@@ -105,7 +108,7 @@ const finding = findingSentence({
         <SourceLine week={featured.window.toWeek} />
       </div>
     </header>
-    <MentionGrid worklist={featured} surfaces={surfaces} headingLevel="h3" />
+    <MentionGrid worklist={featured} surfaces={surfaces} headingLevel="h3" showBlankNote={false} />
     <GapList
       worklist={featured}
       surfaces={surfaces}

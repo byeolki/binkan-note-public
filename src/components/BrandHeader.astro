@@ -9,9 +9,13 @@ import {
   CHANGE_VERDICT,
   CONTINUITY_NOTE,
   GENRANK_LINK,
+  auditVerdict,
   changeCountsLine,
   intervalLine,
+  rankLine,
+  rateBaseLine,
 } from './copy.ts';
+import { actionsHeadingId, gapsHeadingId } from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
@@ -22,15 +26,34 @@ const { brand, category, change } = worklist;
 const notes = [...new Set([...worklist.notes, ...change.notes])];
 const notesId = `notes-${brand.id}-${category.key}`;
 const NOTES_TITLE = '최근 4주와 그 전 4주를 비교할 때 참고';
+const rank = rankLine(category.rank, category.totalRanked);
+const categoryQuestions = worklist.grid.length + worklist.outOfScopeQuestions;
 ---
 
 <header class="brand-header" data-block="brand">
   <h1 class="brand-name">{brand.name}</h1>
+  <p class="verdict-line" data-testid="audit-verdict">
+    <Derived>{auditVerdict(worklist)}</Derived>
+  </p>
+  {(worklist.gaps.length > 0 || worklist.actions.length > 0) && (
+    <p class="jump-links">
+      {worklist.gaps.length > 0 && (
+        <a class="jump-link" href={`#${gapsHeadingId(worklist)}`} data-testid="jump-gaps">
+          격차 질문 {worklist.gaps.length}개 보기
+        </a>
+      )}
+      {worklist.actions.length > 0 && (
+        <a class="jump-link" href={`#${actionsHeadingId(worklist)}`} data-testid="jump-actions">
+          할 일 {worklist.actions.length}개 보기
+        </a>
+      )}
+    </p>
+  )}
   <p class="brand-category">
     <span>{category.nameKo}</span>
     <span>
-      GenRank 순위 <span data-testid="genrank-rank">{category.rank}위</span> ({category.totalRanked}
-      개 브랜드 중)
+      GenRank 순위 <span data-testid="genrank-rank">{rank.rank}</span>
+      {rank.total !== null && <span data-testid="genrank-total"> ({rank.total})</span>}
     </span>
     <a href={brand.genrankUrl} data-genrank-link>
       {GENRANK_LINK}
@@ -40,7 +63,12 @@ const NOTES_TITLE = '최근 4주와 그 전 4주를 비교할 때 참고';
   <DerivedNote />
   <dl class="facts">
     <div>
-      <dt>질문 전체에서 {brand.name} 언급</dt>
+      <dt>
+        {brand.name} 언급 비율
+        <span class="fact-base" data-testid="rate-base">
+          {rateBaseLine(brand.name, worklist.grid.length, categoryQuestions)}
+        </span>
+      </dt>
       <dd>
         <Derived>{intervalLine(worklist.categoryRate)}</Derived>
         <a class="genrank-out" href={category.genrankUrl} data-genrank-link>

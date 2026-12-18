@@ -1,3 +1,4 @@
+import { BENCHMARK_SIZE } from '../analysis/constants.ts';
 import { isRankMoveWithinNoise } from '../analysis/stats.ts';
 import type {
   ActionabilityClass,
@@ -13,24 +14,45 @@ import type {
   Rate,
   WeekStart,
   WeeklyRate,
+  Worklist,
 } from '@contracts/types.ts';
 
 export const ATTRIBUTION = '출처: GenRank.com';
 export const GENRANK_HOME = 'https://www.genrank.com/ko-kr';
 export const DERIVED_TAG = '자체 계산 (GenRank.com 집계 기반, GenRank 점수 아님)';
 export const DERIVED_TAG_SHORT = '자체 계산';
-export const HEADLINE_LEAD = 'AI 답변 근거 감사:';
-export const HEADLINE_REST = '경쟁사는 나오고 우리 브랜드는 빠진 질문과, 그 답변이 인용한 페이지';
-export const SUB_HEADLINE =
-  'AI 6곳의 실제 답변과 인용 출처를 질문 전체에 걸쳐 확인합니다. 순위 상승을 약속하지 않습니다.';
+export const SITE_TAGLINE = 'AI 답변 근거 감사';
+export const HEADLINE =
+  'AI 답변에서 우리 브랜드만 빠진 질문과, 그 답변이 인용한 페이지를 보여 줍니다';
+
+/**
+ * The landing sub-headline: who measures, which AIs, the covered scope and no rank promise. The
+ * AI names come from the site's surfaces, so a panel change cannot leave the line stale.
+ */
+export function subHeadline(input: {
+  surfaceNames: readonly string[];
+  categoryCount: number;
+  coveredTopN: number;
+}): string {
+  const { surfaceNames, categoryCount, coveredTopN } = input;
+  return `GenRank.com이 매주 AI ${String(surfaceNames.length)}곳(${surfaceNames.join(', ')})에 같은 질문을 묻고 모은 답변으로 만듭니다. ${String(categoryCount)}개 카테고리의 GenRank 순위 상위 ${String(coveredTopN)}개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.`;
+}
+
+/** The one line under the landing case title that ties the name to the grid's blank cells. */
+export const BLANK_CELL_NOTE = '빈칸은 그 주 AI 답변에 브랜드 이름이 없었다는 뜻입니다.';
 export const SAMPLE_BANNER = '샘플 데이터 (실제 GenRank.com 최신 데이터 아님)';
 export const NO_GAP = '이번 4주 표본에서는 격차로 볼 질문이 없습니다.';
 export const NO_ANSWER = '답변 없음';
 export const NEW_QUESTION = '새 질문';
 export const UNCITED = '출처 미표시';
 export const TAGS_NOTE = '키워드 일치 (자체 분류)';
-export const GRAPH_FALLBACK_TITLE =
-  '경쟁사를 언급한 답변이 인용한 도메인 vs 우리 브랜드를 언급한 답변이 인용한 도메인';
+/**
+ * The domain table counts GenRank's category-wide links, not this question's answers, so its
+ * heading names that scope; otherwise identical rows on two questions read as an error.
+ */
+export function graphFallbackTitle(categoryName: string, brand: string): string {
+  return `${categoryName} 전체 질문 기준: 경쟁사를 언급한 답변과 ${withObject(brand)} 언급한 답변이 인용한 도메인`;
+}
 export const GRAPH_FALLBACK_LABEL = '4주 도메인 흐름 (GenRank.com 링크 집계로 계산)';
 /** The fallback's numbers are our lower bound over GenRank's links, not GenRank figures. */
 export const GRAPH_FALLBACK_NOTE =
@@ -41,10 +63,26 @@ export const SEARCH_SUBMIT = '찾기';
 export const SEARCH_FAILED = '브랜드 목록을 불러오지 못했습니다.';
 export const BRANDS_TITLE = '다루는 브랜드';
 
-/** The "Not covered" lead from the copy table; the chips follow it. */
-export function uncoveredLead(categoryCount: number): string {
-  return `아직 분석 범위에 없는 브랜드입니다. 지금 다루는 카테고리 ${String(categoryCount)}개:`;
+/** The "Not covered" lead: what was typed, why it is missing, and the category chips after it. */
+export function uncoveredLead(query: string, categoryCount: number, coveredTopN: number): string {
+  return `'${query}'${endsWithConsonant(query) ? '은' : '는'} 아직 다루지 않습니다. ${String(categoryCount)}개 카테고리의 GenRank 순위 상위 ${String(coveredTopN)}개 브랜드만 분석합니다. 다루는 카테고리에서 브랜드 고르기:`;
 }
+
+/** The outbound link of the uncovered state. It opens GenRank.com's home: the site has no search address to link. */
+export function uncoveredOutLink(query: string): string {
+  return `GenRank.com에서 '${query}' 찾아보기`;
+}
+
+/** "'카페'는 카테고리 이름입니다." The link to that category's brands follows it. */
+export function categoryMatchLead(query: string): string {
+  return `'${query}'${endsWithConsonant(query) ? '은' : '는'} 카테고리 이름입니다.`;
+}
+
+export function categoryMatchLink(categoryName: string, brandCount: number): string {
+  return `${categoryName}의 브랜드 ${String(brandCount)}개 보기`;
+}
+
+export const SEARCH_EMPTY = '브랜드 이름이나 홈페이지 주소를 입력해 주세요.';
 
 export const SEARCH_TOO_SHORT = '두 글자 이상 입력해 주세요.';
 export const SUGGESTION_LEAD = '혹시 ';
@@ -109,6 +147,8 @@ export const NEXT_STEP: Record<ActionableClass, string> = {
 };
 
 export const NEXT_STEP_LABEL = '할 일';
+export const WHY_LABEL = '왜';
+export const HOW_LABEL = '방법';
 
 function hasNextStep(label: ActionabilityClass): label is ActionableClass {
   return label !== 'out_of_reach' && label !== 'unclassified';
@@ -130,6 +170,8 @@ export const CELL_STATE: Record<CellState, string> = {
 
 /** The term /about defines in its benchmark section; the grid legend links it there. */
 export const BENCHMARK_TERM = '비교 브랜드';
+/** The grid's bottom row fills when any comparison brand was named, unlike the cards' median. */
+export const GRID_RIVAL_ROW_NOTE = '하나라도 나옴';
 
 const WEEK_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -170,9 +212,16 @@ export function countLine(rate: Pick<Rate, 'k' | 'n'>): string {
 
 export const INTERVAL_CAVEAT = '같은 질문의 반복이라 실제보다 좁게 보일 수 있음';
 
+export const INTERVAL_TERM = '참고 구간';
+
+/** "0~14%": the Wilson bounds, shown after a linked "참고 구간" term. */
+export function intervalBounds(rate: Rate): string {
+  return `${percent(rate.low)}~${percent(rate.high)}%`;
+}
+
 /** "참고 구간 0~14%": the Wilson bounds alone, for blocks that state the caveat once. */
 export function intervalRange(rate: Rate): string {
-  return `참고 구간 ${percent(rate.low)}~${percent(rate.high)}%`;
+  return `${INTERVAL_TERM} ${intervalBounds(rate)}`;
 }
 
 /** The interval line from the copy table: count, Wilson bounds and the honest caveat. */
@@ -185,8 +234,56 @@ export function ratioFigure(rate: Pick<Rate, 'k' | 'n'>): string {
   return `${String(rate.k)} / ${String(rate.n)}`;
 }
 
+/** The gap card's label for the comparison side; the grid's bottom row uses `GRID_RIVAL_ROW`. */
+export const BENCHMARK_CARD_LABEL = '비교 브랜드 가운데 값';
+export const BENCHMARK_CARD_NOTE = `많이 나온 경쟁사 최대 ${String(BENCHMARK_SIZE)}곳`;
+
 export function benchmarkLine(rate: Pick<Rate, 'k' | 'n'>): string {
-  return `비교 브랜드 중앙값: ${String(rate.n)}개 중 ${String(rate.k)}개`;
+  return `답변 ${String(rate.n)}개 중 ${String(rate.k)}개`;
+}
+
+/** "격차 질문 5개 중 위 3개": says the list is cut, not that 3 of 5 are gaps. */
+export function gapsShownLine(total: number, shown: number): string {
+  return `격차 질문 ${String(total)}개 중 위 ${String(shown)}개`;
+}
+
+/** "인용된 페이지 9개 중 6개는 대응 방법이 있는 유형". */
+export function actionableShareLine(share: Pick<Count, 'k' | 'n'>): string {
+  return `인용된 페이지 ${String(share.n)}개 중 ${String(share.k)}개는 대응 방법이 있는 유형`;
+}
+
+export const QUESTION_SCORE_SOURCE = '(GenRank.com 값)';
+
+/**
+ * The rate label's base: the rate pools only questions where the brand appeared at least once, so
+ * the label names that base and the category's full question count.
+ */
+export function rateBaseLine(brand: string, inScope: number, categoryQuestions: number): string {
+  return `${withSubject(brand)} 한 번이라도 나온 질문 ${String(inScope)}개 기준 (카테고리 질문 ${String(categoryQuestions)}개 중)`;
+}
+
+export const OUT_OF_SCOPE_REASON =
+  '한 번도 나오지 않은 질문은 이 브랜드와 관련 있는 질문인지 알 수 없어 격차 판정에서 뺐습니다.';
+
+/** The no-gap empty state: the base it covers, and where the never-named questions are. */
+export function noGapLine(brand: string, inScope: number, outOfScope: number): string {
+  const lead = `${withSubject(brand)} 나온 질문 ${String(inScope)}개에서는 격차가 없습니다.`;
+  if (outOfScope === 0) return lead;
+  return `${lead} 한 번도 나오지 않은 질문 ${String(outOfScope)}개는 표 아래에 따로 적었습니다.`;
+}
+
+/**
+ * "GenRank 순위 9위 (GenRank.com 순위표 12개 브랜드 중)". `totalRanked` is GenRank's own ranked
+ * count; when it cannot hold the rank it is left out rather than shown as a contradiction.
+ */
+export function rankLine(
+  rank: number,
+  totalRanked: number,
+): { rank: string; total: string | null } {
+  return {
+    rank: `${String(rank)}위`,
+    total: totalRanked >= rank ? `GenRank.com 순위표 ${String(totalRanked)}개 브랜드 중` : null,
+  };
 }
 
 const HANGUL_START = 0xac00;
@@ -238,6 +335,57 @@ export function findingSentence(input: {
   if (topGap === undefined) return lead;
   const where = topGap.verdict === 'clear' ? '맨 위 질문에서' : '격차 가능성이 있는 맨 위 질문에서';
   return `${lead} ${where} 비교 브랜드 중앙값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
+}
+
+/** The finding for one worklist, from the fields its audit page shows. */
+export function worklistFinding(worklist: Pick<Worklist, 'brand' | 'grid' | 'gaps'>): string {
+  const topGap = worklist.gaps[0];
+  return findingSentence({
+    brand: worklist.brand.name,
+    questions: worklist.grid.length,
+    clearGaps: worklist.gaps.filter((gap) => gap.verdict === 'clear').length,
+    possibleGaps: worklist.gaps.filter((gap) => gap.verdict === 'possible').length,
+    topGap:
+      topGap === undefined
+        ? undefined
+        : {
+            verdict: topGap.verdict,
+            brandRate: topGap.brandRate,
+            benchmarkRate: topGap.benchmark.rate,
+          },
+  });
+}
+
+/** The audit page's verdict: the finding, or the no-gap line that names its base. */
+export function auditVerdict(
+  worklist: Pick<Worklist, 'brand' | 'grid' | 'gaps' | 'outOfScopeQuestions'>,
+): string {
+  if (worklist.gaps.length > 0) return worklistFinding(worklist);
+  return noGapLine(worklist.brand.name, worklist.grid.length, worklist.outOfScopeQuestions);
+}
+
+/**
+ * The checklist's opening line: "구름다방 · 테스트 카페 · 2026년 12월 13일 에디션: 질문 5개 중 4개에서
+ * 분명한 격차, 1개에서 격차 가능성". Possible gaps stay worded as possibilities.
+ */
+export function checklistFindingLine(
+  worklist: Pick<Worklist, 'brand' | 'category' | 'grid' | 'gaps' | 'window'>,
+): string {
+  const clear = worklist.gaps.filter((gap) => gap.verdict === 'clear').length;
+  const possible = worklist.gaps.filter((gap) => gap.verdict === 'possible').length;
+  const questions = `질문 ${String(worklist.grid.length)}개`;
+  const parts = [
+    ...(clear > 0 ? [`${String(clear)}개에서 분명한 격차`] : []),
+    ...(possible > 0 ? [`${String(possible)}개에서 격차 가능성`] : []),
+  ];
+  const summary =
+    parts.length === 0 ? `${questions}에서 격차 없음` : `${questions} 중 ${parts.join(', ')}`;
+  const where = [
+    worklist.brand.name,
+    worklist.category.nameKo,
+    editionLabelFor(worklist.window.toWeek),
+  ];
+  return `${where.join(' · ')}: ${summary}`;
 }
 
 /**
@@ -325,6 +473,10 @@ export const PAGE_CHECK_EXPLAINER =
   '정책상 확인 안 함: 사이트가 자동 접근을 막고 있어 열지 않은 페이지. 열리지 않음: 열려고 했지만 오류나 시간 초과로 내용을 읽지 못한 페이지.';
 export const PAGE_CHECK_SECONDARY_NOTE =
   '대부분의 인용 페이지를 열 수 없어서, 페이지 확인 결과는 일부 페이지에만 있습니다.';
+export function moreQuotesLine(rest: number): string {
+  return `나머지 인용문 ${String(rest)}개 보기`;
+}
+
 export const NO_CITED_PAGES = '이 질문의 격차 답변은 출처를 표시하지 않았습니다';
 
 /** "확인 31개 중 22개 열림 · 6개 정책상 확인 안 함"; zero parts after the first are left out. */

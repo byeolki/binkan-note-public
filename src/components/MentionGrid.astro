@@ -2,12 +2,13 @@
 import type { MentionGridCell, MentionGridRow, Surface, Worklist } from '@contracts/types.ts';
 import Derived from './Derived.astro';
 import DerivedNote from './DerivedNote.astro';
+import GenrankOut from './GenrankOut.astro';
 import SourceLine from './SourceLine.astro';
 import {
   BENCHMARK_TERM,
   CELL_STATE,
   GAP_VERDICT,
-  GENRANK_LINK,
+  GRID_RIVAL_ROW_NOTE,
   NEW_QUESTION,
   cellCountLine,
   gridMarkLabel,
@@ -21,9 +22,11 @@ interface Props {
   worklist: Worklist;
   surfaces: readonly Surface[];
   headingLevel?: 'h2' | 'h3';
+  /** The landing states what a blank cell means under its case title, so its grid leaves it out. */
+  showBlankNote?: boolean;
 }
 
-const { worklist, surfaces, headingLevel = 'h2' } = Astro.props;
+const { worklist, surfaces, headingLevel = 'h2', showBlankNote = true } = Astro.props;
 const Heading = headingLevel;
 const headingId = `grid-${worklist.brand.id}-${worklist.category.key}`;
 const legend = ['mentioned', 'not_mentioned', 'no_answer', 'not_measured'] as const;
@@ -49,8 +52,8 @@ const windowWeeks = worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
     <Heading id={headingId}>AI {surfaces.length}곳 × 질문 표</Heading>
     <p class="block-sub" data-testid="grid-explainer">
       칸 하나가 한 주입니다. 왼쪽이 {shortWeek(worklist.window.fromWeek)}, 오른쪽이{' '}
-      {shortWeek(worklist.window.toWeek)}. 빈칸은 그 주 답변에 {worklist.brand.name} 이름이 없었다는
-      뜻입니다.
+      {shortWeek(worklist.window.toWeek)}.
+      {showBlankNote && ` 빈칸은 그 주 답변에 ${worklist.brand.name} 이름이 없었다는 뜻입니다.`}
     </p>
     <DerivedNote />
   </div>
@@ -70,7 +73,7 @@ const windowWeeks = worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
         </li>
         <li class="legend-group">
           <span>
-            아랫줄 <a href={`${ABOUT_PATH}#benchmark`}>{BENCHMARK_TERM}</a>:
+            아랫줄 <a href={`${ABOUT_PATH}#benchmark`}>{BENCHMARK_TERM}</a> ({GRID_RIVAL_ROW_NOTE}):
           </span>
           <span class="legend-item marks-rival">
             <span class="mark mark-mentioned" aria-hidden="true" />
@@ -125,12 +128,11 @@ const windowWeeks = worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
                 {verdict !== undefined && (
                   <span class={`verdict verdict-${verdict}`}>{GAP_VERDICT[verdict]}</span>
                 )}
-                <a href={questionPath(worklist, row.questionSlug)}>{row.questionText}</a>
-                {row.questionState === 'new_question' && <span class="tag">{NEW_QUESTION}</span>}
-                <a class="genrank-out" href={row.genrankUrl} data-genrank-link>
-                  {GENRANK_LINK}
-                  <span class="sr-only"> ({row.questionText})</span>
+                <a class="question-link" href={questionPath(worklist, row.questionSlug)}>
+                  {row.questionText}
                 </a>
+                {row.questionState === 'new_question' && <span class="tag">{NEW_QUESTION}</span>}
+                <GenrankOut href={row.genrankUrl} label={row.questionText} />
               </th>
               {surfaces.map((surface) => {
                 const cell = row.bySurface.find((s) => s.surfaceId === surface.id);

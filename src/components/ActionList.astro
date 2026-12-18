@@ -12,7 +12,14 @@ import {
   SOURCE_LABEL,
   shortWeek,
 } from './copy.ts';
-import { actionsPath, printHref, questionPath, surfaceName } from './site-data.ts';
+import {
+  actionAnchor,
+  actionsHeadingId,
+  actionsPath,
+  printHref,
+  questionPath,
+  surfaceName,
+} from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
@@ -43,7 +50,7 @@ const Heading = headingLevel;
 // With an outside heading (the checklist page's h1) the list has none, so this one steps up a level.
 const NotRecommendedHeading = labelledBy === undefined ? 'h3' : 'h2';
 const actions = limit === undefined ? worklist.actions : worklist.actions.slice(0, limit);
-const headingId = labelledBy ?? `actions-${worklist.brand.id}-${worklist.category.key}`;
+const headingId = labelledBy ?? actionsHeadingId(worklist);
 const site = Astro.site;
 
 /** Evidence grouped by question, in first-seen order, so each group can link to its own panel. */
@@ -76,11 +83,17 @@ function questionText(slug: string): string {
       {actions.map((action) => {
         const groups = byQuestion(action.evidence);
         return (
-          <li class="action" data-action={action.id}>
+          <li class="action" id={actionAnchor(action.id)} data-action={action.id}>
             <div class="action-head">
-              {isChecklist && <span class="print-only tick-box" aria-hidden="true" />}
+              {isChecklist && (
+                <input
+                  type="checkbox"
+                  class="tick-box"
+                  aria-labelledby={`${actionAnchor(action.id)}-title`}
+                />
+              )}
               <span class={`label label-${action.label}`}>{SOURCE_LABEL[action.label]}</span>
-              <strong>{action.titleKo}</strong>
+              <strong id={`${actionAnchor(action.id)}-title`}>{action.titleKo}</strong>
             </div>
             {isChecklist && nextStepFor(action.label) !== null && (
               <p class="next-step" data-next-step>
@@ -111,6 +124,7 @@ function questionText(slug: string): string {
                         .join(', ')}
                     </p>
                     <a
+                      class="evidence-link"
                       href={`${questionPath(worklist, group.slug)}#sources`}
                       data-print-href={printHref(
                         `${questionPath(worklist, group.slug)}#sources`,

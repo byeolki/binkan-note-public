@@ -8,10 +8,13 @@ import {
 } from '../../../../analysis/actions.ts';
 import ActionList from '../../../../components/ActionList.astro';
 import SourceLine from '../../../../components/SourceLine.astro';
+import Derived from '../../../../components/Derived.astro';
+import DerivedNote from '../../../../components/DerivedNote.astro';
 import {
   CHECKLIST_TITLE,
   NOT_RECOMMENDED_TITLE,
   PAGE_CHECK_SECONDARY_NOTE,
+  checklistFindingLine,
 } from '../../../../components/copy.ts';
 import { auditPath, getSite } from '../../../../components/site-data.ts';
 import Base from '../../../../layouts/Base.astro';
@@ -47,6 +50,15 @@ const titleId = 'checklist-title';
       </span>
       <span>{CHECKLIST_TITLE} 체크리스트</span>
     </h1>
+    <div class="checklist-finding" data-block="finding">
+      <p class="finding" data-testid="checklist-finding">
+        <Derived>{checklistFindingLine(worklist)}</Derived>
+      </p>
+      <div class="block-foot featured-foot">
+        <DerivedNote />
+        <SourceLine week={worklist.window.toWeek} />
+      </div>
+    </div>
     <p class="sub-headline">
       경쟁사만 나온 답변이 인용한 페이지 가운데, {ACTIONABLE_SHARE_LABEL_KO}를 근거가 많은 순서로
       최대 {MAX_ACTIONS}개까지 적었습니다. 각 항목의 근거는 그 질문의 인용 출처로 이어집니다.

@@ -20,9 +20,10 @@ interface Props {
   surfaces: readonly Surface[];
   pageCheckMode: PageCheckMode;
   brandName: string;
+  categoryName: string;
 }
 
-const { panel, surfaces, pageCheckMode, brandName } = Astro.props;
+const { panel, surfaces, pageCheckMode, brandName, categoryName } = Astro.props;
 const pages = panelPages(panel);
 const notRunPages = pages.filter((page) => page.check.reason === 'not_run').length;
 const hasSkippedPages = pages.some(
@@ -32,6 +33,7 @@ const hasPages = panel.citedPages > 0;
 const fallback = panel.graphFallback;
 // Design 2.6: when page checks are secondary or did not run, the domain flow leads the panel.
 const fallbackLeads = pageCheckMode !== 'headline';
+const shownPagesLine = `${String(panel.citedPages)}개 중 상위 ${String(pages.length)}개`;
 ---
 
 <section class="block" id="sources" aria-labelledby="sources-title" data-block="sources">
@@ -40,11 +42,7 @@ const fallbackLeads = pageCheckMode !== 'headline';
     {hasPages && (
       <p class="block-sub">
         <span>
-          인용된 페이지{' '}
-          <Derived>
-            {panel.citedPages}개 중 상위 {pages.length}개
-          </Derived>
-          , 인용 횟수 순
+          인용된 페이지 <Derived>{shownPagesLine}</Derived>, 인용 횟수 순
         </span>
         {panel.unclassifiedPages > 0 && (
           <span>
@@ -82,7 +80,7 @@ const fallbackLeads = pageCheckMode !== 'headline';
     )}
   </div>
   {fallback !== null && fallbackLeads && (
-    <GraphFallback fallback={fallback} brandName={brandName} />
+    <GraphFallback fallback={fallback} brandName={brandName} categoryName={categoryName} />
   )}
   {hasPages ? (
     <ul class="page-list">
@@ -105,6 +103,6 @@ const fallbackLeads = pageCheckMode !== 'headline';
     <SourceLine week={panel.week} />
   </div>
   {fallback !== null && !fallbackLeads && (
-    <GraphFallback fallback={fallback} brandName={brandName} />
+    <GraphFallback fallback={fallback} brandName={brandName} categoryName={categoryName} />
   )}
 </section>

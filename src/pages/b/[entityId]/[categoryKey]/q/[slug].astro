@@ -14,6 +14,7 @@ import {
   GENRANK_LINK,
   INTERVAL_CAVEAT,
   NEW_QUESTION,
+  moreQuotesLine,
   shortWeek,
   stripStateText,
   stripTotalParts,
@@ -22,8 +23,11 @@ import {
 } from '../../../../../components/copy.ts';
 import {
   ABOUT_PATH,
+  actionTarget,
   auditPath,
   getSite,
+  nextGap,
+  questionPath,
   rivalMarkState,
   surfaceName,
 } from '../../../../../components/site-data.ts';
@@ -54,6 +58,11 @@ const gap = worklist.gaps.find((item) => item.question.slug === row.questionSlug
 const weeks = row.bySurface[0]?.weeks.map((cell) => cell.week) ?? [];
 const showsRival = row.bySurface.some((surface) => surface.rivalCount !== undefined);
 const everySurfaceHasRival = row.bySurface.every((surface) => surface.rivalCount !== undefined);
+const QUOTES_SHOWN = 3;
+const quotesShown = gap?.quotes.slice(0, QUOTES_SHOWN) ?? [];
+const quotesRest = gap?.quotes.slice(QUOTES_SHOWN) ?? [];
+const actionHref = actionTarget(worklist, row.questionSlug);
+const next = nextGap(worklist, row.questionSlug);
 ---
 
 <Base title={`${row.questionText} | ${brand}`}>
@@ -198,6 +207,16 @@ const everySurfaceHasRival = row.bySurface.every((surface) => surface.rivalCount
     </div>
   </section>
 
+  {gap !== undefined && (
+    <SourcePanel
+      panel={gap.sources}
+      surfaces={surfaces}
+      pageCheckMode={site.pageCheck.mode}
+      brandName={brand}
+      categoryName={worklist.category.nameKo}
+    />
+  )}
+
   {gap !== undefined && gap.quotes.length > 0 && (
     <section class="block" aria-labelledby="quotes-title" data-block="quotes">
       <div class="block-head">
@@ -205,24 +224,43 @@ const everySurfaceHasRival = row.bySurface.every((surface) => surface.rivalCount
         <p class="block-sub">답변 원문에서 경쟁사 이름이 나온 부분만 옮겼습니다.</p>
       </div>
       <ul class="quote-list">
-        {gap.quotes.map((quote) => (
+        {quotesShown.map((quote) => (
           <li>
             <QuoteFigure quote={quote} surfaces={surfaces} />
           </li>
         ))}
       </ul>
+      {quotesRest.length > 0 && (
+        <details class="more-quotes" data-testid="more-quotes">
+          <summary>{moreQuotesLine(quotesRest.length)}</summary>
+          <ul class="quote-list">
+            {quotesRest.map((quote) => (
+              <li>
+                <QuoteFigure quote={quote} surfaces={surfaces} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <div class="block-foot">
         <SourceLine week={worklist.window.toWeek} />
       </div>
     </section>
   )}
 
-  {gap !== undefined && (
-    <SourcePanel
-      panel={gap.sources}
-      surfaces={surfaces}
-      pageCheckMode={site.pageCheck.mode}
-      brandName={brand}
-    />
-  )}
+  <nav class="next-links" aria-label="다음으로" data-testid="question-next">
+    {actionHref !== null && (
+      <a href={actionHref} data-testid="question-actions-link">
+        이 질문이 근거인 할 일 보기
+      </a>
+    )}
+    {next !== undefined && (
+      <a href={questionPath(worklist, next.question.slug)} data-testid="next-gap-link">
+        다음 격차 질문: {next.question.text}
+      </a>
+    )}
+    <a href={auditPath(worklist)}>
+      {brand}, {worklist.category.nameKo} 감사로 돌아가기
+    </a>
+  </nav>
 </Base>
