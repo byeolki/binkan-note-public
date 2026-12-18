@@ -13,6 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   CATEGORY_KINDS,
   EntityFileSchema,
@@ -105,6 +106,10 @@ export function writeJsonAtomic(path: string, value: unknown): void {
   const temp = `${path}.tmp-${String(process.pid)}-${randomBytes(4).toString('hex')}`;
   writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`);
   renameSync(temp, path);
+}
+
+function sameExceptGeneratedAt(left: Manifest, right: Manifest): boolean {
+  return isDeepStrictEqual({ ...left, generatedAt: '' }, { ...right, generatedAt: '' });
 }
 
 function validated<T>(schema: { parse(x: unknown): T }, value: unknown, what: string): T {
@@ -350,7 +355,13 @@ export class RawStoreWriter {
       provenance: this.provenance(sealed, latest),
       newerRunAtBuild,
     };
-    writeJsonAtomic(this.path('manifest.json'), validated(ManifestSchema, manifest, 'manifest'));
+    const path = this.path('manifest.json');
+    // Compared in its stored form, where undefined fields are already gone.
+    const next = validated(ManifestSchema, JSON.parse(JSON.stringify(manifest)), 'manifest');
+    const previous = existsSync(path) ? readVersionedJson(path, ManifestSchema) : null;
+    // A run that changed nothing else keeps the file byte-identical, so it is not new data.
+    if (previous !== null && sameExceptGeneratedAt(previous, next)) return;
+    writeJsonAtomic(path, next);
   }
 
   private provenance(sealed: readonly RawWeekBundle[], latest: RawWeekBundle): Provenance {

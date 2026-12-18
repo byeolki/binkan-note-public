@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -111,6 +111,15 @@ describe('prefetch on an empty store', () => {
       updated_since: '2026-12-05T16:36:01.416763+00:00',
     });
     expect(existsSync(join(dir, 'ledger.jsonl'))).toBe(false);
+  });
+
+  it('leaves manifest.json byte-identical on a later run with nothing new', async () => {
+    const dir = tempDir();
+    await prefetch(new FakeClient(), dir).summary;
+    const first = readFileSync(join(dir, 'manifest.json'), 'utf8');
+    await prefetch(new FakeClient(), dir, { now: () => new Date(MONDAY_RUN.getTime() + 3_600_000) })
+      .summary;
+    expect(readFileSync(join(dir, 'manifest.json'), 'utf8')).toBe(first);
   });
 
   it('writes no temp files and no file the loader would refuse', async () => {
@@ -592,6 +601,23 @@ describe('target sanity (item 12)', () => {
     });
     expect(result.targetSealed).toBe(false);
     expect(prefetchExitCode(result)).toBe(1);
+  });
+
+  it('records a citations body for another week as a retryable WEEK_MISMATCH', async () => {
+    const dir = tempDir();
+    const citations = (await new FakeClient().getCitations(CATEGORY, { limit: 50, urls: 5 })).data;
+    const client = new FakeClient({
+      overrides: {
+        [`getCitations:${CATEGORY}`]: [{ data: { ...citations, week_start: '2026-12-06' } }],
+      },
+    });
+    const result = await prefetch(client, dir).summary;
+    const bundle = new RawStoreWriter(dir, () => MONDAY_RUN).bundle(LATEST_WEEK);
+    expect(bundle && findCategoryRecord(bundle, CATEGORY, 'citations')).toMatchObject({
+      outcome: 'failed',
+      meta: { errorCode: 'WEEK_MISMATCH' },
+    });
+    expect(result.targetSealed).toBe(false);
   });
 
   it('refuses a newest run far smaller than the week before and exits non-zero', async () => {

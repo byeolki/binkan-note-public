@@ -6,6 +6,7 @@
 import {
   BULK_RESULTS_KEY,
   BulkResultsResponseSchema,
+  CategoryCitationsResponseSchema,
   CategoryQuestionsResponseSchema,
   CategoryRankingsResponseSchema,
   QuestionResultsResponseSchema,
@@ -197,6 +198,17 @@ class RunStop extends Error {
 /** A failed answer standing in for a body the run cannot use. */
 function failedResult<T>(result: ApiResult<unknown>, errorCode: string): ApiResult<T> {
   return { data: null, meta: { ...result.meta, errorCode } };
+}
+
+/** `checked` unless its body answers for another week than `week`. */
+function forWeek<T extends { week_start?: string | null | undefined }>(
+  answer: ApiResult<unknown>,
+  checked: ApiResult<T>,
+  week: WeekStart,
+): ApiResult<T> {
+  return checked.data !== null && checked.data.week_start !== week
+    ? failedResult(answer, WEEK_MISMATCH)
+    : checked;
 }
 
 /** Narrows a body with `schema`; a body it refuses becomes a SCHEMA_MISMATCH failure. */
@@ -482,16 +494,15 @@ class PrefetchRun {
     if (answer === null) return;
     let result = answer;
     let methodology: string | null | undefined = null;
+    // Rankings and citations answer for the newest edition; a body for another week must not
+    // fill the target week.
     if (kind === 'rankings' && answer.data !== null) {
       const rankings = checkedResult(answer, CategoryRankingsResponseSchema);
-      // The rankings route answers for the newest edition; a body for another week must not
-      // fill the target week.
-      if (rankings.data !== null && rankings.data.week_start !== week) {
-        result = failedResult(answer, WEEK_MISMATCH);
-      } else {
-        result = rankings;
-        methodology = rankings.data?.methodology_version;
-      }
+      result = forWeek(answer, rankings, week);
+      methodology = result === rankings ? rankings.data?.methodology_version : null;
+    }
+    if (kind === 'citations' && answer.data !== null) {
+      result = forWeek(answer, checkedResult(answer, CategoryCitationsResponseSchema), week);
     }
     this.writer.storeResponse(
       week,
