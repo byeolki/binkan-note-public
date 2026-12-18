@@ -55,15 +55,18 @@ export function siteSource(env: BuildEnv): SiteSource {
 
 function newestSealedWeek(dataDir: string): string {
   const manifestPath = join(dataDir, MANIFEST_FILE);
+  let weeks: readonly string[];
   try {
-    // `weeks` lists sealed weeks only, and ISO dates sort as strings.
-    const weeks = [...readVersionedJson(manifestPath, ManifestSchema).weeks].sort();
-    const newest = weeks.at(-1);
-    if (newest === undefined) throw new Error('the manifest lists no sealed week');
-    return newest;
+    weeks = readVersionedJson(manifestPath, ManifestSchema).weeks;
   } catch (error) {
     throw new Error(`DATA_DIR is set but ${manifestPath} cannot be read`, { cause: error });
   }
+  // `weeks` lists sealed weeks only, and ISO dates sort as strings.
+  const newest = [...weeks].sort().at(-1);
+  if (newest === undefined) {
+    throw new Error(`DATA_DIR is set but ${manifestPath} lists no sealed week`);
+  }
+  return newest;
 }
 
 /**
