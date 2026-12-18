@@ -10,16 +10,20 @@ interface Props {
 const { rankSeries, rankNoiseBand } = Astro.props.worklist;
 
 const WIDTH = 320;
-const HEIGHT = 96;
 const PAD_X = 14;
-const PAD_TOP = 14;
-const PAD_BOTTOM = 14;
 const MARKER_RADIUS = 4;
-
-const BEST_RANK = 1;
 const LABEL_GAP = MARKER_RADIUS + 3;
 // A label's text height in viewBox units; a label below its point is shifted down by this.
 const LABEL_HEIGHT = 9;
+// Room for a label above the best rank or below the worst, so each label can take the side away
+// from the line without leaving the SVG.
+const LABEL_ROOM = LABEL_GAP + LABEL_HEIGHT + 4;
+const PAD_TOP = LABEL_ROOM;
+const PAD_BOTTOM = LABEL_ROOM;
+const PLOT_HEIGHT = 68;
+const HEIGHT = PLOT_HEIGHT + PAD_TOP + PAD_BOTTOM;
+
+const BEST_RANK = 1;
 
 const moveResult = rankMove(rankSeries, rankNoiseBand);
 const previousRank = rankSeries.at(-2)?.rank ?? null;
@@ -47,16 +51,26 @@ const points = rankSeries.flatMap((point, index) =>
   point.rank === null ? [] : [{ index, week: point.week, rank: point.rank }],
 );
 
-/**
- * Direct labels on the first and last points. A label at the chart's best rank goes below its
- * point, because above it would leave the SVG and be clipped.
- */
-function labelFor(point: { index: number; rank: number }, anchor: 'start' | 'end') {
-  const isTop = point.rank === low;
+type LabelSide = 'above' | 'below';
+
+/** The side of a point away from its neighbour's segment, so the label does not cross the line. */
+function labelSide(rank: number, neighbourRank: number | undefined): LabelSide {
+  // Rank 1 is drawn at the top, so a better (smaller) neighbour means the segment rises.
+  return neighbourRank !== undefined && neighbourRank < rank ? 'below' : 'above';
+}
+
+/** Direct labels on the first and last points. */
+function labelFor(
+  point: { index: number; rank: number },
+  neighbourRank: number | undefined,
+  anchor: 'start' | 'end',
+) {
+  const side = labelSide(point.rank, neighbourRank);
   return {
     x: anchor === 'end' ? x(point.index) - LABEL_GAP : x(point.index) + LABEL_GAP,
-    y: isTop ? y(point.rank) + LABEL_GAP + LABEL_HEIGHT : y(point.rank) - LABEL_GAP,
+    y: side === 'below' ? y(point.rank) + LABEL_GAP + LABEL_HEIGHT : y(point.rank) - LABEL_GAP,
     anchor,
+    side,
     text: `${String(point.rank)}위`,
   };
 }
@@ -64,8 +78,10 @@ function labelFor(point: { index: number; rank: number }, anchor: 'start' | 'end
 const firstPoint = points[0];
 const lastPoint = points.at(-1);
 const labels = [
-  ...(firstPoint !== undefined && firstPoint !== lastPoint ? [labelFor(firstPoint, 'start')] : []),
-  ...(lastPoint !== undefined ? [labelFor(lastPoint, 'end')] : []),
+  ...(firstPoint !== undefined && firstPoint !== lastPoint
+    ? [labelFor(firstPoint, points[1]?.rank, 'start')]
+    : []),
+  ...(lastPoint !== undefined ? [labelFor(lastPoint, points.at(-2)?.rank, 'end')] : []),
 ];
 
 /** One path that lifts the pen across weeks without a rank. */
@@ -110,7 +126,13 @@ const summary =
         </circle>
       ))}
       {labels.map((label) => (
-        <text class="rank-label" x={label.x} y={label.y} text-anchor={label.anchor} data-rank-label>
+        <text
+          class="rank-label"
+          x={label.x}
+          y={label.y}
+          text-anchor={label.anchor}
+          data-rank-label={label.side}
+        >
           {label.text}
         </text>
       ))}

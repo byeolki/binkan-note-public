@@ -1022,7 +1022,7 @@ tbody tr:last-child > * {
   margin-top: 1.25rem;
 }
 
-.not-recommended h3 {
+.not-recommended :is(h2, h3) {
   margin: 0 0 0.25rem;
   font-size: 0.95rem;
 }
@@ -1437,6 +1437,11 @@ tbody tr:last-child > * {
   fill: var(--color-ink);
   font-size: 11px;
   font-weight: 700;
+  /* A paper-coloured outline drawn under the glyphs keeps a label readable over the band or line. */
+  paint-order: stroke;
+  stroke: var(--color-paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 .rank-move {
