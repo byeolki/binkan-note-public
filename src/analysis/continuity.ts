@@ -75,48 +75,67 @@ function weeksByModel(
   return weeks;
 }
 
+function nextStoredWeek(storedWeeks: readonly WeekStart[], week: WeekStart): WeekStart | null {
+  const index = storedWeeks.indexOf(week);
+  return index === -1 ? null : (storedWeeks[index + 1] ?? null);
+}
+
+function assertOneOldIdPerSurface(aliases: Readonly<Record<SurfaceId, SurfaceId>>): void {
+  const bySurface = new Map<SurfaceId, SurfaceId[]>();
+  for (const [oldId, surfaceId] of Object.entries(aliases)) {
+    bySurface.set(surfaceId, [...(bySurface.get(surfaceId) ?? []), oldId]);
+  }
+  for (const [surfaceId, oldIds] of bySurface) {
+    if (oldIds.length > 1) {
+      throw new Error(`model_ids ${oldIds.join(', ')} would all alias to ${surfaceId}; add a rule`);
+    }
+  }
+}
+
 /**
  * Builds the surface-alias map from the model_ids seen in stored responses per week, never from
  * `/models` `effective_from` (unreliable, design 0.1).
  *
  * An old model id X becomes an alias of current surface C when both share the vendor prefix
- * (`google/`), never answered in the same week, and every week of X precedes the first week of C.
- * An X with no such C is a retired surface (Copilot, Google AI Mode) and is dropped.
+ * (`google/`) and C first answered in the stored week directly after X's last week. An X with no
+ * such C is a retired surface (Copilot, Google AI Mode) and is dropped.
  *
  * @param current the six current surface ids from `/models`.
- * @param seenByWeek model_ids that answered in each stored week.
- * @throws Error when an old model id fits more than one current surface.
+ * @param seenByWeek model_ids that answered in each stored week, as the union over every stored
+ *   response (at least the whole category, never one question or a filtered subset): a surface
+ *   missing from a partial view would look new and attract a retired one.
+ * @throws Error when an old model id fits more than one current surface, or two old ids would
+ *   alias to the same current surface.
  */
 export function buildSurfaceAliasMap(
   current: readonly SurfaceId[],
   seenByWeek: Readonly<Record<WeekStart, readonly SurfaceId[]>>,
 ): SurfaceAliasMap {
+  const storedWeeks = Object.keys(seenByWeek).sort();
   const weeks = weeksByModel(seenByWeek);
   const currentSet = new Set(current);
   const aliases: Record<SurfaceId, SurfaceId> = {};
   const changeWeeks = new Set<WeekStart>();
   for (const [modelId, oldWeeks] of weeks) {
     if (currentSet.has(modelId)) continue;
-    const lastOldWeek = oldWeeks.at(-1) ?? '';
-    const candidates = current.filter((surfaceId) => {
-      const firstCurrentWeek = weeks.get(surfaceId)?.[0];
-      return (
+    const handoverWeek = nextStoredWeek(storedWeeks, oldWeeks.at(-1) ?? '');
+    const candidates = current.filter(
+      (surfaceId) =>
         vendorOf(surfaceId) === vendorOf(modelId) &&
-        firstCurrentWeek !== undefined &&
-        lastOldWeek < firstCurrentWeek
-      );
-    });
+        handoverWeek !== null &&
+        weeks.get(surfaceId)?.[0] === handoverWeek,
+    );
     if (candidates.length > 1) {
       throw new Error(
         `model_id ${modelId} could be an earlier model of ${candidates.join(', ')}; add a rule`,
       );
     }
     const [surfaceId] = candidates;
-    if (surfaceId === undefined) continue;
+    if (surfaceId === undefined || handoverWeek === null) continue;
     aliases[modelId] = surfaceId;
-    const firstCurrentWeek = weeks.get(surfaceId)?.[0];
-    if (firstCurrentWeek !== undefined) changeWeeks.add(firstCurrentWeek);
+    changeWeeks.add(handoverWeek);
   }
+  assertOneOldIdPerSurface(aliases);
   return {
     current: [...current],
     aliases,

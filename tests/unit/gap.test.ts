@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assessGap, gapVerdict } from '../../src/analysis/gap.ts';
 import { SURFACES, WINDOW, question, uniformQuestion } from './helpers.ts';
 
-const BASE = { hasBenchmark: true, kBrand: 0, kRef: 0, n: 24 };
+const BASE = { hasBenchmark: true, kBrand: 0, kRef: 2, n: 24 };
 
 describe('gap verdict boundaries', () => {
   it('needs rivals on 3 surfaces, not 2, for clear', () => {
@@ -23,6 +23,13 @@ describe('gap verdict boundaries', () => {
     expect(gapVerdict({ ...notClear, kRef: 5.5, kBrand: 0, n: 12 })).toBe('none');
   });
 
+  it('needs k_ref above k_b for clear', () => {
+    const outMentions = { ...BASE, rivalSurfaces: 3, brandSurfaces: 1, kRef: 2, kBrand: 4 };
+    expect(gapVerdict(outMentions)).toBe('none');
+    expect(gapVerdict({ ...outMentions, kRef: 4 })).toBe('none');
+    expect(gapVerdict({ ...outMentions, kRef: 4.5 })).toBe('clear');
+  });
+
   it('is none without a benchmark or without answers', () => {
     expect(gapVerdict({ ...BASE, hasBenchmark: false, rivalSurfaces: 6, brandSurfaces: 0 })).toBe(
       'none',
@@ -41,7 +48,7 @@ describe('assessGap', () => {
       s5: [],
       s6: null,
     });
-    const gap = assessGap(q, 'b', SURFACES, WINDOW);
+    const gap = assessGap(q, { brandId: 'b', surfaceIds: SURFACES, windowWeeks: WINDOW });
     expect(gap.brandRate).toMatchObject({ k: 4, n: 20 });
     expect(gap.benchmark.brandIds).toEqual(['r1', 'r2']);
     expect(gap.benchmark.kRef).toBe(10);
@@ -62,9 +69,26 @@ describe('assessGap', () => {
       [WINDOW[0]]: { s1: ['a', 'b', 'c', 'd', 'e', 'f'], s2: ['a', 'b', 'c', 'd', 'e'] },
       [WINDOW[1]]: { s1: ['a', 'b', 'c', 'd'], s2: ['a'] },
     });
-    const gap = assessGap(q, 'x', SURFACES, WINDOW);
+    const gap = assessGap(q, { brandId: 'x', surfaceIds: SURFACES, windowWeeks: WINDOW });
     expect(gap.benchmark.brandIds).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(gap.benchmark.kRef).toBe(3);
+  });
+
+  it('breaks benchmark ties by GenRank rank, then by id', () => {
+    const q = question({ [WINDOW[0]]: { s1: ['a', 'b', 'c', 'd', 'e', 'f'] } });
+    const options = { brandId: 'x', surfaceIds: SURFACES, windowWeeks: WINDOW };
+    const ranks = new Map([
+      ['f', 1],
+      ['d', 2],
+    ]);
+    expect(assessGap(q, { ...options, ranks }).benchmark.brandIds).toEqual([
+      'f',
+      'd',
+      'a',
+      'b',
+      'c',
+    ]);
+    expect(assessGap(q, options).benchmark.brandIds).toEqual(['a', 'b', 'c', 'd', 'e']);
   });
 
   it('works with fewer than five benchmark brands and uses the median count', () => {
@@ -72,7 +96,7 @@ describe('assessGap', () => {
       [WINDOW[0]]: { s1: ['a', 'c'], s2: ['a'] },
       [WINDOW[1]]: { s1: ['a', 'c'] },
     });
-    const gap = assessGap(q, 'x', SURFACES, WINDOW);
+    const gap = assessGap(q, { brandId: 'x', surfaceIds: SURFACES, windowWeeks: WINDOW });
     expect(gap.benchmark.brandIds).toEqual(['a', 'c']);
     expect(gap.benchmark.kRef).toBe(2.5);
     expect(gap.benchmark.rate.k).toBe(3);
@@ -80,7 +104,7 @@ describe('assessGap', () => {
 
   it('gives none and no gap answers without a benchmark brand', () => {
     const q = uniformQuestion({ s1: ['b'], s2: [] });
-    const gap = assessGap(q, 'b', SURFACES, WINDOW);
+    const gap = assessGap(q, { brandId: 'b', surfaceIds: SURFACES, windowWeeks: WINDOW });
     expect(gap.benchmark.brandIds).toEqual([]);
     expect(gap.verdict).toBe('none');
     expect(gap.gapAnswers).toEqual([]);
@@ -91,6 +115,8 @@ describe('assessGap', () => {
       [WINDOW[0]]: { s1: ['r'], s2: ['r'], s3: ['r'] },
       [WINDOW[1]]: { s1: ['r'], s2: ['r'], s3: [] },
     });
-    expect(assessGap(q, 'b', SURFACES, WINDOW).rivalSurfaces).toBe(2);
+    expect(
+      assessGap(q, { brandId: 'b', surfaceIds: SURFACES, windowWeeks: WINDOW }).rivalSurfaces,
+    ).toBe(2);
   });
 });

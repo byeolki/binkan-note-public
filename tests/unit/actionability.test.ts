@@ -29,8 +29,10 @@ function page(
   return { url, genrankType, title };
 }
 
-function classify(input: PageInput, brand = TENPERCENT, map = hosts) {
-  return classifyPage(input, brand, map);
+const CATEGORY = [TENPERCENT, PAUL, UNLISTED];
+
+function classify(input: PageInput, brand = TENPERCENT, map = hosts, category = CATEGORY) {
+  return classifyPage(input, { brandId: brand, categoryBrandIds: category, brandHosts: map });
 }
 
 describe('actionability rules', () => {
@@ -97,7 +99,11 @@ describe('actionability rules', () => {
   });
 
   it('5: directory type or listing host', () => {
-    expect(classify(page('https://www.catchtable.co.kr/shop/1'))).toEqual({
+    expect(classify(page('https://www.catchtable.co.kr/'))).toEqual({
+      ruleId: 5,
+      label: 'directory_listing',
+    });
+    expect(classify(page('https://www.spacecloud.kr/space/1'))).toEqual({
       ruleId: 5,
       label: 'directory_listing',
     });
@@ -167,6 +173,115 @@ describe('actionability rules', () => {
       label: 'unclassified',
     });
     expect(classify(page('not a url'))).toEqual({ ruleId: 11, label: 'unclassified' });
+  });
+});
+
+describe('rule 2 scope', () => {
+  const RIVAL = 'eeeeeeee-0000-4000-8000-000000000001';
+  const OTHER_CATEGORY = 'eeeeeeee-0000-4000-8000-000000000002';
+  const VIDEO_PLATFORM = 'eeeeeeee-0000-4000-8000-000000000003';
+  const map: BrandHostMap = {
+    schemaVersion: 2,
+    brands: {
+      ...hosts.brands,
+      [RIVAL]: {
+        hosts: ['rival.example'],
+        pathPrefixes: [{ host: 'www.youtube.com', prefix: '/@rival' }],
+      },
+      [OTHER_CATEGORY]: { hosts: ['travel.example'], pathPrefixes: [] },
+      [VIDEO_PLATFORM]: { hosts: ['youtube.com'], pathPrefixes: [] },
+    },
+  };
+  const category = [TENPERCENT, RIVAL, VIDEO_PLATFORM];
+
+  it('fires only for another covered brand of the same category', () => {
+    expect(classify(page('https://rival.example/menu'), TENPERCENT, map, category)).toEqual({
+      ruleId: 2,
+      label: 'out_of_reach',
+    });
+    expect(classify(page('https://travel.example/a'), TENPERCENT, map, category).label).toBe(
+      'unclassified',
+    );
+  });
+
+  it('never fires on a platform host through a host entry, only through a path prefix', () => {
+    expect(classify(page('https://www.youtube.com/watch?v=1'), TENPERCENT, map, category)).toEqual({
+      ruleId: 8,
+      label: 'community',
+    });
+    expect(
+      classify(page('https://www.youtube.com/@rival/videos'), TENPERCENT, map, category),
+    ).toEqual({ ruleId: 2, label: 'out_of_reach' });
+  });
+});
+
+describe('place pages', () => {
+  it('3: Kakao, Google Maps, naver.me and Catchtable store pages are place pages', () => {
+    for (const url of [
+      'https://place.map.kakao.com/123456',
+      'https://www.google.com/maps/place/somewhere',
+      'https://naver.me/xAbC12',
+      'https://app.catchtable.co.kr/ct/shop/some_store',
+      'https://www.catchtable.co.kr/shop/1',
+    ]) {
+      expect(classify(page(url, 'directory'))).toEqual({ ruleId: 3, label: 'out_of_reach' });
+    }
+    expect(classify(page('https://www.google.com/search?q=1', 'portal')).ruleId).toBe(9);
+  });
+
+  it('matches the own store across Naver place and map URL shapes by place id', () => {
+    for (const url of [
+      'https://map.naver.com/p/entry/place/111?entry=pai',
+      'https://m.place.naver.com/place/111/home',
+      'https://pcmap.place.naver.com/restaurant/111/home',
+    ]) {
+      expect(classify(page(url, 'directory'), UNLISTED, withOwnPlace)).toEqual({
+        ruleId: 5,
+        label: 'directory_listing',
+      });
+    }
+    expect(
+      classify(page('https://map.naver.com/p/entry/place/1112'), UNLISTED, withOwnPlace),
+    ).toEqual({ ruleId: 3, label: 'out_of_reach' });
+  });
+});
+
+describe('host and keyword data', () => {
+  it('reads blogs and Q&A boards typed portal as community', () => {
+    for (const url of [
+      'https://pluslife100.blogspot.com/2026/01/a.html',
+      'https://note.com/someone/n/abc',
+      'https://kin.naver.com/qna/detail.naver?d1id=1',
+      'https://cafe.daum.net/somecafe/1',
+      'https://pann.nate.com/talk/1',
+      'https://contents.premium.naver.com/a/b',
+    ]) {
+      expect(classify(page(url, 'portal'))).toEqual({ ruleId: 8, label: 'community' });
+    }
+  });
+
+  it('reads Nate articles and news CMS article paths as media', () => {
+    expect(classify(page('https://m.view.nate.com/travel/view/365638', 'portal'))).toEqual({
+      ruleId: 6,
+      label: 'media',
+    });
+    expect(
+      classify(page('https://www.thinkfood.co.kr/news/articleView.html?idxno=1', 'other')),
+    ).toEqual({ ruleId: 6, label: 'media' });
+  });
+
+  it('reads BEST, 베스트 and 랭킹 titles and comparison hosts as comparison sites', () => {
+    for (const title of ['식사빵이 맛있는 베이커리 BEST 10', '빵집 베스트 5', '카페 랭킹']) {
+      expect(classify(page('https://metizen.example/a', 'other', title)).ruleId).toBe(7);
+    }
+    expect(classify(page('https://rank.intoday.kr/440', 'other', 'intoday.kr'))).toEqual({
+      ruleId: 7,
+      label: 'comparison_site',
+    });
+    expect(classify(page('https://prod.danawa.com/info/?pcode=1')).ruleId).toBe(7);
+    expect(classify(page('https://bestbuy.example/a', 'other', 'bestseller')).label).toBe(
+      'unclassified',
+    );
   });
 });
 

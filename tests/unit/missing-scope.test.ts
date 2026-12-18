@@ -57,6 +57,29 @@ describe('cell states and counts', () => {
     expect(surfaceCount(merged, 's1', 'old', WINDOW)).toEqual({ k: 0, n: 2 });
   });
 
+  it('follows idAlias through a redirect and a merge', () => {
+    const chained = question(
+      { [W1]: { s1: ['a'] }, [W2]: { s1: ['b'] }, [W3]: { s1: ['c'] } },
+      'q1',
+      NO_ALIASES,
+      {
+        a: 'b',
+        b: 'c',
+      },
+    );
+    expect(surfaceCount(chained, 's1', 'c', WINDOW)).toEqual({ k: 3, n: 3 });
+    expect(surfaceCount(chained, 's1', 'b', WINDOW)).toEqual({ k: 0, n: 3 });
+  });
+
+  it('refuses an idAlias cycle', () => {
+    expect(() =>
+      weekAnswersFrom(result(W1, [{ model: 's1', entities: ['a'] }]), NO_ALIASES, {
+        a: 'b',
+        b: 'a',
+      }),
+    ).toThrow(/cycle/);
+  });
+
   it('counts only ok and not_modified records', () => {
     const meta = {
       route: '/questions/results',
@@ -86,6 +109,12 @@ describe('question state', () => {
     );
     expect(questionState({ status: 'active', firstMeasuredWeek: null }, W1)).toBe('new_question');
     expect(questionState({ status: 'active', firstMeasuredWeek: W1 }, W1)).toBe('active');
+  });
+
+  it('reads the window start, so a question measured before the window is active', () => {
+    const lateArrival = { status: 'active', firstMeasuredWeek: '2026-11-15' };
+    expect(questionState(lateArrival, '2026-11-08')).toBe('new_question');
+    expect(questionState(lateArrival, W1)).toBe('active');
   });
 
   it('never pools a replacement with the question it replaces', () => {

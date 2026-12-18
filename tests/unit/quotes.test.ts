@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { loadRaw, readQuestionResult } from '@contracts/index';
-import { aliasTerms, prepareTerms } from '../../src/analysis/mention.ts';
+import { brandTerms, prepareTerms, type BrandTerms } from '../../src/analysis/mention.ts';
 import { attributeTags, findQuote, segmentAnswer } from '../../src/analysis/quotes.ts';
 import { QUOTE_MAX_CHARS } from '../../src/analysis/constants.ts';
 
@@ -12,9 +13,42 @@ const ANSWER = [
   '가격 1.5배 차이도 납니다',
 ].join('\n');
 
+const ARTEFACT = /\[강조 표시|_[A-Za-z0-9_-]{12,}_\d/u;
+
+interface RealAnswer {
+  slug: string;
+  modelId: string;
+  entities: string[];
+  text: string;
+}
+
+const REAL: RealAnswer[] = (
+  JSON.parse(readFileSync('tests/unit/fixtures/real-answers.json', 'utf8')) as {
+    answers: RealAnswer[];
+  }
+).answers;
+
+function brand(name: string, aliases: string[] = []): BrandTerms {
+  return brandTerms({ id: name, name, aliases });
+}
+
+function brandsOf(names: string[]): BrandTerms[] {
+  return names.map((name) => brand(name));
+}
+
+function real(slug: string, modelId: string): RealAnswer {
+  const found = REAL.find((answer) => answer.slug === slug && answer.modelId === modelId);
+  if (!found) throw new Error(`no fixture answer for ${slug} ${modelId}`);
+  return found;
+}
+
 function expectVerbatim(source: string, span: { text: string; start: number; end: number }) {
   expect(source.slice(span.start, span.end)).toBe(span.text);
   expect(span.text.length).toBeLessThanOrEqual(QUOTE_MAX_CHARS);
+}
+
+function quoteOf(source: string, name: string, names: string[]): string | null {
+  return findQuote(source, name, brandsOf(names))?.text ?? null;
 }
 
 describe('segments', () => {
@@ -30,23 +64,103 @@ describe('segments', () => {
     for (const segment of segments) expectVerbatim(ANSWER, segment);
   });
 
-  it('cuts long text into spans of at most 200 characters', () => {
-    const long = `${'가'.repeat(150)}, ${'나'.repeat(150)}, 스타벅스 ${'다'.repeat(300)}`;
+  it('cuts long text at whitespace into spans of at most 200 characters', () => {
+    const words = Array.from({ length: 80 }, (_, index) => `단어${String(index)}`).join(' ');
+    const long = `${words} 스타벅스 ${words}`;
     const segments = segmentAnswer(long);
     expect(segments.length).toBeGreaterThan(2);
-    for (const segment of segments) expectVerbatim(long, segment);
+    for (const segment of segments) {
+      expectVerbatim(long, segment);
+      expect(long.charAt(segment.end)).toMatch(/^\s?$/u);
+    }
+    expect(segments.some((segment) => segment.text.includes('스타벅스'))).toBe(true);
+  });
+
+  it('never cuts inside a surrogate pair', () => {
+    const emoji = '😀'.repeat(150);
+    for (const segment of segmentAnswer(emoji)) {
+      expectVerbatim(emoji, segment);
+      expect(segment.text.length % 2).toBe(0);
+    }
   });
 });
 
 describe('quotes', () => {
   it('returns the first sentence or list item naming the rival', () => {
-    const quote = findQuote(ANSWER, prepareTerms(aliasTerms({ name: '컴포즈커피' })));
+    const quote = findQuote(ANSWER, '컴포즈커피', brandsOf(['컴포즈커피']));
     expect(quote?.text).toBe('**컴포즈커피**: 저렴한 가격과 전국 매장 수가 강점');
     if (quote) expectVerbatim(ANSWER, quote);
   });
 
   it('returns null when the rival is not in the text', () => {
-    expect(findQuote(ANSWER, prepareTerms(['투썸플레이스']))).toBeNull();
+    expect(quoteOf(ANSWER, '투썸플레이스', ['투썸플레이스'])).toBeNull();
+  });
+
+  it('skips bare names, bold labels and table rows when a sentence names the brand', () => {
+    const source = [
+      '**버거킹**',
+      '| 1 | 버거킹 | 400곳 |',
+      '버거킹은 와퍼가 대표 메뉴입니다.',
+    ].join('\n');
+    expect(quoteOf(source, '버거킹', ['버거킹'])).toBe('버거킹은 와퍼가 대표 메뉴입니다.');
+    expect(quoteOf('**버거킹**\n| 1 | 버거킹 | 400곳 |', '버거킹', ['버거킹'])).toBe('**버거킹**');
+  });
+
+  it('skips citation lines', () => {
+    const source = [
+      '[7] [이삭토스트 창업비용 비교 정리](https://blog.example/1)',
+      '이삭토스트는 소스가 달콤해 인기가 많습니다.',
+    ].join('\n');
+    expect(quoteOf(source, '이삭토스트', ['이삭토스트'])).toBe(
+      '이삭토스트는 소스가 달콤해 인기가 많습니다.',
+    );
+  });
+
+  it('extends a heading quote over the lines below it, up to 200 characters', () => {
+    const source = [
+      '### 피클스',
+      '- 수제 피클을 곁들인 버거가 유명합니다.',
+      '',
+      '- 매장이 넓고 조용합니다.',
+      '### 다른 곳',
+      '- 설명',
+    ].join('\n');
+    const quote = findQuote(source, '피클스', brandsOf(['피클스']));
+    expect(quote?.text).toBe(
+      '### 피클스\n- 수제 피클을 곁들인 버거가 유명합니다.\n\n- 매장이 넓고 조용합니다.',
+    );
+    if (quote) expectVerbatim(source, quote);
+    const long = `### 피클스\n${'버거 설명 '.repeat(60)}`;
+    const cut = findQuote(long, '피클스', brandsOf(['피클스']));
+    expect(cut?.text.startsWith('### 피클스\n버거 설명')).toBe(true);
+    if (cut) expectVerbatim(long, cut);
+  });
+
+  it('prefers a sure match over a stoplist-only one', () => {
+    const toss = brand('토스', ['비바리퍼블리카']);
+    const source = '토스 앱이 편합니다.\n비바리퍼블리카는 송금 수수료가 없습니다.';
+    expect(findQuote(source, '토스', [toss])?.text).toBe(
+      '비바리퍼블리카는 송금 수수료가 없습니다.',
+    );
+  });
+
+  it('drops a name found only inside a longer rival name', () => {
+    const source = '마라공방은 단계별 맵기 조절이 특징입니다.';
+    expect(quoteOf(source, '라공방', ['마라공방', '라공방'])).toBeNull();
+    expect(quoteOf(source, '마라공방', ['마라공방', '라공방'])).toBe(source);
+  });
+
+  it('moves scraper tokens at the edges out of the quote and skips segments with one inside', () => {
+    const edges = '[강조 표시 시작] 동대문엽기떡볶이는 매운맛 단계가 다양합니다 [강조 표시 끝] .';
+    expect(quoteOf(edges, '동대문엽기떡볶이', ['동대문엽기떡볶이'])).toBe(
+      '동대문엽기떡볶이는 매운맛 단계가 다양합니다',
+    );
+    const inside = [
+      '추천은 [강조 표시 시작] 동대문엽기떡볶이 [강조 표시 끝] 입니다.',
+      '라화쿵부 _o3Yda9D6BIPR5NoPzP226Aw_29 는 국물이 진합니다.',
+    ].join('\n');
+    expect(quoteOf(inside, '동대문엽기떡볶이', ['동대문엽기떡볶이'])).toBeNull();
+    expect(quoteOf(inside, '라화쿵부', ['라화쿵부'])).toBeNull();
   });
 
   it('reproduces real response text from the raw fixture', () => {
@@ -55,19 +169,94 @@ describe('quotes', () => {
       (item) => item.model_id === 'anthropic/claude-haiku-5.5',
     );
     const source = response?.response_text ?? '';
-    const quote = findQuote(source, prepareTerms(['메가엠지씨커피']));
+    const quote = findQuote(source, 'mega', [
+      { id: 'mega', terms: prepareTerms(['메가엠지씨커피']) },
+    ]);
     expect(quote).not.toBeNull();
     if (quote) expectVerbatim(source, quote);
   });
 });
 
+describe('quotes on real markdown answers', () => {
+  const chicken = 'restaurant-brands-best-general';
+
+  it('quotes a sentence, not the table row, from a table answer', () => {
+    const answer = real(chicken, 'openai/gpt-6-luna');
+    expect(quoteOf(answer.text, 'BBQ', answer.entities)).toBe(
+      '즉, **매장 수로는 BBQ·BHC·교촌이 상위권**이에요.',
+    );
+    expect(quoteOf(answer.text, '자담치킨', answer.entities)).toBe('| 10 | 자담치킨 | 793개 |');
+  });
+
+  it('passes over "1위 BBQ: 약 2,316개점" for a sentence with content', () => {
+    const answer = real(chicken, 'serpapi/google-ai-overview');
+    expect(quoteOf(answer.text, 'BBQ', answer.entities)).toBe(
+      '매출·점포당 평균: 연 매출 규모에서는 BHC와 BBQ가 선두권을 다투며, 점포당 연평균 매출은 교촌치킨이 높게 나타납니다.',
+    );
+  });
+
+  it('never quotes a citation line and falls back to a table row only when nothing else names the brand', () => {
+    const answer = real(chicken, 'serpapi/naver-ai-mode');
+    expect(quoteOf(answer.text, '다사랑', answer.entities)).toBe('| 3 | 교촌치킨 | 다사랑 |');
+  });
+
+  it('quotes the sentence before the heading-and-link block', () => {
+    const answer = real('restaurant-brands-best-general-3', 'serpapi/naver-ai-mode');
+    expect(quoteOf(answer.text, '맥도날드', answer.entities)).toBe(
+      '맥도날드는 1955버거, 버거킹은 와퍼를 대표 메뉴로 고를 수 있습니다.',
+    );
+  });
+
+  it('keeps every quote verbatim, within 200 characters and free of scraper tokens', () => {
+    const names = [...new Set(REAL.flatMap((answer) => answer.entities))];
+    for (const answer of REAL) {
+      for (const name of answer.entities) {
+        const quote = findQuote(answer.text, name, brandsOf(names));
+        if (!quote) continue;
+        expectVerbatim(answer.text, quote);
+        expect(quote.text).not.toMatch(ARTEFACT);
+        expect(quote.text).not.toMatch(/^\[\d+\] \[/u);
+      }
+    }
+  });
+});
+
 describe('attribute tags', () => {
+  const none: BrandTerms[] = [];
+
   it('tags keyword families in lexicon order', () => {
-    expect(attributeTags('**컴포즈커피**: 저렴한 가격과 전국 매장 수가 강점')).toEqual([
+    expect(attributeTags('**컴포즈커피**: 저렴한 가격과 전국 매장 수가 강점', none)).toEqual([
       '가격',
       '접근성·매장 수',
     ]);
-    expect(attributeTags('스타벅스 — 사이렌오더와 넓은 좌석')).toEqual(['분위기·공간', '서비스']);
-    expect(attributeTags('그냥 문장')).toEqual([]);
+    expect(attributeTags('스타벅스 — 사이렌오더와 넓은 좌석', none)).toEqual([
+      '분위기·공간',
+      '주문 방식',
+    ]);
+    expect(attributeTags('그냥 문장', none)).toEqual([]);
+  });
+
+  it('matches with spaces kept, and a keyword space also matches no space', () => {
+    expect(attributeTags('강남구 성수동에 있어요', none)).toEqual([]);
+    expect(attributeTags('맛집으로 꼽히고, 소고기도 팝니다', none)).toEqual([]);
+    expect(attributeTags('매장수가 많습니다', none)).toEqual(['접근성·매장 수']);
+  });
+
+  it('masks brand names before tagging', () => {
+    const brands = [brand('텐퍼센트스페셜티커피'), brand('배달의민족')];
+    expect(attributeTags('텐퍼센트스페셜티커피와 배달의민족', brands)).toEqual([]);
+    expect(attributeTags('텐퍼센트스페셜티커피와 배달의민족', none)).toEqual(['전문성']);
+  });
+
+  it('leaves out the narrowed words', () => {
+    expect(attributeTags('직장인에게 맞는 맛보기 강의', none)).toEqual([]);
+    expect(attributeTags('2주차 과제와 추천 포인트', none)).toEqual([]);
+    expect(attributeTags('편의점 도시락과 소규모 공방', none)).toEqual([]);
+    expect(attributeTags('폭넓은 선택지', none)).toEqual([]);
+    expect(attributeTags('1만 원대 세트, 맛있는 빵, 주차 가능', none)).toEqual([
+      '가격',
+      '맛',
+      '편의',
+    ]);
   });
 });

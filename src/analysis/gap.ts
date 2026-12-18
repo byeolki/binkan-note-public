@@ -29,7 +29,7 @@ export interface GapAnswer {
 export interface GapAssessment {
   brandRate: Rate;
   benchmark: {
-    /** Up to five other brands with k > 0, most-mentioned first (ties: id order). */
+    /** Up to five other brands with k > 0, most-mentioned first (ties: GenRank rank, then id). */
     brandIds: EntityId[];
     /** Median count of the benchmark brands; may end in .5. */
     kRef: number;
@@ -53,15 +53,17 @@ export interface GapVerdictInput {
 }
 
 /**
- * `clear`: rivals named on >= 3 surfaces and the brand on <= 1. `possible`: not clear, the
- * benchmark rate exceeds the brand rate by >= 0.25 and k_ref >= 6. Otherwise, and always without
- * a benchmark or answers, `none`.
+ * `clear`: rivals named on >= 3 surfaces, the brand on <= 1, and k_ref > k_b (a brand that
+ * out-mentions its benchmark has no clear gap). `possible`: not clear, the benchmark rate exceeds
+ * the brand rate by >= 0.25 and k_ref >= 6. Otherwise, and always without a benchmark or answers,
+ * `none`.
  */
 export function gapVerdict(input: GapVerdictInput): GapVerdict {
   if (!input.hasBenchmark || input.n === 0) return 'none';
   if (
     input.rivalSurfaces >= CLEAR_MIN_RIVAL_SURFACES &&
-    input.brandSurfaces <= CLEAR_MAX_BRAND_SURFACES
+    input.brandSurfaces <= CLEAR_MAX_BRAND_SURFACES &&
+    input.kRef > input.kBrand
   ) {
     return 'clear';
   }
@@ -88,10 +90,29 @@ function entityCounts(
   return counts;
 }
 
-function pickBenchmark(counts: ReadonlyMap<EntityId, number>, brandId: EntityId): EntityId[] {
+function compareIds(idA: EntityId, idB: EntityId): number {
+  if (idA === idB) return 0;
+  return idA < idB ? -1 : 1;
+}
+
+function compareRanks(rankA: number | undefined, rankB: number | undefined): number {
+  if (rankA === undefined || rankB === undefined) {
+    return Number(rankA === undefined) - Number(rankB === undefined);
+  }
+  return rankA - rankB;
+}
+
+function pickBenchmark(
+  counts: ReadonlyMap<EntityId, number>,
+  brandId: EntityId,
+  ranks: ReadonlyMap<EntityId, number>,
+): EntityId[] {
   return [...counts]
     .filter(([id, k]) => id !== brandId && k > 0)
-    .sort(([idA, kA], [idB, kB]) => kB - kA || (idA < idB ? -1 : idA > idB ? 1 : 0))
+    .sort(
+      ([idA, kA], [idB, kB]) =>
+        kB - kA || compareRanks(ranks.get(idA), ranks.get(idB)) || compareIds(idA, idB),
+    )
     .slice(0, BENCHMARK_SIZE)
     .map(([id]) => id);
 }
@@ -126,22 +147,23 @@ function collectGapAnswers(
   return gapAnswers;
 }
 
-/**
- * Assesses one in-scope question for one brand over the window and the current surfaces.
- *
- * @param surfaceIds the current surfaces, in display order (gap answers follow week, then this order).
- * @param windowWeeks the window's weeks, oldest first.
- */
-export function assessGap(
-  question: QuestionWeeks,
-  brandId: EntityId,
-  surfaceIds: readonly SurfaceId[],
-  windowWeeks: readonly WeekStart[],
-): GapAssessment {
+export interface GapOptions {
+  brandId: EntityId;
+  /** The current surfaces, in display order (gap answers follow week, then this order). */
+  surfaceIds: readonly SurfaceId[];
+  /** The window's weeks, oldest first. */
+  windowWeeks: readonly WeekStart[];
+  /** GenRank category rank per brand, for benchmark ties; brands without a rank sort after. */
+  ranks?: ReadonlyMap<EntityId, number>;
+}
+
+/** Assesses one in-scope question for one brand over the window and the current surfaces. */
+export function assessGap(question: QuestionWeeks, options: GapOptions): GapAssessment {
+  const { brandId, surfaceIds, windowWeeks } = options;
   const brandCount = pooledCount(question, surfaceIds, brandId, windowWeeks);
   const { n } = brandCount;
   const counts = entityCounts(question, surfaceIds, windowWeeks);
-  const benchmark = pickBenchmark(counts, brandId);
+  const benchmark = pickBenchmark(counts, brandId, options.ranks ?? new Map());
   const kRef = median(benchmark.map((id) => counts.get(id) ?? 0)) ?? 0;
   const weeksOn = (surfaceId: SurfaceId, id: EntityId): Count =>
     surfaceCount(question, surfaceId, id, windowWeeks);

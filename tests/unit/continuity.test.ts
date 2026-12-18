@@ -60,6 +60,44 @@ describe('surface-alias map', () => {
     expect(resolveSurface(map, 'openai/gpt-6-luna')).toBe('openai/gpt-6-luna');
   });
 
+  it('maps the real model_ids of the stored weeks 10-25, 11-15 and 12-13', () => {
+    const shared = [
+      'anthropic/claude-haiku-5.5',
+      'openai/gpt-6-luna',
+      'serpapi/google-ai-overview',
+      'serpapi/naver-ai-mode',
+      'serpapi/naver-ai-overview',
+    ];
+    const real = buildSurfaceAliasMap(CURRENT, {
+      '2026-10-25': [...shared, OLD_GEMINI, ...RETIRED],
+      '2026-11-15': [...shared, 'google/gemini-3.5-flash-lite', ...RETIRED],
+      '2026-12-13': [...shared, 'google/gemini-3.5-flash-lite'],
+    });
+    expect(real.aliases).toEqual({ [OLD_GEMINI]: 'google/gemini-3.5-flash-lite' });
+    expect(real.modelChangeWeeks).toEqual(['2026-11-15']);
+  });
+
+  it('refuses two retired ids landing on one current surface', () => {
+    // A partial view where 네이버 AI탭 seems to start on 12-06, right after Copilot and AI Mode end.
+    const others = CURRENT.filter((id) => id !== 'serpapi/naver-ai-mode');
+    expect(() =>
+      buildSurfaceAliasMap(CURRENT, {
+        '2026-11-29': [...others, ...RETIRED],
+        '2026-12-06': CURRENT,
+      }),
+    ).toThrow(/would all alias to serpapi\/naver-ai-mode/);
+  });
+
+  it('drops an old id whose last week is not the week before the current id starts', () => {
+    const gap = buildSurfaceAliasMap(['v/new', 'w/x'], {
+      '2026-11-01': ['v/old', 'w/x'],
+      '2026-11-08': ['w/x'],
+      '2026-11-15': ['v/new', 'w/x'],
+    });
+    expect(gap.aliases).toEqual({});
+    expect(resolveSurface(gap, 'v/old')).toBeNull();
+  });
+
   it('refuses an old id that fits two current surfaces', () => {
     expect(() =>
       buildSurfaceAliasMap(['v/a', 'v/b'], {

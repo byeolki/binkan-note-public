@@ -1,14 +1,15 @@
 /**
  * Statistics (design 2.3 reference intervals and 2.5 change versus noise).
  */
-import type { ChangeResult, ChangeVerdict, Count, Rate, WeeklyRate } from '@contracts/types.ts';
-import {
-  CHANGE_P_THRESHOLD,
-  CHANGE_TEST_WEEKS,
-  MAX_UNSTABLE_POOL_SHARE,
-  WILSON_Z_95,
-  WINDOW_WEEKS,
-} from './constants.ts';
+import type {
+  ChangeResult,
+  ChangeVerdict,
+  Count,
+  Rate,
+  WeekStart,
+  WeeklyRate,
+} from '@contracts/types.ts';
+import { CHANGE_P_THRESHOLD, CHANGE_TEST_WEEKS, WILSON_Z_95, WINDOW_WEEKS } from './constants.ts';
 
 // Float sums of the same rates in another order can differ in the last bits; a split whose
 // difference ties the observed one must still count as at least as extreme.
@@ -83,39 +84,65 @@ export function permutationPValue(rates: readonly number[]): number {
   return extreme / total;
 }
 
-/** Inputs to the category change test besides the weekly rates. */
-export interface ChangeTestOptions {
-  /** Share of the pooled n supplied by retired or new questions, 0..1. */
-  unstablePoolShare: number;
+/** One question's pooled count per week; a week without an entry was not measured. */
+export interface QuestionWeeklyCounts {
+  slug: string;
+  counts: ReadonlyMap<WeekStart, Count>;
+}
+
+export interface ChangeTestResult extends Omit<ChangeResult, 'notes'> {
+  /** Questions answered in all eight weeks, the only ones pooled. */
+  pooledQuestions: number;
+  /** Questions left out because a week was missing or had no answer. */
+  excludedQuestions: number;
+}
+
+function isAnsweredEveryWeek(question: QuestionWeeklyCounts, weeks: readonly WeekStart[]): boolean {
+  return weeks.every((week) => (question.counts.get(week)?.n ?? 0) > 0);
+}
+
+function pooledWeek(questions: readonly QuestionWeeklyCounts[], week: WeekStart): WeeklyRate {
+  const count = questions.reduce<Count>(
+    (total, question) => {
+      const weekCount = question.counts.get(week) ?? { k: 0, n: 0 };
+      return { k: total.k + weekCount.k, n: total.n + weekCount.n };
+    },
+    { k: 0, n: 0 },
+  );
+  return { week, count };
 }
 
 /**
  * Category change verdict over the last eight weeks (design 2.5): weeks are the unit, the latest
- * four against the previous four.
+ * four against the previous four. Only questions answered in all eight weeks are pooled, so a
+ * question that arrives or retires mid-test cannot shift the pool's make-up.
  *
- * `insufficient_data` when fewer than eight weeks are given, any week has n = 0, or retired and
- * new questions make up most of the pool. Continuity notes are added by the caller.
+ * `insufficient_data` when fewer than eight weeks are given or no question was answered in all of
+ * them. The pooled counts stay in the result for display beside the verdict; continuity notes are
+ * added by the caller.
  *
- * @param weekly the kept weeks, oldest first; only the last eight are used.
+ * @param weeks the kept weeks, oldest first; only the last eight are used.
  */
 export function changeTest(
-  weekly: readonly WeeklyRate[],
-  options: ChangeTestOptions,
-): Omit<ChangeResult, 'notes'> {
-  const used = weekly.slice(-CHANGE_TEST_WEEKS);
-  const splitAt = Math.max(0, used.length - WINDOW_WEEKS);
-  const previous = used.slice(0, splitAt);
-  const current = used.slice(splitAt);
-  const isInsufficient =
-    used.length < CHANGE_TEST_WEEKS ||
-    used.some((week) => week.count.n === 0) ||
-    options.unstablePoolShare > MAX_UNSTABLE_POOL_SHARE;
-  if (isInsufficient) {
-    return { verdict: 'insufficient_data', previous, current, pValue: null };
+  weeks: readonly WeekStart[],
+  questions: readonly QuestionWeeklyCounts[],
+): ChangeTestResult {
+  const used = weeks.slice(-CHANGE_TEST_WEEKS);
+  const pooled = questions.filter((question) => isAnsweredEveryWeek(question, used));
+  const weekly = used.map((week) => pooledWeek(pooled, week));
+  const splitAt = Math.max(0, weekly.length - WINDOW_WEEKS);
+  const base = {
+    previous: weekly.slice(0, splitAt),
+    current: weekly.slice(splitAt),
+    pooledQuestions: pooled.length,
+    excludedQuestions: questions.length - pooled.length,
+  };
+  if (used.length < CHANGE_TEST_WEEKS || pooled.length === 0) {
+    return { verdict: 'insufficient_data', pValue: null, ...base };
   }
-  const pValue = permutationPValue(used.map((week) => week.count.k / week.count.n));
+  const pValue = permutationPValue(weekly.map(({ count }) => count.k / count.n));
   const verdict: ChangeVerdict = pValue <= CHANGE_P_THRESHOLD ? 'real_change' : 'within_noise';
-  return { verdict, previous, current, pValue };
+  return { verdict, pValue, ...base };
 }
 
 /**

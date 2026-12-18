@@ -19,11 +19,21 @@ const WEEKS = [
   '2026-12-13',
 ];
 
-function weekly(counts: [number, number][]) {
-  return counts.map(([k, n], index) => ({
-    week: WEEKS[index] ?? `w${String(index)}`,
-    count: { k, n },
-  }));
+const TEN_WEEKS = ['2026-10-11', '2026-10-18', ...WEEKS];
+
+/** A question with one [k, n] pair per week of `weeks`; null leaves that week unmeasured. */
+function series(slug: string, counts: ([number, number] | null)[], weeks = WEEKS) {
+  const entries = counts.flatMap((count, index) => {
+    const week = weeks[index];
+    return count === null || week === undefined
+      ? []
+      : [[week, { k: count[0], n: count[1] }] as const];
+  });
+  return { slug, counts: new Map(entries) };
+}
+
+function constant(count: [number, number], length = 8): [number, number][] {
+  return new Array<[number, number]>(length).fill(count);
 }
 
 describe('wilson', () => {
@@ -70,8 +80,8 @@ describe('permutation test', () => {
 
 describe('change test', () => {
   it('reports real_change on full separation', () => {
-    const change = changeTest(
-      weekly([
+    const change = changeTest(WEEKS, [
+      series('q1', [
         [2, 24],
         [3, 24],
         [2, 24],
@@ -81,8 +91,7 @@ describe('change test', () => {
         [12, 24],
         [10, 24],
       ]),
-      { unstablePoolShare: 0 },
-    );
+    ]);
     expect(change.verdict).toBe('real_change');
     expect(change.pValue).toBeCloseTo(2 / 70, 12);
     expect(change.previous.map((week) => week.week)).toEqual(WEEKS.slice(0, 4));
@@ -90,30 +99,63 @@ describe('change test', () => {
   });
 
   it('reports within_noise for a constant series', () => {
-    const change = changeTest(weekly(new Array(8).fill([6, 24])), { unstablePoolShare: 0 });
+    const change = changeTest(WEEKS, [series('q1', constant([6, 24]))]);
     expect(change.verdict).toBe('within_noise');
     expect(change.pValue).toBe(1);
   });
 
-  it('reports insufficient_data for 7 usable weeks', () => {
-    const seven = changeTest(weekly(new Array(7).fill([6, 24])), { unstablePoolShare: 0 });
-    expect(seven.verdict).toBe('insufficient_data');
-    expect(seven.pValue).toBeNull();
-    const withEmptyWeek = changeTest(
-      weekly([...new Array(7).fill([6, 24]), [0, 0]] as [number, number][]),
-      { unstablePoolShare: 0 },
-    );
-    expect(withEmptyWeek.verdict).toBe('insufficient_data');
+  it('reports within_noise for ties across the halves (p = 8/70)', () => {
+    const change = changeTest(WEEKS, [
+      series(
+        'q1',
+        [1, 1, 1, 2, 2, 2, 2, 3].map((k): [number, number] => [k, 24]),
+      ),
+    ]);
+    expect(change.pValue).toBeCloseTo(8 / 70, 12);
+    expect(change.verdict).toBe('within_noise');
   });
 
-  it('reports insufficient_data when replaced questions make up most of the pool', () => {
-    const change = changeTest(weekly(new Array(8).fill([6, 24])), { unstablePoolShare: 0.6 });
+  it('reports insufficient_data for 7 weeks', () => {
+    const seven = changeTest(WEEKS.slice(1), [series('q1', constant([6, 24], 7), WEEKS.slice(1))]);
+    expect(seven.verdict).toBe('insufficient_data');
+    expect(seven.pValue).toBeNull();
+  });
+
+  it('pools only questions answered in all eight weeks', () => {
+    const stable = series('stable', constant([6, 24]));
+    const arrivesLate = series('late', [
+      null,
+      null,
+      null,
+      null,
+      [24, 24],
+      [24, 24],
+      [24, 24],
+      [24, 24],
+    ]);
+    const emptyWeek = series('empty', [...constant([0, 24], 7), [0, 0]]);
+    const change = changeTest(WEEKS, [stable, arrivesLate, emptyWeek]);
+    expect(change.verdict).toBe('within_noise');
+    expect(change.pooledQuestions).toBe(1);
+    expect(change.excludedQuestions).toBe(2);
+    expect(change.current[0]?.count).toEqual({ k: 6, n: 24 });
+  });
+
+  it('reports insufficient_data, with the counts, when no question spans all eight weeks', () => {
+    const change = changeTest(WEEKS, [series('late', [null, ...constant([6, 24], 7)])]);
     expect(change.verdict).toBe('insufficient_data');
+    expect(change.pooledQuestions).toBe(0);
+    expect(change.excludedQuestions).toBe(1);
+    expect(change.previous).toHaveLength(4);
+    expect(change.current).toHaveLength(4);
   });
 
   it('uses only the last eight weeks', () => {
-    const change = changeTest(weekly(new Array(10).fill([6, 24])), { unstablePoolShare: 0 });
-    expect(change.previous).toHaveLength(4);
+    const change = changeTest(TEN_WEEKS, [
+      series('q1', [null, null, ...constant([6, 24])], TEN_WEEKS),
+    ]);
+    expect(change.verdict).toBe('within_noise');
+    expect(change.previous.map((week) => week.week)).toEqual(WEEKS.slice(0, 4));
     expect(change.current).toHaveLength(4);
   });
 });

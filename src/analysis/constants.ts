@@ -27,16 +27,17 @@ export const POSSIBLE_MIN_K_REF = 6;
 export const WILSON_Z_95 = 1.959963984540054;
 /** `real_change` when the permutation p-value is at or below this. */
 export const CHANGE_P_THRESHOLD = 0.05;
-/**
- * The change test is `insufficient_data` when retired or new questions supply more than this share
- * of the pooled answers, since the pool then compares different question sets.
- */
-export const MAX_UNSTABLE_POOL_SHARE = 0.5;
 
 /** Aliases with fewer Hangul syllables than this are dropped. */
 export const MIN_HANGUL_SYLLABLES = 2;
 /** Latin aliases with fewer ASCII letters and digits than this are dropped. */
-export const MIN_LATIN_LETTERS = 3;
+export const MIN_LATIN_ALNUM_CHARS = 3;
 
 /** Longest quote taken from an answer, in UTF-16 code units (JavaScript string length). */
 export const QUOTE_MAX_CHARS = 200;
+/**
+ * A quote needs at least this many letters besides brand names, markup and links; a bare name, a
+ * bold label or "1위 BBQ: 약 2,316개점" falls below it and is used only when nothing else names
+ * the brand.
+ */
+export const MIN_QUOTE_CONTENT_LETTERS = 6;

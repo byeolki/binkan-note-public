@@ -43,8 +43,20 @@ export function isCountableRecord(record: RawRequestRecord): boolean {
   return record.outcome === 'ok' || record.outcome === 'not_modified';
 }
 
+/**
+ * Follows `idAlias` to the final keeper, so a redirect followed by a merge (A -> B -> C) lands on
+ * C. @throws Error when the aliases form a cycle.
+ */
 function resolveEntity(idAlias: Readonly<Record<EntityId, EntityId>>, id: EntityId): EntityId {
-  return idAlias[id] ?? id;
+  const seen = new Set<EntityId>([id]);
+  let current = id;
+  for (let next = idAlias[current]; next !== undefined; next = idAlias[current]) {
+    if (seen.has(next))
+      throw new Error(`idAlias has a cycle through ${[...seen, next].join(' -> ')}`);
+    seen.add(next);
+    current = next;
+  }
+  return current;
 }
 
 function toSurfaceAnswer(
@@ -134,14 +146,20 @@ export interface QuestionStatusInput {
 }
 
 /**
- * Question state for the grid. A retired question stays `retired`. A question whose first measured
- * week falls after `sinceWeek` (a replacement of a retired question, or a 7.2 reader question) is a
- * `new_question`. Old and new are never pooled: every count is keyed by slug, and a retired
- * question's `replaced_by` is never followed.
+ * Question state for the grid. A retired question stays `retired`. A question first measured after
+ * the window's first week (a replacement of a retired question, or a 7.2 reader question) is a
+ * `new_question`; once the window has moved past its first week it is `active`. Old and new are
+ * never pooled: every count is keyed by slug, and a retired question's `replaced_by` is never
+ * followed.
+ *
+ * @param windowStart the first week of the current window, not the first stored week.
  */
-export function questionState(question: QuestionStatusInput, sinceWeek: WeekStart): QuestionState {
+export function questionState(
+  question: QuestionStatusInput,
+  windowStart: WeekStart,
+): QuestionState {
   if (question.status === 'retired') return 'retired';
   const isMeasuredLate =
-    question.firstMeasuredWeek === null || question.firstMeasuredWeek > sinceWeek;
+    question.firstMeasuredWeek === null || question.firstMeasuredWeek > windowStart;
   return isMeasuredLate ? 'new_question' : 'active';
 }
