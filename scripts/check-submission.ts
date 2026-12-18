@@ -12,9 +12,9 @@
 //               --paths-from-file`, so the export and this check share one list.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { extname, join, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 export interface DenyRule {
   label: string;
@@ -29,10 +29,16 @@ export function caseless(text: string): string {
   );
 }
 
-const agentFile = (name: string): DenyRule => ({
-  label: `${name.toUpperCase()}.md`,
-  pattern: `(^|/)${caseless(name)}(\\.[^/]+)?${caseless('.md')}$`,
-});
+/**
+ * Any file whose name is an agent instruction name, alone or followed by a dot: CLAUDE.md,
+ * CLAUDE.local.md, CLAUDE.md.orig, claude.markdown, AGENT.md, agents. Product code never uses
+ * these names; a directory with such a name (src/agents/) is not matched.
+ */
+const AGENT_FILE_NAMES = ['claude', 'agents', 'agent', 'gemini'] as const;
+const agentFiles: DenyRule = {
+  label: 'agent instruction file',
+  pattern: `(^|/)(${AGENT_FILE_NAMES.map(caseless).join('|')})(\\.[^/]*)?$`,
+};
 const directory = (name: string, scope: 'anywhere' | 'root' = 'anywhere'): DenyRule => ({
   label: `${name}/`,
   pattern: `${scope === 'root' ? '^' : '(^|/)'}${caseless(name)}/`,
@@ -47,14 +53,17 @@ const exactName = (name: string): DenyRule => ({
 });
 
 export const DENY_RULES: readonly DenyRule[] = [
-  agentFile('claude'),
-  agentFile('agents'),
-  agentFile('gemini'),
+  agentFiles,
   directory('.claude'),
   directory('.gemini'),
   directory('.codex'),
   directory('.paseo'),
   directory('.agents'),
+  directory('.junie'),
+  directory('.kiro'),
+  directory('.roo'),
+  directory('.continue'),
+  directory('.amazonq'),
   prefix('.cursor'),
   prefix('.aider'),
   prefix('.windsurf'),
@@ -104,6 +113,12 @@ export const ATTRIBUTION = '출처: GenRank.com';
 export const EDITION_MARKER = 'data-testid="header-edition"';
 export const EDITION_LABEL_PATTERN = /\d{4}년 \d{1,2}월 \d{1,2}일 에디션/;
 export const API_KEY_PATTERN = /grk_[A-Za-z0-9_-]{8,}/;
+const API_KEY_PATTERN_ALL = new RegExp(API_KEY_PATTERN.source, 'g');
+
+/** Paths can hold a key too (a file named after one); reports print them with the key masked. */
+export function maskKeys(text: string): string {
+  return text.replace(API_KEY_PATTERN_ALL, 'grk_<masked>');
+}
 /** Bundlers may JSON-escape the slash (`genrank.com\/api`). */
 export const API_HOST_PATTERN = /genrank\.com\\?\/api(?!-key)/;
 export const PLACEHOLDER_TEXT = '작성 예정';
@@ -135,7 +150,7 @@ export function findDenyListedPaths(paths: readonly string[]): string[] {
   const unique = [...new Set(paths.filter((path) => path !== ''))].sort();
   return unique.flatMap((path) => {
     const rule = denyRuleFor(path);
-    return rule === undefined ? [] : [`${path} (deny-list entry ${rule.label})`];
+    return rule === undefined ? [] : [`${maskKeys(path)} (deny-list entry ${rule.label})`];
   });
 }
 
@@ -143,7 +158,8 @@ export function findTopLevelOutsideAllowList(paths: readonly string[]): string[]
   const topLevel = new Set(paths.filter((path) => path !== '').map((path) => path.split('/')[0]));
   return [...topLevel]
     .filter((entry): entry is string => entry !== undefined && !TOP_LEVEL_ALLOW_LIST.has(entry))
-    .sort();
+    .sort()
+    .map(maskKeys);
 }
 
 function linesMatching(file: TextFile, pattern: RegExp): number[] {
@@ -152,8 +168,20 @@ function linesMatching(file: TextFile, pattern: RegExp): number[] {
 
 export function findApiKeys(files: readonly TextFile[]): string[] {
   return files.flatMap((file) =>
-    linesMatching(file, API_KEY_PATTERN).map((line) => `${file.path}:${String(line)}`),
+    linesMatching(file, API_KEY_PATTERN).map((line) => `${maskKeys(file.path)}:${String(line)}`),
   );
+}
+
+export function findKeysInPaths(paths: readonly string[]): string[] {
+  return [...new Set(paths.filter((path) => API_KEY_PATTERN.test(path)))]
+    .sort()
+    .map((path) => `${maskKeys(path)} (file name)`);
+}
+
+export function findKeysInIdentities(identities: readonly CommitMessage[]): string[] {
+  return identities
+    .filter((identity) => API_KEY_PATTERN.test(identity.body))
+    .map((identity) => `${identity.sha} (author or committer)`);
 }
 
 /** Commit header written by `--format` in readHistory; NUL cannot occur inside a diff line. */
@@ -179,7 +207,7 @@ export function findKeysInPatch(patch: string): string[] {
     } else if (line.startsWith('@@')) {
       inHunk = true;
     } else if (inHunk && line.startsWith('+') && API_KEY_PATTERN.test(line)) {
-      found.add(`${commit} ${path}`);
+      found.add(`${commit} ${maskKeys(path)}`);
     }
   }
   return [...found];
@@ -261,6 +289,8 @@ export interface HistoryInputs {
   /** `git log --all -m -p` output with PATCH_COMMIT_HEADER lines. */
   patch: string;
   messages: readonly CommitMessage[];
+  /** Author and committer names and emails of every commit, one entry per commit. */
+  identities: readonly CommitMessage[];
 }
 
 export interface CheckInputs {
@@ -305,10 +335,18 @@ export function runChecks(inputs: CheckInputs): CheckResult[] {
     historyResult('api-key-in-history', (h) => [
       ...findKeysInPatch(h.patch),
       ...findKeysInMessages(h.messages),
+      ...findKeysInIdentities(h.identities),
+      ...findKeysInPaths(h.paths),
     ]),
-    historyResult('top-level-allow-list', () => findTopLevelOutsideAllowList(trackedPaths)),
+    historyResult('top-level-allow-list', (h) => findTopLevelOutsideAllowList(h.paths)),
     historyResult('readme-present', () => findReadmeProblems(trackedFiles)),
-    { name: 'api-key-pattern', failures: findApiKeys([...trackedFiles, ...(dist ?? [])]) },
+    {
+      name: 'api-key-pattern',
+      failures: [
+        ...findKeysInPaths(trackedPaths),
+        ...findApiKeys([...trackedFiles, ...(dist ?? [])]),
+      ],
+    },
     distResult('attribution-on-every-page', () =>
       pages.length === 0 ? ['dist has no HTML pages'] : findPagesWithoutAttribution(pages),
     ),
@@ -329,12 +367,36 @@ export function formatResults(results: readonly CheckResult[]): string {
     .join('\n');
 }
 
+/** Always printed last on success and failure; export-public.sh treats a run without it as failed. */
+export function formatSummary(results: readonly CheckResult[]): string {
+  const skipped = results.filter((result) => result.skipped !== undefined).length;
+  const failed = results.filter((result) => result.failures.length > 0).length;
+  const passed = results.length - skipped - failed;
+  return `check-submission: ${String(passed)} passed, ${String(failed)} failed, ${String(skipped)} skipped`;
+}
+
 function hasNulByte(buffer: Buffer): boolean {
   return buffer.subarray(0, 8000).includes(0);
 }
 
+/**
+ * Pins the settings that change what `git log` prints, so a user's config cannot hide history:
+ * log.showRoot=false drops the root commit's diff, diff.*Prefix settings move the `b/` prefix,
+ * showSignature adds GPG lines and logOutputEncoding re-encodes messages.
+ */
+const GIT_OUTPUT_CONFIG = [
+  'core.quotePath=false',
+  'log.showRoot=true',
+  'log.showSignature=false',
+  'diff.noprefix=false',
+  'diff.mnemonicPrefix=false',
+  'i18n.logOutputEncoding=UTF-8',
+  'color.ui=never',
+];
+
 function git(root: string, args: readonly string[]): string {
-  return execFileSync('git', ['-C', root, '-c', 'core.quotePath=false', ...args], {
+  const config = GIT_OUTPUT_CONFIG.flatMap((setting) => ['-c', setting]);
+  return execFileSync('git', ['-C', root, ...config, ...args], {
     encoding: 'utf8',
     maxBuffer: 1024 * 1024 * 1024,
   });
@@ -358,7 +420,8 @@ function readTrackedFiles(root: string, paths: readonly string[]): TextFile[] {
     const absolute = join(root, path);
     if (!isRegularFile(absolute)) return [];
     const buffer = readFileSync(absolute);
-    return hasNulByte(buffer) ? [] : [{ path, content: buffer.toString('utf8') }];
+    // latin1 keeps every byte, so the ASCII key pattern still matches inside a binary file.
+    return [{ path, content: buffer.toString(hasNulByte(buffer) ? 'latin1' : 'utf8') }];
   });
 }
 
@@ -372,24 +435,40 @@ export function parseCommitMessages(output: string): CommitMessage[] {
 }
 
 function readHistory(root: string, trackedPaths: readonly string[]): HistoryInputs {
-  // -m lists files a merge adds relative to each parent; plain `log` prints no file list for merges.
+  // --diff-merges=separate lists files a merge adds relative to each parent; plain `log` prints
+  // no file list for merges, and a bare -m follows the user's log.diffMerges setting.
   const historyPaths = splitNul(
-    git(root, ['log', '--all', '-m', '-z', '--no-renames', '--name-only', '--format=']),
+    git(root, [
+      'log',
+      '--all',
+      '--diff-merges=separate',
+      '-z',
+      '--no-renames',
+      '--name-only',
+      '--format=',
+    ]),
   );
   return {
     paths: [...historyPaths, ...trackedPaths],
     patch: git(root, [
       'log',
       '--all',
-      '-m',
+      '--diff-merges=separate',
       '-p',
+      '--root',
       '--text',
       '--no-color',
       '--no-ext-diff',
+      '--no-textconv',
       '--no-renames',
+      '--src-prefix=a/',
+      '--dst-prefix=b/',
       `--format=%x00commit%x20%H`,
     ]),
     messages: parseCommitMessages(git(root, ['log', '--all', '--format=%H%x00%B%x00'])),
+    identities: parseCommitMessages(
+      git(root, ['log', '--all', '--format=%H%x00%an <%ae>%n%cn <%ce>%x00']),
+    ),
   };
 }
 
@@ -471,6 +550,7 @@ function main(): void {
   const results = checkRepository(options);
   console.log(formatResults(results));
   const failed = results.filter((result) => result.failures.length > 0);
+  console.log(formatSummary(results));
   if (failed.length > 0) {
     console.error(
       `\n${String(failed.length)} check(s) failed: ${failed.map((r) => r.name).join(', ')}`,
@@ -479,7 +559,13 @@ function main(): void {
   }
 }
 
-const entry = process.argv[1];
-if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
+/** Resolves both sides through symlinks, so a run through a linked path still reaches main(). */
+function isEntryModule(): boolean {
+  const entry = process.argv[1];
+  if (entry === undefined || !existsSync(entry)) return false;
+  return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+}
+
+if (isEntryModule()) {
   main();
 }

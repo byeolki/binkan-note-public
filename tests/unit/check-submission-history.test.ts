@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -53,10 +53,13 @@ function cleanRepo(): string {
   return repo;
 }
 
-function check(repo: string): CheckResult[] {
+const SCRIPT = join(import.meta.dirname, '../../scripts/check-submission.ts');
+const TSX = join(import.meta.dirname, '../../node_modules/.bin/tsx');
+
+function check(repo: string, treeOnly = false): CheckResult[] {
   return checkRepository({
     root: repo,
-    treeOnly: false,
+    treeOnly,
     noDist: true,
     dist: null,
     printFilterPaths: false,
@@ -127,7 +130,7 @@ describe('checkRepository on real history', () => {
     git(repo, 'rm', '--quiet', 'CLAUDE.md');
     commit(repo, 'chore: tidy');
     expect(failuresOf(check(repo), 'deny-listed-paths-in-history')).toEqual([
-      'CLAUDE.md (deny-list entry CLAUDE.md)',
+      'CLAUDE.md (deny-list entry agent instruction file)',
     ]);
   });
 
@@ -138,7 +141,7 @@ describe('checkRepository on real history', () => {
     commit(repo, 'chore: notes');
     const results = check(repo);
     expect(failuresOf(results, 'deny-listed-paths-in-history')).toEqual([
-      'claude.md (deny-list entry CLAUDE.md)',
+      'claude.md (deny-list entry agent instruction file)',
     ]);
     expect(failuresOf(results, 'top-level-allow-list')).toEqual(['claude.md', 'notes']);
   });
@@ -148,6 +151,108 @@ describe('checkRepository on real history', () => {
     write(repo, 'README.md', '# x\n');
     commit(repo, 'docs: shorten readme');
     expect(failedNames(check(repo))).toEqual(['readme-present']);
+  });
+
+  it('applies the top-level allow-list to a path that was added and later removed', () => {
+    const repo = cleanRepo();
+    write(repo, 'notes/plan.md', 'private plan\n');
+    commit(repo, 'docs: plan');
+    rmSync(join(repo, 'notes'), { recursive: true });
+    commit(repo, 'docs: drop plan');
+    const results = check(repo);
+    expect(failedNames(results)).toEqual(['top-level-allow-list']);
+    expect(failuresOf(results, 'top-level-allow-list')).toEqual(['notes']);
+  });
+
+  it('sees agent file variants that were added and later removed', () => {
+    const repo = cleanRepo();
+    write(repo, 'src/CLAUDE.md.bak', 'x\n');
+    write(repo, 'src/.junie/guidelines.md', 'x\n');
+    write(repo, 'src/AGENT.md', 'x\n');
+    commit(repo, 'chore: leftovers');
+    git(repo, 'rm', '--quiet', '-r', 'src/CLAUDE.md.bak', 'src/.junie', 'src/AGENT.md');
+    commit(repo, 'chore: tidy');
+    expect(failuresOf(check(repo), 'deny-listed-paths-in-history')).toEqual([
+      'src/.junie/guidelines.md (deny-list entry .junie/)',
+      'src/AGENT.md (deny-list entry agent instruction file)',
+      'src/CLAUDE.md.bak (deny-list entry agent instruction file)',
+    ]);
+  });
+
+  it('ignores user log settings that would hide a key in the root commit', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'bn-check-history-'));
+    created.push(repo);
+    git(repo, 'init', '--quiet', '--initial-branch=main');
+    const hostileConfig: readonly (readonly [string, string])[] = [
+      ['log.showRoot', 'false'],
+      ['log.diffMerges', 'first-parent'],
+      ['diff.noprefix', 'true'],
+      ['diff.mnemonicPrefix', 'true'],
+      ['color.ui', 'always'],
+    ];
+    for (const [key, value] of hostileConfig) {
+      git(repo, 'config', key, value);
+    }
+    write(repo, 'README.md', '# x\n\n## AI 도구 사용\n\n- none\n');
+    write(repo, 'src/leak.ts', `export const key = '${FAKE_KEY}';\n`);
+    commit(repo, 'feat: initial');
+    const rootSha = git(repo, 'rev-parse', 'HEAD').trim();
+    rmSync(join(repo, 'src/leak.ts'));
+    commit(repo, 'fix: remove client');
+    const results = check(repo);
+    expect(failedNames(results)).toEqual(['api-key-in-history']);
+    expect(failuresOf(results, 'api-key-in-history')).toEqual([`${rootSha} src/leak.ts`]);
+  });
+
+  it('fails on a key in a removed file name and in an author identity, without echoing it', () => {
+    const repo = cleanRepo();
+    write(repo, `src/${FAKE_KEY}.txt`, 'x\n');
+    commit(repo, 'chore: add file');
+    rmSync(join(repo, `src/${FAKE_KEY}.txt`));
+    commit(repo, 'chore: drop file');
+    git(
+      repo,
+      'commit',
+      '--quiet',
+      '--allow-empty',
+      '-m',
+      'chore: empty',
+      '--author',
+      `${FAKE_KEY} <a@example.com>`,
+    );
+    const sha = git(repo, 'rev-parse', 'HEAD').trim();
+    const failures = failuresOf(check(repo), 'api-key-in-history');
+    expect(failures).toEqual([`${sha} (author or committer)`, 'src/grk_<masked>.txt (file name)']);
+    expect(failures.join('\n')).not.toContain(FAKE_KEY);
+  });
+
+  it('reads tracked files with NUL bytes for keys in tree-only mode', () => {
+    const repo = cleanRepo();
+    writeFileSync(
+      join(repo, 'src/blob.bin'),
+      Buffer.concat([Buffer.from([0, 1, 2]), Buffer.from(FAKE_KEY)]),
+    );
+    commit(repo, 'chore: blob');
+    expect(failuresOf(check(repo, true), 'api-key-pattern')).toEqual(['src/blob.bin:1']);
+  });
+
+  it('runs and fails when started through a symlinked path', () => {
+    const repo = cleanRepo();
+    write(repo, 'CLAUDE.md', 'x\n');
+    commit(repo, 'chore: agent file');
+    const links = mkdtempSync(join(tmpdir(), 'bn-check-link-'));
+    created.push(links);
+    const linkedScript = join(links, 'check-submission.ts');
+    symlinkSync(SCRIPT, linkedScript);
+    const linkedRepo = join(links, 'repo');
+    symlinkSync(repo, linkedRepo);
+    const run = spawnSync(TSX, [linkedScript, '--root', linkedRepo, '--no-dist'], {
+      encoding: 'utf8',
+      env: GIT_ENV,
+    });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain('FAIL deny-listed-paths-in-history');
+    expect(run.stdout).toMatch(/^check-submission: \d+ passed, 2 failed, 4 skipped$/m);
   });
 
   it('skips tracked symlinks when reading files', () => {

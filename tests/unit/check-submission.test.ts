@@ -5,8 +5,12 @@ import {
   DENY_RULES,
   findApiKeys,
   findDenyListedPaths,
+  findKeysInIdentities,
   findKeysInMessages,
   findKeysInPatch,
+  findKeysInPaths,
+  formatSummary,
+  maskKeys,
   findReadmeProblems,
   findTopLevelOutsideAllowList,
   markedElementText,
@@ -80,6 +84,19 @@ describe('findDenyListedPaths', () => {
       '.agents/skills/a.md',
       'Docs/x.md',
       'OPS/run.sh',
+      'src/CLAUDE.md.bak',
+      'CLAUDE.md.orig',
+      'claude.markdown',
+      'AGENT.md',
+      'pkg/agent.md',
+      'src/claude.ts',
+      'agents',
+      '.junie/guidelines.md',
+      'src/.junie/a.md',
+      '.kiro/steering/a.md',
+      '.roo/rules/a.md',
+      '.continue/config.yaml',
+      '.amazonq/rules/a.md',
     ];
     const result = findDenyListedPaths(flagged);
     expect(result).toHaveLength(flagged.length);
@@ -97,7 +114,10 @@ describe('findDenyListedPaths', () => {
       '.github/workflows/ci.yml',
       'src/environment.ts',
       'src/agents/a.ts',
-      'src/claude.ts',
+      'src/agentic.ts',
+      'src/claudette.md',
+      'src/geminis/a.ts',
+      '.roomodes',
       '.github/workflows/instructions.yml',
       'mcp.json',
       '',
@@ -241,6 +261,30 @@ describe('commit messages', () => {
   });
 });
 
+describe('keys outside file contents', () => {
+  it('flags key-shaped file names and masks the key in the report', () => {
+    expect(findKeysInPaths(['src/a.ts', `src/${FAKE_KEY}.txt`, `src/${FAKE_KEY}.txt`])).toEqual([
+      'src/grk_<masked>.txt (file name)',
+    ]);
+  });
+
+  it('flags keys in author or committer identities', () => {
+    const identities = [
+      { sha: 'aaa', body: 'Test <test@example.com>\nTest <test@example.com>' },
+      { sha: 'bbb', body: `${FAKE_KEY} <x@example.com>\nTest <test@example.com>` },
+    ];
+    expect(findKeysInIdentities(identities)).toEqual(['bbb (author or committer)']);
+  });
+
+  it('masks keys in every reported path', () => {
+    expect(maskKeys(`a/${FAKE_KEY}/b`)).toBe('a/grk_<masked>/b');
+    const denied = findDenyListedPaths([`docs/${FAKE_KEY}.md`]);
+    expect(denied).toEqual(['docs/grk_<masked>.md (deny-list entry docs/)']);
+    expect(findTopLevelOutsideAllowList([`${FAKE_KEY}/a`])).toEqual(['grk_<masked>']);
+    expect(findApiKeys([file(`src/${FAKE_KEY}`, FAKE_KEY)])).toEqual(['src/grk_<masked>:1']);
+  });
+});
+
 describe('top-level allow-list and README', () => {
   it('flags top-level entries outside the allow-list', () => {
     const paths = ['src/a.ts', 'README.md', 'notes/a.md', 'package.json', 'scratch.txt'];
@@ -263,6 +307,7 @@ describe('runChecks', () => {
     paths: ['src/a.ts', 'README.md'],
     patch: '',
     messages: [{ sha: 'aaa', body: 'feat: a\n' }],
+    identities: [{ sha: 'aaa', body: 'Test <test@example.com>\nTest <test@example.com>' }],
   };
   const readme = file('README.md', '## AI 도구 사용\n');
   const clean = {
@@ -325,9 +370,28 @@ describe('runChecks', () => {
     const results = runChecks({ ...clean, history: { ...history, paths: ['CLAUDE.md'] } });
     const text = formatResults(results);
     expect(text).toContain(
-      'FAIL deny-listed-paths-in-history (1)\n  - CLAUDE.md (deny-list entry CLAUDE.md)',
+      'FAIL deny-listed-paths-in-history (1)\n  - CLAUDE.md (deny-list entry agent instruction file)',
     );
     expect(text).toContain('PASS api-key-pattern');
+  });
+
+  it('applies the top-level allow-list to every path in history', () => {
+    const paths = [...history.paths, 'notes/plan.md'];
+    const results = runChecks({ ...clean, history: { ...history, paths } });
+    expect(results.find((r) => r.name === 'top-level-allow-list')?.failures).toEqual(['notes']);
+  });
+
+  it('scans tracked file names for keys in tree-only mode', () => {
+    const trackedPaths = [...clean.trackedPaths, `src/${FAKE_KEY}.txt`];
+    const results = runChecks({ ...clean, history: null, trackedPaths });
+    expect(results.find((r) => r.name === 'api-key-pattern')?.failures).toEqual([
+      'src/grk_<masked>.txt (file name)',
+    ]);
+  });
+
+  it('summarises passed, failed and skipped checks', () => {
+    const results = runChecks({ ...clean, history: null, dist: [] });
+    expect(formatSummary(results)).toBe('check-submission: 4 passed, 1 failed, 4 skipped');
   });
 });
 
