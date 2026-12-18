@@ -1,0 +1,35 @@
+---
+import type { GapItem } from '@contracts/types.ts';
+import Derived from './Derived.astro';
+import { benchmarkLine, countLine, intervalRange, ratioFigure } from './copy.ts';
+
+interface Props {
+  gap: GapItem;
+  brandName: string;
+}
+
+const { gap, brandName } = Astro.props;
+---
+
+<div class="compare" data-testid="gap-compare">
+  <div class="compare-side">
+    <p class="compare-label">{brandName}</p>
+    <p class="figure" aria-hidden="true">
+      <Derived>{ratioFigure(gap.brandRate)}</Derived>
+    </p>
+    <p class="compare-detail">
+      <Derived>{countLine(gap.brandRate)}</Derived>
+      <span>{intervalRange(gap.brandRate)}</span>
+    </p>
+  </div>
+  <div class="compare-side">
+    <p class="compare-label">비교 브랜드</p>
+    <p class="figure" aria-hidden="true">
+      <Derived>{ratioFigure(gap.benchmark.rate)}</Derived>
+    </p>
+    <p class="compare-detail">
+      <Derived>{benchmarkLine(gap.benchmark.rate)}</Derived>
+      <span>{intervalRange(gap.benchmark.rate)}</span>
+    </p>
+  </div>
+</div>

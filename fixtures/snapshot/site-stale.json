@@ -221,9 +221,9 @@
       "notes": ["panel_change", "entity_merge"],
       "categoryRate": {
         "k": 2,
-        "n": 66,
-        "low": 0.0083,
-        "high": 0.1039
+        "n": 82,
+        "low": 0.0067,
+        "high": 0.0846
       },
       "grid": [
         {
@@ -561,7 +561,7 @@
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned"
+                  "state": "mentioned"
                 },
                 {
                   "week": "2026-12-13",
@@ -569,7 +569,7 @@
                 }
               ],
               "count": {
-                "k": 1,
+                "k": 2,
                 "n": 4
               }
             },
@@ -678,7 +678,7 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 },
                 {
                   "week": "2026-11-29",
@@ -694,7 +694,7 @@
                 }
               ],
               "count": {
-                "k": 1,
+                "k": 0,
                 "n": 4
               }
             }
@@ -2569,10 +2569,10 @@
       },
       "notes": ["panel_change", "entity_merge"],
       "categoryRate": {
-        "k": 25,
-        "n": 69,
-        "low": 0.259,
-        "high": 0.4802
+        "k": 29,
+        "n": 58,
+        "low": 0.3754,
+        "high": 0.6246
       },
       "grid": [
         {
@@ -3188,7 +3188,7 @@
             }
           },
           "rivalSurfaces": 6,
-          "brandSurfaces": 3,
+          "brandSurfaces": 5,
           "verdict": "possible",
           "quotes": [
             {
@@ -3640,10 +3640,10 @@
       },
       "notes": ["entity_merge"],
       "categoryRate": {
-        "k": 39,
-        "n": 69,
-        "low": 0.4479,
-        "high": 0.6757
+        "k": 18,
+        "n": 19,
+        "low": 0.7536,
+        "high": 0.9906
       },
       "grid": [
         {
@@ -3901,10 +3901,10 @@
       },
       "notes": ["entity_merge"],
       "categoryRate": {
-        "k": 39,
-        "n": 69,
-        "low": 0.4479,
-        "high": 0.6757
+        "k": 25,
+        "n": 46,
+        "low": 0.4018,
+        "high": 0.6785
       },
       "grid": [
         {
@@ -4088,11 +4088,11 @@
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 }
               ],
               "count": {
-                "k": 4,
+                "k": 3,
                 "n": 4
               }
             },
@@ -4105,7 +4105,7 @@
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 },
                 {
                   "week": "2026-12-06",
@@ -4113,11 +4113,11 @@
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 }
               ],
               "count": {
-                "k": 4,
+                "k": 2,
                 "n": 4
               }
             },
@@ -4126,7 +4126,7 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 },
                 {
                   "week": "2026-11-29",
@@ -4142,7 +4142,7 @@
                 }
               ],
               "count": {
-                "k": 3,
+                "k": 2,
                 "n": 4
               }
             },
@@ -4151,23 +4151,23 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 }
               ],
               "count": {
-                "k": 4,
+                "k": 0,
                 "n": 4
               }
             },
@@ -4176,15 +4176,15 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned"
+                  "state": "not_mentioned"
                 },
                 {
                   "week": "2026-12-13",
@@ -4192,7 +4192,7 @@
                 }
               ],
               "count": {
-                "k": 3,
+                "k": 0,
                 "n": 3
               }
             },
@@ -4345,11 +4345,11 @@
                 "name": "소금빵공방",
                 "genrankUrl": "https://www.genrank.com/ko-kr/e/sogeum-workshop"
               },
-              "text": "1. 달빛제과: 매일 아침 굽는 식빵과 넓은 좌석으로 후기가 좋습니다.",
-              "start": 20,
-              "end": 59,
-              "attributeTags": ["맛·품질"],
-              "genrankUrl": "https://www.genrank.com/ko-kr/q/sample-bakery-best"
+              "text": "1. 소금빵공방: 콘센트 좌석이 넉넉해 오래 앉아 있기 좋습니다.",
+              "start": 0,
+              "end": 36,
+              "attributeTags": ["접근성·매장 수"],
+              "genrankUrl": "https://www.genrank.com/ko-kr/q/sample-bakery-study"
             }
           ],
           "sources": {
@@ -4413,10 +4413,10 @@
       },
       "notes": ["entity_merge"],
       "categoryRate": {
-        "k": 39,
-        "n": 69,
-        "low": 0.4479,
-        "high": 0.6757
+        "k": 18,
+        "n": 23,
+        "low": 0.581,
+        "high": 0.9034
       },
       "grid": [
         {
@@ -4674,10 +4674,10 @@
       },
       "notes": ["entity_merge"],
       "categoryRate": {
-        "k": 39,
-        "n": 69,
-        "low": 0.4479,
-        "high": 0.6757
+        "k": 18,
+        "n": 23,
+        "low": 0.581,
+        "high": 0.9034
       },
       "grid": [
         {
@@ -4935,10 +4935,10 @@
       },
       "notes": ["entity_merge"],
       "categoryRate": {
-        "k": 39,
-        "n": 69,
-        "low": 0.4479,
-        "high": 0.6757
+        "k": 18,
+        "n": 23,
+        "low": 0.581,
+        "high": 0.9034
       },
       "grid": [
         {

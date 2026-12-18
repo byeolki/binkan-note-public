@@ -1,0 +1,108 @@
+---
+import '../styles/global.css';
+import {
+  ATTRIBUTION,
+  GENRANK_HOME,
+  LIMITS,
+  LIMITS_TITLE,
+  SAMPLE_BANNER,
+  kstDateTime,
+  staleBanner,
+} from '../components/copy.ts';
+import { getSite } from '../components/site-data.ts';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const { manifest } = getSite();
+const { provenance } = manifest;
+const pageTitle = title === '' ? '빈칸노트' : `${title} | 빈칸노트`;
+---
+
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {description !== undefined && <meta name="description" content={description} />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      본문으로 건너뛰기
+    </a>
+    {manifest.dataMode === 'sample' && (
+      <p class="banner banner-sample" data-testid="sample-banner">
+        {SAMPLE_BANNER}
+      </p>
+    )}
+    {manifest.newerRunAtBuild !== null && (
+      <p class="banner banner-stale" data-testid="stale-banner" role="status">
+        {staleBanner(manifest.editionLabel)}
+      </p>
+    )}
+    <header class="site-header">
+      <div class="wrap site-header-inner">
+        <a class="site-name" href="/">
+          빈칸노트
+        </a>
+        <p class="edition-meta" data-testid="header-edition">
+          <span>{manifest.editionLabel}</span>
+          <a href={GENRANK_HOME}>{ATTRIBUTION}</a>
+        </p>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <slot />
+    </main>
+    <aside class="wrap limits" aria-labelledby="limits-title" data-testid="limits">
+      <h2 id="limits-title">{LIMITS_TITLE}</h2>
+      <ul>
+        {LIMITS.map((line) => (
+          <li>{line}</li>
+        ))}
+      </ul>
+    </aside>
+    <footer class="site-footer" data-testid="provenance">
+      <div class="wrap footer-grid">
+        <div>
+          <p class="footer-attribution">
+            <a href={GENRANK_HOME}>{ATTRIBUTION}</a>
+          </p>
+          <p>{manifest.editionLabel}</p>
+        </div>
+        <dl class="provenance">
+          <div>
+            <dt>실행 ID</dt>
+            <dd data-testid="run-id">{provenance.runId}</dd>
+          </div>
+          <div>
+            <dt>수집 시각</dt>
+            <dd data-testid="fetched-at">
+              <time datetime={provenance.fetchedAt}>{kstDateTime(provenance.fetchedAt)}</time>
+            </dd>
+          </div>
+          <div>
+            <dt>API 요청 수</dt>
+            <dd data-testid="request-count">{provenance.requestCount}회</dd>
+          </div>
+          <div>
+            <dt>사용한 API 경로</dt>
+            <dd>
+              <ul class="routes">
+                {provenance.routes.map((route) => (
+                  <li>
+                    <code>{route.route}</code> {route.count}회
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </footer>
+  </body>
+</html>

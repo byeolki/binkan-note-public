@@ -1,0 +1,15 @@
+---
+import type { WeekStart } from '@contracts/types.ts';
+import { ATTRIBUTION, editionLabelFor } from './copy.ts';
+
+interface Props {
+  week: WeekStart;
+}
+
+const { week } = Astro.props;
+---
+
+<p class="source-line" data-source-line data-week={week}>
+  <span>{ATTRIBUTION}</span>
+  <span data-edition>{editionLabelFor(week)}</span>
+</p>
