@@ -1,0 +1,45 @@
+{
+  "name": "binkan-note",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "astro check && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "build": "astro build",
+    "preview": "astro preview --port 4321",
+    "probe": "tsx scripts/probe.ts",
+    "prefetch": "tsx scripts/prefetch.ts",
+    "derive": "tsx scripts/derive.ts"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.5.2",
+    "tailwindcss": "4.3.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "eslint-plugin-astro": "3.2.3",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  }
+}
