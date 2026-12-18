@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { ACTIONABLE_SHARE_DESCRIPTION_KO } from '../../src/analysis/actions.ts';
+import { ACTIONABLE_SHARE_DESCRIPTION_KO, MAX_ACTIONS } from '../../src/analysis/actions.ts';
 import { pageCheckFetchLine } from '../../src/components/about-copy.ts';
 import {
   RANK_BAND_UNAVAILABLE,
@@ -19,7 +19,6 @@ import type { BrandIndexEntry, DerivedSite, Worklist } from '../../src/contracts
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
 const SCREENS_DIR = 'test-results/screens';
 const DESKTOP_FOLD = 800;
-const MAX_ACTIONS = 5;
 const ABOUT_HEADINGS = [
   '화면의 숫자 읽는 법',
   '브랜드 언급 비율',
@@ -129,6 +128,15 @@ test.describe('search on /', () => {
     await page.screenshot({ path: `${SCREENS_DIR}/${info.project.name}-search-uncovered.png` });
   });
 
+  test('a partly typed host matches live through its labels', async ({ page }) => {
+    const host = hostBrand.websiteHosts[0] ?? '';
+    const label = host.slice(0, host.indexOf('.'));
+    await page.goto('/');
+    // A different suffix than the stored host: only the labels before it can match.
+    await page.locator('[data-search-input]').first().fill(`${label}.co`);
+    await expect(page.locator(`[data-search-brand="${hostBrand.id}"]`)).toBeVisible();
+  });
+
   test('a near miss asks about the closest covered brand first', async ({ page }) => {
     const near = `${singleBrand.name.slice(0, -1)}빵`;
     await page.goto('/');
@@ -213,6 +221,15 @@ test.describe('checklist page', () => {
       const items = page.locator('[data-action]');
       await expect(items).toHaveCount(Math.min(worklist.actions.length, MAX_ACTIONS));
       await expect(page.getByText('권하지 않는 방법')).toBeVisible();
+      const levels = await page
+        .locator('main :is(h1, h2, h3, h4, h5, h6)')
+        .evaluateAll((nodes) => nodes.map((node) => Number(node.tagName.slice(1))));
+      for (const [index, level] of levels.entries()) {
+        if (index > 0)
+          expect(level, `heading ${String(index)}`).toBeLessThanOrEqual(
+            (levels[index - 1] ?? 0) + 1,
+          );
+      }
       if (worklist.actions.length === 0) {
         await expect(page.getByTestId('no-actions')).toBeVisible();
         return;
@@ -226,6 +243,13 @@ test.describe('checklist page', () => {
           `할 일: ${nextStepFor(action.label) ?? ''}`,
         );
         await expect(item.locator('details.evidence')).toHaveAttribute('open', '');
+        await expect(item.locator('details.evidence summary')).toHaveText(
+          `근거 ${String(action.evidenceCount)}건 보기`,
+        );
+        const itemText = (await item.textContent()) ?? '';
+        expect(itemText.split('그 답변에 나온 경쟁').length - 1).toBe(
+          action.rivals.length > 0 ? 1 : 0,
+        );
         const slugs = [...new Set(action.evidence.map((ref) => ref.questionSlug))];
         await expect(item.locator('[data-evidence-question]')).toHaveCount(slugs.length);
         for (const href of await item
@@ -337,6 +361,44 @@ test.describe('/about', () => {
   });
 });
 
+/**
+ * Labels that overlap the line segment next to their point or any point marker. Runs in the page;
+ * the segment is sampled because the line is straight between neighbouring points.
+ */
+function labelCrossings(svg: SVGSVGElement): string[] {
+  const SAMPLES = 40;
+  const centres = [...svg.querySelectorAll('circle.rank-point')].map((node) => {
+    const circle = node as SVGCircleElement;
+    return { x: circle.cx.baseVal.value, y: circle.cy.baseVal.value, r: circle.r.baseVal.value };
+  });
+  const labels = [...svg.querySelectorAll<SVGTextElement>('[data-rank-label]')];
+  const problems: string[] = [];
+  for (const [index, label] of labels.entries()) {
+    const box = label.getBBox();
+    const inside = (px: number, py: number): boolean =>
+      px >= box.x && px <= box.x + box.width && py >= box.y && py <= box.y + box.height;
+    const isFirst = index === 0 && labels.length > 1;
+    const [from, to] = isFirst ? [centres[0], centres[1]] : [centres.at(-1), centres.at(-2)];
+    if (from !== undefined && to !== undefined) {
+      for (let step = 0; step <= SAMPLES; step += 1) {
+        const t = step / SAMPLES;
+        if (inside(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)) {
+          problems.push(`${label.textContent ?? ''} crosses the line`);
+          break;
+        }
+      }
+    }
+    for (const c of centres) {
+      const nearestX = Math.max(box.x, Math.min(c.x, box.x + box.width));
+      const nearestY = Math.max(box.y, Math.min(c.y, box.y + box.height));
+      if (Math.hypot(c.x - nearestX, c.y - nearestY) < c.r) {
+        problems.push(`${label.textContent ?? ''} touches a point`);
+      }
+    }
+  }
+  return problems;
+}
+
 test.describe('audit page header', () => {
   for (const worklist of site.worklists) {
     test(`rank history and change counts on ${auditPath(worklist)}`, async ({ page }) => {
@@ -371,6 +433,8 @@ test.describe('audit page header', () => {
           expect(box.top).toBeGreaterThanOrEqual(0);
           expect(box.bottom).toBeLessThanOrEqual(box.height);
         }
+        const crossings = await history.locator('svg.rank-chart').evaluate(labelCrossings);
+        expect(crossings).toEqual([]);
       }
       if (worklist.notes.length + worklist.change.notes.length > 0) {
         await expect(
