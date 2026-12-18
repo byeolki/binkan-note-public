@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -19,7 +19,7 @@ import {
   runPageChecks,
   type PageTarget,
 } from '../../src/pipeline/pagecheck.ts';
-import type { BrandMatch, BrandTerms, MatchBrands } from '../../src/pipeline/ports.ts';
+import { brandTerms, type BrandTerms } from '../../src/analysis/mention.ts';
 import { tempDir } from './helpers.ts';
 
 const PAGES = 'fixtures/pages';
@@ -32,26 +32,11 @@ const EUC_KR_PAGE = readFileSync(join(PAGES, 'euc-kr-review.bin'));
 const START = Date.parse('2026-12-15T00:00:00.000Z');
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const COMPOSE: BrandTerms = { id: 'compose', aliases: ['컴포즈커피'] };
-const MEGA: BrandTerms = { id: 'mega', aliases: ['메가MGC커피', '메가커피'] };
-const PAUL: BrandTerms = { id: 'paul', aliases: ['Paul Bassett', '폴바셋'] };
-const STARBUCKS: BrandTerms = { id: 'starbucks', aliases: ['스타벅스'] };
+const COMPOSE: BrandTerms = brandTerms({ id: 'compose', name: '컴포즈커피' });
+const MEGA: BrandTerms = brandTerms({ id: 'mega', name: '메가MGC커피', aliases: ['메가커피'] });
+const PAUL: BrandTerms = brandTerms({ id: 'paul', name: 'Paul Bassett', aliases: ['폴바셋'] });
+const STARBUCKS: BrandTerms = brandTerms({ id: 'starbucks', name: '스타벅스' });
 const BRANDS = [COMPOSE, MEGA, PAUL, STARBUCKS];
-
-/** Stand-in for src/analysis/mention.ts: spacing-insensitive substring counts. */
-const fakeMatch: MatchBrands = (text, brands) => {
-  const stripped = text.toLowerCase().replace(/\s+/g, '');
-  const out: Record<string, BrandMatch> = {};
-  for (const brand of brands) {
-    let chars = 0;
-    for (const alias of brand.aliases) {
-      const needle = alias.toLowerCase().replace(/\s+/g, '');
-      chars += (stripped.split(needle).length - 1) * needle.length;
-    }
-    out[brand.id] = { matchedChars: chars, ambiguous: false };
-  }
-  return out;
-};
 
 type Handler = () => Response | Promise<Response>;
 
@@ -82,7 +67,6 @@ function setup(routes: Record<string, Handler>, startMs = START) {
   const options = {
     dir,
     fetch: fetchImpl,
-    match: fakeMatch,
     now: () => new Date(clock),
     sleep: (ms: number) => {
       sleeps.push(ms);
@@ -311,7 +295,8 @@ describe('page check helpers', () => {
     for (const target of targets) {
       expect(target.brands.length).toBeGreaterThan(0);
       for (const brand of target.brands) {
-        expect(site.brands.find((entry) => entry.id === brand.id)?.aliases).toEqual(brand.aliases);
+        const entry = site.brands.find((candidate) => candidate.id === brand.id);
+        expect(entry && brandTerms(entry)).toEqual(brand);
       }
     }
   });
@@ -360,13 +345,10 @@ describe('page check robustness (item 7)', () => {
       [`${base}/boom`]: () => html(BRAND_PAGE),
       [`${base}/fine`]: () => html(PLAIN_PAGE),
     });
-    const throwing: MatchBrands = (pageText, brands) => {
-      if (pageText.includes('컴포즈')) throw new Error('matcher failure');
-      return fakeMatch(pageText, brands);
-    };
-    const summary = await runPageChecks(
+    // A stored record the contract schema refuses makes the check throw before any request.
+    writeFileSync(join(env.dir, pageCheckFileName(`${base}/boom`)), '{"schemaVersion": 2}');
+    const summary = await env.run(
       ['bad-location', 'boom', 'fine'].map((path) => ({ url: `${base}/${path}`, brands: BRANDS })),
-      { ...env.options, match: throwing },
     );
     expect(env.record(`${base}/bad-location`)).toMatchObject({
       status: 'unreachable',
@@ -526,5 +508,75 @@ describe('page decoding (item 7)', () => {
       status: 'unreachable',
       reason: 'not_html',
     });
+  });
+});
+
+describe('page check matcher wiring (round 2, item 7)', () => {
+  it('leaves brands without usable terms out of the targets, and pages with none at all', () => {
+    const site = loadDerivedSite('fixtures/snapshot/site.json');
+    const [first, ...rest] = site.brands;
+    if (!first) throw new Error('fixture has no brands');
+    const short = { ...first, id: 'short', name: '합', aliases: ['합'] };
+    const withShort = { ...site, brands: [short, ...rest, first] };
+    const targets = pageTargetsFromSite(withShort);
+    expect(targets.flatMap((target) => target.brands.map((brand) => brand.id))).not.toContain(
+      'short',
+    );
+    const onlyShort = { ...site, brands: [short] };
+    expect(pageTargetsFromSite(onlyShort)).toEqual([]);
+  });
+
+  it('matches with the shared matcher: stoplisted terms alone count as ambiguous', async () => {
+    const url = 'https://tea.example.com/post';
+    const env = setup({
+      'https://tea.example.com/robots.txt': () => text('', 404),
+      [url]: () => html('<p>오늘은 공차에서 밀크티를 마셨다.</p>'),
+    });
+    const gongcha = brandTerms({ id: 'gongcha', name: '공차' });
+    await env.run([{ url, brands: [gongcha, COMPOSE] }]);
+    expect(env.record(url)).toMatchObject({
+      status: 'fetched',
+      matchedChars: { gongcha: 2, compose: 0 },
+      ambiguous: { gongcha: true, compose: false },
+    });
+  });
+});
+
+describe('page check schemes (round 2, item 8)', () => {
+  it('fetches only http and https URLs and stores others as not_checked/policy', async () => {
+    const env = setup({});
+    const urls = ['ftp://files.example.com/a.html', 'file:///etc/hosts', 'data:text/html,hi'];
+    await env.run(urls.map((url) => ({ url, brands: BRANDS })));
+    for (const url of urls) {
+      expect(env.record(url)).toMatchObject({ status: 'not_checked', reason: 'policy' });
+    }
+    expect(env.requests).toHaveLength(0);
+  });
+
+  it('checks the scheme on every redirect hop', async () => {
+    const url = 'https://hop.example.com/start';
+    const env = setup({
+      'https://hop.example.com/robots.txt': () => text('', 404),
+      [url]: () => redirect('file:///etc/passwd'),
+    });
+    await env.run([{ url, brands: BRANDS }]);
+    expect(env.record(url)).toMatchObject({ status: 'not_checked', reason: 'policy' });
+    expect(env.requests.map((request) => request.url)).toEqual([
+      'https://hop.example.com/robots.txt',
+      url,
+    ]);
+  });
+
+  it('does not follow a robots.txt redirect to another scheme', async () => {
+    const url = 'https://odd-robots.example.com/post';
+    const env = setup({
+      'https://odd-robots.example.com/robots.txt': () => redirect('ftp://odd-robots.example.com/r'),
+      [url]: () => html(BRAND_PAGE),
+    });
+    const summary = await env.run([{ url, brands: BRANDS }]);
+    expect(summary.deferred).toBe(1);
+    expect(env.requests.map((request) => request.url)).toEqual([
+      'https://odd-robots.example.com/robots.txt',
+    ]);
   });
 });

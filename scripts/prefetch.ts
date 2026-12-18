@@ -41,7 +41,7 @@ import {
   readPlanningState,
   runPrefetch,
 } from '../src/pipeline/prefetch.ts';
-import type { GenRankClientPort, MatchBrands } from '../src/pipeline/ports.ts';
+import type { FetchLike, GenRankClientPort, Sleep } from '../src/pipeline/ports.ts';
 import { RawStoreWriter } from '../src/pipeline/store-writer.ts';
 import { addWeeks, kstSundayOnOrBefore } from '../src/pipeline/weeks.ts';
 
@@ -54,8 +54,14 @@ export interface CliDeps {
   env: Readonly<Record<string, string | undefined>>;
   /** Builds the API client for a real run; defaults to `createGenRankClient` (src/genrank). */
   createClient?: (options: ClientOptions) => GenRankClientPort;
-  /** The page-check matcher (src/analysis/mention.ts); absent until it is wired in. */
-  matchBrands?: MatchBrands;
+  /** Fetches cited pages for `--page-check`; defaults to the global `fetch`. */
+  fetch?: FetchLike;
+  /** Waits between requests; defaults to a timer. */
+  sleep?: Sleep;
+}
+
+function timerSleep(ms: number): Promise<void> {
+  return new Promise((done) => setTimeout(done, ms));
 }
 
 export interface ClientOptions {
@@ -135,19 +141,13 @@ function dryRun(options: {
 }
 
 async function pageCheck(dataDir: string, sitePath: string, deps: CliDeps): Promise<void> {
-  if (!deps.matchBrands) {
-    throw new Error(
-      'page check is unavailable: the brand matcher (src/analysis/mention.ts) is not wired into this script yet',
-    );
-  }
   const site = loadDerivedSite(sitePath);
   const targets = pageTargetsFromSite(site);
   const summary = await runPageChecks(targets, {
     dir: join(dataDir, 'pagecheck'),
-    fetch: (input, init) => fetch(input, init),
-    match: deps.matchBrands,
+    fetch: deps.fetch ?? ((input, init) => fetch(input, init)),
     now: deps.now,
-    sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
+    sleep: deps.sleep ?? timerSleep,
   });
   deps.log(
     `page check: ${String(targets.length)} pages, ${String(summary.checked)} checked, ${String(summary.cached)} cached; ` +
@@ -209,7 +209,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     dataDir,
     curated,
     now: deps.now,
-    sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
+    sleep: deps.sleep ?? timerSleep,
     maxUnits,
     backfillWeeks,
     force: values.force,

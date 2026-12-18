@@ -1,7 +1,8 @@
-import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { main, type CliDeps } from '../../scripts/prefetch.ts';
+import { loadPageChecks } from '../../src/contracts/index.ts';
 import { FakeClient, type FakeScenario } from './fake-client.ts';
 import { CURATED, MONDAY_RUN, tempDir } from './helpers.ts';
 
@@ -73,13 +74,40 @@ describe('prefetch CLI', () => {
     }
   });
 
-  it('says clearly that the page check needs the matcher', async () => {
-    await expect(
-      main(
-        ['--page-check', '--data-dir', tempDir(), '--site', 'fixtures/snapshot/site.json'],
-        deps([]),
-      ),
-    ).rejects.toThrow(/page check is unavailable: the brand matcher/);
+  it('--page-check checks the cited pages of a site file end to end with the shared matcher', async () => {
+    vi.stubGlobal('fetch', fetchSpy);
+    const review = readFileSync('fixtures/pages/bakery-review.html', 'utf8');
+    const requested: string[] = [];
+    const fakeFetch = (input: string | URL) => {
+      const url = String(input);
+      requested.push(url);
+      const body = url.endsWith('/robots.txt') ? new Response('', { status: 404 }) : null;
+      return Promise.resolve(
+        body ?? new Response(review, { headers: { 'content-type': 'text/html; charset=utf-8' } }),
+      );
+    };
+    const dir = tempDir();
+    const lines: string[] = [];
+    const code = await main(
+      ['--page-check', '--data-dir', dir, '--site', 'fixtures/snapshot/site.json'],
+      { ...deps(lines), fetch: fakeFetch, sleep: () => Promise.resolve() },
+    );
+    expect(code).toBe(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(requested.some((url) => url.includes('cafe.naver.com'))).toBe(false);
+    const store = loadPageChecks(join(dir, 'pagecheck'));
+    expect(store.get('https://cafe.naver.com/sample-bread-club/12345')).toMatchObject({
+      status: 'not_checked',
+      reason: 'policy',
+    });
+    const magazine = store.get('https://magazine-sample.example/bakery/salt-bread');
+    expect(magazine?.status).toBe('fetched');
+    expect(magazine?.matchedChars).toMatchObject({ 'ent-s001': 4, 'ent-s002': 0, 'ent-s004': 4 });
+    const stored = readdirSync(join(dir, 'pagecheck'))
+      .map((name) => readFileSync(join(dir, 'pagecheck', name), 'utf8'))
+      .join('\n');
+    expect(stored).not.toContain('바삭');
+    expect(lines.join('\n')).toMatch(/page check: 14 pages/);
   });
 
   describe('real run with an injected client', () => {

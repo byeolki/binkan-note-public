@@ -15,7 +15,14 @@ import {
   type PageFetchReason,
 } from '../contracts/index.ts';
 import { readVersionedJson } from '../contracts/read-json.ts';
-import type { BrandTerms, Clock, FetchLike, MatchBrands, Sleep } from './ports.ts';
+import {
+  brandTerms,
+  hasUsableTerms,
+  matchBrands,
+  prepareText,
+  type BrandTerms,
+} from '../analysis/mention.ts';
+import type { Clock, FetchLike, Sleep } from './ports.ts';
 import { writeJsonAtomic } from './store-writer.ts';
 
 export const PAGE_USER_AGENT = 'binkan-note-pagecheck/1.0';
@@ -34,6 +41,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const HTTP_TOO_MANY_REQUESTS = 429;
 /** Skipped as the host itself or any subdomain: cafe requires login, Instagram is a login wall. */
 const POLICY_HOST_SUFFIXES = ['cafe.naver.com', 'instagram.com'];
+/** Only web pages are fetched; `file:`, `data:`, `ftp:` and the like are left alone. */
+const WEB_PROTOCOLS = ['http:', 'https:'];
 const NAVER_BLOG_HOST = 'blog.naver.com';
 const NAVER_MOBILE_BLOG_HOST = 'm.blog.naver.com';
 const HTML_CONTENT_TYPE = /text\/html|application\/xhtml\+xml/i;
@@ -52,7 +61,7 @@ const MAX_ASCII = 0x7f;
 const MAX_CODE_POINT = 0x10ffff;
 const HEX_RADIX = 16;
 
-/** One URL to check and the brands to evaluate on it. */
+/** One URL to check and the brands to evaluate on it, with their prepared match terms. */
 export interface PageTarget {
   url: string;
   brands: readonly BrandTerms[];
@@ -61,19 +70,25 @@ export interface PageTarget {
 /**
  * The pages to check after a first derive: every `CitedPage` URL in the panels, evaluated for
  * every brand that lists the category of a worklist citing the page (PageCheckRecord contract).
+ * A brand whose terms all fall to the length filter is left out, so no record carries an entry
+ * for it and the analysis reports it as not run rather than not mentioned. A page left with no
+ * brand to evaluate is not fetched at all.
  */
 export function pageTargetsFromSite(site: Pick<DerivedSite, 'brands' | 'worklists'>): PageTarget[] {
   const brandsByCategory = new Map<string, BrandTerms[]>();
   for (const brand of site.brands) {
+    const terms = brandTerms(brand);
+    if (!hasUsableTerms(terms)) continue;
     for (const category of brand.categories) {
       const list = brandsByCategory.get(category.key) ?? [];
-      list.push({ id: brand.id, aliases: brand.aliases });
+      list.push(terms);
       brandsByCategory.set(category.key, list);
     }
   }
   const targets = new Map<string, Map<EntityId, BrandTerms>>();
   for (const worklist of site.worklists) {
     const brands = brandsByCategory.get(worklist.category.key) ?? [];
+    if (brands.length === 0) continue;
     for (const gap of worklist.gaps) {
       for (const page of gap.sources.groups.flatMap((group) => group.pages)) {
         const byId = targets.get(page.url) ?? new Map<EntityId, BrandTerms>();
@@ -156,6 +171,10 @@ export function robotsAllows(rules: RobotsRules, path: string): boolean {
   const longest = (patterns: string[]) =>
     Math.max(-1, ...patterns.filter((p) => robotsPatternMatches(p, path)).map((p) => p.length));
   return longest(rules.allow) >= longest(rules.disallow);
+}
+
+function isWebUrl(url: URL): boolean {
+  return WEB_PROTOCOLS.includes(url.protocol);
 }
 
 export function isPolicyHost(host: string): boolean {
@@ -263,7 +282,6 @@ export interface PageCheckOptions {
   /** The store's `pagecheck/` folder. */
   dir: string;
   fetch: FetchLike;
-  match: MatchBrands;
   now: Clock;
   sleep: Sleep;
 }
@@ -310,7 +328,7 @@ export class PageChecker {
    * robots.txt for the URL's origin, following up to five redirects (each hop waits for its
    * host) and applying the final answer to this origin (RFC 9309). A 4xx other than 429 allows
    * everything, as do more than five redirects. 429, 5xx, a redirect without a usable Location
-   * and network errors leave the origin unreachable for this pass: 429 means the host asks us to
+   * (including one to a scheme other than http or https) and network errors leave the origin unreachable for this pass: 429 means the host asks us to
    * back off.
    */
   async robotsFor(url: URL): Promise<RobotsAnswer> {
@@ -336,6 +354,7 @@ export class PageChecker {
       if (isRedirect(response.status) && location !== null) {
         await response.body?.cancel();
         current = new URL(location, current);
+        if (!isWebUrl(current)) return ROBOTS_UNREACHABLE;
         continue;
       }
       if (response.ok) {
@@ -362,6 +381,8 @@ export class PageChecker {
       throw error;
     }
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      // Checked on every hop, so a redirect cannot lead the fetcher off the web either.
+      if (!isWebUrl(url)) return POLICY_SKIP;
       if (url.hostname === NAVER_BLOG_HOST) {
         // The desktop blog wraps posts in a frame; the mobile page has the text, if robots
         // allows. This holds for a redirect into the desktop blog too.
@@ -441,15 +462,15 @@ export class PageChecker {
     const checkedAt = this.options.now().toISOString();
     let record: PageCheckRecord;
     if (outcome.status === 'fetched') {
-      const matches = this.options.match(outcome.text, target.brands);
+      const matches = matchBrands(prepareText(outcome.text), target.brands);
       // Entries of an expired record would look fresh again under the new checkedAt.
       const keep = existing?.status === 'fetched' && this.isWithinCache(existing) ? existing : null;
       const matchedChars = { ...keep?.matchedChars };
       const ambiguous = { ...keep?.ambiguous };
       for (const brand of target.brands) {
-        const match = matches[brand.id] ?? { matchedChars: 0, ambiguous: false };
-        matchedChars[brand.id] = match.matchedChars;
-        ambiguous[brand.id] = match.ambiguous && match.matchedChars > 0;
+        const match = matches.get(brand.id);
+        matchedChars[brand.id] = match?.matchedChars ?? 0;
+        ambiguous[brand.id] = match?.ambiguous ?? false;
       }
       record = {
         schemaVersion: SCHEMA_VERSION,

@@ -60,28 +60,6 @@ export interface GenRankClientPort {
   isStopped(): boolean;
 }
 
-/** One brand the page check evaluates, with its unfiltered term list (`BrandIndexEntry.aliases`). */
-export interface BrandTerms {
-  id: EntityId;
-  aliases: readonly string[];
-}
-
-export interface BrandMatch {
-  matchedChars: number;
-  /** True when only stoplisted aliases matched ("언급 추정"); implies `matchedChars > 0`. */
-  ambiguous: boolean;
-}
-
-/**
- * Matches brand terms in page text. The implementation is `src/analysis/mention.ts` (Part B),
- * which applies the design 2.6 normalisation, length and stoplist rules; the pipeline injects it
- * so it never keeps a copy of those rules. Returns an entry for every brand passed in.
- */
-export type MatchBrands = (
-  text: string,
-  brands: readonly BrandTerms[],
-) => Record<EntityId, BrandMatch>;
-
 export type FetchLike = (input: string | URL, init?: RequestInit) => Promise<Response>;
 export type Sleep = (ms: number) => Promise<void>;
 export type Clock = () => Date;
