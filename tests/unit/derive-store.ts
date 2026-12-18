@@ -380,6 +380,7 @@ export function sampleSpec(): StoreSpec {
         },
         graphLinks: [
           { domain: 'blog.naver.com', entity_id: LEAD.id, answers: 30 },
+          { domain: 'blog.naver.com', entity_id: RIVAL.id, answers: 20 },
           { domain: 'blog.naver.com', entity_id: BRAND.id, answers: 4 },
           { domain: 'ranking.example', entity_id: RIVAL.id, answers: 12 },
           { domain: 'gureum.example', entity_id: BRAND.id, answers: 2 },

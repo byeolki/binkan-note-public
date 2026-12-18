@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ActionabilityClass, BrandRef, CitedPage, GapItem, PageCheck } from '@contracts/index';
 import {
   ACTIONABLE_SHARE_DESCRIPTION_KO,
+  ACTIONABLE_SHARE_LABEL_KO,
   MAX_ACTIONS,
   NOT_RECOMMENDED_PRACTICES_KO,
   buildActions,
@@ -9,8 +10,9 @@ import {
   formatWeekKo,
 } from '../../src/analysis/actions.ts';
 
-const SURFACE_NAMES: Record<string, string> = { a: 'GPT', b: 'Claude', c: 'Gemini' };
+const SURFACE_NAMES: Record<string, string> = { a: 'ChatGPT', b: 'Claude', c: 'Gemini' };
 const OPTIONS = {
+  brandName: '구름다방',
   surfaceIds: ['a', 'b', 'c'],
   surfaceName: (id: string) => SURFACE_NAMES[id] ?? id,
 };
@@ -210,7 +212,7 @@ describe('buildActions', () => {
     expect(actions).toEqual([]);
   });
 
-  it('names the page, the surfaces, the weeks and the rivals', () => {
+  it('names the page, each citing answer with its week, the count and the rivals', () => {
     const [action] = buildActions(
       [
         gap('q1', [
@@ -230,9 +232,68 @@ describe('buildActions', () => {
     );
     expect(action?.titleKo).toBe('ranking.example: 비교·순위 페이지에 등재 요청');
     expect(action?.detailKo).toContain('ranking.example의 "카페 TOP 10"');
-    expect(action?.detailKo).toContain('GPT, Claude (12월 6일, 12월 13일 주)');
-    expect(action?.detailKo).toContain('리드커피, 라이벌커피');
-    expect(action?.detailKo).toContain('브랜드 이름이 없습니다');
+    expect(action?.detailKo).toContain(
+      '인용한 답변 2개: ChatGPT(12월 6일 주), Claude(12월 13일 주).',
+    );
+    expect(action?.evidenceCount).toBe(2);
+    expect(action?.detailKo).toContain('그 답변에 나온 경쟁 브랜드: 리드커피, 라이벌커피.');
+    expect(action?.detailKo).toContain('페이지 본문에서 구름다방 이름을 찾지 못했습니다.');
+  });
+
+  it('summarises many citations as surfaces and a week range, with the count', () => {
+    const cites: PageSpec['cites'] = [
+      ['a', W1],
+      ['b', W1],
+      ['c', W2],
+      ['a', W3],
+      ['b', W3],
+    ];
+    const [action] = buildActions(
+      [gap('q1', [page({ url: 'https://a.example/', label: 'media', cites })])],
+      OPTIONS,
+    );
+    expect(action?.detailKo).toContain(
+      '인용한 답변 5개: ChatGPT, Claude 외 · 11월 29일~12월 13일 주.',
+    );
+    expect(action?.evidenceCount).toBe(5);
+    const twoSurfaces = buildActions(
+      [
+        gap('q1', [
+          page({
+            url: 'https://b.example/',
+            label: 'media',
+            cites: [
+              ['a', W3],
+              ['b', W3],
+              ['a', W3],
+              ['b', W3],
+            ],
+          }),
+        ]),
+      ],
+      OPTIONS,
+    )[0];
+    expect(twoSurfaces?.detailKo).toContain('인용한 답변 4개: ChatGPT, Claude · 12월 13일 주.');
+  });
+
+  it('leaves out a title that only repeats the domain', () => {
+    const titled = (title: string) =>
+      buildActions(
+        [
+          gap('q1', [
+            page({
+              url: 'https://www.leadersfact.co.kr/x',
+              title,
+              label: 'media',
+              cites: [['a', W3]],
+            }),
+          ]),
+        ],
+        OPTIONS,
+      )[0]?.detailKo;
+    expect(titled('leadersfact.co.kr')).toContain('인용 페이지: www.leadersfact.co.kr.');
+    expect(titled('www.leadersfact.co.kr')).toContain('인용 페이지: www.leadersfact.co.kr.');
+    expect(titled('리더스팩트 순위')).toContain('www.leadersfact.co.kr의 "리더스팩트 순위"');
   });
 
   it('summarises more than three rivals', () => {
@@ -245,12 +306,30 @@ describe('buildActions', () => {
       ],
       OPTIONS,
     );
-    expect(action?.detailKo).toContain('가, 나, 다 외 2곳');
+    expect(action?.detailKo).toContain('가, 나, 다 외 2개 브랜드');
     expect(action?.rivals).toHaveLength(5);
   });
 
-  it('treats an ambiguous mention as unconfirmed', () => {
-    expect(checkKeyOf(CHECKS.ambiguous)).toBe('unconfirmed');
+  it('gives an ambiguous mention its own state and sentence', () => {
+    expect(checkKeyOf(CHECKS.ambiguous)).toBe('ambiguous');
+    const [action] = buildActions(
+      [
+        gap('q1', [
+          page({
+            url: 'https://a.example/',
+            label: 'community',
+            check: CHECKS.ambiguous,
+            cites: [['a', W3]],
+          }),
+        ]),
+      ],
+      OPTIONS,
+    );
+    expect(action?.templateId).toBe('community.ambiguous');
+    expect(action?.detailKo).toContain(
+      '페이지 본문에 구름다방 이름과 같은 낱말이 있지만, 브랜드를 가리키는지는 확인하지 못했습니다.',
+    );
+    expect(action?.detailKo).not.toContain('언급 여부는');
     expect(checkKeyOf(CHECKS.mentioned)).toBe('mentioned');
     expect(checkKeyOf(CHECKS.notRun)).toBe('unconfirmed');
     expect(checkKeyOf(CHECKS.policy)).toBeNull();
@@ -267,7 +346,7 @@ describe('checklist copy', () => {
     'comparison_site',
     'community',
   ];
-  const checks = [CHECKS.mentioned, CHECKS.notMentioned, CHECKS.notRun];
+  const checks = [CHECKS.mentioned, CHECKS.notMentioned, CHECKS.ambiguous, CHECKS.notRun];
   const allCopy = labels.flatMap((label) =>
     checks.flatMap((check) =>
       buildActions(
@@ -296,6 +375,54 @@ describe('checklist copy', () => {
     }
   });
 
+  it('names the brand in the page-check sentence, without "아직" for unchecked pages', () => {
+    const sentenceFor = (check: PageCheck) =>
+      buildActions(
+        [
+          gap('q1', [
+            page({ url: 'https://a.example/', label: 'media', check, cites: [['a', W3]] }),
+          ]),
+        ],
+        OPTIONS,
+      )[0]?.detailKo ?? '';
+    expect(sentenceFor(CHECKS.mentioned)).toContain('페이지 본문에 구름다방 이름이 있습니다.');
+    expect(sentenceFor(CHECKS.notRun)).toContain(
+      '이 페이지의 구름다방 언급 여부는 확인하지 못했습니다.',
+    );
+    for (const text of allCopy) expect(text).not.toContain('아직');
+  });
+
+  it("speaks of the brand's own page on the same platform for review and listing pages", () => {
+    const own = labels
+      .filter((label) => label === 'review_platform' || label === 'directory_listing')
+      .flatMap((label) =>
+        checks.flatMap((check) =>
+          buildActions(
+            [gap('q1', [page({ url: 'https://a.example/', label, check, cites: [['a', W3]] })])],
+            OPTIONS,
+          ),
+        ),
+      );
+    expect(own).toHaveLength(8);
+    for (const action of own) {
+      expect(action.titleKo).toContain('자사');
+      expect(action.detailKo).toMatch(/같은 (?:플랫폼|목록)/u);
+    }
+  });
+
+  it('uses the reviewed wording', () => {
+    const text = allCopy.join(' ');
+    expect(text).toContain('공식 채널 운영과 대가 표시 협업');
+    expect(text).toContain('협업 콘텐츠에는 대가 관계 표시가 필요합니다');
+    expect(text).toContain('후기를 남길 수 있는 곳을 안내하는');
+    expect(text).toContain('등록된 정보');
+    expect(text).toContain('근거 자료를 붙여');
+    expect(text).toContain('그 답변에 나온 경쟁 브랜드');
+    for (const stale of ['위치를 안내', '영업 정보', '출처를 붙여', '협업 표시', '외 1곳']) {
+      expect(text).not.toContain(stale);
+    }
+  });
+
   it('keeps the "권하지 않는 방법" list as fixed noun phrases', () => {
     expect(NOT_RECOMMENDED_PRACTICES_KO).toEqual([
       '가짜 후기',
@@ -303,15 +430,20 @@ describe('checklist copy', () => {
       '위키 홍보성 편집',
       '키워드 도배 페이지',
       '순위 보장 대행 계약',
-      '카페 바이럴',
+      '커뮤니티 위장 홍보글 (카페 바이럴)',
       '별점 유도 리뷰 이벤트',
     ]);
     for (const phrase of NOT_RECOMMENDED_PRACTICES_KO) expect(phrase).not.toMatch(/[.다요]$/u);
   });
 
-  it('describes the actionable share as source types with a possible response', () => {
+  it('describes the actionable share as a page count, not as pages the brand can edit', () => {
+    expect(ACTIONABLE_SHARE_LABEL_KO).toBe('대응 방법이 있는 유형의 페이지');
     expect(ACTIONABLE_SHARE_DESCRIPTION_KO).toContain('대응 방법이 있는 출처 유형');
-    expect(ACTIONABLE_SHARE_DESCRIPTION_KO).not.toContain('바꿀 수 있는');
+    expect(ACTIONABLE_SHARE_DESCRIPTION_KO).toContain('페이지의 수입니다');
+    expect(ACTIONABLE_SHARE_DESCRIPTION_KO).toContain(
+      '브랜드가 그 페이지를 직접 고칠 수 있다는 뜻은 아닙니다',
+    );
+    expect(ACTIONABLE_SHARE_DESCRIPTION_KO).not.toMatch(/비중|분모|바꿀 수 있는/u);
   });
 
   it('formats weeks as month and day', () => {

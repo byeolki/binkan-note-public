@@ -16,8 +16,12 @@ import type {
 
 /** Most items one worklist shows (design 2.7). */
 export const MAX_ACTIONS = 5;
-/** Rivals named in an item's text before the rest are summarised as "외 n곳". */
+/** Rivals named in an item's text before the rest are summarised as "외 n개 브랜드". */
 const MAX_RIVALS_NAMED = 3;
+/** Citations listed one by one as "surface(week)"; more are summarised. */
+const MAX_CITATIONS_LISTED = 3;
+/** Surfaces named in a summarised citation list before "외". */
+const MAX_SURFACES_NAMED = 2;
 
 /**
  * The "권하지 않는 방법" list shown under the checklist. Noun phrases only, never imperatives
@@ -29,19 +33,27 @@ export const NOT_RECOMMENDED_PRACTICES_KO: readonly string[] = [
   '위키 홍보성 편집',
   '키워드 도배 페이지',
   '순위 보장 대행 계약',
-  '카페 바이럴',
+  '커뮤니티 위장 홍보글 (카페 바이럴)',
   '별점 유도 리뷰 이벤트',
 ];
 
+/** Short label of the actionable share, for headings and inline counts. */
+export const ACTIONABLE_SHARE_LABEL_KO = '대응 방법이 있는 유형의 페이지';
+
 /**
- * What the actionable share counts: source types that have a possible response, which is not the
- * same as pages the brand can edit.
+ * What the actionable share counts: pages of source types that have a possible response, which
+ * is not the same as pages the brand can edit.
  */
 export const ACTIONABLE_SHARE_DESCRIPTION_KO =
-  '인용된 페이지 중 대응 방법이 있는 출처 유형(자사 사이트, 등록형 목록, 리뷰 플랫폼, 언론, 비교·순위 사이트, 커뮤니티·블로그)의 비중입니다. 미분류 페이지는 분모에서 뺍니다.';
+  '인용된 페이지 가운데 대응 방법이 있는 출처 유형(자사 사이트, 등록형 목록, 리뷰 플랫폼, 언론, 비교·순위 사이트, 커뮤니티·블로그)에 속한 페이지의 수입니다. 브랜드가 그 페이지를 직접 고칠 수 있다는 뜻은 아닙니다. 미분류 페이지는 계산에서 뺍니다.';
 
-/** Page-check states a template is written for. */
-export type CheckKey = 'mentioned' | 'not_mentioned' | 'unconfirmed';
+/**
+ * Page-check states an item is written for. `ambiguous`: only a stoplisted term matched, so the
+ * page has a word equal to the brand name that may mean something else.
+ */
+export type CheckKey = 'mentioned' | 'not_mentioned' | 'ambiguous' | 'unconfirmed';
+
+type TemplateKey = Exclude<CheckKey, 'ambiguous'>;
 
 type ActionableLabel = Exclude<ActionabilityClass, 'out_of_reach' | 'unclassified'>;
 
@@ -50,13 +62,27 @@ interface ActionTemplate {
   detail: string;
 }
 
-const CHECK_SENTENCE: Record<CheckKey, string> = {
-  mentioned: '페이지 확인 결과 브랜드 이름이 있습니다.',
-  not_mentioned: '페이지 확인 결과 브랜드 이름이 없습니다.',
-  unconfirmed: '이 페이지의 브랜드 언급 여부는 아직 확인하지 못했습니다.',
+// "찾지 못했습니다" rather than "없습니다": the check reads page text only, so a logo image or a
+// script-rendered name is invisible to it.
+const CHECK_SENTENCE: Record<CheckKey, (brandName: string) => string> = {
+  mentioned: (brandName) => `페이지 본문에 ${brandName} 이름이 있습니다.`,
+  not_mentioned: (brandName) => `페이지 본문에서 ${brandName} 이름을 찾지 못했습니다.`,
+  ambiguous: (brandName) =>
+    `페이지 본문에 ${brandName} 이름과 같은 낱말이 있지만, 브랜드를 가리키는지는 확인하지 못했습니다.`,
+  unconfirmed: (brandName) => `이 페이지의 ${brandName} 언급 여부는 확인하지 못했습니다.`,
 };
 
-const LABEL_TEMPLATES: Record<ActionableLabel, Record<CheckKey, ActionTemplate>> = {
+/** An ambiguous match leaves the page's mention as open as an unchecked page. */
+const TEMPLATE_KEY: Record<CheckKey, TemplateKey> = {
+  mentioned: 'mentioned',
+  not_mentioned: 'not_mentioned',
+  ambiguous: 'unconfirmed',
+  unconfirmed: 'unconfirmed',
+};
+
+// Review and listing pages are often a rival's own entry (an app store page, a place listing), so
+// their templates speak of the brand's own page on the same platform.
+const LABEL_TEMPLATES: Record<ActionableLabel, Record<TemplateKey, ActionTemplate>> = {
   own_site: {
     mentioned: {
       title: '이미 인용되는 자사 페이지의 정보 점검',
@@ -76,33 +102,36 @@ const LABEL_TEMPLATES: Record<ActionableLabel, Record<CheckKey, ActionTemplate>>
   },
   directory_listing: {
     mentioned: {
-      title: '등록형 목록의 등록 정보 확인',
-      detail: '영업 정보와 소개 문구가 정확하고 빠진 항목이 없는지 확인할 수 있습니다.',
+      title: '등록형 목록의 자사 등록 정보 확인',
+      detail:
+        '같은 목록에 있는 자사 페이지의 등록된 정보와 소개 문구가 정확하고 빠진 항목이 없는지 확인할 수 있습니다.',
     },
     not_mentioned: {
-      title: '등록형 목록에 브랜드 등록 여부 확인',
-      detail: '운영자가 정한 절차로 등록하거나 등록 정보를 갱신하는 방법이 있습니다.',
+      title: '등록형 목록에 자사 등록 여부 확인',
+      detail:
+        '같은 목록에 자사 페이지가 없다면 운영자가 정한 절차로 등록하고, 있다면 등록된 정보를 갱신하는 방법이 있습니다.',
     },
     unconfirmed: {
-      title: '등록형 목록의 등록 정보 확인',
-      detail: '이 목록에 브랜드가 등록되어 있는지, 등록 정보가 정확한지 확인할 수 있습니다.',
+      title: '등록형 목록의 자사 등록 정보 확인',
+      detail:
+        '같은 목록에 자사 페이지가 등록되어 있는지, 등록된 정보가 정확한지 확인할 수 있습니다.',
     },
   },
   review_platform: {
     mentioned: {
-      title: '리뷰 플랫폼의 실제 후기 응대',
+      title: '리뷰 플랫폼의 자사 페이지 확인',
       detail:
-        '실제 이용자의 후기에 답글로 응대하고, 지적된 내용을 사실대로 설명하는 방법이 있습니다. 대가를 건 후기 요청은 포함하지 않습니다.',
+        '같은 플랫폼에 있는 자사 페이지에서 실제 이용자 후기에 답글로 응대하고, 지적된 내용을 사실대로 설명하는 방법이 있습니다. 대가를 건 후기 요청은 포함하지 않습니다.',
     },
     not_mentioned: {
-      title: '리뷰 플랫폼의 브랜드 페이지 확인',
+      title: '리뷰 플랫폼의 자사 페이지 확인',
       detail:
-        '플랫폼에 브랜드 페이지가 있는지 확인하고, 실제 이용자가 대가 없이 후기를 남길 수 있도록 위치를 안내하는 방법이 있습니다.',
+        '같은 플랫폼에 자사 페이지가 있는지 확인하고, 실제 이용자가 대가 없이 후기를 남길 수 있는 곳을 안내하는 방법이 있습니다.',
     },
     unconfirmed: {
-      title: '리뷰 플랫폼의 실제 후기 응대',
+      title: '리뷰 플랫폼의 자사 페이지 확인',
       detail:
-        '실제 이용자의 후기에 답글로 응대하는 방법이 있습니다. 대가를 건 후기 요청은 포함하지 않습니다.',
+        '같은 플랫폼에 있는 자사 페이지에서 실제 이용자 후기에 답글로 응대하는 방법이 있습니다. 대가를 건 후기 요청은 포함하지 않습니다.',
     },
   },
   media: {
@@ -122,31 +151,31 @@ const LABEL_TEMPLATES: Record<ActionableLabel, Record<CheckKey, ActionTemplate>>
   comparison_site: {
     mentioned: {
       title: '비교·순위 페이지의 정보 정정 요청',
-      detail: '소개 내용이 사실과 다르면 출처를 붙여 운영자에게 정정을 요청할 수 있습니다.',
+      detail: '소개 내용이 사실과 다르면 근거 자료를 붙여 운영자에게 정정을 요청할 수 있습니다.',
     },
     not_mentioned: {
       title: '비교·순위 페이지에 등재 요청',
       detail:
-        '출처를 붙여 운영자에게 등재를 요청하는 방법이 있습니다. 순위를 돈으로 사는 계약은 포함하지 않습니다.',
+        '근거 자료를 붙여 운영자에게 등재를 요청하는 방법이 있습니다. 순위를 돈으로 사는 계약은 포함하지 않습니다.',
     },
     unconfirmed: {
       title: '비교·순위 페이지에 등재나 정정 요청',
-      detail: '출처를 붙여 운영자에게 등재나 정정을 요청하는 방법이 있습니다.',
+      detail: '근거 자료를 붙여 운영자에게 등재나 정정을 요청하는 방법이 있습니다.',
     },
   },
   community: {
     mentioned: {
       title: '커뮤니티·블로그 글의 사실 정보 확인',
       detail:
-        '공식 계정임을 밝히고 사실과 다른 내용에 출처와 함께 답하는 방법이 있습니다. 협업 콘텐츠라면 대가 관계를 표시합니다.',
+        '공식 계정임을 밝히고 사실과 다른 내용에 근거 자료와 함께 답하는 방법이 있습니다. 협업 콘텐츠에는 대가 관계 표시가 필요합니다.',
     },
     not_mentioned: {
-      title: '공식 채널 운영과 협업 표시',
+      title: '공식 채널 운영과 대가 표시 협업',
       detail:
         '브랜드 공식 채널에 사실 정보를 꾸준히 올리는 방법과, 대가 관계를 표시한 협업 콘텐츠가 있습니다. 대가를 숨긴 게시글이나 조직적인 글 올리기는 포함하지 않습니다.',
     },
     unconfirmed: {
-      title: '공식 채널 운영과 협업 표시',
+      title: '공식 채널 운영과 대가 표시 협업',
       detail:
         '브랜드 공식 채널에 사실 정보를 꾸준히 올리는 방법과, 대가 관계를 표시한 협업 콘텐츠가 있습니다. 대가를 숨긴 게시글은 포함하지 않습니다.',
     },
@@ -154,11 +183,11 @@ const LABEL_TEMPLATES: Record<ActionableLabel, Record<CheckKey, ActionTemplate>>
 };
 
 /**
- * The template state for a page check, or null when the page gets no item: unreachable pages,
- * policy skips. "언급 추정" (ambiguous) is not treated as a confirmed mention.
+ * The item state for a page check, or null when the page gets no item: unreachable pages, policy
+ * skips. "언급 추정" (ambiguous) is its own state, never a confirmed mention.
  */
 export function checkKeyOf(check: PageCheck): CheckKey | null {
-  if (check.status === 'mentioned') return check.ambiguous ? 'unconfirmed' : 'mentioned';
+  if (check.status === 'mentioned') return check.ambiguous ? 'ambiguous' : 'mentioned';
   if (check.status === 'not_mentioned') return 'not_mentioned';
   if (check.status === 'not_checked' && check.reason === 'not_run') return 'unconfirmed';
   return null;
@@ -211,14 +240,54 @@ export function formatWeekKo(week: WeekStart): string {
   return `${String(month)}월 ${String(day)}일`;
 }
 
+/** A title that only repeats the domain ("leadersfact.co.kr") adds nothing to it. */
+function isDomainTitle(title: string, domain: string): boolean {
+  const lowerTitle = title.trim().toLowerCase();
+  const lowerDomain = domain.toLowerCase();
+  return lowerDomain === lowerTitle || lowerDomain.endsWith(`.${lowerTitle}`);
+}
+
 function pageName(page: CitedPage): string {
-  return page.title ? `${page.domain}의 "${page.title}"` : page.domain;
+  if (!page.title || isDomainTitle(page.title, page.domain)) return page.domain;
+  return `${page.domain}의 "${page.title}"`;
 }
 
 function rivalNames(rivals: readonly BrandRef[]): string {
   const named = rivals.slice(0, MAX_RIVALS_NAMED).map((rival) => rival.name);
   const rest = rivals.length - named.length;
-  return rest > 0 ? `${named.join(', ')} 외 ${String(rest)}곳` : named.join(', ');
+  return rest > 0 ? `${named.join(', ')} 외 ${String(rest)}개 브랜드` : named.join(', ');
+}
+
+/**
+ * "인용한 답변 2개: ChatGPT(12월 6일 주), Claude(12월 13일 주)", or for more citations
+ * "인용한 답변 40개: ChatGPT, Claude 외 · 11월 22일~12월 13일 주". The count is the item's
+ * evidence count, one per citing answer.
+ */
+function citationsPhrase(
+  evidence: readonly EvidenceRef[],
+  surfaceName: (id: SurfaceId) => string,
+  surfaceOrder: readonly SurfaceId[],
+): string {
+  const order = (id: SurfaceId) => surfaceOrder.indexOf(id);
+  const byWeekThenSurface = (a: EvidenceRef, b: EvidenceRef) => {
+    if (a.week !== b.week) return a.week < b.week ? -1 : 1;
+    return order(a.surfaceId) - order(b.surfaceId);
+  };
+  const count = `인용한 답변 ${String(evidence.length)}개`;
+  if (evidence.length <= MAX_CITATIONS_LISTED) {
+    const pairs = [...evidence]
+      .sort(byWeekThenSurface)
+      .map((ref) => `${surfaceName(ref.surfaceId)}(${formatWeekKo(ref.week)} 주)`);
+    return `${count}: ${pairs.join(', ')}`;
+  }
+  const surfaces = surfaceOrder.filter((id) => evidence.some((ref) => ref.surfaceId === id));
+  const named = surfaces.slice(0, MAX_SURFACES_NAMED).map(surfaceName).join(', ');
+  const more = surfaces.length > MAX_SURFACES_NAMED ? ' 외' : '';
+  const weeks = evidence.map((ref) => ref.week).sort();
+  const first = formatWeekKo(weeks[0] ?? '');
+  const last = formatWeekKo(weeks.at(-1) ?? '');
+  const range = first === last ? first : `${first}~${last}`;
+  return `${count}: ${named}${more} · ${range} 주`;
 }
 
 function evidenceSentence(
@@ -226,14 +295,10 @@ function evidenceSentence(
   surfaceName: (id: SurfaceId) => string,
   surfaceOrder: readonly SurfaceId[],
 ): string {
-  const surfaces = surfaceOrder
-    .filter((id) => candidate.evidence.some((ref) => ref.surfaceId === id))
-    .map(surfaceName);
-  const weeks = [...new Set(candidate.evidence.map((ref) => ref.week))].sort().map(formatWeekKo);
   return [
     `인용 페이지: ${pageName(candidate.page)}.`,
-    `인용한 답변: ${surfaces.join(', ')} (${weeks.join(', ')} 주).`,
-    `그 답변에 나온 브랜드: ${rivalNames(candidate.rivals)}.`,
+    `${citationsPhrase(candidate.evidence, surfaceName, surfaceOrder)}.`,
+    `그 답변에 나온 경쟁 브랜드: ${rivalNames(candidate.rivals)}.`,
   ].join(' ');
 }
 
@@ -245,6 +310,8 @@ function compareCandidates(a: Candidate, b: Candidate): number {
 }
 
 export interface ActionOptions {
+  /** The audited brand's display name, used in the page-check sentence. */
+  brandName: string;
   /** Current surfaces in display order. */
   surfaceIds: readonly SurfaceId[];
   surfaceName: (id: SurfaceId) => string;
@@ -267,7 +334,7 @@ export function buildActions(gaps: readonly GapItem[], options: ActionOptions): 
     .sort(compareCandidates)
     .slice(0, MAX_ACTIONS)
     .map((item, index): ActionItem => {
-      const template = LABEL_TEMPLATES[item.label][item.checkKey];
+      const template = LABEL_TEMPLATES[item.label][TEMPLATE_KEY[item.checkKey]];
       return {
         id: `action-${String(index + 1)}`,
         templateId: `${item.label}.${item.checkKey}`,
@@ -276,7 +343,7 @@ export function buildActions(gaps: readonly GapItem[], options: ActionOptions): 
         titleKo: `${item.page.domain}: ${template.title}`,
         detailKo: [
           evidenceSentence(item, options.surfaceName, options.surfaceIds),
-          CHECK_SENTENCE[item.checkKey],
+          CHECK_SENTENCE[item.checkKey](options.brandName),
           template.detail,
         ].join(' '),
         rivals: item.rivals,

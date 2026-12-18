@@ -137,7 +137,13 @@ function compareFlows(a: DomainFlow, b: DomainFlow): number {
 
 /**
  * Domains cited by answers naming the benchmark rivals versus those naming the brand, from the
- * category's `/graph` links (GenRank's own four-week aggregate).
+ * category's `/graph` links (GenRank's four-week, category-wide aggregate).
+ *
+ * `rivalAnswers` is the largest single benchmark brand's link count for the domain, not a sum: an
+ * answer naming two rivals appears in both brands' links, so a sum would count it twice. It is
+ * therefore a lower bound of the answers naming any benchmark rival, and our calculation over
+ * GenRank's links rather than a GenRank figure. `brandAnswers` is the brand's own link count (the
+ * same maximum over the brand's keeper id and any merged ids).
  */
 function graphFallback(options: SourcePanelOptions): SourcePanel['graphFallback'] {
   const { graph } = options;
@@ -157,8 +163,8 @@ function graphFallback(options: SourcePanelOptions): SourcePanel['graphFallback'
     const answers = link.answers ?? 0;
     flows.set(link.domain, {
       ...flow,
-      rivalAnswers: flow.rivalAnswers + (isRival ? answers : 0),
-      brandAnswers: flow.brandAnswers + (id === brandId ? answers : 0),
+      rivalAnswers: isRival ? Math.max(flow.rivalAnswers, answers) : flow.rivalAnswers,
+      brandAnswers: id === brandId ? Math.max(flow.brandAnswers, answers) : flow.brandAnswers,
     });
   }
   return {

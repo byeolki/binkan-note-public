@@ -33,7 +33,10 @@ export interface GapAssessment {
     brandIds: EntityId[];
     /** Median count of the benchmark brands; may end in .5. */
     kRef: number;
-    /** Reference rate of the median count, rounded half up to a whole count for display. */
+    /**
+     * Reference rate of the median count, rounded down to a whole count for display, so a median
+     * of 6.5 shows as 6 and the shown gap never exceeds the measured one.
+     */
     rate: Rate;
   };
   rivalSurfaces: number;
@@ -184,7 +187,7 @@ export function assessGap(question: QuestionWeeks, options: GapOptions): GapAsse
   });
   return {
     brandRate: wilson(brandCount),
-    benchmark: { brandIds: benchmark, kRef, rate: wilson({ k: Math.round(kRef), n }) },
+    benchmark: { brandIds: benchmark, kRef, rate: wilson({ k: Math.floor(kRef), n }) },
     rivalSurfaces,
     brandSurfaces,
     verdict,

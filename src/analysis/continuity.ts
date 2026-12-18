@@ -103,7 +103,8 @@ function assertOneOldIdPerSurface(aliases: Readonly<Record<SurfaceId, SurfaceId>
  * @param current the six current surface ids from `/models`.
  * @param seenByWeek model_ids that answered in each stored week, as the union over every stored
  *   response (at least the whole category, never one question or a filtered subset): a surface
- *   missing from a partial view would look new and attract a retired one.
+ *   missing from a partial view would look new and attract a retired one. Weeks with an empty
+ *   list are ignored.
  * @throws Error when an old model id fits more than one current surface, or two old ids would
  *   alias to the same current surface.
  */
@@ -111,7 +112,11 @@ export function buildSurfaceAliasMap(
   current: readonly SurfaceId[],
   seenByWeek: Readonly<Record<WeekStart, readonly SurfaceId[]>>,
 ): SurfaceAliasMap {
-  const storedWeeks = Object.keys(seenByWeek).sort();
+  // A week with no responses is not a stored week: as the week after X's last one it would hide
+  // the week C actually took over.
+  const storedWeeks = Object.keys(seenByWeek)
+    .filter((week) => (seenByWeek[week]?.length ?? 0) > 0)
+    .sort();
   const weeks = weeksByModel(seenByWeek);
   const currentSet = new Set(current);
   const aliases: Record<SurfaceId, SurfaceId> = {};

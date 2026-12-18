@@ -24,28 +24,32 @@ import type {
 import { buildActions } from './actions.ts';
 import { WINDOW_WEEKS } from './constants.ts';
 import { continuityNotes } from './continuity.ts';
-import { pickFeatured } from './featured.ts';
-import { assessGap, type GapAssessment } from './gap.ts';
+import { pickFeatured, type FeaturedSkipLog } from './featured.ts';
+import { assessGap, type GapAnswer } from './gap.ts';
 import { aliasTerms, brandTerms, type BrandTerms } from './mention.ts';
 import {
   cellState,
   pooledCount,
   questionState,
+  resolveEntity,
   surfaceCount,
   type QuestionWeeks,
 } from './missing.ts';
 import { sitePageCheck } from './page-checks.ts';
 import { attributeTags, findQuote } from './quotes.ts';
-import { keeperOf, readRawView, type CategoryView, type RawView } from './raw-view.ts';
+import { readRawView, type CategoryView, type RawView } from './raw-view.ts';
 import { partitionScope } from './scope.ts';
 import { buildSourcePanel } from './source-panel.ts';
 import { changeTest, rankNoiseBand, wilson } from './stats.ts';
+import { textMentionsNotCounted, textNamesBrand } from './text-mentions.ts';
 
 const GENRANK_BASE = 'https://www.genrank.com/ko-kr';
 
 export interface DeriveOptions {
   /** ISO time written to `manifest.generatedAt`; defaults to the raw manifest's value. */
   generatedAt?: string;
+  /** Called for each featured shortlist entry the gate passes over, with the reason. */
+  onFeaturedSkip?: FeaturedSkipLog;
 }
 
 function genrankUrl(kind: 'c' | 'q' | 'e', slug: string): string {
@@ -81,6 +85,7 @@ interface SiteContext {
   surfaceIds: SurfaceId[];
   surfaceNames: Map<SurfaceId, string>;
   brandRef: (id: EntityId) => BrandRef;
+  keeperOf: (id: EntityId) => EntityId;
 }
 
 function entityAliases(raw: RawStore, id: EntityId): readonly string[] {
@@ -110,7 +115,7 @@ function coveredBrands(
   const rows = [...view.rankings.rankings].sort((a, b) => a.rank - b.rank);
   for (const row of rows) {
     if (covered.length >= config.coveredTopN) break;
-    const id = keeperOf(site.view.idAlias, row.id);
+    const id = site.keeperOf(row.id);
     if (covered.some((brand) => brand.ref.id === id) || isGone(raw, id)) continue;
     const ref = { id, slug: row.slug, name: row.name, genrankUrl: genrankUrl('e', row.slug) };
     const apiAliases = entityAliases(raw, id);
@@ -151,7 +156,7 @@ function categoryContext(site: SiteContext, config: CuratedConfig['categories'][
   }
   const ranks = new Map<EntityId, number>();
   for (const row of view.rankings.rankings) {
-    const id = keeperOf(site.view.idAlias, row.id);
+    const id = site.keeperOf(row.id);
     if (!ranks.has(id)) ranks.set(id, row.rank);
   }
   return { config, view, covered, termsById, ranks } satisfies CategoryContext;
@@ -192,14 +197,14 @@ function gridRow(
 }
 
 function quotesFor(
-  assessment: GapAssessment,
+  gapAnswers: readonly GapAnswer[],
   category: CategoryContext,
   slug: string,
   site: SiteContext,
 ): QuoteSpan[] {
   const brands = [...category.termsById.values()];
   const quotes: QuoteSpan[] = [];
-  for (const answer of assessment.gapAnswers) {
+  for (const answer of gapAnswers) {
     const source = answer.response.response_text ?? '';
     for (const rivalId of answer.rivalIds) {
       const span = findQuote(source, rivalId, brands);
@@ -234,7 +239,13 @@ function gapItem(
     ranks: category.ranks,
   });
   const { listed, text } = questionMeta(category, question.slug);
-  const { panel, actionableShare } = buildSourcePanel(assessment.gapAnswers, {
+  const brands = [...category.termsById.values()];
+  // GenRank counts stay as measured; only the evidence shown is limited to answers that do not
+  // name the brand in their text.
+  const evidenceAnswers = assessment.gapAnswers.filter(
+    (answer) => !textNamesBrand(answer.response.response_text ?? '', brand.ref.id, brands),
+  );
+  const { panel, actionableShare } = buildSourcePanel(evidenceAnswers, {
     classify: {
       brandId: brand.ref.id,
       categoryBrandIds: category.covered.map((covered) => covered.ref.id),
@@ -247,7 +258,7 @@ function gapItem(
     window: windowOf(site),
     graph: category.view.graph,
     benchmarkIds: assessment.benchmark.brandIds,
-    keeperOf: (id) => keeperOf(site.view.idAlias, id),
+    keeperOf: site.keeperOf,
     brandRef: site.brandRef,
   });
   return {
@@ -266,9 +277,15 @@ function gapItem(
     rivalSurfaces: assessment.rivalSurfaces,
     brandSurfaces: assessment.brandSurfaces,
     verdict: assessment.verdict,
-    quotes: quotesFor(assessment, category, question.slug, site),
+    quotes: quotesFor(evidenceAnswers, category, question.slug, site),
     sources: panel,
     actionableShare,
+    textMentionsNotCounted: textMentionsNotCounted(question, {
+      brandId: brand.ref.id,
+      surfaceIds: site.surfaceIds,
+      windowWeeks: site.windowWeeks,
+      brands,
+    }),
   };
 }
 
@@ -307,7 +324,7 @@ function rankSeries(site: SiteContext, category: CategoryContext, brandId: Entit
       .filter(
         (point) =>
           point.week_start === week &&
-          keeperOf(site.view.idAlias, point.entity_id) === brandId &&
+          site.keeperOf(point.entity_id) === brandId &&
           typeof point.rank === 'number',
       )
       .map((point) => point.rank ?? 0);
@@ -315,8 +332,22 @@ function rankSeries(site: SiteContext, category: CategoryContext, brandId: Entit
   });
 }
 
+/**
+ * Continuity notes over the weeks the store holds; a week the manifest does not list has no
+ * methodology version and no data, so it cannot cross a boundary.
+ */
+function notesFor(site: SiteContext, weeks: readonly WeekStart[]) {
+  const { methodologyVersions, surfaceMap } = site.view;
+  const stored = weeks.filter((week) => methodologyVersions[week] !== undefined);
+  return continuityNotes(stored, methodologyVersions, surfaceMap);
+}
+
+/**
+ * The change test over the eight consecutive kept weeks. A week the manifest does not list leaves
+ * no question answered in all eight, so the verdict is `insufficient_data`.
+ */
 function changeResult(site: SiteContext, inScope: readonly QuestionWeeks[], brandId: EntityId) {
-  const { keptWeeks, methodologyVersions, surfaceMap } = site.view;
+  const { keptWeeks } = site.view;
   const result = changeTest(
     keptWeeks,
     inScope.map((question) => ({
@@ -332,7 +363,7 @@ function changeResult(site: SiteContext, inScope: readonly QuestionWeeks[], bran
     previous: result.previous,
     current: result.current,
     pValue: result.pValue,
-    notes: continuityNotes(testWeeks, methodologyVersions, surfaceMap),
+    notes: notesFor(site, testWeeks),
   };
 }
 
@@ -373,7 +404,7 @@ function buildWorklist(
       genrankUrl: genrankUrl('c', category.config.key),
     },
     window: windowOf(site),
-    notes: continuityNotes(site.windowWeeks, site.view.methodologyVersions, site.view.surfaceMap),
+    notes: notesFor(site, site.windowWeeks),
     categoryRate: wilson(categoryCount),
     grid,
     rankSeries: series,
@@ -383,6 +414,7 @@ function buildWorklist(
     questionsWithoutGap: grid.length - gaps.length,
     outOfScopeQuestions: outOfScopeCount,
     actions: buildActions(gaps, {
+      brandName: brand.ref.name,
       surfaceIds: site.surfaceIds,
       surfaceName: (id) => site.surfaceNames.get(id) ?? id,
     }),
@@ -455,6 +487,7 @@ export function assembleSite(inputs: DeriveInputs, options: DeriveOptions = {}):
     surfaceIds: view.surfaces.map((surface) => surface.id),
     surfaceNames: new Map(view.surfaces.map((surface) => [surface.id, surface.name])),
     brandRef: makeBrandRef(view),
+    keeperOf: (id) => resolveEntity(view.idAlias, id),
   };
   const categories = inputs.curated.categories.map((config) => categoryContext(site, config));
   const worklists = categories.flatMap((category) =>
@@ -480,7 +513,11 @@ export function assembleSite(inputs: DeriveInputs, options: DeriveOptions = {}):
  */
 export function deriveSite(inputs: DeriveInputs, options: DeriveOptions = {}): DerivedSite {
   const site = assembleSite(inputs, options);
-  const featured = pickFeatured(inputs.curated.featuredShortlist, site.worklists);
+  const featured = pickFeatured(
+    inputs.curated.featuredShortlist,
+    site.worklists,
+    options.onFeaturedSkip,
+  );
   return {
     manifest: site.manifest,
     pageCheck: site.pageCheck,

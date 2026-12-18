@@ -84,6 +84,40 @@ describe('pickFeatured', () => {
     );
   });
 
+  it('needs a quote and two checklist items as well as three gaps', () => {
+    const noQuotes = worklist('a', ['clear', 'clear', 'clear']);
+    noQuotes.gaps = noQuotes.gaps.map((gap) => ({ ...gap, quotes: [] }));
+    const oneAction = {
+      ...worklist('b', ['clear', 'clear', 'clear']),
+      actions: template.actions.slice(0, 1),
+    };
+    const fine = worklist('c', ['possible', 'possible', 'possible']);
+    const skipped: [string, string][] = [];
+    const pick = pickFeatured(
+      [entry('missing'), entry('a'), entry('b'), entry('c')],
+      [noQuotes, oneAction, fine],
+      (skippedEntry, reason) => skipped.push([skippedEntry.entityId, reason]),
+    );
+    expect(pick).toEqual({ ...entry('c'), gate: 'possible' });
+    expect(skipped).toEqual([
+      ['missing', 'not_covered'],
+      ['a', 'no_quote'],
+      ['b', 'too_few_actions'],
+    ]);
+  });
+
+  it('never counts a retired question toward the gate', () => {
+    const retiredOne = worklist('a', ['clear', 'clear', 'clear']);
+    const [first, ...rest] = retiredOne.gaps;
+    if (first === undefined) throw new Error('worklist has gaps');
+    retiredOne.gaps = [{ ...first, question: { ...first.question, state: 'retired' } }, ...rest];
+    const skipped: string[] = [];
+    expect(() =>
+      pickFeatured([entry('a')], [retiredOne], (_, reason) => skipped.push(reason)),
+    ).toThrow(FeaturedGateError);
+    expect(skipped).toEqual(['too_few_gaps']);
+  });
+
   it('throws a typed error when nothing passes', () => {
     const worklists = [worklist('a', ['clear', 'possible']), worklist('b', [])];
     expect(() => pickFeatured([entry('a'), entry('b')], worklists)).toThrow(FeaturedGateError);

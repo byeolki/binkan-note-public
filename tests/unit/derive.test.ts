@@ -10,12 +10,13 @@ import {
   type GapItem,
   type PageCheckRecord,
   type PageCheckStore,
+  type RawStore,
   type Worklist,
 } from '@contracts/index';
 import { UnknownMethodologyError } from '../../src/analysis/continuity.ts';
 import { assembleSite, deriveSite, editionLabel } from '../../src/analysis/derive.ts';
 import { FeaturedGateError } from '../../src/analysis/featured.ts';
-import { MissingRawDataError } from '../../src/analysis/raw-view.ts';
+import { MissingRawDataError, readRawView } from '../../src/analysis/raw-view.ts';
 import {
   BRAND,
   CATEGORY,
@@ -35,6 +36,7 @@ import {
 } from './derive-store.ts';
 
 const NOW = '2026-12-18T06:00:00Z';
+const KO_NAMES = ['ChatGPT', '네이버 AI 브리핑', 'Claude', 'Gemini', '구글 AI 개요', '네이버 AI탭'];
 const dirs: string[] = [];
 
 function storeDir(spec: StoreSpec = sampleSpec()): string {
@@ -110,9 +112,11 @@ describe('deriveSite on the sample store', () => {
     expect(deriveSite(inputsFor(sampleDir)).manifest.generatedAt).toBe('2026-12-14T00:00:00Z');
   });
 
-  it('lists the six current surfaces with fractional weights', () => {
+  it('lists the six current surfaces with fractional weights and Korean names', () => {
     const { surfaces } = deriveSite(inputsFor(sampleDir));
-    expect(surfaces).toEqual(SURFACES);
+    expect(surfaces).toEqual(
+      SURFACES.map((surface, index) => ({ ...surface, name: KO_NAMES[index] })),
+    );
   });
 
   it('indexes covered brands with aliases and own-site hosts', () => {
@@ -270,7 +274,9 @@ describe('source panel', () => {
     });
   });
 
-  it('adds the graph fallback: rival versus brand domains', () => {
+  it('adds the graph fallback: the largest single rival count per domain, not a sum', () => {
+    // blog.naver.com has 30 links for 리드커피 and 20 for 라이벌커피; answers naming both would be
+    // counted twice by a sum.
     expect(best().sources.graphFallback).toEqual({
       window: { fromWeek: '2026-11-22', toWeek: '2026-12-13' },
       domains: [
@@ -414,17 +420,153 @@ describe('fixtures/raw', () => {
     expect(DerivedSiteSchema.safeParse({ ...site, featured }).success).toBe(true);
     const sungsimdang = site.worklists.find((w) => w.brand.name === '성심당');
     expect(sungsimdang?.grid.map((row) => row.questionSlug)).toEqual(['cafes-best-general-6']);
-    // In 11-15 every answer named the merged old id 00000000-...-104, never the keeper id.
+    // The window is the four Sundays ending 12-13; the fixture stores only 12-13 of them.
+    expect(sungsimdang?.window).toEqual({ fromWeek: '2026-11-22', toWeek: '2026-12-13' });
     const gpt = sungsimdang?.grid[0]?.bySurface.find(
       (cell) => cell.surfaceId === 'openai/gpt-6-luna',
     );
     expect(gpt?.weeks).toEqual([
-      { week: '2026-11-15', state: 'mentioned' },
+      { week: '2026-11-22', state: 'not_measured' },
+      { week: '2026-11-29', state: 'not_measured' },
+      { week: '2026-12-06', state: 'not_measured' },
       { week: '2026-12-13', state: 'mentioned' },
     ]);
+    expect(sungsimdang?.change.verdict).toBe('insufficient_data');
   });
 
   it('fails the featured gate: the trimmed fixture has no brand with three gaps', () => {
     expect(() => deriveSite(fixtureInputs())).toThrow(FeaturedGateError);
+  });
+});
+
+describe('calendar weeks', () => {
+  it('keeps the four Sundays ending at the latest week when one is not in the manifest', () => {
+    const weeks = WEEKS.filter((w) => w.week !== '2026-11-29');
+    const site = assembleSite(inputsFor(storeDir({ ...sampleSpec(), weeks })));
+    const w = worklistOf(site.worklists, BRAND.id);
+    expect(w.window).toEqual({ fromWeek: '2026-11-22', toWeek: '2026-12-13' });
+    const cells = w.grid[0]?.bySurface[0]?.weeks;
+    expect(cells?.map((cell) => cell.week)).toEqual([
+      '2026-11-22',
+      '2026-11-29',
+      '2026-12-06',
+      '2026-12-13',
+    ]);
+    expect(cells?.[1]?.state).toBe('not_measured');
+    expect(w.change.verdict).toBe('insufficient_data');
+    expect(w.change.pValue).toBeNull();
+    expect([...w.change.previous, ...w.change.current].map((rate) => rate.week)).toEqual(
+      ['2026-10-25', '2026-11-01', '2026-11-08', '2026-11-15'].concat(
+        cells?.map((cell) => cell.week) ?? [],
+      ),
+    );
+  });
+
+  it('does not stretch the window over older sealed weeks when recent ones are missing', () => {
+    const weeks = WEEKS.filter((w) => !['2026-11-22', '2026-12-06'].includes(w.week));
+    const w = worklistOf(
+      assembleSite(inputsFor(storeDir({ ...sampleSpec(), weeks }))).worklists,
+      BRAND.id,
+    );
+    expect(w.window.fromWeek).toBe('2026-11-22');
+    expect(w.grid[0]?.bySurface[0]?.weeks.map((cell) => cell.state)).toEqual([
+      'not_measured',
+      'not_mentioned',
+      'not_measured',
+      'not_mentioned',
+    ]);
+  });
+});
+
+describe('surface alias with empty weeks', () => {
+  it('still maps the old Gemini id when the weeks between have no stored responses', () => {
+    const spec = sampleSpec();
+    const empty = new Set(['2026-11-01', '2026-11-08']);
+    const dir = storeDir({
+      ...spec,
+      answers: (week, slug) => (empty.has(week) ? null : spec.answers(week, slug)),
+    });
+    const view = readRawView(loadRaw(dir), [CATEGORY]);
+    expect(view.surfaceMap.aliases).toEqual({ 'google/gemini-old': 'google/gemini-new' });
+    const best = view.categories.get(CATEGORY)?.answers.find((q) => q.slug === 'q-best');
+    expect(best?.weeks.get('2026-10-25')?.get('google/gemini-new')?.state).toBe('answered');
+    const w = worklistOf(assembleSite(inputsFor(dir)).worklists, BRAND.id);
+    expect(w.change.notes).toContain('surface_model_change');
+  });
+});
+
+describe('entity ids', () => {
+  it('resolves an unresolved alias chain in rankings the same way as in answers', () => {
+    // The loader refuses unresolved chains, so the chain is injected behind it: rankings and
+    // answers must still meet on the final keeper.
+    const spec = sampleSpec();
+    const [category] = spec.categories;
+    if (category === undefined) throw new Error('sample has a category');
+    const rankings = category.rankings.map((row) =>
+      row.id === BRAND.id ? { ...row, id: 'ent-old' } : row,
+    );
+    const loaded = loadRaw(storeDir({ ...spec, categories: [{ ...category, rankings }] }));
+    const chain = { 'ent-old': 'ent-mid', 'ent-mid': BRAND.id };
+    const raw: RawStore = {
+      manifest: () => loaded.manifest(),
+      week: (week) => loaded.week(week),
+      read: (record, schema) => loaded.read(record, schema),
+      entity: (id) => loaded.entity(id),
+      idAlias: () => chain,
+    };
+    const w = worklistOf(assembleSite(inputsFor(sampleDir, { raw })).worklists, BRAND.id);
+    expect(w.grid).toHaveLength(4);
+    expect(w.category.rank).toBe(9);
+  });
+});
+
+describe('answers whose text names the brand', () => {
+  const GPT = 'openai/gpt';
+  const LATEST = '2026-12-13';
+
+  function specNamingBrand(): StoreSpec {
+    const spec = sampleSpec();
+    return {
+      ...spec,
+      answers: (week, slug) =>
+        spec
+          .answers(week, slug)
+          ?.map((answer) =>
+            week === LATEST && slug === 'q-best' && answer.model === GPT
+              ? { ...answer, text: `리드커피와 라이벌커피, 그리고 구름다방도 많이 찾습니다.` }
+              : answer,
+          ) ?? null,
+    };
+  }
+
+  it('keeps GenRank counts but drops the answer from quotes, panels and evidence', () => {
+    const plain = gapOf(
+      worklistOf(assembleSite(inputsFor(sampleDir)).worklists, BRAND.id),
+      'q-best',
+    );
+    const w = worklistOf(assembleSite(inputsFor(storeDir(specNamingBrand()))).worklists, BRAND.id);
+    const gap = gapOf(w, 'q-best');
+    expect(gap.textMentionsNotCounted).toBe(1);
+    expect(plain.textMentionsNotCounted).toBe(0);
+    expect(gap.brandRate).toEqual(plain.brandRate);
+    expect(gap.verdict).toBe(plain.verdict);
+    expect(gap.quotes.some((q) => q.surfaceId === GPT && q.week === LATEST)).toBe(false);
+    expect(gap.quotes).toHaveLength(plain.quotes.length - 1);
+    const cites = gap.sources.groups
+      .flatMap((group) => group.pages)
+      .flatMap((page) => page.citedBy);
+    expect(cites.some((cite) => cite.surfaceId === GPT && cite.week === LATEST)).toBe(false);
+    const evidence = w.actions.flatMap((action) => action.evidence);
+    expect(
+      evidence.some(
+        (ref) => ref.questionSlug === 'q-best' && ref.surfaceId === GPT && ref.week === LATEST,
+      ),
+    ).toBe(false);
+    expect(
+      DerivedSiteSchema.safeParse({
+        ...assembleSite(inputsFor(storeDir(specNamingBrand()))),
+        featured: { entityId: BRAND.id, categoryKey: CATEGORY, gate: 'clear' },
+      }).success,
+    ).toBe(true);
   });
 });

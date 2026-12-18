@@ -53,10 +53,10 @@ export const ATTRIBUTE_LEXICON: readonly AttributeFamily[] = [
     keywords: ['후기', '리뷰', '평판', '평점', '입소문', '만족도', '호평', '별점', '평가', '재구매'],
   },
   {
-    label: '메뉴·구성',
+    label: '구성·종류',
     keywords: [
       '메뉴',
-      '구성',
+      /구성(?!원)/u,
       '종류',
       '라인업',
       '시그니처',
@@ -66,9 +66,19 @@ export const ATTRIBUTE_LEXICON: readonly AttributeFamily[] = [
       '커리큘럼',
     ],
   },
-  { label: '강의·콘텐츠', keywords: ['강사', '교재', '콘텐츠', '오리지널'] },
-  { label: '학습 효과', keywords: ['합격', '성적'] },
-  { label: '기능', keywords: [/(?<![a-z])ai(?![a-z])/u, '맞춤', '화질'] },
+  { label: '콘텐츠', keywords: ['강사', '교재', '콘텐츠', '오리지널 시리즈'] },
+  // 감성적, 이성적: 성적 only as a word of its own.
+  { label: '학습 효과', keywords: ['합격', /(?<![가-힣])성적/u] },
+  {
+    label: '기능',
+    // Bare 맞춤 hits "한국인 맞춤형 육수" and bare "ai" hits "AI 서비스에서도 언급": only the
+    // feature nouns count.
+    keywords: [
+      /(?<!안성)맞춤형\s*(?:추천|학습|강의|설계|플랜|코스|요금제|큐레이션|기능)/u,
+      /(?<![a-z])ai\s*(?:추천|기능|분석|튜터|비서|큐레이션)/u,
+      '화질',
+    ],
+  },
   { label: '보장·보상', keywords: ['보장', '보상', '특약', '보험금'] },
   { label: '소재·수면', keywords: ['지지력', '메모리폼', '라텍스', '숙면', '체압 분산'] },
   { label: '전통', keywords: ['원조', '역사', '전통'] },
@@ -126,7 +136,8 @@ export const ATTRIBUTE_LEXICON: readonly AttributeFamily[] = [
       '인기',
       '유명',
       '대표적',
-      '최대',
+      '국내 최대',
+      '최대 규모',
     ],
   },
   {

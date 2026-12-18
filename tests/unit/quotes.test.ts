@@ -116,24 +116,43 @@ describe('quotes', () => {
     );
   });
 
-  it('extends a heading quote over the lines below it, up to 200 characters', () => {
+  it('extends a heading quote over the text block below it, up to 200 characters', () => {
     const source = [
       '### 피클스',
-      '- 수제 피클을 곁들인 버거가 유명합니다.',
       '',
+      '- 수제 피클을 곁들인 버거가 유명합니다.',
       '- 매장이 넓고 조용합니다.',
+      '',
+      '- 다음 문단입니다.',
       '### 다른 곳',
       '- 설명',
     ].join('\n');
     const quote = findQuote(source, '피클스', brandsOf(['피클스']));
     expect(quote?.text).toBe(
-      '### 피클스\n- 수제 피클을 곁들인 버거가 유명합니다.\n\n- 매장이 넓고 조용합니다.',
+      '### 피클스\n\n- 수제 피클을 곁들인 버거가 유명합니다.\n- 매장이 넓고 조용합니다.',
     );
     if (quote) expectVerbatim(source, quote);
     const long = `### 피클스\n${'버거 설명 '.repeat(60)}`;
     const cut = findQuote(long, '피클스', brandsOf(['피클스']));
     expect(cut?.text.startsWith('### 피클스\n버거 설명')).toBe(true);
     if (cut) expectVerbatim(long, cut);
+  });
+
+  it("stops a heading quote at a table, so other brands' rows stay out", () => {
+    const brands = brandsOf(['피클스', '다른버거']);
+    const source = [
+      '### 1. 피클스',
+      '수제 피클을 곁들인 버거가 유명합니다.',
+      '| 이름 | 특징 |',
+      '| 다른버거 | 가격이 저렴합니다 |',
+    ].join('\n');
+    const quote = findQuote(source, '피클스', brands);
+    expect(quote?.text).toBe('### 1. 피클스\n수제 피클을 곁들인 버거가 유명합니다.');
+    if (quote) expectVerbatim(source, quote);
+    const spaced = source.replace('다.\n|', '다.\n\n|');
+    expect(findQuote(spaced, '피클스', brands)?.text).toBe(
+      '### 1. 피클스\n수제 피클을 곁들인 버거가 유명합니다.',
+    );
   });
 
   it('prefers a sure match over a stoplist-only one', () => {
@@ -258,5 +277,22 @@ describe('attribute tags', () => {
       '맛',
       '편의',
     ]);
+  });
+
+  it('does not tag the words the probe answers mislabelled', () => {
+    expect(attributeTags('감성적인 공간', none)).toEqual(['분위기·공간']);
+    expect(attributeTags('오리지널·불족발', none)).toEqual([]);
+    expect(attributeTags('1인 최대 3개까지 주문됩니다', none)).toEqual([]);
+    expect(attributeTags('한국인 맞춤형 육수', none)).toEqual([]);
+    expect(attributeTags('AI 서비스에서도 자주 언급됩니다', none)).toEqual([]);
+    expect(attributeTags('구성원 모두가 만족합니다', none)).toEqual([]);
+  });
+
+  it('still tags the narrowed words in their intended sense', () => {
+    expect(attributeTags('성적 향상 사례', none)).toEqual(['학습 효과']);
+    expect(attributeTags('오리지널 시리즈가 많습니다', none)).toEqual(['콘텐츠']);
+    expect(attributeTags('국내 최대 가맹점', none)).toEqual(['접근성·매장 수', '인지도·규모']);
+    expect(attributeTags('맞춤형 추천과 AI 튜터', none)).toEqual(['기능']);
+    expect(attributeTags('세트 구성이 알찹니다', none)).toEqual(['구성·종류']);
   });
 });

@@ -98,6 +98,18 @@ describe('surface-alias map', () => {
     expect(resolveSurface(gap, 'v/old')).toBeNull();
   });
 
+  it('ignores a stored week with no responses when finding the handover week', () => {
+    const shared = CURRENT.filter((id) => !id.startsWith('google/'));
+    const withEmpty = buildSurfaceAliasMap(CURRENT, {
+      '2026-10-25': [...shared, OLD_GEMINI],
+      '2026-11-01': [],
+      '2026-11-08': [],
+      '2026-11-15': [...shared, 'google/gemini-3.5-flash-lite'],
+    });
+    expect(withEmpty.aliases).toEqual({ [OLD_GEMINI]: 'google/gemini-3.5-flash-lite' });
+    expect(withEmpty.modelChangeWeeks).toEqual(['2026-11-15']);
+  });
+
   it('refuses an old id that fits two current surfaces', () => {
     expect(() =>
       buildSurfaceAliasMap(['v/a', 'v/b'], {

@@ -25,7 +25,13 @@ import {
 import type { EntityId, RawStore, Surface, SurfaceId, WeekStart } from '@contracts/types.ts';
 import { CHANGE_TEST_WEEKS } from './constants.ts';
 import { buildSurfaceAliasMap, methodologyEra, type SurfaceAliasMap } from './continuity.ts';
-import { isCountableRecord, weekAnswersFrom, type QuestionWeeks } from './missing.ts';
+import { surfaceLabelKo } from './data/surface-labels.ts';
+import {
+  isCountableRecord,
+  resolveEntity,
+  weekAnswersFrom,
+  type QuestionWeeks,
+} from './missing.ts';
 
 /** Thrown when the raw store lacks a record the site cannot be built without. */
 export class MissingRawDataError extends Error {
@@ -49,7 +55,7 @@ export interface CategoryView {
   rankings: CategoryRankingsResponse;
   history: CategoryHistoryResponse | null;
   graph: CategoryGraphResponse | null;
-  /** One entry per question in `questions`, same order; answers for the kept weeks. */
+  /** One entry per question in `questions`, same order; answers for every kept week. */
   answers: readonly QuestionWeeks[];
   /** Question text from the latest stored result, for questions whose list entry has none. */
   resultTexts: ReadonlyMap<string, string>;
@@ -59,7 +65,10 @@ export interface CategoryView {
 
 export interface RawView {
   latestWeek: WeekStart;
-  /** The last eight sealed weeks, oldest first: scope and the change test read these. */
+  /**
+   * The eight consecutive Sundays ending at `latestWeek`, oldest first: scope and the change test
+   * read these. A week the manifest does not list is kept, with every cell `not_measured`.
+   */
   keptWeeks: readonly WeekStart[];
   methodologyVersions: Readonly<Record<WeekStart, string>>;
   surfaces: readonly Surface[];
@@ -103,14 +112,21 @@ function readSurfaces(raw: RawStore, week: WeekStart): Surface[] {
   if (models === null) throw new MissingRawDataError(`week ${week} has no readable models record`);
   return models.models.map((model) => ({
     id: model.model_id,
-    name: model.name ?? model.model_id,
+    name: surfaceLabelKo(model.model_id, model.name ?? model.model_id),
     weight: model.weight ?? 0,
   }));
 }
 
-/** Follows the stored (already resolved) alias map one step. */
-export function keeperOf(idAlias: Readonly<Record<EntityId, EntityId>>, id: EntityId): EntityId {
-  return idAlias[id] ?? id;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DAYS_PER_WEEK = 7;
+
+/** The `count` consecutive week starts (Sundays) ending at `latest`, oldest first. */
+export function consecutiveWeeks(latest: WeekStart, count: number): WeekStart[] {
+  const end = Date.parse(`${latest}T00:00:00Z`);
+  if (Number.isNaN(end)) throw new Error(`not a YYYY-MM-DD week start: ${latest}`);
+  return Array.from({ length: count }, (_, index) =>
+    new Date(end - (count - 1 - index) * DAYS_PER_WEEK * DAY_MS).toISOString().slice(0, 10),
+  );
 }
 
 type ResultsByWeek = Map<WeekStart, Map<string, QuestionResult>>;
@@ -134,6 +150,10 @@ function readResults(
   return byWeek;
 }
 
+/**
+ * Model ids per week with at least one stored response. A week without responses is left out:
+ * as an empty entry it would look like the week a new model took over, and no alias would form.
+ */
 function modelsSeen(results: ResultsByWeek): Record<WeekStart, SurfaceId[]> {
   const seen: Record<WeekStart, SurfaceId[]> = {};
   for (const [week, bySlug] of results) {
@@ -141,7 +161,7 @@ function modelsSeen(results: ResultsByWeek): Record<WeekStart, SurfaceId[]> {
     for (const result of bySlug.values()) {
       for (const response of result.responses) models.add(response.model_id);
     }
-    seen[week] = [...models].sort();
+    if (models.size > 0) seen[week] = [...models].sort();
   }
   return seen;
 }
@@ -154,7 +174,7 @@ function collectEntityNames(
   const names = new Map<EntityId, EntityName>();
   for (const category of categories) {
     for (const row of category.rankings.rankings) {
-      const id = keeperOf(idAlias, row.id);
+      const id = resolveEntity(idAlias, row.id);
       if (!names.has(id)) names.set(id, { slug: row.slug, name: row.name });
     }
   }
@@ -163,7 +183,7 @@ function collectEntityNames(
     for (const result of results.get(week)?.values() ?? []) {
       for (const response of result.responses) {
         for (const entity of response.entities ?? []) {
-          const id = keeperOf(idAlias, entity.id);
+          const id = resolveEntity(idAlias, entity.id);
           if (!names.has(id)) names.set(id, { slug: entity.slug, name: entity.name });
         }
       }
@@ -176,17 +196,18 @@ function buildCategory(
   raw: RawStore,
   key: string,
   questions: readonly CategoryQuestion[],
-  latestWeek: WeekStart,
+  weeks: { latest: WeekStart; kept: readonly WeekStart[] },
   results: ResultsByWeek,
   map: { surfaceMap: SurfaceAliasMap; idAlias: Readonly<Record<EntityId, EntityId>> },
 ): CategoryView {
+  const latestWeek = weeks.latest;
   const resultTexts = new Map<string, string>();
   const firstStoredWeeks = new Map<string, WeekStart>();
   const answers = questions.map((question): QuestionWeeks => {
-    const weeks = new Map<WeekStart, ReturnType<typeof weekAnswersFrom> | null>();
-    for (const [week, bySlug] of [...results].sort(([a], [b]) => (a < b ? -1 : 1))) {
-      const result = bySlug.get(question.slug);
-      weeks.set(
+    const byWeek = new Map<WeekStart, ReturnType<typeof weekAnswersFrom> | null>();
+    for (const week of weeks.kept) {
+      const result = results.get(week)?.get(question.slug);
+      byWeek.set(
         week,
         result === undefined ? null : weekAnswersFrom(result, map.surfaceMap, map.idAlias),
       );
@@ -194,7 +215,7 @@ function buildCategory(
       if (!firstStoredWeeks.has(question.slug)) firstStoredWeeks.set(question.slug, week);
       if (result.question.text) resultTexts.set(question.slug, result.question.text);
     }
-    return { slug: question.slug, weeks };
+    return { slug: question.slug, weeks: byWeek };
   });
   return {
     key,
@@ -218,9 +239,10 @@ function buildCategory(
  */
 export function readRawView(raw: RawStore, categoryKeys: readonly string[]): RawView {
   const manifest = raw.manifest();
-  const sealed = [...manifest.weeks].filter((week) => week <= manifest.latestWeek).sort();
-  const keptWeeks = sealed.slice(-CHANGE_TEST_WEEKS);
-  for (const week of keptWeeks) methodologyEra(manifest.methodologyVersions[week] ?? 'missing');
+  const keptWeeks = consecutiveWeeks(manifest.latestWeek, CHANGE_TEST_WEEKS);
+  const listed = new Set(manifest.weeks);
+  const storedWeeks = keptWeeks.filter((week) => listed.has(week));
+  for (const week of storedWeeks) methodologyEra(manifest.methodologyVersions[week] ?? 'missing');
   const unknown = categoryKeys.filter((key) => !manifest.categories.includes(key));
   if (unknown.length > 0) {
     throw new MissingRawDataError(`categories not in the raw store: ${unknown.join(', ')}`);
@@ -234,14 +256,17 @@ export function readRawView(raw: RawStore, categoryKeys: readonly string[]): Raw
     ]),
   );
   const allSlugs = [...new Set([...questionsByCategory.values()].flat().map((q) => q.slug))];
-  const results = readResults(raw, keptWeeks, allSlugs);
+  const results = readResults(raw, storedWeeks, allSlugs);
   const surfaces = readSurfaces(raw, latestWeek);
   const surfaceMap = buildSurfaceAliasMap(
     surfaces.map((surface) => surface.id),
     modelsSeen(results),
   );
   const categories = [...questionsByCategory].map(([key, questions]) =>
-    buildCategory(raw, key, questions, latestWeek, results, { surfaceMap, idAlias }),
+    buildCategory(raw, key, questions, { latest: latestWeek, kept: keptWeeks }, results, {
+      surfaceMap,
+      idAlias,
+    }),
   );
   return {
     latestWeek,
