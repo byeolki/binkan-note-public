@@ -5,10 +5,12 @@ import { readVersionedJson } from '@contracts/read-json.ts';
 import { CuratedConfigSchema, ManifestSchema } from '@contracts/store-schemas.ts';
 import type {
   BrandIndexEntry,
+  CellState,
   CitedPage,
   CuratedConfig,
   DerivedSite,
   GapVerdict,
+  MentionGridCell,
   SourcePanel,
   Surface,
   SurfaceId,
@@ -204,6 +206,15 @@ export function topCitedPages(worklist: Worklist, limit: number): CitedPage[] {
     .map(({ page, keys }) => ({ ...page, evidenceCount: keys.size }))
     .sort(byEvidence)
     .slice(0, limit);
+}
+
+/**
+ * The comparison-brand row's mark for one week: filled when a comparison brand was named, empty
+ * when not, and the week's own no-answer or not-measured state otherwise.
+ */
+export function rivalMarkState(cell: MentionGridCell): CellState {
+  if (cell.rivalNamed === undefined) return cell.state;
+  return cell.rivalNamed ? 'mentioned' : 'not_mentioned';
 }
 
 /** Verdict of the gap on a question, or undefined when the question has no gap. */

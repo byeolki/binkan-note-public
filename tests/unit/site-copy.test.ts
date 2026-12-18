@@ -18,10 +18,12 @@ import {
   rankMove,
   rankMoveLine,
   rivalCountLine,
+  stripStateText,
+  stripTotalParts,
   suggestionTail,
   textMentionsLine,
 } from '../../src/components/copy.ts';
-import { printHref } from '../../src/components/site-data.ts';
+import { printHref, rivalMarkState } from '../../src/components/site-data.ts';
 
 const COUNTS = { brandRate: { k: 0, n: 23 }, benchmarkRate: { k: 17, n: 23 } };
 
@@ -186,5 +188,32 @@ describe('grid rival side copy', () => {
 
   it('words the pooled rival count', () => {
     expect(rivalCountLine(3)).toBe('비교 브랜드 3회');
+  });
+
+  it('fills the comparison row only where a comparison brand was named', () => {
+    expect(rivalMarkState({ week, state: 'not_mentioned', rivalNamed: true })).toBe('mentioned');
+    expect(rivalMarkState({ week, state: 'mentioned', rivalNamed: false })).toBe('not_mentioned');
+    expect(rivalMarkState({ week, state: 'no_answer' })).toBe('no_answer');
+    expect(rivalMarkState({ week, state: 'not_measured' })).toBe('not_measured');
+  });
+
+  it('names both sides of a strip week', () => {
+    expect(stripStateText({ week, state: 'not_mentioned', rivalNamed: true })).toBe(
+      '비교 브랜드만 나옴',
+    );
+    expect(stripStateText({ week, state: 'mentioned', rivalNamed: true })).toBe('둘 다 나옴');
+    expect(stripStateText({ week, state: 'mentioned', rivalNamed: false })).toBe(
+      '이 브랜드만 나옴',
+    );
+    expect(stripStateText({ week, state: 'not_mentioned', rivalNamed: false })).toBe('둘 다 없음');
+    expect(stripStateText({ week, state: 'no_answer' })).toBe('답변 없음');
+    expect(stripStateText({ week, state: 'not_measured' })).toBe('측정 전');
+    expect(stripStateText({ week, state: 'mentioned' })).toBe('언급됨');
+  });
+
+  it('adds the rival count to the strip total only when there is one', () => {
+    expect(stripTotalParts(4, { k: 0, n: 4 }, 4)).toEqual(['4주 중 0회', '비교 브랜드 4회']);
+    expect(stripTotalParts(4, { k: 2, n: 4 }, undefined)).toEqual(['4주 중 2회']);
+    expect(stripTotalParts(4, { k: 0, n: 0 }, 0)).toEqual(['답변 없음']);
   });
 });

@@ -350,7 +350,9 @@ test.describe('/about', () => {
       .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''))) {
       await expect(page.locator(href)).toHaveCount(1);
     }
-    await expect(page.getByTestId('benchmark-grid-marker')).toContainText('점이 있는 빈칸');
+    await expect(page.getByTestId('benchmark-grid-marker')).toContainText(
+      '윗줄은 비고 아랫줄은 찬 주가 격차 답변',
+    );
     await expect(page.getByTestId('tools-used')).toContainText('작성 예정');
     await expect(page.locator('#provenance')).toContainText(site.manifest.provenance.runId);
     for (const route of site.manifest.provenance.routes) {
@@ -468,33 +470,78 @@ test.describe('grid rival side', () => {
   const surfaceLabel = site.surfaces.find((s) => s.id === gapSurface.surfaceId)?.name ?? '';
   if (gapWeek === undefined) throw new Error('unreachable');
 
-  test('a gap row marks its gap answers and counts the rival side', async ({ page }, info) => {
+  test('a gap row shows the comparison side as a second row of marks', async ({ page }, info) => {
     await page.goto(auditPath(featured));
     const legend = page.getByTestId('grid-legend-rival');
     await expect(legend).toBeVisible();
+    await expect(legend).toContainText(`윗줄 ${featured.brand.name}:`);
     await expect(legend.getByRole('link', { name: '비교 브랜드' })).toHaveAttribute(
       'href',
       '/about/#benchmark',
     );
+    if (info.project.name === 'desktop-1280') {
+      const lines = await legend.evaluate((el) => {
+        const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
+        return Math.round(el.getBoundingClientRect().height / lineHeight);
+      });
+      expect(lines, 'legend fits one line at 1280px').toBe(1);
+    }
     const row = page.locator(`[data-grid-row="${gapRow.questionSlug}"]`);
     const label = gridMarkLabel(surfaceLabel, gapWeek);
     expect(label).toContain('이 브랜드 없음, 비교 브랜드 나옴');
     const mark = row.getByRole('img', { name: label, exact: true });
     await expect(mark).toBeVisible();
-    await expect(mark).toHaveAttribute('data-rival', '');
     await expect(mark).toHaveClass(/mark-not_mentioned/u);
-    // The dot is drawn, not only announced.
-    const dot = await mark.evaluate((el) => getComputedStyle(el, '::after').width);
-    expect(Number.parseFloat(dot)).toBeGreaterThan(0);
-    const counts = row.locator(`[data-rival-count="${String(gapSurface.rivalCount?.k)}"]`);
-    await expect(counts.first()).toBeVisible();
-    await expect(counts.first()).toContainText(`비교 브랜드 ${String(gapSurface.rivalCount?.k)}회`);
+    const cell = mark.locator('xpath=ancestor::td');
+    const weekIndex = gapSurface.weeks.indexOf(gapWeek);
+    // The same week in the comparison row is filled, drawn and not announced twice.
+    const rivalMark = cell.locator('.marks-rival .mark').nth(weekIndex);
+    await expect(rivalMark).toHaveClass(/mark-mentioned/u);
+    await expect(cell.locator('.marks-rival')).toHaveAttribute('aria-hidden', 'true');
+    await expect(cell.locator('.marks-rival .mark-mentioned')).toHaveCount(
+      gapSurface.rivalCount?.k ?? -1,
+    );
+    await expect(cell.locator(`[data-brand-count="${String(gapSurface.count.k)}"]`)).toHaveText(
+      `4주 중 ${String(gapSurface.count.k)}회`,
+    );
+    await expect(
+      cell.locator(`[data-rival-count="${String(gapSurface.rivalCount?.k)}"]`),
+    ).toHaveText(`비교 브랜드 ${String(gapSurface.rivalCount?.k)}회`);
+    await expect(page.getByTestId('grid-lead')).toBeVisible();
+    await expect(page.getByTestId('grid-lead')).toContainText('4주 중');
     if (info.project.name === 'mobile-390') {
       // The card layout names the surface above its marks, so the same mark reads in place.
-      await expect(mark.locator('xpath=ancestor::td').locator('.cell-surface')).toHaveText(
-        surfaceLabel,
+      await expect(cell.locator('.cell-surface')).toHaveText(surfaceLabel);
+      // Legend swatches sit level with the first line of their text.
+      const offsets = await legend.locator('.legend-group').evaluateAll((groups) =>
+        groups.map((group) => {
+          const text = group.firstElementChild?.getBoundingClientRect();
+          const swatch = group.querySelector('.mark')?.getBoundingClientRect();
+          if (text === undefined || swatch === undefined) return Number.POSITIVE_INFINITY;
+          return Math.abs(swatch.top + swatch.height / 2 - (text.top + text.height / 2));
+        }),
       );
+      for (const offset of offsets) expect(offset).toBeLessThanOrEqual(2);
     }
+  });
+
+  test('the question strip shows both sides per week', async ({ page }) => {
+    await page.goto(`${auditPath(featured)}q/${gapRow.questionSlug}/`);
+    await expect(page.getByTestId('strip-rival-explainer')).toBeVisible();
+    const total = page.locator(
+      `.strip-total[data-rival-count="${String(gapSurface.rivalCount?.k)}"]`,
+    );
+    await expect(total.first()).toBeVisible();
+    const stripRow = page.locator('table.strip tbody tr', {
+      has: page.locator('th', { hasText: surfaceLabel }),
+    });
+    await expect(stripRow.locator('.strip-total')).toHaveText(
+      `4주 중 ${String(gapSurface.count.k)}회 · 비교 브랜드 ${String(gapSurface.rivalCount?.k)}회`,
+    );
+    const weekIndex = gapSurface.weeks.indexOf(gapWeek);
+    const weekCell = stripRow.locator('.strip-cell').nth(weekIndex);
+    await expect(weekCell.locator('.strip-state')).toHaveText('비교 브랜드만 나옴');
+    await expect(weekCell.locator('.marks-rival .mark')).toHaveClass(/mark-mentioned/u);
   });
 });
 
@@ -526,11 +573,18 @@ test.describe('landing first screen and 404', () => {
     test.skip(info.project.name !== 'desktop-1280', 'desktop fold only');
     await page.goto('/');
     // The row's top, not its bottom: wider fallback Hangul fonts can wrap a line above it.
-    const top = await page
-      .locator('[data-block="grid"] tbody tr')
-      .first()
-      .evaluate((row) => row.getBoundingClientRect().top + window.scrollY);
+    const firstRow = page.locator('[data-block="grid"] tbody tr').first();
+    const top = await firstRow.evaluate((row) => row.getBoundingClientRect().top + window.scrollY);
     expect(top).toBeLessThan(DESKTOP_FOLD);
+    // With the default font both count lines of the first row end inside the first screen.
+    const countsBottom = await firstRow.evaluate((row) =>
+      Math.max(
+        ...[...row.querySelectorAll('.cell-count, .cell-text')].map(
+          (count) => count.getBoundingClientRect().bottom + window.scrollY,
+        ),
+      ),
+    );
+    expect(countsBottom).toBeLessThan(DESKTOP_FOLD);
   });
 
   test('404 offers search and the covered-brand list', async ({ page }) => {

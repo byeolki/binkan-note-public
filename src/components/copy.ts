@@ -264,15 +264,46 @@ export function gridMarkLabel(surface: string, cell: MentionGridCell): string {
   return `${where}: ${brand}, ${rival}`;
 }
 
+/** The visible count beside one row of grid marks, "n회". */
+export function timesLine(mentions: number): string {
+  return `${String(mentions)}회`;
+}
+
+/** The lead of a brand count, "4주 중", shown in the grid's column header and read before "n회". */
+export function weeksLead(weeksShown: number): string {
+  return `${String(weeksShown)}주 중`;
+}
+
 /** The rival half of a grid cell's count, "비교 브랜드 m회", from the pooled `rivalCount.k`. */
 export function rivalCountLine(rivalMentions: number): string {
-  return `${BENCHMARK_TERM} ${String(rivalMentions)}회`;
+  return `${BENCHMARK_TERM} ${timesLine(rivalMentions)}`;
 }
 
 /** Grid cell text: "4주 중 n회", or "답변 없음" when no week was answered. */
 export function cellCountLine(weeksShown: number, mentions: number, answered: number): string {
   if (answered === 0) return NO_ANSWER;
-  return `${String(weeksShown)}주 중 ${String(mentions)}회`;
+  return `${weeksLead(weeksShown)} ${timesLine(mentions)}`;
+}
+
+/**
+ * Question-page strip total as its parts, ["4주 중 0회", "비교 브랜드 4회"], shown joined by " · ";
+ * the brand count stands alone when the row has no rival side or no answered week.
+ */
+export function stripTotalParts(
+  weeksShown: number,
+  count: Pick<Count, 'k' | 'n'>,
+  rivalMentions: number | undefined,
+): string[] {
+  const brand = cellCountLine(weeksShown, count.k, count.n);
+  if (rivalMentions === undefined || count.n === 0) return [brand];
+  return [brand, rivalCountLine(rivalMentions)];
+}
+
+/** Question-page strip state for one week, naming both sides when the week has a rival side. */
+export function stripStateText(cell: MentionGridCell): string {
+  if (cell.rivalNamed === undefined) return CELL_STATE[cell.state];
+  if (cell.state === 'mentioned') return cell.rivalNamed ? '둘 다 나옴' : '이 브랜드만 나옴';
+  return cell.rivalNamed ? `${BENCHMARK_TERM}만 나옴` : '둘 다 없음';
 }
 
 export function pageCheckText(check: PageCheck, brand: string): string {

@@ -536,8 +536,9 @@ main {
 }
 
 /*
- * The grid: empty boxes are the brand's blanks, blue fills are mentions, and a dot inside a box
- * marks a week whose answer named a comparison brand, so a dotted blank is a gap answer.
+ * The grid: empty boxes are the brand's blanks and blue fills are mentions. Where a question has
+ * comparison brands, a quieter second row of marks shows their weeks beneath, so an empty top row
+ * over a filled bottom row reads as a gap without the legend.
  */
 .legend-block {
   display: grid;
@@ -557,15 +558,26 @@ main {
   color: var(--color-muted);
 }
 
-p.legend {
-  flex-wrap: nowrap;
-  gap: 0.4rem;
-}
-
-.legend li {
+.legend li,
+.legend-item {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+}
+
+/* A group wraps as a whole on phones, its swatches level with the first line of text. */
+.legend .legend-group {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 0.6rem;
+}
+
+.legend-group .legend-item {
+  align-items: flex-start;
+}
+
+.legend-group .mark {
+  margin-top: calc((1lh - 0.8rem) / 2);
 }
 
 .table-scroll {
@@ -650,13 +662,28 @@ tbody tr:last-child > * {
   font-size: 0.8rem;
 }
 
-/* On its own line so six columns still fit at 1280px; the separator is for copied text. */
-.cell-rival {
+.grid-lead {
   display: block;
+  font-weight: 400;
 }
 
-.cell-rival-sep {
-  display: none;
+.cell-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+}
+
+.cell-row + .cell-row {
+  margin-top: 0.15rem;
+}
+
+.cell-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-row[data-rival-count] .cell-count {
+  color: var(--color-muted);
 }
 
 /*
@@ -678,6 +705,36 @@ tbody tr:last-child > * {
 
   .mention-grid thead {
     display: none;
+  }
+
+  /* Only the count lead survives from the header, as one line above the cards. */
+  .mention-grid:has(.grid-lead) thead {
+    display: block;
+  }
+
+  .mention-grid thead tr {
+    display: block;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .mention-grid thead th {
+    display: none;
+  }
+
+  .mention-grid thead .grid-question {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    font-size: 0;
+  }
+
+  .mention-grid thead .grid-lead {
+    font-size: 0.8rem;
   }
 
   .mention-grid tr {
@@ -748,23 +805,13 @@ tbody tr:last-child > * {
   border-color: var(--color-muted);
 }
 
-.mark[data-rival] {
-  position: relative;
+/* The comparison side stays quieter than the brand's blue: grey ink, lighter outlines. */
+.marks-rival .mark {
+  border-color: var(--color-muted);
 }
 
-.mark[data-rival]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 0.3rem;
-  height: 0.3rem;
-  margin: auto;
-  border-radius: 50%;
-  background: var(--color-ink);
-}
-
-.mark-mentioned[data-rival]::after {
-  background: var(--color-sheet);
+.marks-rival .mark-mentioned {
+  background: var(--color-muted);
 }
 
 .tag {
@@ -1092,7 +1139,29 @@ tbody tr:last-child > * {
   vertical-align: -0.1em;
 }
 
+.strip-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.strip-marks {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.strip-marks .mark {
+  display: block;
+  margin-inline-end: 0;
+}
+
 .strip-total {
+  white-space: nowrap;
+}
+
+/* The total wraps only between its two counts, never inside "비교 브랜드". */
+.strip-total-part {
   white-space: nowrap;
 }
 
@@ -1115,6 +1184,17 @@ tbody tr:last-child > * {
   .strip-total {
     white-space: normal;
     word-break: keep-all;
+  }
+
+  /* Each count on its own line; a wider font may still wrap one at a word boundary. */
+  .strip-total-part {
+    display: block;
+    white-space: normal;
+  }
+
+  /* Room for "비교 브랜드 4회" on one line; the four mark columns need far less. */
+  .strip-total {
+    min-width: 7.5em;
   }
 
   .strip-state {
