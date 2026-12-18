@@ -14,7 +14,6 @@ import type {
   SurfaceId,
   Worklist,
 } from '@contracts/types.ts';
-import { surfaceLabelKo } from '../analysis/data/surface-labels.ts';
 import { canonicalHost, partialSearchKeys, searchKeys, type SearchIndex } from './search.ts';
 
 // Built by `npm run derive` from the synthetic store in fixtures/snapshot/generate-store.ts.
@@ -149,9 +148,12 @@ export function featuredWorklist(site: DerivedSite): Worklist {
   return worklist;
 }
 
-/** The surface's Korean label; derive already writes it into `Surface.name`, the table backs it up. */
+/**
+ * The surface's label as derive wrote it into `Surface.name`. It is used as is: derive may keep a
+ * model name to tell two surfaces apart, and relabelling here would merge them again.
+ */
 export function surfaceName(surfaces: readonly Surface[], id: SurfaceId): string {
-  return surfaceLabelKo(id, surfaces.find((s) => s.id === id)?.name ?? id);
+  return surfaces.find((s) => s.id === id)?.name ?? id;
 }
 
 /** Brand chips for the landing page: one link per brand, to its first listed category. */
