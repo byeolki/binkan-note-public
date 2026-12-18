@@ -1,7 +1,11 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import type { Worklist } from '@contracts/types.ts';
-import { NOT_RECOMMENDED_PRACTICES_KO } from '../../../../analysis/actions.ts';
+import {
+  ACTIONABLE_SHARE_LABEL_KO,
+  MAX_ACTIONS,
+  NOT_RECOMMENDED_PRACTICES_KO,
+} from '../../../../analysis/actions.ts';
 import ActionList from '../../../../components/ActionList.astro';
 import SourceLine from '../../../../components/SourceLine.astro';
 import {
@@ -44,8 +48,8 @@ const titleId = 'checklist-title';
       <span>{CHECKLIST_TITLE} 체크리스트</span>
     </h1>
     <p class="sub-headline">
-      경쟁사만 나온 답변이 인용한 페이지 가운데, 손댈 수 있는 페이지를 근거가 많은 순서로 최대
-      5개까지 적었습니다. 각 항목의 근거는 그 질문의 인용 출처로 이어집니다.
+      경쟁사만 나온 답변이 인용한 페이지 가운데, {ACTIONABLE_SHARE_LABEL_KO}를 근거가 많은 순서로
+      최대 {MAX_ACTIONS}개까지 적었습니다. 각 항목의 근거는 그 질문의 인용 출처로 이어집니다.
     </p>
     {pageCheck.mode === 'secondary' && (
       <p class="check-note" data-testid="page-check-secondary">
@@ -63,10 +67,10 @@ const titleId = 'checklist-title';
   ) : (
     <section class="block" aria-labelledby={titleId} data-block="actions">
       <p class="empty" data-testid="no-actions">
-        이번 4주 표본에는 근거가 있는 손댈 수 있는 페이지가 없어 체크리스트 항목이 없습니다.
+        이번 4주 표본에는 근거가 있는 {ACTIONABLE_SHARE_LABEL_KO}가 없어 체크리스트 항목이 없습니다.
       </p>
       <div class="not-recommended">
-        <h3>{NOT_RECOMMENDED_TITLE}</h3>
+        <h2>{NOT_RECOMMENDED_TITLE}</h2>
         <ul>
           {NOT_RECOMMENDED_PRACTICES_KO.map((item) => (
             <li>{item}</li>

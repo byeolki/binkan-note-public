@@ -30,7 +30,7 @@ export const UNCITED = '출처 미표시';
 export const TAGS_NOTE = '키워드 일치 (자체 분류)';
 export const GRAPH_FALLBACK_TITLE =
   '경쟁사를 언급한 답변이 인용한 도메인 vs 우리 브랜드를 언급한 답변이 인용한 도메인';
-export const GRAPH_FALLBACK_LABEL = '4주 도메인 흐름 (GenRank.com 집계)';
+export const GRAPH_FALLBACK_LABEL = '4주 도메인 흐름 (GenRank.com 링크 집계로 계산)';
 /** The fallback's numbers are our lower bound over GenRank's links, not GenRank figures. */
 export const GRAPH_FALLBACK_NOTE =
   '숫자는 GenRank.com 링크 집계로 계산한 최솟값입니다. 한 답변이 여러 경쟁사를 언급하면 가장 많이 잡힌 경쟁사 한 곳의 수만 셉니다.';
@@ -73,7 +73,7 @@ export const GAP_VERDICT: Record<GapVerdict, string> = {
 export const CHANGE_VERDICT: Record<ChangeVerdict, string> = {
   real_change: '4주 단위로 실제 변화로 보임',
   within_noise: '주별 흔들림 범위 안 (변화로 보기 어려움)',
-  insufficient_data: '판단 불가 (주 수 부족)',
+  insufficient_data: '판단 불가 (자료 부족)',
 };
 
 export const CONTINUITY_NOTE: Record<ContinuityNote, string> = {

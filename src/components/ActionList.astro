@@ -21,7 +21,7 @@ interface Props {
   showNotRecommended?: boolean;
   headingLevel?: 'h2' | 'h3';
   /**
-   * `checklist` opens the evidence, names the rivals, adds the print fields and drops the link to
+   * `checklist` opens the evidence, adds the print fields and drops the link to
    * the checklist page.
    */
   variant?: 'summary' | 'checklist';
@@ -40,6 +40,8 @@ const {
 } = Astro.props;
 const isChecklist = variant === 'checklist';
 const Heading = headingLevel;
+// With an outside heading (the checklist page's h1) the list has none, so this one steps up a level.
+const NotRecommendedHeading = labelledBy === undefined ? 'h3' : 'h2';
 const actions = limit === undefined ? worklist.actions : worklist.actions.slice(0, limit);
 const headingId = labelledBy ?? `actions-${worklist.brand.id}-${worklist.category.key}`;
 const site = Astro.site;
@@ -92,15 +94,10 @@ function questionText(slug: string): string {
                 {action.pageUrl}
               </a>
             </p>
-            {isChecklist && action.rivals.length > 0 && (
-              <p class="page-detail" data-action-rivals>
-                그 답변에 나온 경쟁사: {action.rivals.map((rival) => rival.name).join(', ')}
-              </p>
-            )}
             <details class="evidence" open={isChecklist}>
               <summary>
                 근거 <Derived>{action.evidenceCount}건</Derived>
-                <span class="screen-only">보기</span>
+                <span class="screen-only"> 보기</span>
               </summary>
               <ul class="evidence-groups">
                 {groups.map((group) => (
@@ -138,7 +135,7 @@ function questionText(slug: string): string {
     </ol>
     {showNotRecommended && (
       <div class="not-recommended">
-        <h3>{NOT_RECOMMENDED_TITLE}</h3>
+        <NotRecommendedHeading>{NOT_RECOMMENDED_TITLE}</NotRecommendedHeading>
         <ul>
           {NOT_RECOMMENDED_PRACTICES_KO.map((item) => (
             <li>{item}</li>
