@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out (full history for the submission check)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format, lint, typecheck, unit tests
+        run: npm run check
+
+      # No DATA_DIR: the site builds from fixtures and shows the sample-data banner.
+      - name: Build (fixture mode)
+        run: npm run build
+
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # System packages are not cached, so this step runs on every job; a cache hit skips the download.
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium-headless-shell
+
+      - name: End-to-end tests (headless, against dist/)
+        run: npm run test:e2e
+
+      # A private repository keeps working files in its history by design, so it checks the tree only.
+      - name: Submission check
+        env:
+          TREE_ONLY: ${{ github.event.repository.private && '--tree-only' || '' }}
+        run: npm run check:submission -- $TREE_ONLY
