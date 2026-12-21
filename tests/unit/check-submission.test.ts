@@ -13,6 +13,9 @@ import {
   findJwtLikeTokensInPaths,
   formatSummary,
   maskKeys,
+  maskSecrets,
+  maskTokens,
+  tokenSearchText,
   findReadmeProblems,
   findReadmeReleaseProblems,
   findTopLevelOutsideAllowList,
@@ -194,10 +197,85 @@ describe('JWT-like tokens', () => {
     expect(findJwtLikeTokens([file('a.md', 'eyJabc.eyJdef and eyJ alone')])).toEqual([]);
   });
 
-  it('masks a token in a file name', () => {
+  it('masks a token in a file name, signature included', () => {
     expect(findJwtLikeTokensInPaths([`src/${FAKE_JWT}.txt`])).toEqual([
-      'src/eyJ<masked>.c2lnbmF0dXJl.txt (file name)',
+      'src/eyJ<masked>.txt (file name)',
     ]);
+  });
+
+  const [header = '', payload = '', signature = ''] = FAKE_JWT.split('.');
+  const escapedDots = [
+    String.raw`\u002e`,
+    String.raw`\u002E`,
+    String.raw`\x2e`,
+    '%2E',
+    '%2e',
+    '&#46;',
+    '&#046;',
+    '&#x2e;',
+    '&#X2E;',
+    '&period;',
+  ];
+
+  it.each(escapedDots)('flags a token whose dot is written as %s', (dot) => {
+    const line = `see ?art=${header}${dot}${payload}${dot}${signature}`;
+    expect(findJwtLikeTokens([file('dist/app.mjs', line)])).toEqual(['dist/app.mjs:1']);
+  });
+
+  it('flags a token spelled with escaped letters', () => {
+    const escaped = `${String.raw`\u0065`}${header.slice(1)}.${payload}`;
+    expect(findJwtLikeTokens([file('dist/a.html', escaped)])).toEqual(['dist/a.html:1']);
+  });
+
+  it('flags a UTF-16 token and keeps its line number', () => {
+    const utf16 = Buffer.from(`first\nart=${FAKE_JWT}\n`, 'utf16le').toString('latin1');
+    expect(findJwtLikeTokens([file('dist/blob.bin', utf16)])).toEqual(['dist/blob.bin:2']);
+  });
+
+  it('keeps line numbers when an escape decodes to a line break', () => {
+    const content = `a${String.raw`\u000a`}b\n${FAKE_JWT}`;
+    expect(findJwtLikeTokens([file('a.js', content)])).toEqual(['a.js:2']);
+  });
+
+  it('decodes NUL bytes, escapes and escaped dots for the token view', () => {
+    expect(tokenSearchText(`a\0b ${String.raw`\x41`} 1%2E2 3&#46;4 5&period;6`)).toBe(
+      'ab A 1.2 3.4 5.6',
+    );
+  });
+});
+
+describe('masking', () => {
+  const [header = '', payload = '', signature = ''] = FAKE_JWT.split('.');
+
+  it('masks header, payload and signature', () => {
+    const masked = maskTokens(`url ${SHARE_URL} end`);
+    expect(masked).toBe('url https://cafe.naver.com/x/1?art=eyJ<masked> end');
+    for (const part of [header.slice(3), payload, signature]) expect(masked).not.toContain(part);
+  });
+
+  it('masks a token spelled with escaped dots', () => {
+    const masked = maskTokens(`dist/${header}%2E${payload}%2E${signature}/index.html`);
+    expect(masked).toBe('dist/eyJ<masked>/index.html');
+  });
+
+  it('leaves text without a token unchanged', () => {
+    expect(maskTokens('dist/a%2Eb/index.html')).toBe('dist/a%2Eb/index.html');
+  });
+
+  it('masks tokens and keys in one step', () => {
+    expect(maskSecrets(`${FAKE_KEY} ${FAKE_JWT}`)).toBe('grk_<masked> eyJ<masked>');
+  });
+
+  it('masks every failure string in the formatted results', () => {
+    const results = [
+      { name: 'attribution-on-every-page', failures: [`dist/${FAKE_JWT}/index.html`] },
+      { name: 'api-key-pattern', failures: [`dist/${FAKE_KEY}.txt`] },
+    ];
+    const output = formatResults(results);
+    expect(output).toContain('  - dist/eyJ<masked>/index.html');
+    expect(output).toContain('  - dist/grk_<masked>.txt');
+    expect(output).not.toContain(payload);
+    expect(output).not.toContain(FAKE_KEY);
   });
 });
 
@@ -498,6 +576,17 @@ describe('runChecks', () => {
     const result = results.find((r) => r.name === 'third-party-token-pattern');
     expect(result?.failures).toEqual(['src/b.ts:1', 'dist/data/site.json:1']);
     expect(formatResults(results)).not.toContain(FAKE_JWT.split('.')[1]);
+  });
+
+  it('masks a token in a dist path reported by another check', () => {
+    const dist = [file(`dist/${FAKE_JWT}/index.html`, '<html><body>no attribution</body></html>')];
+    const results = runChecks({ ...clean, history: null, dist });
+    const output = formatResults(results);
+    expect(output).toMatch(
+      /FAIL attribution-on-every-page \(1\)\n {2}- dist\/eyJ<masked>\/index\.html/,
+    );
+    expect(output).not.toContain(FAKE_JWT.split('.')[1]);
+    expect(output).not.toContain(FAKE_JWT.split('.')[2]);
   });
 });
 

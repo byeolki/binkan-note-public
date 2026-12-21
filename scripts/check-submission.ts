@@ -130,13 +130,47 @@ export function maskKeys(text: string): string {
 }
 /**
  * header.payload of a JSON Web Token, such as a share token left in a cited URL. Reports name the
- * file and line only, so the token never reaches a log.
+ * file and line only, so the token never reaches a log. Match it against `tokenSearchText(line)`.
  */
 export const JWT_LIKE_PATTERN = /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}/;
-const JWT_LIKE_PATTERN_ALL = new RegExp(JWT_LIKE_PATTERN.source, 'g');
+/** The whole token, signature included, so a masked report keeps no part of its value. */
+const JWT_LIKE_MASK_PATTERN = new RegExp(`${JWT_LIKE_PATTERN.source}(?:\\.[A-Za-z0-9_-]+)?`, 'g');
 
+/** Spellings of `.` that a URL, an HTML page or a string literal may use between token parts. */
+const ESCAPED_DOT = /%2e|&#0*46;|&#x0*2e;|&period;/gi;
+const CODE_ESCAPE = /\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2}))/g;
+
+/**
+ * A view of `text` for the token rule only: NUL bytes are dropped (UTF-16 text), `\uXXXX` and
+ * `\xXX` escapes are decoded and escaped dots become `.`, so an escaped separator cannot hide a
+ * token. Line breaks are kept, so line numbers still match the source.
+ */
+export function tokenSearchText(text: string): string {
+  return text
+    .replaceAll('\0', '')
+    .replace(CODE_ESCAPE, (_whole, unicode: string | undefined, hex: string | undefined) => {
+      const char = String.fromCharCode(Number.parseInt(unicode ?? hex ?? '', 16));
+      return char === '\n' || char === '\r' ? ' ' : char;
+    })
+    .replace(ESCAPED_DOT, '.');
+}
+
+export function hasJwtLikeToken(text: string): boolean {
+  return JWT_LIKE_PATTERN.test(tokenSearchText(text));
+}
+
+/**
+ * Masks every JWT-like token, signature included. A line that holds one is printed in its
+ * normalized form, so a token spelled with escapes is masked too.
+ */
 export function maskTokens(text: string): string {
-  return text.replace(JWT_LIKE_PATTERN_ALL, 'eyJ<masked>');
+  if (!hasJwtLikeToken(text)) return text;
+  return tokenSearchText(text).replace(JWT_LIKE_MASK_PATTERN, 'eyJ<masked>');
+}
+
+/** The one masking step for every printed report line: tokens and API keys. */
+export function maskSecrets(text: string): string {
+  return maskKeys(maskTokens(text));
 }
 /** Bundlers may JSON-escape the slash (`genrank.com\/api`). */
 export const API_HOST_PATTERN = /genrank\.com\\?\/api(?!-key)/;
@@ -203,18 +237,21 @@ export function findApiKeys(files: readonly TextFile[]): string[] {
   );
 }
 
+/** Line numbers of `content` that hold a JWT-like token in their normalized view. */
+export function findTokenLines(content: string): number[] {
+  return content.split('\n').flatMap((line, index) => (hasJwtLikeToken(line) ? [index + 1] : []));
+}
+
 export function findJwtLikeTokens(files: readonly TextFile[]): string[] {
   return files.flatMap((file) =>
-    linesMatching(file, JWT_LIKE_PATTERN).map(
-      (line) => `${maskKeys(maskTokens(file.path))}:${String(line)}`,
-    ),
+    findTokenLines(file.content).map((line) => `${maskSecrets(file.path)}:${String(line)}`),
   );
 }
 
 export function findJwtLikeTokensInPaths(paths: readonly string[]): string[] {
-  return [...new Set(paths.filter((path) => JWT_LIKE_PATTERN.test(path)))]
+  return [...new Set(paths.filter(hasJwtLikeToken))]
     .sort()
-    .map((path) => `${maskKeys(maskTokens(path))} (file name)`);
+    .map((path) => `${maskSecrets(path)} (file name)`);
 }
 
 export function findKeysInPaths(paths: readonly string[]): string[] {
@@ -439,7 +476,7 @@ export function formatResults(results: readonly CheckResult[]): string {
     .map((result) => {
       if (result.skipped !== undefined) return `SKIP ${result.name}: ${result.skipped}`;
       if (result.failures.length === 0) return `PASS ${result.name}`;
-      const details = result.failures.map((failure) => `  - ${failure}`).join('\n');
+      const details = result.failures.map((failure) => `  - ${maskSecrets(failure)}`).join('\n');
       return `FAIL ${result.name} (${String(result.failures.length)})\n${details}`;
     })
     .join('\n');
