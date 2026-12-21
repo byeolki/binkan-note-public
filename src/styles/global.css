@@ -291,6 +291,46 @@ main:has(> .hero) {
   }
 }
 
+/*
+ * On phones the hero stays compact so the case head and its first-row preview fit in a 390x844
+ * first screen. The example brands keep one row that scrolls sideways and runs to the screen edge,
+ * so the next brand peeks out as the cue that more follow. The block padding keeps focus rings
+ * inside the scroller, and its position contains each link's visually hidden category, which
+ * would otherwise widen the page.
+ */
+@media (width < 40rem) {
+  .hero {
+    padding-block: 1rem 1.25rem;
+  }
+
+  .hero .headline {
+    font-size: 1.5rem;
+  }
+
+  .hero .sub-headline {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .hero .hero-find {
+    margin-top: 1rem;
+  }
+
+  .hero .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: -0.25rem calc(-1 * var(--wrap-padding));
+    padding: 0.25rem var(--wrap-padding);
+    position: relative;
+    scrollbar-width: thin;
+  }
+
+  .hero .chips > li {
+    flex: none;
+  }
+}
+
 /* Example brands read as a row of plain links; each keeps the 44px target it had as a chip. */
 .hero .chips {
   column-gap: 1.25rem;
@@ -378,6 +418,12 @@ main:has(> .hero) {
 .featured {
   border-top: 1px solid var(--color-ink);
   padding-top: 1.5rem;
+}
+
+@media (width < 40rem) {
+  .featured {
+    padding-top: 1rem;
+  }
 }
 
 /*
@@ -481,7 +527,6 @@ main:has(> .hero) {
   flex-wrap: wrap;
   align-items: last baseline;
   gap: 0 1.25rem;
-  margin-bottom: 0.25rem;
 }
 
 .featured-title-row .blank-note {
@@ -489,57 +534,84 @@ main:has(> .hero) {
   font-size: 0.8125rem;
 }
 
-.featured-head .brand-category {
-  margin-bottom: 0.25rem;
-}
-
-.featured-head .audit-link {
-  margin-inline-start: auto;
-}
-
 /*
- * At desktop widths name, category and rank share one baseline and the notes collect in one meta
- * line under the finding. Only the blank-cell note, which is not interactive, changes visual order,
- * so the focus order stays the DOM order.
+ * The case head reads in four weights: the name, the stat line, the finding that explains it, and
+ * one muted meta line. The stat line is the strongest text after the name, so the finding steps
+ * down from the audit page's lead size.
  */
-@media (min-width: 64rem) {
-  .featured-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 1.25rem;
-  }
+.featured-stat {
+  margin: 0.35rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
 
-  .featured-title-row {
-    display: contents;
-  }
+/* Each part wraps as a unit, so a narrow screen breaks the line at the separator. */
+.stat-part {
+  display: inline-block;
+}
 
-  .featured-head .brand-category {
-    order: 1;
-    flex: 1 1 0;
-    margin: 0;
-    color: var(--color-muted);
-  }
-
-  .featured-head .finding {
-    order: 2;
-    flex-basis: 100%;
-  }
-
-  .featured-head .featured-foot {
-    order: 3;
-  }
-
-  .featured-title-row .blank-note {
-    order: 4;
-    margin: 0.5rem 0 0;
+@media (width < 40rem) {
+  .featured-stat {
+    font-size: 1.125rem;
   }
 }
 
-/* Below the hero's two-column width the link would sit alone at the right edge of its own line. */
-@media (width < 72rem) {
-  .featured-head .audit-link {
-    margin-inline-start: 0;
+.featured-head .finding {
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+
+/* Category, rank and the GenRank link form one muted group; the audit link is the one action. */
+.featured-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
+  margin-top: 0.5rem;
+}
+
+.featured-head .featured-meta {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.featured-meta-row .audit-link {
+  font-size: 1rem;
+}
+
+.featured-head .featured-foot {
+  margin-top: 0.25rem;
+}
+
+/* The phone preview of the first grid row; see GridRowPreview. */
+.row-preview {
+  display: none;
+}
+
+@media (width < 40rem) {
+  .row-preview {
+    display: block;
+    margin-top: 0.5rem;
+  }
+
+  .row-preview .mention-grid tr {
+    padding-block: 0.5rem 0.75rem;
+    border-block: 1px solid var(--color-rule);
+  }
+
+  .row-preview .mention-grid tbody tr:first-child {
+    border-top-color: var(--color-rule);
+  }
+
+  .preview-question {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
   }
 }
 

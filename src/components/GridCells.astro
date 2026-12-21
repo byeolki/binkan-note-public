@@ -1,0 +1,95 @@
+---
+import type { GapVerdict, MentionGridCell, MentionGridRow, Surface } from '@contracts/types.ts';
+import Derived from './Derived.astro';
+import { BENCHMARK_TERM, cellCountLine, gridMarkLabel, timesLine, weeksLead } from './copy.ts';
+import { isGapMark, rivalMarkState } from './site-data.ts';
+
+interface Props {
+  row: MentionGridRow;
+  surfaces: readonly Surface[];
+  verdict: GapVerdict | undefined;
+  /** Whether the grid shows the comparison-brand line; every row of one grid shares it. */
+  showsRival: boolean;
+  windowWeeks: number;
+}
+
+const { row, surfaces, verdict, showsRival, windowWeeks } = Astro.props;
+
+function measuredWeeks(weeks: readonly MentionGridCell[]): MentionGridCell[] {
+  return weeks.filter((cell) => cell.state !== 'not_measured');
+}
+---
+
+{surfaces.map((surface) => {
+  const cell = row.bySurface.find((s) => s.surfaceId === surface.id);
+  if (cell === undefined) return <td class="cell-empty">-</td>;
+  const shown = measuredWeeks(cell.weeks);
+  const marks = (
+    <span class="marks">
+      {cell.weeks.map((w) => (
+        <span
+          class:list={['mark', `mark-${w.state}`, { 'mark-gap': isGapMark(verdict, w) }]}
+          role="img"
+          aria-label={gridMarkLabel(surface.name, w)}
+        />
+      ))}
+    </span>
+  );
+  if (!showsRival) {
+    return (
+      <td class="cell">
+        <span class="cell-surface" aria-hidden="true">
+          {surface.name}
+        </span>
+        {marks}
+        <span class="cell-text">
+          <Derived>{cellCountLine(shown.length, cell.count.k, cell.count.n)}</Derived>
+        </span>
+      </td>
+    );
+  }
+  const isPartlyMeasured = cell.count.n > 0 && shown.length !== windowWeeks;
+  return (
+    <td class="cell">
+      <span class="cell-surface" aria-hidden="true">
+        {surface.name}
+        {isPartlyMeasured && ` · ${weeksLead(shown.length)}`}
+      </span>
+      <span class="cell-row" data-brand-count={cell.count.k}>
+        {marks}
+        <span class="cell-count">
+          {cell.count.n === 0 ? (
+            <Derived>{cellCountLine(shown.length, 0, 0)}</Derived>
+          ) : (
+            <Derived>
+              <span
+                class:list={{
+                  'sr-only': !isPartlyMeasured,
+                  'cell-lead': isPartlyMeasured,
+                }}
+              >
+                {weeksLead(shown.length)}{' '}
+              </span>
+              {timesLine(cell.count.k)}
+            </Derived>
+          )}
+        </span>
+      </span>
+      {cell.rivalCount !== undefined && cell.count.n > 0 && (
+        <span class="cell-row" data-rival-count={cell.rivalCount.k}>
+          <span class="marks marks-rival" aria-hidden="true">
+            {cell.weeks.map((w) => (
+              <span class={`mark mark-${rivalMarkState(w)}`} />
+            ))}
+          </span>
+          <span class="cell-count">
+            <Derived>
+              <span class="sr-only">{BENCHMARK_TERM} </span>
+              {timesLine(cell.rivalCount.k)}
+            </Derived>
+          </span>
+        </span>
+      )}
+    </td>
+  );
+})}

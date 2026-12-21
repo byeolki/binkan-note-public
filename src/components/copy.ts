@@ -26,16 +26,17 @@ export const HEADLINE =
   'AI 답변에서 우리 브랜드만 빠진 질문과, 그 답변이 인용한 페이지를 보여 줍니다';
 
 /**
- * The landing sub-headline: who measures, which AIs, the covered scope and no rank promise. The
- * AI names come from the site's surfaces, so a panel change cannot leave the line stale.
+ * The landing sub-headline: who measures, how many AIs, the covered scope and no rank promise. The
+ * AI count comes from the site's surfaces, so a panel change cannot leave the line stale; the grid
+ * header right below and the about page name each AI.
  */
 export function subHeadline(input: {
-  surfaceNames: readonly string[];
+  surfaceCount: number;
   categoryCount: number;
   coveredTopN: number;
 }): string {
-  const { surfaceNames, categoryCount, coveredTopN } = input;
-  return `GenRank.com이 매주 AI ${String(surfaceNames.length)}곳(${surfaceNames.join(', ')})에 같은 질문을 묻고 모은 답변으로 만듭니다. ${String(categoryCount)}개 카테고리의 GenRank 순위 상위 ${String(coveredTopN)}개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.`;
+  const { surfaceCount, categoryCount, coveredTopN } = input;
+  return `AI ${String(surfaceCount)}곳의 답변은 GenRank.com이 매주 같은 질문으로 모읍니다. ${String(categoryCount)}개 카테고리마다 GenRank 상위 ${String(coveredTopN)}개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.`;
 }
 
 /** The one line under the landing case title that ties the name to the grid's blank cells. */
@@ -406,18 +407,29 @@ export function cappedQuestion(text: string): string {
   return `${characters.slice(0, FINDING_QUESTION_MAX_CHARS).join('').trimEnd()}…`;
 }
 
+type TopGap = { verdict: GapVerdict; questionText: string; brandRate: Count; benchmarkRate: Count };
+
 /**
- * The landing's finding for the featured case, from fields already on the page. Clear and possible
- * gaps are counted apart, and a possible gap is worded as a possibility, never as a fact.
+ * The top-gap half of the finding: the question with the largest gap and its counts. The landing
+ * shows it alone under the stat line, which already carries the gap counts.
+ */
+export function topGapSentence(input: { brand: string; topGap: TopGap }): string {
+  const { brand, topGap } = input;
+  const question = `「${cappedQuestion(topGap.questionText)}」 질문에서`;
+  const where = topGap.verdict === 'clear' ? question : `격차 가능성이 있는 ${question}`;
+  return `${where} 비교 브랜드 가운데 값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
+}
+
+/**
+ * The audit page's finding, from fields already on the page. Clear and possible gaps are counted
+ * apart, and a possible gap is worded as a possibility, never as a fact.
  */
 export function findingSentence(input: {
   brand: string;
   questions: number;
   clearGaps: number;
   possibleGaps: number;
-  topGap:
-    | { verdict: GapVerdict; questionText: string; brandRate: Count; benchmarkRate: Count }
-    | undefined;
+  topGap: TopGap | undefined;
 }): string {
   const { brand, questions, clearGaps, possibleGaps, topGap } = input;
   if (clearGaps + possibleGaps === 0) return NO_GAP;
@@ -429,29 +441,72 @@ export function findingSentence(input: {
           ...(possibleGaps > 0 ? [`${String(possibleGaps)}개에서 격차 가능성`] : []),
         ].join(', ')}이 보였습니다.`;
   if (topGap === undefined) return lead;
-  const question = `「${cappedQuestion(topGap.questionText)}」 질문에서`;
-  const where = topGap.verdict === 'clear' ? question : `격차 가능성이 있는 ${question}`;
-  return `${lead} ${where} 비교 브랜드 가운데 값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
+  return `${lead} ${topGapSentence({ brand, topGap })}`;
+}
+
+/**
+ * The landing case's stat line in parts: ["질문 6개 중 분명한 격차 4개", "격차 가능성 2개"], read
+ * joined by " · ". Same counts as the finding sentence, so the two never disagree.
+ */
+export function statLineParts(input: {
+  questions: number;
+  clearGaps: number;
+  possibleGaps: number;
+}): string[] {
+  const { questions, clearGaps, possibleGaps } = input;
+  const parts = [
+    ...(clearGaps > 0 ? [`분명한 격차 ${String(clearGaps)}개`] : []),
+    ...(possibleGaps > 0 ? [`격차 가능성 ${String(possibleGaps)}개`] : []),
+  ];
+  const [first = '격차 없음', ...rest] = parts;
+  return [`질문 ${String(questions)}개 중 ${first}`, ...rest];
+}
+
+/** The question and gap counts for one worklist, shared by its stat line and its finding. */
+export function gapCounts(worklist: Pick<Worklist, 'grid' | 'gaps'>): {
+  questions: number;
+  clearGaps: number;
+  possibleGaps: number;
+} {
+  return {
+    questions: worklist.grid.length,
+    clearGaps: worklist.gaps.filter((gap) => gap.verdict === 'clear').length,
+    possibleGaps: worklist.gaps.filter((gap) => gap.verdict === 'possible').length,
+  };
+}
+
+/** The stat line parts for one worklist. */
+export function worklistStatParts(worklist: Pick<Worklist, 'grid' | 'gaps'>): string[] {
+  return statLineParts(gapCounts(worklist));
+}
+
+function worklistTopGap(worklist: Pick<Worklist, 'gaps'>): TopGap | undefined {
+  const topGap = worklist.gaps[0];
+  if (topGap === undefined) return undefined;
+  return {
+    verdict: topGap.verdict,
+    questionText: topGap.question.text,
+    brandRate: topGap.brandRate,
+    benchmarkRate: topGap.benchmark.rate,
+  };
 }
 
 /** The finding for one worklist, from the fields its audit page shows. */
 export function worklistFinding(worklist: Pick<Worklist, 'brand' | 'grid' | 'gaps'>): string {
-  const topGap = worklist.gaps[0];
   return findingSentence({
     brand: worklist.brand.name,
-    questions: worklist.grid.length,
-    clearGaps: worklist.gaps.filter((gap) => gap.verdict === 'clear').length,
-    possibleGaps: worklist.gaps.filter((gap) => gap.verdict === 'possible').length,
-    topGap:
-      topGap === undefined
-        ? undefined
-        : {
-            verdict: topGap.verdict,
-            questionText: topGap.question.text,
-            brandRate: topGap.brandRate,
-            benchmarkRate: topGap.benchmark.rate,
-          },
+    ...gapCounts(worklist),
+    topGap: worklistTopGap(worklist),
   });
+}
+
+/** The landing's top-gap line for one worklist, or undefined when it has no gap. */
+export function worklistTopGapSentence(
+  worklist: Pick<Worklist, 'brand' | 'gaps'>,
+): string | undefined {
+  const topGap = worklistTopGap(worklist);
+  if (topGap === undefined) return undefined;
+  return topGapSentence({ brand: worklist.brand.name, topGap });
 }
 
 /** The audit page's verdict: the finding, or the no-gap line that names its base. */

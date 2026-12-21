@@ -31,6 +31,7 @@ import type { BrandIndexEntry, DerivedSite, Worklist } from '../../src/contracts
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
 const SCREENS_DIR = 'test-results/screens';
 const DESKTOP_FOLD = 800;
+const PHONE = { width: 390, height: 844 };
 const ABOUT_HEADINGS = [
   '화면의 숫자 읽는 법',
   '브랜드 언급 비율',
@@ -891,6 +892,62 @@ test.describe('landing first screen and 404', () => {
       expect(countsBottom).toBeLessThan(DESKTOP_FOLD);
     });
   }
+
+  // Below 40rem the case head carries a copy of the first grid card, the one place its marks can
+  // reach a phone's first screen without reordering the page. Touch screens get 44px brand links.
+  test('at 390x844 the first grid row marks are in the first screen', async ({
+    browser,
+    baseURL,
+  }, info) => {
+    test.skip(info.project.name !== 'mobile-390', 'phone first screen only');
+    for (const hasTouch of [false, true]) {
+      for (const font of ['default', 'wider'] as const) {
+        const context = await browser.newContext({
+          ...(baseURL === undefined ? {} : { baseURL }),
+          viewport: PHONE,
+          hasTouch,
+          isMobile: hasTouch,
+        });
+        const page = await context.newPage();
+        await page.goto('/');
+        if (font === 'wider') await page.addStyleTag({ content: WIDER_TEXT });
+        await fontsLoaded(page);
+        const label = `${font} font${hasTouch ? ', touch' : ''}`;
+        const firstRow = page.locator('[data-block="grid"] tbody tr').first();
+        const preview = page.getByTestId('row-preview');
+        await expect(preview).toBeVisible();
+        await expect(preview).toHaveAttribute(
+          'data-preview-row',
+          (await firstRow.getAttribute('data-grid-row')) ?? '',
+        );
+        const markClasses = (row: Locator): Promise<string[]> =>
+          row
+            .locator('.marks:not(.marks-rival) .mark')
+            .evaluateAll((marks) => marks.map((mark) => mark.className));
+        expect(await markClasses(preview), label).toEqual(await markClasses(firstRow));
+        const markBottom = await preview
+          .locator('.mark')
+          .first()
+          .evaluate((mark) => mark.getBoundingClientRect().bottom + window.scrollY);
+        info.annotations.push({
+          type: 'preview-mark-bottom',
+          description: `${label}: ${String(markBottom)}`,
+        });
+        expect(markBottom, label).toBeLessThanOrEqual(PHONE.height);
+        await context.close();
+      }
+    }
+  });
+
+  test('the first-row preview stays out of the desktop page and the accessibility tree', async ({
+    page,
+  }, info) => {
+    await page.goto('/');
+    const preview = page.getByTestId('row-preview');
+    await expect(preview).toHaveAttribute('aria-hidden', 'true');
+    await expect(preview.locator('a, button, [tabindex]')).toHaveCount(0);
+    if (info.project.name === 'desktop-1280') await expect(preview).toBeHidden();
+  });
 
   test('the sample banner stands out from the page by weight and an ink rule', async ({ page }) => {
     await page.goto('/');

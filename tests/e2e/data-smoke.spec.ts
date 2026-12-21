@@ -10,6 +10,7 @@ const ATTRIBUTION = '출처: GenRank.com';
 const EDITION_PATTERN = /\d{4}년 \d{1,2}월 \d{1,2}일 에디션/;
 const MISSING_PATH = '/no-such-page-for-smoke/';
 const ELLIPSIS = '…';
+const PHONE = { width: 390, height: 844 };
 
 /** Records every request the page makes that leaves the preview server's origin. */
 function trackForeignRequests(page: Page, baseURL: string | undefined): string[] {
@@ -95,6 +96,25 @@ test.describe('real-data smoke', () => {
     // A long question is cut with "…" in the finding, so compare the visible prefix.
     if (named.endsWith(ELLIPSIS)) expect(topQuestion.trim()).toContain(named.slice(0, -1));
     else expect(topQuestion.trim()).toBe(named);
+  });
+
+  test('a phone first screen reaches the first grid row marks @data-smoke', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto('/');
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    const firstRow = page.locator('[data-block="grid"] tbody tr').first();
+    const preview = page.getByTestId('row-preview');
+    await expect(preview).toHaveAttribute(
+      'data-preview-row',
+      (await firstRow.getAttribute('data-grid-row')) ?? '',
+    );
+    const markBottom = await preview
+      .locator('.mark')
+      .first()
+      .evaluate((mark) => mark.getBoundingClientRect().bottom + window.scrollY);
+    expect(markBottom).toBeLessThanOrEqual(PHONE.height);
   });
 
   test('featured audit page shows a grid and a gap @data-smoke', async ({ page }) => {

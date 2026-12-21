@@ -5,6 +5,7 @@ import CitedPageRow from '../components/CitedPageRow.astro';
 import Derived from '../components/Derived.astro';
 import DerivedNote from '../components/DerivedNote.astro';
 import GapList from '../components/GapList.astro';
+import GridRowPreview from '../components/GridRowPreview.astro';
 import MentionGrid from '../components/MentionGrid.astro';
 import SourceLine from '../components/SourceLine.astro';
 import {
@@ -15,7 +16,8 @@ import {
   SITE_TAGLINE,
   rankLine,
   subHeadline,
-  worklistFinding,
+  worklistStatParts,
+  worklistTopGapSentence,
 } from '../components/copy.ts';
 import {
   auditPath,
@@ -39,10 +41,15 @@ const featured = featuredWorklist(site);
 const pages = topCitedPages(featured, FEATURED_PAGES);
 const panelWeek = featured.gaps[0]?.sources.week ?? featured.window.toWeek;
 const chips = exampleBrands(site, EXAMPLE_CHIPS);
-const finding = worklistFinding(featured);
+const finding = worklistTopGapSentence(featured);
+const statParts = worklistStatParts(featured);
+// The separator stays at the end of the part before it, so a wrapped line never starts with it.
+const statTexts = statParts.map((part, index) =>
+  index < statParts.length - 1 ? `${part}\u00a0·` : part,
+);
 const rank = rankLine(featured.category.rank, featured.category.totalRanked);
 const sub = subHeadline({
-  surfaceNames: surfaces.map((surface) => surface.name),
+  surfaceCount: surfaces.length,
   categoryCount: coveredByCategory(site).length,
   coveredTopN: coveredTopN(),
 });
@@ -89,23 +96,38 @@ const sub = subHeadline({
           {BLANK_CELL_NOTE}
         </p>
       </div>
-      <p class="brand-category">
-        <span>{featured.category.nameKo}</span>
-        <span>
-          GenRank 순위 <span data-testid="genrank-rank">{rank.rank}</span>
-          {rank.total !== null && <span data-testid="genrank-total"> ({rank.total})</span>}
-        </span>
-        <a href={featured.brand.genrankUrl} data-genrank-link>
-          {GENRANK_LINK}
-          <span class="sr-only"> ({featured.brand.name} 순위)</span>
-        </a>
+      <p class="featured-stat" data-testid="featured-stat">
+        <Derived>
+          {statTexts.map((text, index) => (
+            <>
+              {index > 0 && ' '}
+              <span class="stat-part">{text}</span>
+            </>
+          ))}
+        </Derived>
+      </p>
+      <GridRowPreview worklist={featured} surfaces={surfaces} />
+      {finding !== undefined && (
+        <p class="finding" data-testid="finding">
+          <Derived>{finding}</Derived>
+        </p>
+      )}
+      <div class="featured-meta-row">
+        <p class="brand-category featured-meta">
+          <span>{featured.category.nameKo}</span>
+          <span>
+            GenRank 순위 <span data-testid="genrank-rank">{rank.rank}</span>
+            {rank.total !== null && <span data-testid="genrank-total"> ({rank.total})</span>}
+          </span>
+          <a href={featured.brand.genrankUrl} data-genrank-link>
+            {GENRANK_LINK}
+            <span class="sr-only"> ({featured.brand.name} 순위)</span>
+          </a>
+        </p>
         <a class="audit-link" href={auditPath(featured)} data-testid="featured-audit-link">
           {featured.brand.name} 감사 전체 보기
         </a>
-      </p>
-      <p class="finding" data-testid="finding">
-        <Derived>{finding}</Derived>
-      </p>
+      </div>
       <div class="block-foot featured-foot">
         <DerivedNote />
         <SourceLine week={featured.window.toWeek} />
