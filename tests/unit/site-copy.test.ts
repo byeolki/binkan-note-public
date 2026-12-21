@@ -13,6 +13,7 @@ import {
   NEXT_STEP,
   changeCountsLine,
   FINDING_QUESTION_MAX_CHARS,
+  GAP_MARK_LABEL,
   cappedQuestion,
   findingSentence,
   gridMarkLabel,
@@ -28,7 +29,7 @@ import {
   suggestionTail,
   textMentionsLine,
 } from '../../src/components/copy.ts';
-import { printHref, rivalMarkState } from '../../src/components/site-data.ts';
+import { isGapMark, printHref, rivalMarkState } from '../../src/components/site-data.ts';
 
 const QUESTION = '비상주 사무실 어디가 좋아?';
 const COUNTS = {
@@ -246,6 +247,21 @@ describe('grid rival side copy', () => {
     expect(rivalMarkState({ week, state: 'mentioned', rivalNamed: false })).toBe('not_mentioned');
     expect(rivalMarkState({ week, state: 'no_answer' })).toBe('no_answer');
     expect(rivalMarkState({ week, state: 'not_measured' })).toBe('not_measured');
+  });
+
+  it('draws a gap mark only for a missed week in a question with a gap verdict', () => {
+    const missed = { week, state: 'not_mentioned', rivalNamed: true } as const;
+    expect(isGapMark('clear', missed)).toBe(true);
+    expect(isGapMark('possible', missed)).toBe(true);
+    expect(isGapMark('none', missed)).toBe(false);
+    expect(isGapMark(undefined, missed)).toBe(false);
+    expect(isGapMark('clear', { week, state: 'not_mentioned', rivalNamed: false })).toBe(false);
+    expect(isGapMark('clear', { week, state: 'not_mentioned' })).toBe(false);
+    expect(isGapMark('clear', { week, state: 'mentioned', rivalNamed: true })).toBe(false);
+  });
+
+  it('builds the legend label from the comparison term', () => {
+    expect(GAP_MARK_LABEL).toBe('격차 질문: 비교 브랜드만 나옴');
   });
 
   it('names both sides of a strip week', () => {

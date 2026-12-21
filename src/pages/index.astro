@@ -80,7 +80,10 @@ const sub = subHeadline({
     <header class="featured-head" data-block="brand">
       <div class="featured-title-row">
         <h2 id="featured-title" class="featured-brand">
-          이번 주 사례: {featured.brand.name}
+          <span class="featured-kicker">
+            이번 주 사례<span class="sr-only">: </span>
+          </span>
+          {featured.brand.name}
         </h2>
         <p class="blank-note" data-testid="blank-note">
           {BLANK_CELL_NOTE}

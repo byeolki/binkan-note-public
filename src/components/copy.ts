@@ -219,6 +219,8 @@ export const CELL_STATE: Record<CellState, string> = {
 export const BENCHMARK_TERM = '비교 브랜드';
 /** The grid's bottom row fills when any comparison brand was named, unlike the cards' median. */
 export const GRID_RIVAL_ROW_NOTE = '하나라도 나옴';
+/** Legend label of the red blank, the same words the question strip uses for that week. */
+export const GAP_MARK_LABEL = `격차 질문: ${BENCHMARK_TERM}만 나옴`;
 
 const WEEK_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 

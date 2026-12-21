@@ -7,6 +7,7 @@ import SourceLine from './SourceLine.astro';
 import {
   BENCHMARK_TERM,
   CELL_STATE,
+  GAP_MARK_LABEL,
   GAP_VERDICT,
   GRID_RIVAL_ROW_NOTE,
   NEW_QUESTION,
@@ -25,6 +26,7 @@ import {
   OUT_OF_SCOPE_SHOWN,
   gapVerdictFor,
   getSite,
+  isGapMark,
   outOfScopeId,
   questionPath,
   rivalMarkState,
@@ -64,6 +66,10 @@ function hasRivalSide(row: MentionGridRow): boolean {
 }
 
 const showsRival = worklist.grid.some(hasRivalSide);
+const showsGapMark = worklist.grid.some((row) => {
+  const verdict = gapVerdictFor(worklist, row.questionSlug);
+  return row.bySurface.some((surface) => surface.weeks.some((week) => isGapMark(verdict, week)));
+});
 // The column header shows "4주 중" to the eye only, so screen readers do not repeat it on every
 // row header; each cell's own lead carries it. When fewer weeks were measured the lead shows
 // beside the brand count, and on phones on the surface-name line so both rows keep "n회" beside
@@ -99,6 +105,12 @@ const scopeTag = outOfScopeTag(scopeWeekCount(getSite().manifest));
             <span class="mark mark-not_mentioned" aria-hidden="true" />
             없음
           </span>
+          {showsGapMark && (
+            <span class="legend-item" data-testid="grid-legend-gap">
+              <span class="mark mark-not_mentioned mark-gap" aria-hidden="true" />
+              {GAP_MARK_LABEL}
+            </span>
+          )}
         </li>
         <li class="legend-group">
           <span>
@@ -171,7 +183,11 @@ const scopeTag = outOfScopeTag(scopeWeekCount(getSite().manifest));
                   <span class="marks">
                     {cell.weeks.map((w) => (
                       <span
-                        class={`mark mark-${w.state}`}
+                        class:list={[
+                          'mark',
+                          `mark-${w.state}`,
+                          { 'mark-gap': isGapMark(verdict, w) },
+                        ]}
                         role="img"
                         aria-label={gridMarkLabel(surface.name, w)}
                       />

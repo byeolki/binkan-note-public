@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ACTIONABLE_SHARE_DESCRIPTION_KO, MAX_ACTIONS } from '../../src/analysis/actions.ts';
 import { pageCheckFetchLine } from '../../src/components/about-copy.ts';
 import {
+  GAP_MARK_LABEL,
   RANK_BAND_UNAVAILABLE,
   RANK_LEGEND,
   SEARCH_TOO_SHORT,
@@ -24,6 +25,7 @@ import {
   searchKeys,
   type SearchIndex,
 } from '../../src/components/search.ts';
+import { gapVerdictFor, isGapMark } from '../../src/components/site-data.ts';
 import type { BrandIndexEntry, DerivedSite, Worklist } from '../../src/contracts/types.ts';
 
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
@@ -100,6 +102,13 @@ async function expectActionText(item: Locator, action: Worklist['actions'][numbe
     ),
   );
   expect(order).toEqual(['title', 'why', 'how']);
+}
+
+/** Waits for the webfont, so a measurement does not depend on whether a subset had loaded. */
+async function fontsLoaded(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
 }
 
 async function search(page: Page, query: string): Promise<void> {
@@ -373,6 +382,27 @@ test.describe('checklist page', () => {
     expect(gap).toBeGreaterThanOrEqual(12);
   });
 
+  test('each checkbox sits in the gutter beside its item and draws a tick when checked', async ({
+    page,
+  }) => {
+    await page.goto(`${auditPath(featured)}actions/`);
+    const item = page.locator('[data-action]').first();
+    const box = item.locator('.tick-box');
+    const title = item.locator('.action-head strong');
+    const boxRect = await box.boundingBox();
+    const titleRect = await title.boundingBox();
+    expect(boxRect).not.toBeNull();
+    expect(titleRect).not.toBeNull();
+    if (boxRect === null || titleRect === null) return;
+    expect(boxRect.x + boxRect.width).toBeLessThan(titleRect.x);
+    expect(await box.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
+    await box.check();
+    expect(await box.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('svg');
+    expect(await box.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      'rgb(20, 24, 26)',
+    );
+  });
+
   test('the audit page links to its checklist', async ({ page }) => {
     await page.goto(auditPath(featured));
     await expect(page.getByTestId('checklist-link')).toHaveAttribute(
@@ -571,6 +601,34 @@ test.describe('audit page header', () => {
     await page.goto(auditPath(featured));
     await expect(page.getByTestId('rank-move')).toContainText('이번 주 순위 변화는 흔들림 범위 안');
   });
+
+  test('the audit header leads with the gaps button and sets the chart beside the facts', async ({
+    page,
+  }, info) => {
+    await page.goto(auditPath(featured));
+    const fills = await page
+      .locator('.jump-link')
+      .evaluateAll((links) => links.map((link) => getComputedStyle(link).backgroundColor));
+    expect(fills).toEqual(['rgb(20, 24, 26)', 'rgb(255, 255, 255)']);
+    test.skip(info.project.name !== 'desktop-1280', 'two columns from 64rem only');
+    const boxes = await page.locator('.brand-header').evaluate((header) => {
+      const box = (selector: string): DOMRect | undefined =>
+        header.querySelector(selector)?.getBoundingClientRect();
+      const facts = box('.facts');
+      const chart = box('.rank-history');
+      if (facts === undefined || chart === undefined) return undefined;
+      return {
+        factsRight: facts.right,
+        factsTop: facts.top,
+        chartLeft: chart.left,
+        chartTop: chart.top,
+      };
+    });
+    expect(boxes).toBeDefined();
+    if (boxes === undefined) return;
+    expect(boxes.chartLeft).toBeGreaterThan(boxes.factsRight);
+    expect(Math.abs(boxes.chartTop - boxes.factsTop)).toBeLessThan(2);
+  });
 });
 
 test.describe('grid rival side', () => {
@@ -596,6 +654,7 @@ test.describe('grid rival side', () => {
       '/about/#benchmark',
     );
     if (info.project.name === 'desktop-1280') {
+      await fontsLoaded(page);
       const lines = await legend.evaluate((el) => {
         const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
         return Math.round(el.getBoundingClientRect().height / lineHeight);
@@ -608,6 +667,20 @@ test.describe('grid rival side', () => {
     const mark = row.getByRole('img', { name: label, exact: true });
     await expect(mark).toBeVisible();
     await expect(mark).toHaveClass(/mark-not_mentioned/u);
+    await expect(mark).toHaveClass(/mark-gap/u);
+    // Red only where the brand was missing, a comparison brand was named and the question has a
+    // gap verdict; every other week keeps a plain mark.
+    const gapMarks = featured.grid.reduce((total, gridRow) => {
+      const verdict = gapVerdictFor(featured, gridRow.questionSlug);
+      return (
+        total +
+        gridRow.bySurface.flatMap((s) => s.weeks).filter((w) => isGapMark(verdict, w)).length
+      );
+    }, 0);
+    expect(gapMarks).toBeGreaterThan(0);
+    await expect(page.locator('[data-block="grid"] tbody .mark-gap')).toHaveCount(gapMarks);
+    await expect(page.locator('[data-block="grid"] .marks-rival .mark-gap')).toHaveCount(0);
+    await expect(legend.getByTestId('grid-legend-gap')).toHaveText(GAP_MARK_LABEL);
     const cell = mark.locator('xpath=ancestor::td');
     const weekIndex = gapSurface.weeks.indexOf(gapWeek);
     // The same week in the comparison row is filled, drawn and not announced twice.
@@ -665,6 +738,44 @@ test.describe('grid rival side', () => {
     const weekCell = stripRow.locator('.strip-cell').nth(weekIndex);
     await expect(weekCell.locator('.strip-state')).toHaveText('비교 브랜드만 나옴');
     await expect(weekCell.locator('.marks-rival .mark')).toHaveClass(/mark-mentioned/u);
+    await expect(weekCell.locator('.strip-marks > .mark')).toHaveClass(/mark-gap/u);
+    const verdict = gapVerdictFor(featured, gapRow.questionSlug);
+    const stripGaps = gapRow.bySurface
+      .flatMap((s) => s.weeks)
+      .filter((w) => isGapMark(verdict, w)).length;
+    await expect(page.locator('table.strip .mark-gap')).toHaveCount(stripGaps);
+  });
+});
+
+test.describe('question page layout', () => {
+  const gap = featured.gaps.find((g) => g.quotes.length > 0 && g.sources.graphFallback !== null);
+  if (gap === undefined) throw new Error('featured case has no gap with quotes and a domain table');
+  const path = `${auditPath(featured)}q/${gap.question.slug}/`;
+
+  test('quotes sit in a wash well and the domain table right-aligns its counts', async ({
+    page,
+  }) => {
+    await page.goto(path);
+    const well = page.locator('[data-block="quotes"] .quote-list .quote-wrap').first();
+    expect(await well.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      'rgb(244, 246, 246)',
+    );
+    const quote = well.locator('blockquote');
+    expect(await quote.evaluate((el) => getComputedStyle(el).borderInlineStartWidth)).toBe('0px');
+    const aligns = await page
+      .locator('[data-testid="graph-fallback"] tbody td')
+      .evaluateAll((cells) => [...new Set(cells.map((cell) => getComputedStyle(cell).textAlign))]);
+    expect(aligns).toEqual(['right']);
+  });
+
+  test('the strip shows state words only where four weeks of them fit', async ({ page }, info) => {
+    await page.goto(path);
+    const width = await page
+      .locator('table.strip .strip-state')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().width);
+    if (info.project.name === 'desktop-1280') expect(width).toBeGreaterThan(1);
+    else expect(width).toBeLessThanOrEqual(1);
   });
 });
 
@@ -691,9 +802,66 @@ test.describe('wider fallback fonts', () => {
       expect(overflow, `${selector} scrolls sideways on ${path}`).toBeLessThanOrEqual(0);
     }
   });
+
+  // The 1024 case is where the wider font ran the top-right link into the badge before the
+  // breakpoint moved to 66rem; 1056 is the first width that places the link there.
+  test('the GenRank link never covers the verdict badge or the question', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one run sets its own widths');
+    for (const width of [640, 768, 928, 1024, 1056]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ['/', auditPath(featured)]) {
+        for (const font of ['default', 'wider'] as const) {
+          await page.goto(path);
+          if (font === 'wider') await page.addStyleTag({ content: WIDER_TEXT });
+          await fontsLoaded(page);
+          const rows = await page
+            .locator('[data-block="grid"] tbody .grid-question')
+            .evaluateAll((cells) => {
+              const meets = (a: DOMRect, b: DOMRect): boolean =>
+                a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+              return cells.map((cell) => {
+                const link = cell.querySelector('.genrank-out')?.getBoundingClientRect();
+                const badge = cell.querySelector('.verdict')?.getBoundingClientRect();
+                const lines = [...(cell.querySelector('.question-link')?.getClientRects() ?? [])];
+                if (link === undefined) return 'no link';
+                if (badge !== undefined && meets(link, badge)) return 'covers the badge';
+                if (lines.some((line) => meets(link, line))) return 'covers the question';
+                return 'clear';
+              });
+            });
+          expect(rows.length, `grid rows on ${path}`).toBeGreaterThan(0);
+          expect(
+            rows.filter((row) => row !== 'clear'),
+            `${path} at ${String(width)}px, ${font} font`,
+          ).toEqual([]);
+        }
+      }
+    }
+  });
+
+  test('a card puts the GenRank link on its badge line, not on a line of its own', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one run sets its own width');
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.goto('/');
+    await page.addStyleTag({ content: WIDER_TEXT });
+    await fontsLoaded(page);
+    const cell = page.locator('[data-block="grid"] tbody .grid-question:has(> .verdict)').first();
+    const badge = await cell.locator('.verdict').boundingBox();
+    const link = await cell.locator('.genrank-out').boundingBox();
+    expect(badge).not.toBeNull();
+    expect(link).not.toBeNull();
+    if (badge === null || link === null) return;
+    expect(link.y).toBeLessThan(badge.y + badge.height);
+  });
 });
 
 test.describe('landing first screen and 404', () => {
+  const firstGapSlug = featured.gaps[0]?.question.slug ?? '';
+
   for (const font of ['default', 'wider'] as const) {
     test(`the first grid row is visible at 1280x800 with the ${font} font`, async ({
       page,
@@ -701,6 +869,7 @@ test.describe('landing first screen and 404', () => {
       test.skip(info.project.name !== 'desktop-1280', 'desktop fold only');
       await page.goto('/');
       if (font === 'wider') await page.addStyleTag({ content: WIDER_TEXT });
+      await fontsLoaded(page);
       const firstRow = page.locator('[data-block="grid"] tbody tr').first();
       const top = await firstRow.evaluate(
         (row) => row.getBoundingClientRect().top + window.scrollY,
@@ -723,10 +892,86 @@ test.describe('landing first screen and 404', () => {
     });
   }
 
+  test('the sample banner stands out from the page by weight and an ink rule', async ({ page }) => {
+    await page.goto('/');
+    const banner = page.getByTestId('sample-banner');
+    await expect(banner).toBeVisible();
+    const style = await banner.evaluate((el) => {
+      const computed = getComputedStyle(el);
+      return {
+        weight: computed.fontWeight,
+        borderWidth: computed.borderBottomWidth,
+        borderColor: computed.borderBottomColor,
+      };
+    });
+    expect(style).toEqual({ weight: '600', borderWidth: '1px', borderColor: 'rgb(20, 24, 26)' });
+  });
+
+  test('no page scrolls sideways at 320px', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one run sets its own width');
+    await page.setViewportSize({ width: 320, height: 640 });
+    const measure = (): Promise<number> =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+    for (const path of [
+      '/',
+      auditPath(featured),
+      `${auditPath(featured)}q/${firstGapSlug}/`,
+      `${auditPath(featured)}actions/`,
+    ]) {
+      await page.goto(path);
+      expect(await measure(), `sideways scroll on ${path} at 320px`).toBeLessThanOrEqual(0);
+    }
+    // The wider font's letter spacing once pushed the landing search row 3px past the edge.
+    await page.goto('/');
+    await page.addStyleTag({ content: WIDER_TEXT });
+    await fontsLoaded(page);
+    expect(await measure(), 'sideways scroll on / at 320px, wider font').toBeLessThanOrEqual(0);
+  });
+
   test('404 offers search and the covered-brand list', async ({ page }) => {
     await page.goto('/no-such-page/');
     await expect(page.locator('[data-search-input]')).toBeVisible();
     await expect(page.getByTestId('not-found-brands')).toHaveAttribute('href', '/brands/');
+  });
+});
+
+test.describe('remaining screens', () => {
+  test('the 404 stacks its search under the sentence instead of a hero column', async ({
+    page,
+  }) => {
+    await page.goto('/no-such-page/');
+    const sentence = await page.locator('.not-found .sub-headline').boundingBox();
+    const search = await page.locator('.not-found .search').boundingBox();
+    expect(sentence).not.toBeNull();
+    expect(search).not.toBeNull();
+    if (sentence === null || search === null) return;
+    expect(search.y).toBeGreaterThan(sentence.y + sentence.height - 1);
+  });
+
+  test('/brands shows each name first and its rank at the row end', async ({ page }) => {
+    await page.goto('/brands/');
+    const row = page.locator('[data-covered-brand]').first();
+    const name = await row.locator('a').boundingBox();
+    const rank = await row.locator('.brand-rank').boundingBox();
+    expect(name).not.toBeNull();
+    expect(rank).not.toBeNull();
+    if (name === null || rank === null) return;
+    expect(rank.x).toBeGreaterThan(name.x + name.width);
+  });
+
+  test('the limits box sets its title beside the list from 64rem', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'two columns from 64rem only');
+    await page.goto('/about/');
+    const limits = page.getByTestId('limits');
+    const title = await limits.locator('h2').boundingBox();
+    const list = await limits.locator('ul').boundingBox();
+    expect(title).not.toBeNull();
+    expect(list).not.toBeNull();
+    if (title === null || list === null) return;
+    expect(list.x).toBeGreaterThan(title.x + title.width);
+    expect(Math.abs(list.y - title.y)).toBeLessThan(8);
   });
 });
 
