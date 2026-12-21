@@ -876,6 +876,44 @@ test.describe('landing first screen and 404', () => {
   });
 });
 
+test.describe('remaining screens', () => {
+  test('the 404 stacks its search under the sentence instead of a hero column', async ({
+    page,
+  }) => {
+    await page.goto('/no-such-page/');
+    const sentence = await page.locator('.not-found .sub-headline').boundingBox();
+    const search = await page.locator('.not-found .search').boundingBox();
+    expect(sentence).not.toBeNull();
+    expect(search).not.toBeNull();
+    if (sentence === null || search === null) return;
+    expect(search.y).toBeGreaterThan(sentence.y + sentence.height - 1);
+  });
+
+  test('/brands shows each name first and its rank at the row end', async ({ page }) => {
+    await page.goto('/brands/');
+    const row = page.locator('[data-covered-brand]').first();
+    const name = await row.locator('a').boundingBox();
+    const rank = await row.locator('.brand-rank').boundingBox();
+    expect(name).not.toBeNull();
+    expect(rank).not.toBeNull();
+    if (name === null || rank === null) return;
+    expect(rank.x).toBeGreaterThan(name.x + name.width);
+  });
+
+  test('the limits box sets its title beside the list from 64rem', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'two columns from 64rem only');
+    await page.goto('/about/');
+    const limits = page.getByTestId('limits');
+    const title = await limits.locator('h2').boundingBox();
+    const list = await limits.locator('ul').boundingBox();
+    expect(title).not.toBeNull();
+    expect(list).not.toBeNull();
+    if (title === null || list === null) return;
+    expect(list.x).toBeGreaterThan(title.x + title.width);
+    expect(Math.abs(list.y - title.y)).toBeLessThan(8);
+  });
+});
+
 test.describe('B derive fields', () => {
   const mentionGaps = site.worklists.flatMap((worklist) =>
     worklist.gaps

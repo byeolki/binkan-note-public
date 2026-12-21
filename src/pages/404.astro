@@ -8,7 +8,7 @@ const chips = exampleBrands(getSite(), EXAMPLE_CHIPS);
 ---
 
 <Base title="페이지를 찾을 수 없음">
-  <section class="hero" aria-labelledby="not-found-title">
+  <section class="not-found" aria-labelledby="not-found-title">
     <h1 id="not-found-title" class="question-title">
       페이지를 찾을 수 없습니다
     </h1>
@@ -22,7 +22,7 @@ const chips = exampleBrands(getSite(), EXAMPLE_CHIPS);
         다루는 브랜드 전체 보기
       </a>
     </p>
-    <ul class="chips">
+    <ul class="chips not-found-chips">
       {chips.map(({ brand, worklist }) => (
         <li>
           <a class="chip" href={auditPath(worklist)}>
