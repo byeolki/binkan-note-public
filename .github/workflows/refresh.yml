@@ -46,8 +46,9 @@ jobs:
           echo "data_ref '$DATA_REF' is not the data branch; set skip_prefetch to build and deploy from it" >&2
           exit 1
 
-      # Only the commit steps in ./data push, so the job token stays out of the code checkout
-      # where install scripts, the build, Playwright and wrangler could read it.
+      # Neither checkout stores the job token in its git config, so install scripts, the build,
+      # Playwright and wrangler cannot read it from disk. Only the three commit steps get the
+      # token, as an env var, and pass it to their push alone as a one-off auth header.
       - name: Check out code
         uses: actions/checkout@v4
         with:
@@ -58,6 +59,7 @@ jobs:
         with:
           ref: ${{ env.DATA_REF }}
           path: data
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -83,6 +85,8 @@ jobs:
       - name: Commit raw data
         id: raw
         if: always() && steps.prefetch.outcome != 'skipped' && env.DATA_REF == 'data'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         working-directory: data
         run: |
           # The pattern is split so this file never contains the key prefix itself.
@@ -109,7 +113,7 @@ jobs:
           git config user.name "refresh-bot"
           git config user.email "refresh-bot@users.noreply.github.com"
           git commit -m "chore(data): raw refresh $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push origin HEAD:data
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)" push origin HEAD:data
 
       # Derive, build, smoke and deploy need a sealed week, and a scheduled run without new raw
       # data has nothing new to publish. The page check needs only a manifest.
@@ -157,6 +161,8 @@ jobs:
 
       - name: Commit page checks
         if: steps.pagecheck.outcome != 'skipped' && env.DATA_REF == 'data'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         working-directory: data
         run: |
           if grep -rIl "grk""_" .; then
@@ -172,7 +178,7 @@ jobs:
           git config user.name "refresh-bot"
           git config user.email "refresh-bot@users.noreply.github.com"
           git commit -m "chore(data): page checks $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push origin HEAD:data
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)" push origin HEAD:data
 
       - name: Derive (with new page checks)
         id: derive_second
@@ -231,6 +237,8 @@ jobs:
       # receives commits. A rejected push fails the job but leaves the deploy in place.
       - name: Commit derived data
         if: steps.deploy.outcome == 'success' && env.DATA_REF == 'data'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         working-directory: data
         run: |
           if grep -rIl "grk""_" .; then
@@ -246,8 +254,8 @@ jobs:
           git config user.name "refresh-bot"
           git config user.email "refresh-bot@users.noreply.github.com"
           git commit -m "chore(data): derive $(date -u +%Y-%m-%dT%H:%MZ)"
-          if ! git push origin HEAD:data; then
-            echo "the data branch moved during this run; the deploy is live but its derived site was not stored" >&2
+          if ! git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)" push origin HEAD:data; then
+            echo "the push to the data branch failed (it may have moved); the deploy is live but its derived site was not stored" >&2
             exit 1
           fi
 

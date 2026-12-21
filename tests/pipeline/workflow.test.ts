@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { tempDir } from './helpers.ts';
 
 const WORKFLOW = readFileSync('.github/workflows/refresh.yml', 'utf8');
+const AUTH_PUSH =
+  'git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf \'x-access-token:%s\' "$GITHUB_TOKEN" | base64 -w0)" push origin HEAD:data';
 
 /** The text of one step, from its `- name:` line to the next step. */
 function step(name: string): string {
@@ -185,7 +187,7 @@ describe('refresh workflow', () => {
       const commit = step('Commit derived data');
       expect(commit).toContain("env.DATA_REF == 'data'");
       expect(commit).not.toContain('SKIP_PREFETCH');
-      expect(commit).toContain('git push origin HEAD:data');
+      expect(commit).toContain('push origin HEAD:data');
     });
 
     it('serves the built dist/ in the e2e server instead of rebuilding it (item 2)', () => {
@@ -210,15 +212,54 @@ describe('refresh workflow', () => {
 
     it('fails visibly on a rejected derived push without touching the deploy (C1)', () => {
       const commit = step('Commit derived data');
-      expect(commit).toContain('if ! git push origin HEAD:data; then');
-      expect(commit).toMatch(/git push origin HEAD:data; then\n\s+echo "[^"]+" >&2\n\s+exit 1/);
+      expect(commit).toContain(`if ! ${AUTH_PUSH}; then`);
+      expect(commit).toMatch(/push origin HEAD:data; then\n\s+echo "[^"]+" >&2\n\s+exit 1/);
       expect(commit).not.toContain('continue-on-error');
       expect(commit).not.toContain('wrangler');
     });
+  });
 
-    it('keeps the job token out of the code checkout only (C2)', () => {
-      expect(step('Check out code')).toContain('persist-credentials: false');
-      expect(step('Check out the data')).not.toContain('persist-credentials');
+  describe('deploy path fixes 2', () => {
+    const COMMIT_STEPS = ['Commit raw data', 'Commit page checks', 'Commit derived data'];
+
+    it('stores the job token in neither checkout (C1)', () => {
+      for (const name of ['Check out code', 'Check out the data']) {
+        expect(step(name)).toContain('persist-credentials: false');
+      }
+    });
+
+    it('hands the token to the three commit steps only and pushes with a one-off header (C1)', () => {
+      for (const name of stepNames()) {
+        const text = step(name);
+        if (COMMIT_STEPS.includes(name)) {
+          expect(text).toContain('GITHUB_TOKEN: ${{ github.token }}');
+          expect(text).toContain(AUTH_PUSH);
+          expect(text).not.toContain('git push');
+        } else {
+          expect(text).not.toContain('github.token');
+          expect(text).not.toContain('GITHUB_TOKEN');
+        }
+      }
+      expect(WORKFLOW).not.toContain('set -x');
+      expect(WORKFLOW).not.toMatch(/echo[^\n]*GITHUB_TOKEN/);
+    });
+
+    it('builds a basic auth header that decodes to the token (C1)', () => {
+      const header = execFileSync(
+        'bash',
+        ['-ec', `printf '%s' "$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"`],
+        { env: { ...process.env, GITHUB_TOKEN: 'fake-token-value' }, encoding: 'utf8' },
+      );
+      expect(header).not.toContain('\n');
+      expect(Buffer.from(header, 'base64').toString('utf8')).toBe(
+        'x-access-token:fake-token-value',
+      );
+    });
+
+    it('does not claim the data branch moved on every rejected push (C2)', () => {
+      const commit = step('Commit derived data');
+      expect(commit).toContain('the push to the data branch failed (it may have moved)');
+      expect(commit).not.toContain('the data branch moved during this run');
     });
   });
 });
