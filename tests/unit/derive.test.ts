@@ -270,6 +270,41 @@ describe('worklist', () => {
     }
   });
 
+  it('orders grid rows clear, then possible, then no gap, keeping question order within ties', () => {
+    const base = sampleSpec();
+    const [category] = base.categories;
+    if (category === undefined) throw new Error('sample has a category');
+    const bySlug = (slug: string) => {
+      const found = category.questions.find((q) => q.slug === slug);
+      if (found === undefined) throw new Error(`no question ${slug}`);
+      return found;
+    };
+    const spec: StoreSpec = {
+      ...base,
+      categories: [
+        {
+          ...category,
+          questions: [
+            { slug: 'q-lonely', text: '혼자 가기 좋은 카페', score: 10 },
+            ...['q-study', 'q-dessert', 'q-premium', 'q-best', 'q-out'].map(bySlug),
+          ],
+        },
+      ],
+      answers: (week, slug) =>
+        slug === 'q-lonely'
+          ? SURFACES.map((surface) => ({ model: surface.id, entities: [BRAND.id] }))
+          : base.answers(week, slug),
+    };
+    const w = worklistOf(deriveSite(inputsFor(storeDir(spec))).worklists, BRAND.id);
+    expect(w.grid.map((row) => row.questionSlug)).toEqual([
+      'q-dessert',
+      'q-premium',
+      'q-best',
+      'q-study',
+      'q-lonely',
+    ]);
+  });
+
   it('lists clear then possible gaps, by GenRank score within a verdict', () => {
     const w = worklist();
     expect(w.gaps.map((gap) => [gap.question.slug, gap.verdict])).toEqual([

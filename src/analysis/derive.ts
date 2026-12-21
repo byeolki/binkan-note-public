@@ -13,6 +13,7 @@ import type {
   DerivedSite,
   EntityId,
   GapItem,
+  GapVerdict,
   Manifest,
   MentionGridCell,
   MentionGridRow,
@@ -327,6 +328,33 @@ function compareGaps(a: GapItem, b: GapItem): number {
   );
 }
 
+const GRID_VERDICT_ORDER: Readonly<Record<GapVerdict, number>> = { clear: 0, possible: 1, none: 2 };
+
+/**
+ * Grid rows in reading order: clear gaps, then possible gaps, then rows without a gap. Within a
+ * verdict the stronger evidence comes first (more surfaces naming rivals, then fewer naming the
+ * brand); remaining ties keep GenRank's question order.
+ */
+function orderGrid(
+  rows: readonly MentionGridRow[],
+  assessments: readonly GapAssessment[],
+): MentionGridRow[] {
+  const entries = rows.map((row, index) => {
+    const assessment = assessments[index];
+    if (assessment === undefined) throw new Error(`no assessment for ${row.questionSlug}`);
+    return { row, index, assessment };
+  });
+  return entries
+    .sort(
+      (a, b) =>
+        GRID_VERDICT_ORDER[a.assessment.verdict] - GRID_VERDICT_ORDER[b.assessment.verdict] ||
+        b.assessment.rivalSurfaces - a.assessment.rivalSurfaces ||
+        a.assessment.brandSurfaces - b.assessment.brandSurfaces ||
+        a.index - b.index,
+    )
+    .map((entry) => entry.row);
+}
+
 function windowOf(site: SiteContext) {
   return {
     fromWeek: site.windowWeeks[0] ?? site.view.latestWeek,
@@ -449,7 +477,7 @@ function buildWorklist(
     window: windowOf(site),
     notes: notesFor(site, site.windowWeeks),
     categoryRate: wilson(categoryCount),
-    grid,
+    grid: orderGrid(grid, assessments),
     rankSeries: series,
     rankNoiseBand: rankNoiseBand(series.map((point) => point.rank)),
     change: changeResult(site, inScope, brandId),
