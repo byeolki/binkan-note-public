@@ -4,6 +4,7 @@
  * `cleanQuote(source.slice(start, end)) === text` always holds.
  */
 import type { EntityId } from '@contracts/types.ts';
+import { normalizeUrlsIn } from './cited-url.ts';
 import { MIN_QUOTE_CONTENT_LETTERS, QUOTE_MAX_CHARS } from './constants.ts';
 import { ATTRIBUTE_LEXICON } from './data/attribute-lexicon.ts';
 import {
@@ -44,7 +45,12 @@ const LINK_ONLY = /^(?:\[[\d,\s]+\]\s*)*(?:\[[^\]]*\]\([^)]*\)[\s,.;]*)+$|^<?htt
 const LINK_TARGET = /\]\([^)]*\)/gu;
 const BARE_URL = /https?:\/\/\S+/gu;
 const LETTER = /\p{L}/gu;
-const EMPHASIS_MARKER = /\*\*|__|[*`]/gu;
+// A backslash escape keeps its character; other emphasis and inline-code markers go.
+const ESCAPE_OR_EMPHASIS = /\\([\\`*_~#|\-[\]()!.+{}>])|\*\*|__|[*`]/gu;
+// The target may hold one level of balanced parentheses, as Wikipedia URLs do.
+const MARKDOWN_LINK = /(?<!\\)!?\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*\)/gu;
+// A quote cut at its length limit can end inside a link target.
+const CUT_LINK = /(?<!\\)!?\[([^\]]*)\]\([^)\s]*$/u;
 const LINE_START_MARKER = /^[ \t]*(?:#{1,6}[ \t]+|(?:[-*•·]|\d{1,2}[.)])[ \t]+)/gmu;
 // Google AI Overview scraper tokens: "[강조 표시 시작]" markers and ids like "_o3Yda9D6BIPR5NoPzP226Aw_29".
 const ARTEFACT_SOURCE = String.raw`\[강조 표시 (?:시작|끝)\]|(?<![\p{L}\p{N}])_[A-Za-z0-9_-]{12,}_\d{1,3}(?![\p{L}\p{N}])`;
@@ -230,12 +236,20 @@ interface QuoteCandidate {
 }
 
 /**
- * Display text of a raw quote span: heading and list markers at the start of each line and
- * Markdown emphasis and inline-code markers are removed, since the site shows quotes as plain
- * text.
+ * Display text of a raw quote span, since the site shows quotes as plain text: heading and list
+ * markers at the start of each line go, a Markdown link (even one cut off at the end) shows only
+ * its link text, bare URLs are
+ * normalized (`normalizeCitedUrl`, so no share token or tracking parameter is quoted), a backslash
+ * escape keeps its character and emphasis and inline-code markers go. Never longer than `raw`.
  */
 export function cleanQuote(raw: string): string {
-  return raw.replace(LINE_START_MARKER, '').replace(EMPHASIS_MARKER, '').trim();
+  const plain = raw
+    .replace(LINE_START_MARKER, '')
+    .replace(MARKDOWN_LINK, (_link, text: string) => text)
+    .replace(CUT_LINK, (_link, text: string) => text);
+  return normalizeUrlsIn(plain)
+    .replace(ESCAPE_OR_EMPHASIS, (_marker, escaped: string | undefined) => escaped ?? '')
+    .trim();
 }
 
 function candidateFor(

@@ -250,6 +250,37 @@ describe('quotes on real markdown answers', () => {
 });
 
 describe('cleanQuote', () => {
+  it('keeps the character of a backslash escape', () => {
+    expect(cleanQuote('\\* **투썸플레이스는 기준**입니다.')).toBe('* 투썸플레이스는 기준입니다.');
+    expect(cleanQuote('60 \\~ 70만원대')).toBe('60 ~ 70만원대');
+    expect(cleanQuote('a\\_b\\\\c')).toBe('a_b\\c');
+  });
+
+  it('shows only the link text of a Markdown link', () => {
+    expect(
+      cleanQuote(
+        '투썸 케이크 ([d-mcdn.twosome.co.kr](https://d-mcdn.twosome.co.kr/a.pdf?utm_source=openai))',
+      ),
+    ).toBe('투썸 케이크 (d-mcdn.twosome.co.kr)');
+    expect(
+      cleanQuote('[**스타벅스**](https://en.wikipedia.org/wiki/Starbucks_(company)) 좌석'),
+    ).toBe('스타벅스 좌석');
+    expect(cleanQuote('\\[메모\\](노트)')).toBe('[메모](노트)');
+    expect(cleanQuote('중계 소식 ([uxn.tving.com](https://uxn.tving.com/ko/news/%ED%8B')).toBe(
+      '중계 소식 (uxn.tving.com',
+    );
+  });
+
+  it('normalizes bare URLs so no share token or tracking parameter is quoted', () => {
+    const jwt = ['eyJ', 'hbGciOiJIUzI1NiJ9.', 'eyJ', 'zdWIiOiIxMjM0NTY3ODkwIn0'].join('');
+    expect(cleanQuote(`카페 후기 https://cafe.naver.com/c/1?art=${jwt} 참고`)).toBe(
+      '카페 후기 https://cafe.naver.com/c/1 참고',
+    );
+    expect(cleanQuote('[https://a.example/p?utm_source=openai](https://a.example/p)')).toBe(
+      'https://a.example/p',
+    );
+  });
+
   it('removes emphasis, inline code and line-start heading and list markers', () => {
     expect(cleanQuote('**스타벅스**는 __좌석__이 *넓고* `앱`이 편합니다.')).toBe(
       '스타벅스는 좌석이 넓고 앱이 편합니다.',
