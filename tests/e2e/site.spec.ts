@@ -100,6 +100,26 @@ function withoutActionTexts(): { site: DerivedSite; action: Worklist['actions'][
   return { site: copy, action: bare };
 }
 
+const SCRIPT_URL = 'JavaScript:alert(1)';
+
+/**
+ * The fixture with the featured worklist's first action address, and every cited page with the same
+ * address, replaced by a script URL, as a third-party answer could cite one.
+ */
+function withScriptUrl(): { site: DerivedSite; action: Worklist['actions'][number]; slug: string } {
+  const worklist = worklistAt(site.featured.entityId, site.featured.categoryKey);
+  const action = worklist.actions[0];
+  if (action === undefined) throw new Error('featured has no action');
+  const gap = worklist.gaps.find((g) =>
+    g.sources.groups.some((group) => group.pages.some((page) => page.url === action.pageUrl)),
+  );
+  if (gap === undefined) throw new Error('featured action page is not cited by any gap');
+  const replaced = JSON.parse(JSON.stringify(site), (_key, value: unknown) =>
+    value === action.pageUrl ? SCRIPT_URL : value,
+  ) as DerivedSite;
+  return { site: replaced, action, slug: gap.question.slug };
+}
+
 /**
  * The fixture with another site-wide page-check mode. `off` means no page was checked, so every
  * panel page becomes not_run, as the loader requires.
@@ -773,6 +793,40 @@ test.describe('built files', () => {
           await expect(step).toHaveCount(0);
         }
       }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a script URL in a cited address is shown as text and never linked', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one build is enough');
+    test.setTimeout(180_000);
+    const { site: scripted, action, slug } = withScriptUrl();
+    const base = `b/${featured.brand.id}/${featured.category.key}/`;
+    const dir = mkdtempSync(join(tmpdir(), 'bn-script-url-'));
+    try {
+      const siteJson = join(dir, 'site.json');
+      writeFileSync(siteJson, JSON.stringify(scripted));
+      const outDir = join(dir, 'dist');
+      execFileSync('npx', ['astro', 'build', '--outDir', outDir], {
+        env: { ...process.env, SITE_JSON: siteJson },
+        stdio: 'pipe',
+      });
+      for (const file of [`${base}index.html`, `${base}actions/index.html`]) {
+        await page.setContent(readFileSync(join(outDir, file), 'utf8'));
+        await expect(page.locator('a[href^="javascript:" i]')).toHaveCount(0);
+        await expect(page.locator(`[data-action="${action.id}"] span[data-url-shown]`)).toHaveText(
+          SCRIPT_URL,
+        );
+      }
+      await page.setContent(readFileSync(join(outDir, `${base}q/${slug}/index.html`), 'utf8'));
+      await expect(page.locator('a[href^="javascript:" i]')).toHaveCount(0);
+      const row = page.locator(`[data-cited-page="${SCRIPT_URL}"]`);
+      await expect(row).not.toHaveCount(0);
+      await expect(row.locator('.page-title a')).toHaveCount(0);
+      await expect(row.locator('.page-title span').first()).toBeVisible();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
