@@ -389,6 +389,16 @@ export function withObject(word: string): string {
   return `${word}${endsWithConsonant(word) ? '을' : '를'}`;
 }
 
+/** Long enough for most question texts; past it the finding sentence wraps into a paragraph. */
+export const FINDING_QUESTION_MAX_CHARS = 40;
+
+/** A question text for the finding sentence, cut at a character boundary with "…" when too long. */
+export function cappedQuestion(text: string): string {
+  const characters = Array.from(text.trim());
+  if (characters.length <= FINDING_QUESTION_MAX_CHARS) return characters.join('');
+  return `${characters.slice(0, FINDING_QUESTION_MAX_CHARS).join('').trimEnd()}…`;
+}
+
 /**
  * The landing's finding for the featured case, from fields already on the page. Clear and possible
  * gaps are counted apart, and a possible gap is worded as a possibility, never as a fact.
@@ -398,7 +408,9 @@ export function findingSentence(input: {
   questions: number;
   clearGaps: number;
   possibleGaps: number;
-  topGap: { verdict: GapVerdict; brandRate: Count; benchmarkRate: Count } | undefined;
+  topGap:
+    | { verdict: GapVerdict; questionText: string; brandRate: Count; benchmarkRate: Count }
+    | undefined;
 }): string {
   const { brand, questions, clearGaps, possibleGaps, topGap } = input;
   if (clearGaps + possibleGaps === 0) return NO_GAP;
@@ -410,7 +422,8 @@ export function findingSentence(input: {
           ...(possibleGaps > 0 ? [`${String(possibleGaps)}개에서 격차 가능성`] : []),
         ].join(', ')}이 보였습니다.`;
   if (topGap === undefined) return lead;
-  const where = topGap.verdict === 'clear' ? '맨 위 질문에서' : '격차 가능성이 있는 맨 위 질문에서';
+  const question = `「${cappedQuestion(topGap.questionText)}」 질문에서`;
+  const where = topGap.verdict === 'clear' ? question : `격차 가능성이 있는 ${question}`;
   return `${lead} ${where} 비교 브랜드 가운데 값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
 }
 
@@ -427,6 +440,7 @@ export function worklistFinding(worklist: Pick<Worklist, 'brand' | 'grid' | 'gap
         ? undefined
         : {
             verdict: topGap.verdict,
+            questionText: topGap.question.text,
             brandRate: topGap.brandRate,
             benchmarkRate: topGap.benchmark.rate,
           },
