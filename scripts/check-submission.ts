@@ -128,6 +128,16 @@ const API_KEY_PATTERN_ALL = new RegExp(API_KEY_PATTERN.source, 'g');
 export function maskKeys(text: string): string {
   return text.replace(API_KEY_PATTERN_ALL, 'grk_<masked>');
 }
+/**
+ * header.payload of a JSON Web Token, such as a share token left in a cited URL. Reports name the
+ * file and line only, so the token never reaches a log.
+ */
+export const JWT_LIKE_PATTERN = /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}/;
+const JWT_LIKE_PATTERN_ALL = new RegExp(JWT_LIKE_PATTERN.source, 'g');
+
+export function maskTokens(text: string): string {
+  return text.replace(JWT_LIKE_PATTERN_ALL, 'eyJ<masked>');
+}
 /** Bundlers may JSON-escape the slash (`genrank.com\/api`). */
 export const API_HOST_PATTERN = /genrank\.com\\?\/api(?!-key)/;
 export const PLACEHOLDER_TEXT = '작성 예정';
@@ -163,6 +173,10 @@ export function denyRuleFor(path: string): DenyRule | undefined {
   return compiledRules.find((rule) => rule.regex.test(path));
 }
 
+function isPublicPath(path: string): boolean {
+  return denyRuleFor(path) === undefined;
+}
+
 export function findDenyListedPaths(paths: readonly string[]): string[] {
   const unique = [...new Set(paths.filter((path) => path !== ''))].sort();
   return unique.flatMap((path) => {
@@ -187,6 +201,20 @@ export function findApiKeys(files: readonly TextFile[]): string[] {
   return files.flatMap((file) =>
     linesMatching(file, API_KEY_PATTERN).map((line) => `${maskKeys(file.path)}:${String(line)}`),
   );
+}
+
+export function findJwtLikeTokens(files: readonly TextFile[]): string[] {
+  return files.flatMap((file) =>
+    linesMatching(file, JWT_LIKE_PATTERN).map(
+      (line) => `${maskKeys(maskTokens(file.path))}:${String(line)}`,
+    ),
+  );
+}
+
+export function findJwtLikeTokensInPaths(paths: readonly string[]): string[] {
+  return [...new Set(paths.filter((path) => JWT_LIKE_PATTERN.test(path)))]
+    .sort()
+    .map((path) => `${maskKeys(maskTokens(path))} (file name)`);
 }
 
 export function findKeysInPaths(paths: readonly string[]): string[] {
@@ -383,6 +411,18 @@ export function runChecks(inputs: CheckInputs): CheckResult[] {
       failures: [
         ...findKeysInPaths(trackedPaths),
         ...findApiKeys([...trackedFiles, ...(dist ?? [])]),
+      ],
+    },
+    // Deny-listed tracked files never reach the public tree, so raw captures under probe/ in a
+    // private checkout do not fail this check; the built site is checked whole.
+    {
+      name: 'third-party-token-pattern',
+      failures: [
+        ...findJwtLikeTokensInPaths(trackedPaths.filter(isPublicPath)),
+        ...findJwtLikeTokens([
+          ...trackedFiles.filter((file) => isPublicPath(file.path)),
+          ...(dist ?? []),
+        ]),
       ],
     },
     distResult('attribution-on-every-page', () =>

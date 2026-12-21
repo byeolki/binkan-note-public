@@ -9,6 +9,8 @@ import {
   findKeysInMessages,
   findKeysInPatch,
   findKeysInPaths,
+  findJwtLikeTokens,
+  findJwtLikeTokensInPaths,
   formatSummary,
   maskKeys,
   findReadmeProblems,
@@ -29,6 +31,14 @@ import {
 
 // Built at runtime so this file never contains a string the key scan would flag.
 const FAKE_KEY = ['grk', 'Ab12Cd34Ef56Gh78'].join('_');
+
+// Built at runtime so this file never contains a string the token check would flag.
+const FAKE_JWT = [
+  ['eyJ', 'hbGciOiJIUzI1NiJ9'].join(''),
+  ['eyJ', 'zdWIiOiJ0ZXN0In0'].join(''),
+  'c2lnbmF0dXJl',
+].join('.');
+const SHARE_URL = `https://cafe.naver.com/x/1?art=${FAKE_JWT}`;
 
 const EDITION = 'data-testid="header-edition"';
 
@@ -164,6 +174,30 @@ describe('findApiKeys', () => {
 
   it('ignores the bare prefix in prose', () => {
     expect(findApiKeys([file('a.md', 'keys start with grk_ and grk_… only')])).toEqual([]);
+  });
+});
+
+describe('JWT-like tokens', () => {
+  it('reports file and line and never the token', () => {
+    const files = [file('dist/site.json', `{\n"url": "${SHARE_URL}"\n}`)];
+    const found = findJwtLikeTokens(files);
+    expect(found).toEqual(['dist/site.json:2']);
+    expect(found.join('')).not.toContain('eyJ');
+  });
+
+  it('flags a header and payload without a signature', () => {
+    const token = FAKE_JWT.split('.').slice(0, 2).join('.');
+    expect(findJwtLikeTokens([file('a.html', token)])).toEqual(['a.html:1']);
+  });
+
+  it('ignores short look-alikes', () => {
+    expect(findJwtLikeTokens([file('a.md', 'eyJabc.eyJdef and eyJ alone')])).toEqual([]);
+  });
+
+  it('masks a token in a file name', () => {
+    expect(findJwtLikeTokensInPaths([`src/${FAKE_JWT}.txt`])).toEqual([
+      'src/eyJ<masked>.c2lnbmF0dXJl.txt (file name)',
+    ]);
   });
 });
 
@@ -381,6 +415,7 @@ describe('runChecks', () => {
       'readme-present',
       'readme-release-ready',
       'api-key-pattern',
+      'third-party-token-pattern',
       'attribution-on-every-page',
       'edition-label-on-every-page',
       'no-genrank-api-in-shipped-js',
@@ -448,7 +483,21 @@ describe('runChecks', () => {
 
   it('summarises passed, failed and skipped checks', () => {
     const results = runChecks({ ...clean, history: null, dist: [] });
-    expect(formatSummary(results)).toBe('check-submission: 4 passed, 1 failed, 5 skipped');
+    expect(formatSummary(results)).toBe('check-submission: 5 passed, 1 failed, 5 skipped');
+  });
+
+  it('fails on a token in the tree or dist, masked, but not in deny-listed raw captures', () => {
+    const trackedFiles = [
+      ...clean.trackedFiles,
+      file('src/b.ts', `export const u = '${SHARE_URL}';`),
+      file('probe/raw/answer.json', SHARE_URL),
+      file('probe/pages.json', SHARE_URL),
+    ];
+    const dist = [...clean.dist, file('dist/data/site.json', SHARE_URL)];
+    const results = runChecks({ ...clean, history: null, trackedFiles, dist });
+    const result = results.find((r) => r.name === 'third-party-token-pattern');
+    expect(result?.failures).toEqual(['src/b.ts:1', 'dist/data/site.json:1']);
+    expect(formatResults(results)).not.toContain(FAKE_JWT.split('.')[1]);
   });
 });
 
