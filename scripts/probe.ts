@@ -18,8 +18,13 @@ import { join } from 'node:path';
 
 const API_BASE = 'https://www.genrank.com/api/v2';
 const LANGUAGE = 'ko';
-const UNIT_CAP = 90;
+// The cap applies per quota day: the daily quota resets at midnight KST, so each night's run
+// gets its own budget instead of sharing one total with earlier days.
+const UNIT_CAP_PER_QUOTA_DAY = 75;
 const MIN_UNITS_LEFT = 6;
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const BULK2_UNIT_CAP = 60;
+const BULK2_MIN_QUOTA_AT_START = 80;
 const MIN_GAP_MS = 7_000;
 const PROBE_DIR = 'probe';
 const RAW_DIR = join(PROBE_DIR, 'raw');
@@ -80,6 +85,7 @@ interface Selection {
   graph: string[];
   bulk: string[];
   bulkUpdatedSinceLeaf: string | null;
+  bulk2: string[];
   backfill: { slug: string; week: string }[];
   history: { categoryKey: string; entityId: string } | null;
   entitySearch: { q?: string; domain?: string }[];
@@ -121,6 +127,18 @@ function headerNumber(headers: Headers, name: string): number | null {
   if (value === null) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+function quotaDayOf(time: string): string {
+  return new Date(Date.parse(time) + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function entriesOfQuotaDay(ledger: LedgerEntry[], day: string): LedgerEntry[] {
+  return ledger.filter((entry) => quotaDayOf(entry.time) === day);
+}
+
+function currentQuotaDay(): string {
+  return quotaDayOf(new Date().toISOString());
 }
 
 function unitsSpent(ledger: LedgerEntry[]): number {
@@ -176,12 +194,13 @@ async function callApi(
     throw new Error('GENRANK_API_KEY is not set; run with --env-file=.env');
 
   const cost = options.cost ?? 1;
-  const spent = unitsSpent(ledger);
-  if (spent + cost > UNIT_CAP)
+  const today = entriesOfQuotaDay(ledger, currentQuotaDay());
+  const spent = unitsSpent(today);
+  if (spent + cost > UNIT_CAP_PER_QUOTA_DAY)
     throw new QuotaStop(
-      `cap: ${String(spent)} spent + ${String(cost)} would exceed ${String(UNIT_CAP)}`,
+      `cap: ${String(spent)} spent today + ${String(cost)} would exceed ${String(UNIT_CAP_PER_QUOTA_DAY)}`,
     );
-  const remaining = lastQuotaRemaining(ledger);
+  const remaining = lastQuotaRemaining(today);
   if (remaining !== null && remaining - cost < MIN_UNITS_LEFT) {
     throw new QuotaStop(
       `reserve: ${String(remaining)} left, call costs ${String(cost)}, floor ${String(MIN_UNITS_LEFT)}`,
@@ -398,6 +417,44 @@ async function phaseBulk(): Promise<void> {
       { slugs: firstSlugs.join(','), updated_since: since },
       { phase: 'bulk', cost: 2 },
     );
+  }
+}
+
+/** One cheap call that reads today's X-Quota-Remaining before any bulk read. */
+async function phaseQuota(): Promise<void> {
+  await callApi('/runs', { weeks: '2' }, { phase: 'quota' });
+}
+
+/**
+ * Latest-week bulk results for more leaves, in selection order. Leaves that would push the
+ * phase past its cap are cut from the end; leaves already saved cost nothing again.
+ */
+async function phaseBulk2(): Promise<void> {
+  const ledger = readLedger();
+  const firstReading = entriesOfQuotaDay(ledger, currentQuotaDay()).find(
+    (entry) => entry.quotaRemaining !== null,
+  )?.quotaRemaining;
+  if (firstReading === undefined || firstReading === null)
+    throw new QuotaStop('no quota reading today; run the quota phase first');
+  if (firstReading < BULK2_MIN_QUOTA_AT_START)
+    throw new QuotaStop(
+      `quota ${String(firstReading)} at start is below ${String(BULK2_MIN_QUOTA_AT_START)}`,
+    );
+  for (const key of readSelection().bulk2) {
+    const slugs = questionSlugsOf(key, true);
+    if (slugs.length === 0)
+      throw new Error(`no saved questions for ${key}; run the leaves phase first`);
+    const params: Params = { slugs: slugs.join(',') };
+    if (savedBody('/questions/results', params) === null) {
+      const spent = unitsSpent(readLedger().filter((entry) => entry.phase === 'bulk2'));
+      if (spent + slugs.length > BULK2_UNIT_CAP) {
+        console.log(
+          `cut ${key} and later leaves: ${String(spent)} + ${String(slugs.length)} > ${String(BULK2_UNIT_CAP)}`,
+        );
+        return;
+      }
+    }
+    await callApi('/questions/results', params, { phase: 'bulk2', cost: slugs.length });
   }
 }
 
@@ -1223,6 +1280,18 @@ function phaseReport(): void {
   const unitsByPhase: Record<string, number> = {};
   for (const entry of ledger)
     unitsByPhase[entry.phase] = (unitsByPhase[entry.phase] ?? 0) + entry.estimatedCost;
+  const byQuotaDay: Record<
+    string,
+    { requests: number; estimated: number; lastQuotaRemaining: number | null }
+  > = {};
+  for (const day of new Set(ledger.map((entry) => quotaDayOf(entry.time)))) {
+    const entries = entriesOfQuotaDay(ledger, day);
+    byQuotaDay[day] = {
+      requests: entries.length,
+      estimated: unitsSpent(entries),
+      lastQuotaRemaining: lastQuotaRemaining(entries),
+    };
+  }
 
   const resultsByCategory = new Map<string, Record<string, unknown>[]>();
   for (const { categoryKey, result } of bulkResults()) {
@@ -1330,9 +1399,10 @@ function phaseReport(): void {
   const summary = {
     generatedAt: new Date().toISOString(),
     units: {
-      cap: UNIT_CAP,
+      capPerQuotaDay: UNIT_CAP_PER_QUOTA_DAY,
       estimatedTotal: unitsSpent(ledger),
       byPhase: unitsByPhase,
+      byQuotaDay,
       firstQuotaRemaining:
         ledger.find((entry) => entry.quotaRemaining !== null)?.quotaRemaining ?? null,
       lastQuotaRemaining: lastQuotaRemaining(ledger),
@@ -1370,6 +1440,8 @@ const PHASES: Record<string, () => Promise<void> | void> = {
   leaves: phaseLeaves,
   deep: phaseDeep,
   bulk: phaseBulk,
+  quota: phaseQuota,
+  bulk2: phaseBulk2,
   backfill: phaseBackfill,
   entities: phaseEntities,
   etag: phaseEtag,
