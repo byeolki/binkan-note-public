@@ -12,6 +12,7 @@ import {
   auditVerdict,
   checklistFindingLine,
   editionLabelFor,
+  cappedQuestion,
   findingSentence,
   graphFallbackTitle,
   listsOutOfScope,
@@ -272,6 +273,7 @@ test.describe('first visit flow', () => {
         possibleGaps: featured.gaps.filter((g) => g.verdict === 'possible').length,
         topGap: {
           verdict: firstGap.verdict,
+          questionText: firstGap.question.text,
           brandRate: firstGap.brandRate,
           benchmarkRate: firstGap.benchmark.rate,
         },
@@ -283,6 +285,13 @@ test.describe('first visit flow', () => {
     await expect(page.locator('[data-block="brand"] .notes')).toHaveCount(0);
     const grid = page.locator('[data-block="grid"]').first();
     await expect(grid).toBeVisible();
+    // The question the finding names is a row of the grid right below it.
+    await expect(
+      grid.locator(`[data-grid-row="${firstGap.question.slug}"] .question-link`),
+    ).toHaveText(firstGap.question.text);
+    await expect(page.getByTestId('finding')).toContainText(
+      `「${cappedQuestion(firstGap.question.text)}」`,
+    );
     if (info.project.name === 'desktop-1280') {
       const headline = await page.locator('h1').evaluate((h) => ({
         height: h.getBoundingClientRect().height,
