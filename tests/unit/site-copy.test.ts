@@ -258,6 +258,12 @@ describe('readable url (D real-data item 2)', () => {
     expect(readableUrl('https://a.example/a%0Ab')).toBe('https://a.example/a%0Ab');
   });
 
+  it('encodes a raw right-to-left override when a stray percent sign breaks decoding', () => {
+    expect(readableUrl('https://a.example/\u202Efdp.exe?q=100%')).toBe(
+      'https://a.example/%E2%80%AEfdp.exe?q=100%',
+    );
+  });
+
   it('keeps zero-width and line separator characters encoded next to decoded text', () => {
     expect(readableUrl('https://a.example/%EC%BD%94%E2%80%8B%E2%80%A8')).toBe(
       'https://a.example/코%E2%80%8B%E2%80%A8',

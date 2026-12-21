@@ -167,18 +167,23 @@ const INVISIBLE_CHARACTERS = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
 
 /**
  * A cited page's address for reading: percent-encoded text (Korean paths, for example) is decoded,
- * reserved characters and invisible characters stay encoded. A malformed encoding is shown as stored
- * rather than failing the build. Links keep the stored address in their href.
+ * reserved characters and invisible characters stay encoded. A malformed encoding is shown as stored,
+ * with invisible characters encoded, rather than failing the build. Links keep the stored address in their href.
  */
 export function readableUrl(url: string): string {
   let decoded: string;
   try {
     decoded = decodeURI(url);
   } catch {
-    // decodeURI throws URIError on a malformed escape; the stored address is still a correct label.
-    return url;
+    // decodeURI throws URIError on a malformed escape; the stored address is still a correct label,
+    // but it may carry raw invisible characters of its own.
+    return encodeInvisible(url);
   }
-  return decoded.replace(INVISIBLE_CHARACTERS, (character) => encodeURIComponent(character));
+  return encodeInvisible(decoded);
+}
+
+function encodeInvisible(text: string): string {
+  return text.replace(INVISIBLE_CHARACTERS, (character) => encodeURIComponent(character));
 }
 
 const WEB_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
