@@ -392,9 +392,14 @@ export function withObject(word: string): string {
 /** Long enough for most question texts; past it the finding sentence wraps into a paragraph. */
 export const FINDING_QUESTION_MAX_CHARS = 40;
 
-/** A question text for the finding sentence, cut at a character boundary with "…" when too long. */
+const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+
+/**
+ * A question text for the finding sentence, cut with "…" when too long. It counts visible
+ * characters (grapheme clusters), so a joined emoji or a decomposed Hangul syllable is never split.
+ */
 export function cappedQuestion(text: string): string {
-  const characters = Array.from(text.trim());
+  const characters = Array.from(graphemes.segment(text.trim()), (part) => part.segment);
   if (characters.length <= FINDING_QUESTION_MAX_CHARS) return characters.join('');
   return `${characters.slice(0, FINDING_QUESTION_MAX_CHARS).join('').trimEnd()}…`;
 }
