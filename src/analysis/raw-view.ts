@@ -23,6 +23,7 @@ import {
   type CategoryKind,
 } from '@contracts/raw-keys.ts';
 import type { EntityId, RawStore, Surface, SurfaceId, WeekStart } from '@contracts/types.ts';
+import { maskJwtLike, normalizeCitedUrl } from './cited-url.ts';
 import { CHANGE_TEST_WEEKS } from './constants.ts';
 import { buildSurfaceAliasMap, methodologyEra, type SurfaceAliasMap } from './continuity.ts';
 import { surfaceLabelsKo } from './data/surface-labels.ts';
@@ -77,6 +78,11 @@ export interface RawView {
   categories: ReadonlyMap<string, CategoryView>;
   /** Slug and name per keeper id, from rankings first, then from the newest answers. */
   entityNames: ReadonlyMap<EntityId, EntityName>;
+  /**
+   * Cited URLs `new URL` cannot parse, after normalization and with JWT-like strings masked:
+   * only JWT-like parameters could be dropped from them, so the derive reports them.
+   */
+  unparsableUrls: readonly string[];
 }
 
 function readCategory<T>(
@@ -134,10 +140,30 @@ export function consecutiveWeeks(latest: WeekStart, count: number): WeekStart[] 
 
 type ResultsByWeek = Map<WeekStart, Map<string, QuestionResult>>;
 
+/** The result with every citation URL normalized; unparsable ones are added, masked, to the set. */
+function withNormalizedCitations(result: QuestionResult, unparsable: Set<string>): QuestionResult {
+  return {
+    ...result,
+    responses: result.responses.map((response) => {
+      if (!response.citations) return response;
+      return {
+        ...response,
+        citations: response.citations.map((citation) => {
+          if (citation.url === null || citation.url === undefined) return citation;
+          const normalized = normalizeCitedUrl(citation.url);
+          if (!normalized.isParsable) unparsable.add(maskJwtLike(normalized.url));
+          return { ...citation, url: normalized.url };
+        }),
+      };
+    }),
+  };
+}
+
 function readResults(
   raw: RawStore,
   weeks: readonly WeekStart[],
   slugs: readonly string[],
+  unparsable: Set<string>,
 ): ResultsByWeek {
   const byWeek: ResultsByWeek = new Map();
   for (const week of weeks) {
@@ -146,7 +172,7 @@ function readResults(
       const record = raw.week(week).questions[slug];
       if (record === undefined || !isCountableRecord(record)) continue;
       const result = readQuestionResult(raw, week, slug);
-      if (result !== null) results.set(slug, result);
+      if (result !== null) results.set(slug, withNormalizedCitations(result, unparsable));
     }
     byWeek.set(week, results);
   }
@@ -259,7 +285,8 @@ export function readRawView(raw: RawStore, categoryKeys: readonly string[]): Raw
     ]),
   );
   const allSlugs = [...new Set([...questionsByCategory.values()].flat().map((q) => q.slug))];
-  const results = readResults(raw, storedWeeks, allSlugs);
+  const unparsableUrls = new Set<string>();
+  const results = readResults(raw, storedWeeks, allSlugs, unparsableUrls);
   const surfaces = readSurfaces(raw, latestWeek);
   const surfaceMap = buildSurfaceAliasMap(
     surfaces.map((surface) => surface.id),
@@ -280,5 +307,6 @@ export function readRawView(raw: RawStore, categoryKeys: readonly string[]): Raw
     idAlias,
     categories: new Map(categories.map((category) => [category.key, category])),
     entityNames: collectEntityNames(categories, results, idAlias),
+    unparsableUrls: [...unparsableUrls].sort(),
   };
 }

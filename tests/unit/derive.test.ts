@@ -14,7 +14,12 @@ import {
   type Worklist,
 } from '@contracts/index';
 import { UnknownMethodologyError } from '../../src/analysis/continuity.ts';
-import { assembleSite, deriveSite, editionLabel } from '../../src/analysis/derive.ts';
+import {
+  TokenInSiteError,
+  assembleSite,
+  deriveSite,
+  editionLabel,
+} from '../../src/analysis/derive.ts';
 import { FeaturedGateError } from '../../src/analysis/featured.ts';
 import { MissingRawDataError, readRawView } from '../../src/analysis/raw-view.ts';
 import {
@@ -34,6 +39,8 @@ import {
   sampleCurated,
   sampleSpec,
   writeStore,
+  type AnswerSpec,
+  type CitationSpec,
   type StoreSpec,
 } from './derive-store.ts';
 
@@ -497,6 +504,76 @@ describe('page-check mode', () => {
     const site = deriveSite(inputsFor(sampleDir, { pageChecks }));
     expect(site.pageCheck.coverage.checked).toBe(0);
     expect(site.pageCheck.mode).toBe('off');
+  });
+});
+
+describe('third-party tokens in cited URLs', () => {
+  // Built from parts so the test source holds no contiguous JWT-like literal.
+  const jwt = ['eyJ', 'hbGciOiJIUzI1NiJ9.', 'eyJ', 'zdWIiOiIxMjM0NTY3ODkwIn0'].join('');
+
+  function withCitations(
+    rewrite: (answer: AnswerSpec) => AnswerSpec,
+    base: StoreSpec = sampleSpec(),
+  ): StoreSpec {
+    return {
+      ...base,
+      answers: (week, slug) => base.answers(week, slug)?.map(rewrite) ?? null,
+    };
+  }
+
+  function mapCitations(
+    answer: AnswerSpec,
+    rewrite: (citation: CitationSpec) => CitationSpec,
+  ): AnswerSpec {
+    return answer.citations ? { ...answer, citations: answer.citations.map(rewrite) } : answer;
+  }
+
+  function tokenized(answer: AnswerSpec): AnswerSpec {
+    const suffix =
+      answer.model === 'openai/gpt' ? '?utm_source=openai' : `?art=${jwt}&utm_medium=chat`;
+    return mapCitations(answer, (citation) => ({ ...citation, url: `${citation.url}${suffix}` }));
+  }
+
+  it('collapses token and tracking forms of a URL into the page record of the plain URL', () => {
+    const plain = deriveSite(inputsFor(sampleDir), { generatedAt: NOW });
+    const site = deriveSite(inputsFor(storeDir(withCitations(tokenized))), { generatedAt: NOW });
+    expect(JSON.stringify(site)).toBe(JSON.stringify(plain));
+    const text = JSON.stringify(site);
+    expect(text).not.toContain('utm_');
+    expect(text).not.toContain('art=');
+  });
+
+  it('reports an unparsable cited URL, masked, and keeps it', () => {
+    const malformed = `http://[bad?ref=${jwt}`;
+    const spec = withCitations((answer) =>
+      answer.model === 'anthropic/claude' && answer.citations
+        ? { ...answer, citations: [...answer.citations, { url: malformed, type: null }] }
+        : answer,
+    );
+    const reported: string[] = [];
+    const site = deriveSite(inputsFor(storeDir(spec)), {
+      generatedAt: NOW,
+      onUnparsableUrl: (url) => reported.push(url),
+    });
+    expect(reported).toEqual(['http://[bad']);
+    expect(JSON.stringify(site)).not.toContain(jwt);
+  });
+
+  it('fails with the JSON path, never the token, when the site would hold one', () => {
+    const spec = withCitations((answer) =>
+      mapCitations(answer, (citation) => ({ ...citation, title: `글 ${jwt}` })),
+    );
+    const inputs = inputsFor(storeDir(spec));
+    let thrown: unknown = null;
+    try {
+      deriveSite(inputs, { generatedAt: NOW });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(TokenInSiteError);
+    const message = thrown instanceof Error ? thrown.message : '';
+    expect(message).toMatch(/\$\.worklists\[\d+\]\.gaps\[\d+\]\.sources\.groups/u);
+    expect(message).not.toContain(jwt.slice(0, 12));
   });
 });
 

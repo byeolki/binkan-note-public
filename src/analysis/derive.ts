@@ -25,6 +25,7 @@ import type {
   Worklist,
 } from '@contracts/types.ts';
 import { buildActions } from './actions.ts';
+import { jwtLikePaths } from './cited-url.ts';
 import { WINDOW_WEEKS } from './constants.ts';
 import { continuityNotes } from './continuity.ts';
 import { pickFeatured, type FeaturedSkipLog } from './featured.ts';
@@ -61,6 +62,16 @@ export interface DeriveOptions {
   generatedAt?: string;
   /** Called for each featured shortlist entry the gate passes over, with the reason. */
   onFeaturedSkip?: FeaturedSkipLog;
+  /** Called once per cited URL `new URL` cannot parse, with JWT-like strings masked. */
+  onUnparsableUrl?: (maskedUrl: string) => void;
+}
+
+/** Thrown when the derived site holds a JWT-like string; the message names paths, never values. */
+export class TokenInSiteError extends Error {
+  constructor(readonly paths: readonly string[]) {
+    super(`derived site holds a JWT-like string at ${paths.join(', ')}`);
+    this.name = 'TokenInSiteError';
+  }
 }
 
 function genrankUrl(kind: 'c' | 'q' | 'e', slug: string): string {
@@ -584,6 +595,7 @@ export function assembleSite(inputs: DeriveInputs, options: DeriveOptions = {}):
     keeperOf: (id) => resolveEntity(view.idAlias, id),
     pageMeta: resolvePageMeta(curatedResponses(view, categoryKeys, surfaceIds)),
   };
+  for (const url of view.unparsableUrls) options.onUnparsableUrl?.(url);
   const categories = inputs.curated.categories.map((config) => categoryContext(site, config));
   const worklists = categories.flatMap((category) =>
     category.covered.map((brand) => buildWorklist(site, category, brand)),
@@ -605,6 +617,7 @@ export function assembleSite(inputs: DeriveInputs, options: DeriveOptions = {}):
  *
  * @throws UnknownMethodologyError, MissingRawDataError as `assembleSite`.
  * @throws FeaturedGateError when no shortlist entry passes the featured-case gate.
+ * @throws TokenInSiteError when any string of the result holds a JWT-like token.
  */
 export function deriveSite(inputs: DeriveInputs, options: DeriveOptions = {}): DerivedSite {
   const site = assembleSite(inputs, options);
@@ -613,7 +626,7 @@ export function deriveSite(inputs: DeriveInputs, options: DeriveOptions = {}): D
     site.worklists,
     options.onFeaturedSkip,
   );
-  return {
+  const derived: DerivedSite = {
     manifest: site.manifest,
     pageCheck: site.pageCheck,
     surfaces: site.surfaces,
@@ -621,4 +634,7 @@ export function deriveSite(inputs: DeriveInputs, options: DeriveOptions = {}): D
     featured,
     worklists: site.worklists,
   };
+  const leaks = jwtLikePaths(derived);
+  if (leaks.length > 0) throw new TokenInSiteError(leaks);
+  return derived;
 }

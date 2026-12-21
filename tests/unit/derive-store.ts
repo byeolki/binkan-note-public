@@ -106,7 +106,7 @@ function questionResult(spec: StoreSpec, week: string, slug: string, version: st
       })),
       citations: (answer.citations ?? []).map((citation) => ({
         url: citation.url,
-        domain: new URL(citation.url).hostname,
+        domain: URL.canParse(citation.url) ? new URL(citation.url).hostname : null,
         title: citation.title ?? null,
         type: citation.type ?? null,
       })),

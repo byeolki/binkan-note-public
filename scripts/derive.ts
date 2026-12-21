@@ -97,21 +97,32 @@ export interface DeriveRun {
 }
 
 /**
- * Runs `deriveSite`, collecting the featured shortlist entries the gate skipped; a failed gate's
- * error lists them too, since no warnings are printed then.
+ * Runs `deriveSite`, collecting the featured shortlist entries the gate skipped and the cited
+ * URLs it could not parse; a failed gate's error lists the skipped entries too, since no warnings
+ * are printed then.
  */
 function deriveWithSkipLog(
   inputs: DeriveInputs,
   options: DeriveOptions,
-): { site: DerivedSite; skipped: string[] } {
+): { site: DerivedSite; skipped: string[]; unparsable: string[] } {
   const skipped: string[] = [];
+  const unparsable: string[] = [];
+  const onUnparsableUrl = (maskedUrl: string): void => {
+    unparsable.push(
+      `cited URL could not be parsed; only JWT-like parameters were dropped: ${maskedUrl}`,
+    );
+  };
   const onFeaturedSkip: FeaturedSkipLog = (entry, reason) => {
     skipped.push(
       `featured shortlist entry ${entry.entityId} in ${entry.categoryKey} skipped: ${reason}`,
     );
   };
   try {
-    return { site: deriveSite(inputs, { ...options, onFeaturedSkip }), skipped };
+    return {
+      site: deriveSite(inputs, { ...options, onFeaturedSkip, onUnparsableUrl }),
+      skipped,
+      unparsable,
+    };
   } catch (error) {
     if (!(error instanceof FeaturedGateError) || skipped.length === 0) throw error;
     throw new Error(`${error.message}; ${skipped.join('; ')}`, { cause: error });
@@ -123,7 +134,7 @@ export function runDerive(argv: readonly string[]): DeriveRun {
   const options = parseCli(argv);
   const raw = loadRaw(options.dataDir);
   const brandHosts = readBrandHosts(options.brandHosts);
-  const { site, skipped } = deriveWithSkipLog(
+  const { site, skipped, unparsable } = deriveWithSkipLog(
     {
       raw,
       pageChecks: loadPageChecks(join(options.dataDir, PAGE_CHECK_DIR)),
@@ -133,7 +144,7 @@ export function runDerive(argv: readonly string[]): DeriveRun {
     options.now === undefined ? {} : { generatedAt: options.now },
   );
   const valid = DerivedSiteSchema.parse(site);
-  const warnings = [...skipped];
+  const warnings = [...unparsable, ...skipped];
   if (valid.featured.gate === 'possible') {
     warnings.push(
       `featured case ${valid.featured.entityId} passed only the possible tier (no shortlist entry has three clear gaps)`,
