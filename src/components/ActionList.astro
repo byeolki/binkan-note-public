@@ -10,6 +10,7 @@ import {
   NEXT_STEP_LABEL,
   nextStepFor,
   NOT_RECOMMENDED_TITLE,
+  readableUrl,
   SOURCE_LABEL,
   WHY_LABEL,
   actionTextBody,
@@ -120,7 +121,7 @@ function questionText(slug: string): string {
             <p class="page-detail">
               대상 페이지:{' '}
               <a href={action.pageUrl} rel="nofollow noopener" data-url-shown>
-                {action.pageUrl}
+                {readableUrl(action.pageUrl)}
               </a>
             </p>
             <details class="evidence" open={isChecklist}>

@@ -159,6 +159,20 @@ export function actionTextBody(text: string, label: string): string {
   return text.startsWith(prefix) ? text.slice(prefix.length).trimStart() : text;
 }
 
+/**
+ * A cited page's address for reading: percent-encoded text (Korean paths, for example) is decoded,
+ * reserved characters stay encoded. A malformed encoding is shown as stored rather than failing the
+ * build. Links keep the stored address in their href.
+ */
+export function readableUrl(url: string): string {
+  try {
+    return decodeURI(url);
+  } catch {
+    // decodeURI throws URIError on a malformed escape; the stored address is still a correct label.
+    return url;
+  }
+}
+
 function hasNextStep(label: ActionabilityClass): label is ActionableClass {
   return label !== 'out_of_reach' && label !== 'unclassified';
 }
