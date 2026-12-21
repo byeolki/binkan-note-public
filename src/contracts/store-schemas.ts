@@ -599,9 +599,15 @@ export const QuoteSpanSchema = z
     genrankUrl: z.url(),
   })
   // The text is the raw span with Markdown markup removed, so it may be shorter, never longer.
-  .refine((quote) => quote.start < quote.end && quote.text.length <= quote.end - quote.start, {
-    error: 'start/end must cover the raw span the quote text was cleaned from',
-  });
+  .refine(
+    (quote) =>
+      quote.start < quote.end &&
+      quote.text.length > 0 &&
+      quote.text.length <= quote.end - quote.start,
+    {
+      error: 'start/end must cover the raw span the quote text was cleaned from',
+    },
+  );
 
 const EvidenceRefSchema = z.strictObject({
   questionSlug: z.string().min(1),
