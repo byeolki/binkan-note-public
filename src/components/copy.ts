@@ -159,18 +159,37 @@ export function actionTextBody(text: string, label: string): string {
   return text.startsWith(prefix) ? text.slice(prefix.length).trimStart() : text;
 }
 
+/*
+ * Control, format (bidi overrides, zero-width) and line or paragraph separator characters. Decoded,
+ * they would make the shown address read differently from the link it points to.
+ */
+const INVISIBLE_CHARACTERS = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
+
 /**
  * A cited page's address for reading: percent-encoded text (Korean paths, for example) is decoded,
- * reserved characters stay encoded. A malformed encoding is shown as stored rather than failing the
- * build. Links keep the stored address in their href.
+ * reserved characters and invisible characters stay encoded. A malformed encoding is shown as stored
+ * rather than failing the build. Links keep the stored address in their href.
  */
 export function readableUrl(url: string): string {
+  let decoded: string;
   try {
-    return decodeURI(url);
+    decoded = decodeURI(url);
   } catch {
     // decodeURI throws URIError on a malformed escape; the stored address is still a correct label.
     return url;
   }
+  return decoded.replace(INVISIBLE_CHARACTERS, (character) => encodeURIComponent(character));
+}
+
+const WEB_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
+
+/**
+ * Whether a cited address may become a link. Cited addresses come from third-party answers, so any
+ * other scheme (`javascript:`, `data:`) or an address without a scheme is shown as text only.
+ */
+export function isWebUrl(url: string): boolean {
+  if (!URL.canParse(url)) return false;
+  return WEB_PROTOCOLS.has(new URL(url).protocol);
 }
 
 function hasNextStep(label: ActionabilityClass): label is ActionableClass {
