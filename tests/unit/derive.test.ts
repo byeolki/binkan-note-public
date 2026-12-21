@@ -670,3 +670,49 @@ describe('answers whose text names the brand', () => {
     ).toBe(true);
   });
 });
+
+describe('one page record per URL', () => {
+  const RANKING_TITLE = '카페 BEST 5';
+
+  /** q-premium cites the unknown page with a ranking title; q-best cites it bare. */
+  function specWithTitledCitation(): StoreSpec {
+    const base = sampleSpec();
+    return {
+      ...base,
+      answers: (week, slug) =>
+        base.answers(week, slug)?.map((answer) =>
+          slug === 'q-premium'
+            ? {
+                ...answer,
+                citations: (answer.citations ?? []).map((citation) =>
+                  citation.url === URLS.unknown
+                    ? { ...citation, title: RANKING_TITLE, type: 'other' }
+                    : citation,
+                ),
+              }
+            : answer,
+        ) ?? null,
+    };
+  }
+
+  it('labels a URL the same in every panel when questions cite it with different titles', () => {
+    // Every cited page is shown, so the unknown page reaches the panels and the actions.
+    const curated = sampleCurated({
+      pageCheck: { topPagesPerGapQuestion: 10, reachThreshold: 0.4 },
+    });
+    const site = deriveSite(inputsFor(storeDir(specWithTitledCitation()), { curated }));
+    expect(DerivedSiteSchema.safeParse(site).success).toBe(true);
+    const w = worklistOf(site.worklists, BRAND.id);
+    for (const slug of ['q-best', 'q-premium']) {
+      expect(gapOf(w, slug).sources.unclassifiedPages).toBe(0);
+    }
+    const unknownPages = site.worklists
+      .flatMap((worklist) => worklist.gaps)
+      .flatMap((gap) => gap.sources.groups.flatMap((group) => group.pages))
+      .filter((page) => page.url === URLS.unknown);
+    expect(unknownPages.length).toBeGreaterThan(0);
+    for (const page of unknownPages) {
+      expect(page).toMatchObject({ title: RANKING_TITLE, label: 'comparison_site' });
+    }
+  });
+});
