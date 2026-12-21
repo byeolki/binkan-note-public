@@ -1204,22 +1204,25 @@ tbody tr:last-child > * {
   font-weight: 400;
 }
 
-/*
- * From 64rem the question column is wide enough to set the GenRank link at the top right, level
- * with the verdict badge, instead of on a line of its own. The sticky cell is its containing block.
- * Rows without a badge keep the link under the question.
- */
 @media (min-width: 64rem) {
+  .mention-grid thead .grid-lead {
+    display: inline;
+    margin-inline-start: 0.75rem;
+  }
+}
+
+/*
+ * From 66rem the question column is wide enough to set the GenRank link at the top right, level
+ * with the verdict badge, instead of on a line of its own; below that a wider Hangul fallback font
+ * runs the link into the badge. The sticky cell is its containing block. Rows without a badge keep
+ * the link under the question.
+ */
+@media (min-width: 66rem) {
   .mention-grid tbody .grid-question:has(> .verdict) .genrank-out {
     position: absolute;
     inset-block-start: 1rem;
     inset-inline-end: 0.5rem;
     margin: 0;
-  }
-
-  .mention-grid thead .grid-lead {
-    display: inline;
-    margin-inline-start: 0.75rem;
   }
 }
 
@@ -1383,10 +1386,29 @@ tbody tr:last-child > * {
   }
 }
 
-/* From 40rem a card has room for all six surfaces on one line. */
+/*
+ * From 40rem a card has room for all six surfaces on one line, and the badge line has room for the
+ * GenRank link at its right end, so the link no longer takes a right-aligned line of its own. A
+ * card without a badge starts with the question, so its link stays under it, at the start.
+ */
 @media (40rem <= width < 58rem) {
   .mention-grid tr {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .mention-grid tbody tr {
+    position: relative;
+  }
+
+  .mention-grid tbody .grid-question .genrank-out {
+    margin-inline-start: 0;
+  }
+
+  .mention-grid tbody .grid-question:has(> .verdict) .genrank-out {
+    position: absolute;
+    inset-block-start: 1.25rem;
+    inset-inline-end: 0;
+    margin: 0;
   }
 }
 
@@ -2268,6 +2290,8 @@ tbody tr:last-child > * {
  */
 .hero-find {
   display: grid;
+  /* An auto track would grow to the search row's min-content and push the page wider at 320. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem 2.5rem;
   align-items: start;
 }

@@ -802,6 +802,61 @@ test.describe('wider fallback fonts', () => {
       expect(overflow, `${selector} scrolls sideways on ${path}`).toBeLessThanOrEqual(0);
     }
   });
+
+  // The 1024 case is where the wider font ran the top-right link into the badge before the
+  // breakpoint moved to 66rem; 1056 is the first width that places the link there.
+  test('the GenRank link never covers the verdict badge or the question', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one run sets its own widths');
+    for (const width of [640, 768, 928, 1024, 1056]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ['/', auditPath(featured)]) {
+        for (const font of ['default', 'wider'] as const) {
+          await page.goto(path);
+          if (font === 'wider') await page.addStyleTag({ content: WIDER_TEXT });
+          await fontsLoaded(page);
+          const rows = await page
+            .locator('[data-block="grid"] tbody .grid-question')
+            .evaluateAll((cells) => {
+              const meets = (a: DOMRect, b: DOMRect): boolean =>
+                a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+              return cells.map((cell) => {
+                const link = cell.querySelector('.genrank-out')?.getBoundingClientRect();
+                const badge = cell.querySelector('.verdict')?.getBoundingClientRect();
+                const lines = [...(cell.querySelector('.question-link')?.getClientRects() ?? [])];
+                if (link === undefined) return 'no link';
+                if (badge !== undefined && meets(link, badge)) return 'covers the badge';
+                if (lines.some((line) => meets(link, line))) return 'covers the question';
+                return 'clear';
+              });
+            });
+          expect(rows.length, `grid rows on ${path}`).toBeGreaterThan(0);
+          expect(
+            rows.filter((row) => row !== 'clear'),
+            `${path} at ${String(width)}px, ${font} font`,
+          ).toEqual([]);
+        }
+      }
+    }
+  });
+
+  test('a card puts the GenRank link on its badge line, not on a line of its own', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one run sets its own width');
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.goto('/');
+    await page.addStyleTag({ content: WIDER_TEXT });
+    await fontsLoaded(page);
+    const cell = page.locator('[data-block="grid"] tbody .grid-question:has(> .verdict)').first();
+    const badge = await cell.locator('.verdict').boundingBox();
+    const link = await cell.locator('.genrank-out').boundingBox();
+    expect(badge).not.toBeNull();
+    expect(link).not.toBeNull();
+    if (badge === null || link === null) return;
+    expect(link.y).toBeLessThan(badge.y + badge.height);
+  });
 });
 
 test.describe('landing first screen and 404', () => {
@@ -855,6 +910,10 @@ test.describe('landing first screen and 404', () => {
   test('no page scrolls sideways at 320px', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop-1280', 'one run sets its own width');
     await page.setViewportSize({ width: 320, height: 640 });
+    const measure = (): Promise<number> =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
     for (const path of [
       '/',
       auditPath(featured),
@@ -862,11 +921,13 @@ test.describe('landing first screen and 404', () => {
       `${auditPath(featured)}actions/`,
     ]) {
       await page.goto(path);
-      const sideways = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(sideways, `sideways scroll on ${path} at 320px`).toBeLessThanOrEqual(0);
+      expect(await measure(), `sideways scroll on ${path} at 320px`).toBeLessThanOrEqual(0);
     }
+    // The wider font's letter spacing once pushed the landing search row 3px past the edge.
+    await page.goto('/');
+    await page.addStyleTag({ content: WIDER_TEXT });
+    await fontsLoaded(page);
+    expect(await measure(), 'sideways scroll on / at 320px, wider font').toBeLessThanOrEqual(0);
   });
 
   test('404 offers search and the covered-brand list', async ({ page }) => {
