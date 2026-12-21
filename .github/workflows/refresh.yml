@@ -201,16 +201,20 @@ jobs:
       - name: Build
         id: build
         if: steps.gate.outputs.publish == 'true' && steps.derive_first.outcome == 'success'
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
         run: npm run build
 
       - name: Install Playwright browser
         if: steps.build.outcome == 'success'
         run: npx playwright install --with-deps chromium
 
+      # The full e2e suite pins the fixture data, so only the specs tagged for real builds run here.
+      # Playwright serves the dist/ the Build step wrote and does not rebuild it.
       - name: E2E smoke against dist
         id: smoke
         if: steps.build.outcome == 'success'
-        run: npm run test:e2e
+        run: npx playwright test --grep @data-smoke
 
       - name: Check for key leaks
         id: leaks

@@ -170,4 +170,24 @@ describe('refresh workflow', () => {
       expect(step('Fail when prefetch needs attention')).toContain('timeout');
     });
   });
+
+  describe('first deploy', () => {
+    it('passes the site address to the build from a repository variable (item 1)', () => {
+      expect(step('Build')).toContain('SITE_URL: ${{ vars.SITE_URL }}');
+      expect(WORKFLOW).not.toMatch(/https?:\/\/[^\s'"]*pages\.dev/);
+    });
+
+    it('smokes the real-data build with the tagged specs only (item 2)', () => {
+      const smoke = step('E2E smoke against dist');
+      expect(smoke).toContain('npx playwright test --grep @data-smoke');
+      expect(smoke).not.toContain('npm run test:e2e');
+      expect(smoke).not.toContain('npm run build');
+    });
+
+    it('serves the built dist/ in the e2e server instead of rebuilding it (item 2)', () => {
+      const config = readFileSync('playwright.config.ts', 'utf8');
+      expect(config).toContain('command: `astro preview');
+      expect(config).not.toContain('astro build');
+    });
+  });
 });
