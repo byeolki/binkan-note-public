@@ -85,14 +85,13 @@ test.describe('real-data smoke', () => {
     expect(await page.locator('[data-block="gaps"] [data-gap]').count()).toBeGreaterThan(0);
   });
 
-  test('example chip opens a second audit page with a grid, skipped when the landing has no chip @data-smoke', async ({
-    page,
-  }) => {
+  test('example chip opens a second audit page with a grid @data-smoke', async ({ page }) => {
     const featured = await featuredAuditPath(page);
     const chipHrefs = await page
       .locator('a.chip[data-chip]')
       .evaluateAll((chips) => chips.map((chip) => chip.getAttribute('href') ?? ''));
-    test.skip(chipHrefs.length === 0, 'the landing page shows no example chip');
+    // Any brand with a worklist yields a chip, so none on real data means the landing broke.
+    expect(chipHrefs.length).toBeGreaterThan(0);
     // Prefer a chip other than the featured audit so a second page gets checked.
     const path = chipHrefs.find((href) => href !== featured) ?? chipHrefs[0];
     if (path === undefined || path === '') throw new Error('example chip has no address');
