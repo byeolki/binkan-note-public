@@ -504,6 +504,37 @@ test.describe('first visit flow', () => {
     );
   });
 
+  test('domain table counts stay on one line at 360px with a long domain name', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one run sets its own width');
+    const gap = featured.gaps.find((g) => g.sources.graphFallback !== null);
+    test.skip(gap === undefined, 'fixture has no graph fallback');
+    if (gap === undefined) return;
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(`${featuredAudit}q/${gap.question.slug}/`);
+    await fontsLoaded(page);
+    // Real editions carry long bold domain names, which squeezed the count columns until a two-digit
+    // count broke between its digits.
+    await page
+      .locator('.fallback tbody th')
+      .first()
+      .evaluate((th) => {
+        th.textContent = 'magazine.long-subdomain-example.co.kr';
+      });
+    const wrapped = await page.locator('.fallback tbody td').evaluateAll((cells) =>
+      cells
+        .filter((cell) => {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+          return tops.size > 1;
+        })
+        .map((cell) => cell.textContent),
+    );
+    expect(wrapped).toEqual([]);
+  });
+
   test('excluded questions are counted with the reason they are left out', async ({ page }) => {
     const scoped = site.worklists.find((w) => w.outOfScopeQuestions > 0);
     test.skip(scoped === undefined, 'fixture has no out-of-scope question');

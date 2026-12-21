@@ -485,8 +485,23 @@ main:has(> .hero) {
   margin-inline-start: auto;
 }
 
+/* Below the hero's two-column width the link would sit alone at the right edge of its own line. */
+@media (width < 72rem) {
+  .featured-head .audit-link {
+    margin-inline-start: 0;
+  }
+}
+
 .audit-link {
   font-weight: 700;
+}
+
+/* Standalone links outside a sentence keep a 24px target (WCAG 2.5.8). */
+.audit-link,
+.evidence-link,
+.grid-question .question-link {
+  display: inline-block;
+  min-height: 1.5rem;
 }
 
 /* Lead sentences: two lines for the current findings at desktop, free wrapping below. */
@@ -748,13 +763,18 @@ main:has(> .hero) {
     border-color: CanvasText;
   }
 
+  /*
+   * The system Highlight colour can be light or dark, so the tick gets a white stroke under a black
+   * one and reads on either.
+   */
   .tick-box:checked {
     background-color: Highlight;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 7.5l3 3 6-7' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M2.5 7.5l3 3 6-7' stroke='%23000' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E");
   }
 }
 
 .facts .genrank-out {
-  margin-inline-start: 0.6rem;
+  margin-inline-start: 0;
 }
 
 /* Gap comparison: the two counts are the figures; interval and sample size sit beneath. */
@@ -927,6 +947,7 @@ main:has(> .hero) {
 .notes {
   margin: 0.25rem 0 0;
   padding-inline-start: 1.1rem;
+  list-style: disc;
   font-size: 0.875rem;
   color: var(--color-muted);
 }
@@ -985,6 +1006,16 @@ main:has(> .hero) {
   /* Contains the absolutely positioned .sr-only spans in cells, which would widen the page. */
   position: relative;
   overflow-x: auto;
+  /*
+   * Without a box, a cut-off column is the only hint that more columns follow. A shade on the right
+   * edge marks it; the paper-coloured cover scrolls with the content and hides the shade once the
+   * last column is in view or when nothing overflows.
+   */
+  background:
+    linear-gradient(to left, var(--color-paper) 40%, rgb(255 255 255 / 0)) right / 2rem 100%
+      no-repeat local,
+    linear-gradient(to left, var(--color-rule), rgb(255 255 255 / 0)) right / 0.75rem 100% no-repeat
+      scroll;
 }
 
 table {
@@ -1314,6 +1345,12 @@ tbody tr:last-child > * {
 
   .mark-gap {
     border-color: Highlight;
+  }
+
+  /* Forced colours drop the hatch gradient, so a double border keeps no-answer weeks distinct. */
+  .mark-no_answer {
+    border-style: double;
+    border-width: 3px;
   }
 
   .marks-rival .mark {
@@ -1680,6 +1717,17 @@ tbody tr:last-child > * {
   white-space: normal;
 }
 
+/* Counts never break between digits; on phones the domain name wraps instead. */
+.flow td {
+  white-space: nowrap;
+}
+
+@media (width < 40rem) {
+  .flow tbody th {
+    white-space: normal;
+  }
+}
+
 .action-list {
   border-top: 1px solid var(--color-ink);
 }
@@ -1783,6 +1831,7 @@ tbody tr:last-child > * {
   margin: 0;
   padding-inline-start: 1.1rem;
   color: var(--color-muted);
+  list-style: disc;
 }
 
 .not-recommended li {
@@ -1998,6 +2047,10 @@ tbody tr:last-child > * {
 
 .footer-grid p {
   margin: 0;
+}
+
+.site-footer code {
+  font-size: 0.75rem;
 }
 
 .footer-attribution {
