@@ -26,8 +26,8 @@ const VIEWPORT_HEIGHT = 844;
 const LONG_OUT_OF_SCOPE = 30;
 // How far below the grid the gap list may start at 1280 once the long list is folded.
 const GAP_LIST_MAX_OFFSET_PX = 600;
-// The card layout's breakpoint, 40rem.
-const PHONE_BREAK_PX = 640;
+// The card layout's breakpoint, 58rem.
+const PHONE_BREAK_PX = 928;
 // Sub-pixel rounding between text ranges and the cell box.
 const EDGE_TOLERANCE_PX = 0.5;
 const CONTENT_TYPES: Record<string, string> = {

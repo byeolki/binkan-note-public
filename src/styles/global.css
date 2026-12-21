@@ -285,7 +285,7 @@ main:has(> .hero) {
   .hero .hero-find {
     grid-column: 2;
     grid-row: 1 / span 2;
-    align-self: end;
+    align-self: start;
     grid-template-columns: minmax(0, 1fr);
     margin-top: 0;
   }
@@ -315,9 +315,16 @@ main:has(> .hero) {
   }
 }
 
+/* A mouse needs less than the 44px touch target; 32px still clears the 24px minimum. */
+@media (hover: hover) and (pointer: fine) {
+  .hero .chip {
+    min-height: 2rem;
+  }
+}
+
 .chips-title {
   margin: 0 0 0.35rem;
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   color: var(--color-muted);
   font-weight: 600;
 }
@@ -352,7 +359,7 @@ main:has(> .hero) {
 }
 
 .chip-category {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 400;
   color: var(--color-muted);
 }
@@ -425,6 +432,11 @@ main:has(> .hero) {
     order: 2;
   }
 
+  /* The grid scroller reaches 0.25rem past the text edge for the focus ring; see .grid-scroll. */
+  .featured > [data-block='grid'] .grid-scroll {
+    flex-basis: calc(100% + 0.25rem);
+  }
+
   .featured > [data-block='grid'] .table-scroll {
     margin-top: 0.35rem;
   }
@@ -485,6 +497,45 @@ main:has(> .hero) {
   margin-inline-start: auto;
 }
 
+/*
+ * At desktop widths name, category and rank share one baseline and the notes collect in one meta
+ * line under the finding. Only the blank-cell note, which is not interactive, changes visual order,
+ * so the focus order stays the DOM order.
+ */
+@media (min-width: 64rem) {
+  .featured-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 1.25rem;
+  }
+
+  .featured-title-row {
+    display: contents;
+  }
+
+  .featured-head .brand-category {
+    order: 1;
+    flex: 1 1 0;
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .featured-head .finding {
+    order: 2;
+    flex-basis: 100%;
+  }
+
+  .featured-head .featured-foot {
+    order: 3;
+  }
+
+  .featured-title-row .blank-note {
+    order: 4;
+    margin: 0.5rem 0 0;
+  }
+}
+
 /* Below the hero's two-column width the link would sit alone at the right edge of its own line. */
 @media (width < 72rem) {
   .featured-head .audit-link {
@@ -528,7 +579,7 @@ main:has(> .hero) {
 .featured-more {
   margin-top: 1.5rem;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
 }
 
 .crumbs {
@@ -581,6 +632,35 @@ main:has(> .hero) {
     grid-column: 2;
     grid-row: span 2;
   }
+}
+
+/* The calculation note and source read as one foot under the header, closer to the grid below. */
+.brand-header > .fact-tag {
+  margin: 0.75rem 0 0;
+}
+
+.brand-header > .block-foot {
+  margin-top: 0.25rem;
+}
+
+.brand-header + .block {
+  margin-top: 3rem;
+}
+
+/* On the audit page the explainer and the calculation note share the line under the heading. */
+:not(.featured) > [data-block='grid'] > .block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.25rem;
+}
+
+:not(.featured) > [data-block='grid'] > .block-head > :is(h2, h3) {
+  flex-basis: 100%;
+}
+
+:not(.featured) > [data-block='grid'] .legend {
+  column-gap: 2rem;
 }
 
 .brand-name,
@@ -685,9 +765,17 @@ main:has(> .hero) {
   line-height: 1.5rem;
 }
 
+/* Many of these sit on one page; a faint underline keeps them links without drawing the eye. */
 .genrank-out {
   font-size: 0.8125rem;
   color: var(--color-muted);
+  text-decoration-color: var(--color-rule);
+}
+
+@media (hover: hover) {
+  .genrank-out:hover {
+    text-decoration-color: var(--color-muted);
+  }
 }
 
 .genrank-ref .genrank-out {
@@ -781,8 +869,16 @@ main:has(> .hero) {
 .compare {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, max-content));
-  gap: 0.75rem clamp(1.25rem, 5vw, 3rem);
+  grid-template-rows: auto auto auto;
+  gap: 0 clamp(1.25rem, 5vw, 3rem);
   margin: 0.25rem 0 0.6rem;
+}
+
+/* Both sides share the parent's rows, so a two-line label does not push its figure lower. */
+.compare-side {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
 }
 
 .compare-side p {
@@ -790,6 +886,7 @@ main:has(> .hero) {
 }
 
 .compare-label {
+  align-self: end;
   font-size: 0.875rem;
   color: var(--color-muted);
 }
@@ -941,6 +1038,7 @@ main:has(> .hero) {
 
 .notes-title {
   margin: 0;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -948,7 +1046,7 @@ main:has(> .hero) {
   margin: 0.25rem 0 0;
   padding-inline-start: 1.1rem;
   list-style: disc;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--color-muted);
 }
 
@@ -1021,7 +1119,7 @@ main:has(> .hero) {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 th,
@@ -1058,16 +1156,24 @@ tbody tr:last-child > * {
 }
 
 /*
- * The question column takes what the surface columns leave. Its small start padding keeps the
- * focus ring of a question link inside the scroll box, which would clip it at the edge.
+ * The grid and strip scrollers reach 0.25rem past the text edge and pad it back, so the first
+ * column lines up with the text above while a focus ring at that edge stays inside the scroll box,
+ * which would clip it.
  */
+.grid-scroll,
+.strip-scroll {
+  margin-inline-start: -0.25rem;
+  padding-inline-start: 0.25rem;
+}
+
+/* The question column takes what the surface columns leave. */
 .grid-question {
   min-width: 13rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .mention-grid .grid-question {
-  padding-inline-start: 0.25rem;
+  padding-inline-start: 0;
 }
 
 .mention-grid tbody .grid-question {
@@ -1096,6 +1202,25 @@ tbody tr:last-child > * {
   margin-top: 0.25rem;
   margin-inline-start: auto;
   font-weight: 400;
+}
+
+/*
+ * From 64rem the question column is wide enough to set the GenRank link at the top right, level
+ * with the verdict badge, instead of on a line of its own. The sticky cell is its containing block.
+ * Rows without a badge keep the link under the question.
+ */
+@media (min-width: 64rem) {
+  .mention-grid tbody .grid-question:has(> .verdict) .genrank-out {
+    position: absolute;
+    inset-block-start: 1rem;
+    inset-inline-end: 0.5rem;
+    margin: 0;
+  }
+
+  .mention-grid thead .grid-lead {
+    display: inline;
+    margin-inline-start: 0.75rem;
+  }
 }
 
 .cell {
@@ -1146,10 +1271,11 @@ tbody tr:last-child > * {
 }
 
 /*
- * Below 40rem six columns cannot fit, so each question becomes one full-width card with the six
- * surfaces' week marks beneath it under their names, and nothing scrolls sideways.
+ * Below 58rem six columns beside the question column cannot fit without cutting one off, so each
+ * question becomes one full-width card with the six surfaces' week marks beneath it under their
+ * names, and nothing scrolls sideways.
  */
-@media (width < 40rem) {
+@media (width < 58rem) {
   .grid-scroll {
     overflow: visible;
     border: 0;
@@ -1209,12 +1335,14 @@ tbody tr:last-child > * {
     border-top: 1px solid var(--color-ink);
   }
 
+  /* One hairline per card: the question keeps no rule of its own above its marks. */
   .mention-grid tbody .grid-question {
     grid-column: 1 / -1;
     position: static;
     width: auto;
     min-width: 0;
     padding: 0;
+    border-bottom: 0;
     box-shadow: none;
   }
 
@@ -1252,6 +1380,13 @@ tbody tr:last-child > * {
     font-size: 0.75rem;
     color: var(--color-muted);
     white-space: normal;
+  }
+}
+
+/* From 40rem a card has room for all six surfaces on one line. */
+@media (40rem <= width < 58rem) {
+  .mention-grid tr {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
@@ -1438,6 +1573,15 @@ tbody tr:last-child > * {
     align-items: center;
     min-height: 2.75rem;
   }
+
+  /* The badge sits over a full-width question instead of squeezing it to two narrow lines. */
+  .gap-title {
+    align-items: flex-start;
+  }
+
+  .gap-title :is(h3, h4) {
+    flex-basis: 100%;
+  }
 }
 
 .verdict {
@@ -1550,7 +1694,6 @@ tbody tr:last-child > * {
   margin: 0;
   padding-inline-start: 1rem;
   border-inline-start: 3px solid var(--color-ink);
-  font-size: 1.05rem;
 }
 
 .quote blockquote p {
@@ -1644,7 +1787,7 @@ tbody tr:last-child > * {
   margin: 0 0 0.25rem;
   padding-bottom: 0.25rem;
   border-bottom: 1px solid var(--color-rule);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
 }
 
 .check {
@@ -1691,7 +1834,10 @@ tbody tr:last-child > * {
 }
 
 .fallback h3 {
+  max-width: 40rem;
   margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
 
 /* Three short columns read as a table only when they stay close together. */
@@ -1713,6 +1859,11 @@ tbody tr:last-child > * {
   white-space: nowrap;
 }
 
+.strip tbody th,
+.flow tbody th {
+  font-weight: 600;
+}
+
 .flow thead th {
   white-space: normal;
 }
@@ -1726,6 +1877,15 @@ tbody tr:last-child > * {
   .flow tbody th {
     white-space: normal;
   }
+}
+
+/* Tables without a focusable first column start and end at the text edge. */
+:is(.flow, .about-table, .rank-table) :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+:is(.flow, .about-table, .rank-table) :is(th, td):last-child {
+  padding-inline-end: 0;
 }
 
 .action-list {
@@ -1842,12 +2002,8 @@ tbody tr:last-child > * {
   min-width: 34rem;
 }
 
-/* Wide screens would spread five short columns across the page; the strip keeps its own width. */
+/* The strip spans the wrap like the grid, so the page keeps one right edge for its tables. */
 @media (min-width: 40rem) {
-  .strip {
-    width: auto;
-  }
-
   .strip :is(th, td) {
     padding-inline-end: 1.25rem;
   }
@@ -1877,9 +2033,9 @@ tbody tr:last-child > * {
   vertical-align: -0.15em;
 }
 
-/* Same start padding as the grid's question column, for the same focus ring reason. */
+/* The strip scroller carries the focus ring's room, as the grid's does. */
 .strip :is(thead th:first-child, tbody th) {
-  padding-inline-start: 0.25rem;
+  padding-inline-start: 0;
 }
 
 .strip-entry {
@@ -2097,6 +2253,13 @@ tbody tr:last-child > * {
   display: inline-block;
   min-height: 1.5rem;
   color: var(--color-ink);
+  text-decoration-color: transparent;
+}
+
+@media (hover: hover) {
+  .site-nav a:hover {
+    text-decoration-color: var(--color-ink);
+  }
 }
 
 /*
@@ -2241,7 +2404,7 @@ tbody tr:last-child > * {
 
 .checklist-link {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   color: var(--color-muted);
 }
 
@@ -2409,7 +2572,7 @@ tbody tr:last-child > * {
 
 .rank-label {
   fill: var(--color-ink);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   /* A paper-coloured outline drawn under the glyphs keeps a label readable over the band or line. */
@@ -2420,14 +2583,14 @@ tbody tr:last-child > * {
 }
 
 .rank-move {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .rank-legend {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--color-muted);
 }
 
@@ -2441,7 +2604,7 @@ tbody tr:last-child > * {
 
 .rank-table-wrap {
   margin-top: 0.35rem;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
 }
 
 .rank-table-wrap summary {
@@ -2481,7 +2644,7 @@ tbody tr:last-child > * {
   margin: 0;
   padding-inline-start: 1.5rem;
   list-style: decimal;
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .toc li {
@@ -2518,6 +2681,14 @@ tbody tr:last-child > * {
 .prose ul {
   padding-inline-start: 1.1rem;
   list-style: disc;
+}
+
+.prose p + p {
+  margin-top: 0.75rem;
+}
+
+.prose .formula {
+  margin-bottom: 0.75rem;
 }
 
 .prose li + li {
