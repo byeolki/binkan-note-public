@@ -16,8 +16,8 @@ import {
   SITE_TAGLINE,
   rankLine,
   subHeadline,
-  worklistFinding,
   worklistStatParts,
+  worklistTopGapSentence,
 } from '../components/copy.ts';
 import {
   auditPath,
@@ -41,7 +41,7 @@ const featured = featuredWorklist(site);
 const pages = topCitedPages(featured, FEATURED_PAGES);
 const panelWeek = featured.gaps[0]?.sources.week ?? featured.window.toWeek;
 const chips = exampleBrands(site, EXAMPLE_CHIPS);
-const finding = worklistFinding(featured);
+const finding = worklistTopGapSentence(featured);
 const statParts = worklistStatParts(featured);
 // The separator stays at the end of the part before it, so a wrapped line never starts with it.
 const statTexts = statParts.map((part, index) =>
@@ -107,9 +107,11 @@ const sub = subHeadline({
         </Derived>
       </p>
       <GridRowPreview worklist={featured} surfaces={surfaces} />
-      <p class="finding" data-testid="finding">
-        <Derived>{finding}</Derived>
-      </p>
+      {finding !== undefined && (
+        <p class="finding" data-testid="finding">
+          <Derived>{finding}</Derived>
+        </p>
+      )}
       <div class="featured-meta-row">
         <p class="brand-category featured-meta">
           <span>{featured.category.nameKo}</span>

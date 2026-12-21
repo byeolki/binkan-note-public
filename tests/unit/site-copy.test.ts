@@ -29,6 +29,7 @@ import {
   stripTotalParts,
   suggestionTail,
   textMentionsLine,
+  topGapSentence,
 } from '../../src/components/copy.ts';
 import { isGapMark, printHref, rivalMarkState } from '../../src/components/site-data.ts';
 
@@ -70,6 +71,23 @@ describe('finding sentence (B integration item 12)', () => {
     ).toBe(
       '구름다방은 질문 5개 중 3개에서 분명한 격차, 1개에서 격차 가능성이 보였습니다. 「비상주 사무실 어디가 좋아?」 질문에서 비교 브랜드 가운데 값은 답변 23개 중 17개, 구름다방은 0개입니다.',
     );
+  });
+
+  it('is the lead sentence plus the top-gap sentence', () => {
+    const lead = '구름다방은 질문 5개 중 3개에서 분명한 격차, 1개에서 격차 가능성이 보였습니다.';
+    const topGap = topGapSentence({ brand: '구름다방', topGap: { verdict: 'clear', ...COUNTS } });
+    expect(topGap).toBe(
+      '「비상주 사무실 어디가 좋아?」 질문에서 비교 브랜드 가운데 값은 답변 23개 중 17개, 구름다방은 0개입니다.',
+    );
+    expect(
+      findingSentence({
+        brand: '구름다방',
+        questions: 5,
+        clearGaps: 3,
+        possibleGaps: 1,
+        topGap: { verdict: 'clear', ...COUNTS },
+      }),
+    ).toBe(`${lead} ${topGap}`);
   });
 
   it('never states a possible-only case as a fact', () => {

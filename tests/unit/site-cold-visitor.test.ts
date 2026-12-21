@@ -3,6 +3,7 @@ import {
   actionableShareLine,
   categoryMatchLead,
   checklistFindingLine,
+  gapCounts,
   gapsShownLine,
   graphFallbackTitle,
   moreOutOfScopeLine,
@@ -13,6 +14,9 @@ import {
   subHeadline,
   uncoveredLead,
   uncoveredOutLink,
+  worklistFinding,
+  worklistStatParts,
+  worklistTopGapSentence,
 } from '../../src/components/copy.ts';
 import {
   actionTarget,
@@ -101,7 +105,7 @@ describe('audit rate base and no-gap state (C1)', () => {
 describe('hero (C3)', () => {
   it('says who measures, which AIs, the scope and no rank promise', () => {
     expect(subHeadline({ surfaceCount: 6, categoryCount: 12, coveredTopN: 30 })).toBe(
-      'GenRank.com이 매주 AI 6곳에 같은 질문을 물어 모은 답변으로 12개 카테고리 GenRank 상위 30개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.',
+      'AI 6곳의 답변은 GenRank.com이 매주 같은 질문으로 모읍니다. 12개 카테고리마다 GenRank 상위 30개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.',
     );
   });
 });
@@ -172,5 +176,36 @@ describe('question page exits (C4)', () => {
       `/b/${worklist.brand.id}/${worklist.category.key}/actions/#todo-${worklist.actions[0]?.id ?? ''}`,
     );
     expect(actionTarget(worklist, 'no-such-question')).toBeNull();
+  });
+});
+
+describe('landing finding (landing polish follow-up)', () => {
+  it('counts gaps once for both the stat line and the finding', () => {
+    const worklist = worklistWith(
+      (w) =>
+        w.gaps.some((gap) => gap.verdict === 'clear') &&
+        w.gaps.some((gap) => gap.verdict === 'possible'),
+    );
+    const counts = gapCounts(worklist);
+    expect(counts.questions).toBe(worklist.grid.length);
+    expect(counts.clearGaps + counts.possibleGaps).toBe(worklist.gaps.length);
+    expect(worklistStatParts(worklist)[0]).toBe(
+      `질문 ${String(counts.questions)}개 중 분명한 격차 ${String(counts.clearGaps)}개`,
+    );
+    expect(worklistFinding(worklist)).toContain(`${String(counts.clearGaps)}개에서 분명한 격차`);
+  });
+
+  it('keeps the audit finding as the lead plus the landing top-gap line', () => {
+    const worklist = worklistWith((w) => w.gaps.length > 0);
+    const topGap = worklistTopGapSentence(worklist);
+    if (topGap === undefined) throw new Error('expected a top-gap line');
+    const finding = worklistFinding(worklist);
+    expect(finding.endsWith(` ${topGap}`)).toBe(true);
+    expect(topGap).not.toContain('보였습니다');
+  });
+
+  it('shows no top-gap line for a case with no gap', () => {
+    const worklist = worklistWith((w) => w.gaps.length === 0);
+    expect(worklistTopGapSentence(worklist)).toBeUndefined();
   });
 });

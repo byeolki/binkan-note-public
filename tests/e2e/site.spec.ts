@@ -13,7 +13,6 @@ import {
   checklistFindingLine,
   editionLabelFor,
   cappedQuestion,
-  findingSentence,
   graphFallbackTitle,
   listsOutOfScope,
   moreQuotesLine,
@@ -22,6 +21,7 @@ import {
   outOfScopeTag,
   rateBaseLine,
   statLineParts,
+  topGapSentence,
 } from '../../src/components/copy.ts';
 import { outOfScopeId } from '../../src/components/site-data.ts';
 import type { DerivedSite, Worklist } from '../../src/contracts/types.ts';
@@ -267,7 +267,7 @@ test.describe('first visit flow', () => {
     await page.goto('/');
     await expect(page.locator('h1')).toHaveText(HEADLINE);
     await expect(page.getByTestId('sub-headline')).toContainText(
-      `AI ${String(site.surfaces.length)}곳에 같은 질문을`,
+      `AI ${String(site.surfaces.length)}곳의 답변은`,
     );
     await expect(page.getByTestId('sub-headline')).toContainText('순위 상승을 약속하지 않습니다.');
     await expect(page.getByTestId('blank-note')).toBeVisible();
@@ -280,12 +280,10 @@ test.describe('first visit flow', () => {
     );
     // Edition and attribution sit in the first viewport, once, in the site header.
     await expect(page.getByTestId('header-edition')).toBeInViewport();
+    // The stat line already carries the gap counts, so the finding shows only the top gap.
     await expect(page.getByTestId('finding')).toHaveText(
-      findingSentence({
+      topGapSentence({
         brand: featured.brand.name,
-        questions: featured.grid.length,
-        clearGaps: featured.gaps.filter((g) => g.verdict === 'clear').length,
-        possibleGaps: featured.gaps.filter((g) => g.verdict === 'possible').length,
         topGap: {
           verdict: firstGap.verdict,
           questionText: firstGap.question.text,
