@@ -1551,6 +1551,11 @@ tbody tr:last-child > * {
   border-top: 1px solid var(--color-ink);
 }
 
+/* When the domain table leads the panel, the page list starts as its own group beneath it. */
+.fallback + .page-list {
+  margin-top: 2.25rem;
+}
+
 .page-row {
   padding-block: 1.25rem;
   border-bottom: 1px solid var(--color-rule);
