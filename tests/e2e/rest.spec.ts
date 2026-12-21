@@ -726,6 +726,38 @@ test.describe('grid rival side', () => {
   });
 });
 
+test.describe('question page layout', () => {
+  const gap = featured.gaps.find((g) => g.quotes.length > 0 && g.sources.graphFallback !== null);
+  if (gap === undefined) throw new Error('featured case has no gap with quotes and a domain table');
+  const path = `${auditPath(featured)}q/${gap.question.slug}/`;
+
+  test('quotes sit in a wash well and the domain table right-aligns its counts', async ({
+    page,
+  }) => {
+    await page.goto(path);
+    const well = page.locator('[data-block="quotes"] .quote-list .quote-wrap').first();
+    expect(await well.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      'rgb(244, 246, 246)',
+    );
+    const quote = well.locator('blockquote');
+    expect(await quote.evaluate((el) => getComputedStyle(el).borderInlineStartWidth)).toBe('0px');
+    const aligns = await page
+      .locator('[data-testid="graph-fallback"] tbody td')
+      .evaluateAll((cells) => [...new Set(cells.map((cell) => getComputedStyle(cell).textAlign))]);
+    expect(aligns).toEqual(['right']);
+  });
+
+  test('the strip shows state words only where four weeks of them fit', async ({ page }, info) => {
+    await page.goto(path);
+    const width = await page
+      .locator('table.strip .strip-state')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().width);
+    if (info.project.name === 'desktop-1280') expect(width).toBeGreaterThan(1);
+    else expect(width).toBeLessThanOrEqual(1);
+  });
+});
+
 // Stands in for the wider Hangul fallback fonts on Linux, Windows and many Android phones, which
 // pushed the question page's week strip 61px past a 390px screen and the landing's first grid row
 // 27px further down in CI.

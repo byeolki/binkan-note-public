@@ -587,8 +587,8 @@ main:has(> .hero) {
 }
 
 .question-brand {
-  margin-bottom: 0.2rem;
-  font-size: 0.95rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--color-muted);
@@ -686,17 +686,27 @@ main:has(> .hero) {
   min-height: 2.75rem;
   padding-block: 0.6rem;
   color: var(--color-ink);
-  font-weight: 700;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
   cursor: pointer;
+}
+
+@media (hover: hover) {
+  .more-quotes summary:hover {
+    text-decoration-color: var(--color-ink);
+  }
 }
 
 .next-links {
   display: grid;
-  gap: 0.5rem;
-  margin-top: 2.5rem;
+  gap: 0.25rem;
+  margin-top: 4.5rem;
   padding-top: 1.25rem;
-  border-top: 1px solid var(--color-rule);
-  font-weight: 700;
+  border-top: 1px solid var(--color-ink);
+  font-weight: 600;
 }
 
 .next-links a {
@@ -784,8 +794,16 @@ main:has(> .hero) {
   background: var(--color-wash);
 }
 
+/* Quotes on the question page sit in the same wash well as the one under a gap. */
+.quote-list .quote-wrap {
+  max-width: 44rem;
+  padding: 1rem 1.25rem;
+  border-radius: 6px;
+  background: var(--color-wash);
+}
+
 /* The well already sets the quote apart, so the quote loses its side rule here. */
-.gap .quote blockquote {
+:is(.gap, .quote-list) .quote blockquote {
   padding-inline-start: 0;
   border-inline-start: 0;
   font-size: 1.0625rem;
@@ -1475,13 +1493,12 @@ tbody tr:last-child > * {
 
 .quote figcaption {
   margin-top: 0.5rem;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   color: var(--color-muted);
 }
 
-.quote-list > li {
-  padding-block: 1rem;
-  border-bottom: 1px solid var(--color-rule);
+.quote-list > li + li {
+  margin-top: 0.75rem;
 }
 
 .tags {
@@ -1497,25 +1514,32 @@ tbody tr:last-child > * {
 }
 
 .tags-note {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--color-muted);
 }
 
+.page-list {
+  border-top: 1px solid var(--color-ink);
+}
+
 .page-row {
-  padding-block: 0.85rem;
+  padding-block: 1.25rem;
   border-bottom: 1px solid var(--color-rule);
 }
 
+/* Cited page titles: item size, with the domain as a muted aside on the same line. */
 .page-title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.1rem 0.6rem;
+  gap: 0.1rem 0.75rem;
+  font-size: 1.0625rem;
   font-weight: 600;
+  line-height: 1.5;
 }
 
 .page-domain {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 400;
   color: var(--color-muted);
 }
@@ -1524,19 +1548,19 @@ tbody tr:last-child > * {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.75rem;
-  margin-top: 0.35rem;
-  font-size: 0.875rem;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.4rem;
+  font-size: 0.8125rem;
 }
 
 .page-detail {
-  margin: 0.3rem 0 0;
-  font-size: 0.85rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.875rem;
   color: var(--color-muted);
 }
 
 .label {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--color-ink);
 }
@@ -1555,8 +1579,8 @@ tbody tr:last-child > * {
 .check {
   display: inline-block;
   padding: 0 0.4rem;
-  border-radius: 0.2rem;
-  font-size: 0.8rem;
+  border-radius: 4px;
+  font-size: 0.8125rem;
   border: 1px solid var(--color-line);
 }
 
@@ -1577,7 +1601,7 @@ tbody tr:last-child > * {
 }
 
 .check-mode-secondary {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .check-unreachable,
@@ -1587,20 +1611,30 @@ tbody tr:last-child > * {
 
 .coverage,
 .uncited {
-  margin: 0.4rem 0 0;
-  font-size: 0.9rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
 }
 
 .fallback {
-  margin-top: 1.5rem;
+  margin-top: 2.25rem;
 }
 
 .fallback h3 {
   margin: 0;
 }
 
+/* Three short columns read as a table only when they stay close together. */
 .fallback .table-scroll {
+  max-width: 44rem;
   margin-block: 0.75rem;
+}
+
+.flow :is(th, td) {
+  padding-block: 0.5rem;
+}
+
+.flow :is(td, thead th:not(:first-child)) {
+  text-align: right;
 }
 
 .strip th,
@@ -1689,6 +1723,32 @@ tbody tr:last-child > * {
   min-width: 34rem;
 }
 
+/* Wide screens would spread five short columns across the page; the strip keeps its own width. */
+@media (min-width: 40rem) {
+  .strip {
+    width: auto;
+  }
+
+  .strip :is(th, td) {
+    padding-inline-end: 1.25rem;
+  }
+}
+
+.strip :is(td.strip-total, thead th:last-child) {
+  text-align: right;
+}
+
+@media (min-width: 40rem) {
+  .strip :is(td.strip-total, thead th:last-child) {
+    padding-inline: 1.25rem 0.25rem;
+  }
+}
+
+.strip-state {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
 .strip-cell {
   white-space: nowrap;
 }
@@ -1729,7 +1789,6 @@ tbody tr:last-child > * {
   white-space: nowrap;
 }
 
-/* Marks only on phones: the state words stay for screen readers. */
 @media (width < 40rem) {
   .strip {
     min-width: 0;
@@ -1772,7 +1831,24 @@ tbody tr:last-child > * {
   .strip-total {
     min-width: 7.5em;
   }
+}
 
+/* With a wider fallback font the state words wrap inside their week rather than widen the strip. */
+@media (min-width: 64rem) {
+  .strip :is(.strip-cell, .strip-total) {
+    white-space: normal;
+  }
+
+  .strip-entry {
+    align-items: flex-start;
+  }
+}
+
+/*
+ * Under 64rem four weeks of state words do not fit beside their marks, so only the marks show;
+ * the words stay for screen readers.
+ */
+@media (width < 64rem) {
   .strip-state {
     position: absolute;
     width: 1px;
