@@ -266,6 +266,9 @@ describe('cleanQuote', () => {
       cleanQuote('[**스타벅스**](https://en.wikipedia.org/wiki/Starbucks_(company)) 좌석'),
     ).toBe('스타벅스 좌석');
     expect(cleanQuote('\\[메모\\](노트)')).toBe('[메모](노트)');
+    expect(cleanQuote('[스타벅스](https://a.example/p?utm_source=x "공식 사이트") 좌석')).toBe(
+      '스타벅스 좌석',
+    );
     expect(cleanQuote('중계 소식 ([uxn.tving.com](https://uxn.tving.com/ko/news/%ED%8B')).toBe(
       '중계 소식 (uxn.tving.com',
     );
@@ -276,6 +279,10 @@ describe('cleanQuote', () => {
     expect(cleanQuote(`카페 후기 https://cafe.naver.com/c/1?art=${jwt} 참고`)).toBe(
       '카페 후기 https://cafe.naver.com/c/1 참고',
     );
+    expect(cleanQuote('후기 https://x.example/p?utm\\_source=openai&a=1 참고')).toBe(
+      '후기 https://x.example/p?a=1 참고',
+    );
+    expect(cleanQuote('주소 https://x.example/a\\*b')).toBe('주소 https://x.example/a*b');
     expect(cleanQuote('[https://a.example/p?utm_source=openai](https://a.example/p)')).toBe(
       'https://a.example/p',
     );

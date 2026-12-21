@@ -13,7 +13,6 @@ import type {
   DerivedSite,
   EntityId,
   GapItem,
-  GapVerdict,
   Manifest,
   MentionGridCell,
   MentionGridRow,
@@ -339,30 +338,17 @@ function compareGaps(a: GapItem, b: GapItem): number {
   );
 }
 
-const GRID_VERDICT_ORDER: Readonly<Record<GapVerdict, number>> = { clear: 0, possible: 1, none: 2 };
-
 /**
- * Grid rows in reading order: clear gaps, then possible gaps, then rows without a gap. Within a
- * verdict the stronger evidence comes first (more surfaces naming rivals, then fewer naming the
- * brand); remaining ties keep GenRank's question order.
+ * Grid rows in reading order: rows with a gap in exactly the gap list's order, so the grid and the
+ * gap list read alike, then rows without a gap in GenRank's question order.
  */
-function orderGrid(
-  rows: readonly MentionGridRow[],
-  assessments: readonly GapAssessment[],
-): MentionGridRow[] {
-  const entries = rows.map((row, index) => {
-    const assessment = assessments[index];
-    if (assessment === undefined) throw new Error(`no assessment for ${row.questionSlug}`);
-    return { row, index, assessment };
-  });
-  return entries
-    .sort(
-      (a, b) =>
-        GRID_VERDICT_ORDER[a.assessment.verdict] - GRID_VERDICT_ORDER[b.assessment.verdict] ||
-        b.assessment.rivalSurfaces - a.assessment.rivalSurfaces ||
-        a.assessment.brandSurfaces - b.assessment.brandSurfaces ||
-        a.index - b.index,
-    )
+function orderGrid(rows: readonly MentionGridRow[], gaps: readonly GapItem[]): MentionGridRow[] {
+  const gapPosition = new Map(gaps.map((gap, index) => [gap.question.slug, index]));
+  const position = (row: MentionGridRow, index: number) =>
+    gapPosition.get(row.questionSlug) ?? gaps.length + index;
+  return rows
+    .map((row, index) => ({ row, rank: position(row, index) }))
+    .sort((a, b) => a.rank - b.rank)
     .map((entry) => entry.row);
 }
 
@@ -488,7 +474,7 @@ function buildWorklist(
     window: windowOf(site),
     notes: notesFor(site, site.windowWeeks),
     categoryRate: wilson(categoryCount),
-    grid: orderGrid(grid, assessments),
+    grid: orderGrid(grid, gaps),
     rankSeries: series,
     rankNoiseBand: rankNoiseBand(series.map((point) => point.rank)),
     change: changeResult(site, inScope, brandId),

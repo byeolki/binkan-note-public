@@ -34,6 +34,9 @@ const DIGITS_ONLY = /^\d+$/u;
 const TRACKING_PARAMS: ReadonlySet<string> = new Set(['fbclid', 'gclid']);
 const TRACKING_PREFIX = 'utm_';
 const PATH_SESSION = /;jsessionid=[^;/?#]*/giu;
+// Answers sometimes copy a query from HTML source, so `&amp;` arrives as the separator and the
+// next name carries an `amp;` prefix.
+const HTML_AMP_PREFIX = /^(?:amp;)+/u;
 
 /** True when the text holds a JWT-like string anywhere. */
 export function hasJwtLike(text: string): boolean {
@@ -66,11 +69,15 @@ function looksLikeSecret(value: string): boolean {
 }
 
 function isDroppedParam(pair: string, dropNamed: boolean): boolean {
-  const separator = pair.indexOf('=');
-  const name = decodedName(separator === -1 ? pair : pair.slice(0, separator));
-  const value = separator === -1 ? '' : pair.slice(separator + 1);
-  if (hasJwtLike(value) || hasJwtLike(decodedValue(value))) return true;
+  // Checked on the whole pair, so a bare `?<JWT>` with no `=` goes too.
+  if (hasJwtLike(pair) || hasJwtLike(decodedValue(pair))) return true;
   if (!dropNamed) return false;
+  const separator = pair.indexOf('=');
+  const name = decodedName(separator === -1 ? pair : pair.slice(0, separator)).replace(
+    HTML_AMP_PREFIX,
+    '',
+  );
+  const value = separator === -1 ? '' : pair.slice(separator + 1);
   if (AMBIGUOUS_SECRET_PARAMS.has(name)) return looksLikeSecret(decodedValue(value));
   return SECRET_PARAMS.has(name) || TRACKING_PARAMS.has(name) || name.startsWith(TRACKING_PREFIX);
 }
@@ -89,6 +96,16 @@ function isParsable(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+function cleanFragment(fragment: string, dropNamed: boolean): string {
+  // A single-page app route (`#/route?page=2`) keeps its route; only its query is cleaned.
+  const queryAt = fragment.indexOf('?');
+  if (queryAt === -1) return hasJwtLike(fragment) ? '' : `#${fragment}`;
+  const route = fragment.slice(0, queryAt);
+  if (hasJwtLike(route)) return '';
+  const kept = cleanQuery(fragment.slice(queryAt + 1), dropNamed);
+  return `#${route}${kept === '' ? '' : `?${kept}`}`;
 }
 
 interface UrlParts {
@@ -116,9 +133,11 @@ export interface NormalizedUrl {
 /**
  * Drops query parameters that carry sessions, tokens or tracking (and the `;jsessionid=` path
  * form; `sid`, `key` and `code` only with a value longer than 16 characters that is not all
- * digits), plus any parameter whose value is JWT-like whatever its name. Everything else keeps its
- * order and its exact encoding; an emptied `?` goes. A fragment holding a JWT-like string is
- * dropped too. An unparsable URL loses only JWT-like parameters, since its parts cannot be told
+ * digits), plus any parameter holding a JWT-like string whatever its name. A name behind an
+ * HTML-escaped `&amp;` separator is matched without its `amp;` prefix. Everything else keeps its
+ * order and its exact encoding; an emptied `?` goes. A fragment route with a query (`#/r?a=1`)
+ * keeps the route and has its query cleaned the same way; any other fragment holding a JWT-like
+ * string is dropped. An unparsable URL loses only JWT-like parameters, since its parts cannot be told
  * apart with confidence.
  */
 export function normalizeCitedUrl(url: string): NormalizedUrl {
@@ -126,18 +145,25 @@ export function normalizeCitedUrl(url: string): NormalizedUrl {
   const { base, query, fragment } = splitUrl(url);
   const path = parsable ? base.replace(PATH_SESSION, '') : base;
   const kept = query === null ? '' : cleanQuery(query, parsable);
-  const keptFragment = fragment === null || hasJwtLike(fragment) ? '' : `#${fragment}`;
+  const keptFragment = fragment === null ? '' : cleanFragment(fragment, parsable);
   return {
     url: `${path}${kept === '' ? '' : `?${kept}`}${keptFragment}`,
     isParsable: parsable,
   };
 }
 
-const BARE_URL = /https?:\/\/[^\s<>()[\]"'`*]+/gu;
+// Ends at the first non-ASCII character: answers write Korean right after a URL with no space
+// (`…/p?a=1에서`), and that text must not be read, or dropped, as part of the last parameter.
+const BARE_URL = /https?:\/\/[^\s<>()[\]"'`*\P{ASCII}]+/gu;
+// Same set as the quote cleaner's escapes, minus `*`, which already ends a bare URL.
+const MARKDOWN_ESCAPE = /\\([\\`_~#|\-[\]()!.+{}>])/gu;
 
-/** Normalizes every bare http(s) URL inside a text (`normalizeCitedUrl`). */
+/**
+ * Normalizes every bare http(s) URL inside a Markdown text (`normalizeCitedUrl`). Backslash
+ * escapes inside a URL are removed first, so `utm\_source` or a token split by `\_` is seen whole.
+ */
 export function normalizeUrlsIn(text: string): string {
-  return text.replace(BARE_URL, (url) => normalizeCitedUrl(url).url);
+  return text.replace(BARE_URL, (url) => normalizeCitedUrl(url.replace(MARKDOWN_ESCAPE, '$1')).url);
 }
 
 /**

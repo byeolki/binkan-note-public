@@ -3136,9 +3136,9 @@
           ]
         },
         {
-          "questionSlug": "q-dessert",
-          "questionText": "디저트 맛있는 카페는?",
-          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-dessert",
+          "questionSlug": "q-quiet",
+          "questionText": "조용한 카페 알려줘",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
           "questionState": "active",
           "bySurface": [
             {
@@ -3342,9 +3342,9 @@
           ]
         },
         {
-          "questionSlug": "q-quiet",
-          "questionText": "조용한 카페 알려줘",
-          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
+          "questionSlug": "q-dessert",
+          "questionText": "디저트 맛있는 카페는?",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-dessert",
           "questionState": "active",
           "bySurface": [
             {
