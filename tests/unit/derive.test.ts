@@ -277,7 +277,7 @@ describe('worklist', () => {
     }
   });
 
-  it('orders grid rows clear, then possible, then no gap, keeping question order within ties', () => {
+  it('orders grid gap rows exactly as the gap list, then rows without a gap in question order', () => {
     const base = sampleSpec();
     const [category] = base.categories;
     if (category === undefined) throw new Error('sample has a category');
@@ -303,13 +303,10 @@ describe('worklist', () => {
           : base.answers(week, slug),
     };
     const w = worklistOf(deriveSite(inputsFor(storeDir(spec))).worklists, BRAND.id);
-    expect(w.grid.map((row) => row.questionSlug)).toEqual([
-      'q-dessert',
-      'q-premium',
-      'q-best',
-      'q-study',
-      'q-lonely',
-    ]);
+    const gapOrder = w.gaps.map((gap) => gap.question.slug);
+    expect(gapOrder).toEqual(['q-best', 'q-premium', 'q-dessert', 'q-study']);
+    expect(w.grid.map((row) => row.questionSlug).slice(0, gapOrder.length)).toEqual(gapOrder);
+    expect(w.grid.map((row) => row.questionSlug)).toEqual([...gapOrder, 'q-lonely']);
   });
 
   it('lists clear then possible gaps, by GenRank score within a verdict', () => {
