@@ -717,11 +717,38 @@ main:has(> .hero) {
 }
 
 .tick-box {
-  width: 1.1rem;
-  height: 1.1rem;
+  appearance: none;
+  box-sizing: border-box;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
-  accent-color: var(--color-ink);
-  align-self: center;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  background: var(--color-sheet) no-repeat center / 0.875rem;
+  cursor: pointer;
+}
+
+/* The tick is drawn as a glyph, not only a fill, so a checked box still reads in forced colours. */
+.tick-box:checked {
+  border-color: var(--color-ink);
+  background-color: var(--color-ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+@media (hover: hover) {
+  .tick-box:hover {
+    border-color: var(--color-ink);
+  }
+}
+
+@media (forced-colors: active) {
+  .tick-box {
+    border-color: CanvasText;
+  }
+
+  .tick-box:checked {
+    background-color: Highlight;
+  }
 }
 
 .facts .genrank-out {
@@ -1646,9 +1673,39 @@ tbody tr:last-child > * {
   white-space: normal;
 }
 
+.action-list {
+  border-top: 1px solid var(--color-ink);
+}
+
 .action {
-  padding-block: 1rem;
+  padding-block: 1.5rem;
   border-bottom: 1px solid var(--color-rule);
+}
+
+/*
+ * Checklist rows are two columns: the box on the left, the item beside it. The box stays first in
+ * the DOM, inside the item's head, and is placed in the gutter instead of moved.
+ */
+.action:has(.tick-box) {
+  position: relative;
+  padding-inline-start: 2.25rem;
+}
+
+.action .tick-box {
+  position: absolute;
+  inset-inline-start: 0;
+  margin-top: 0.1rem;
+}
+
+.action-head strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.action-key,
+.next-step-label {
+  font-weight: 600;
 }
 
 .action-head {
@@ -1670,8 +1727,8 @@ tbody tr:last-child > * {
 }
 
 .evidence {
-  margin-top: 0.5rem;
-  font-size: 0.9rem;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
 }
 
 .evidence-groups {
@@ -1702,21 +1759,27 @@ tbody tr:last-child > * {
 }
 
 .not-recommended {
-  margin-top: 1.25rem;
+  margin-top: 2.25rem;
 }
 
 .not-recommended :is(h2, h3) {
-  margin: 0 0 0.25rem;
-  font-size: 0.95rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  letter-spacing: 0;
 }
 
 .not-recommended ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  columns: 3 12rem;
+  column-gap: 2rem;
+  max-width: 48rem;
   margin: 0;
   padding-inline-start: 1.1rem;
   color: var(--color-muted);
+}
+
+.not-recommended li {
+  break-inside: avoid;
 }
 
 .strip {
@@ -2077,6 +2140,7 @@ tbody tr:last-child > * {
 }
 
 .page-header .sub-headline {
+  max-width: 40rem;
   margin-bottom: 0.5rem;
 }
 
@@ -2104,11 +2168,6 @@ tbody tr:last-child > * {
 
 .print-button[hidden] {
   display: none;
-}
-
-.next-step-label,
-.action-key {
-  font-weight: 700;
 }
 
 .print-only {
@@ -2378,7 +2437,49 @@ tbody tr:last-child > * {
  * Print: the checklist is the page people print. Menus go, text turns black, and each link prints
  * its address after it (links that already show their address are marked data-url-shown).
  */
+@page {
+  size: A4;
+  margin: 16mm 14mm;
+}
+
 @media print {
+  body {
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  .question-title {
+    font-size: 16pt;
+  }
+
+  .action-head strong {
+    font-size: 12pt;
+  }
+
+  .finding {
+    font-size: 12pt;
+  }
+
+  /* Paper has no hover or wash: wells and banners fall back to plain white with black rules. */
+  .banner,
+  .quote-wrap,
+  .formula {
+    background: none !important;
+  }
+
+  .action-list {
+    border-top: 0.5pt solid #000;
+  }
+
+  .action {
+    padding-block: 10pt;
+    border-bottom: 0.5pt solid #000;
+  }
+
+  .action:has(.tick-box) {
+    padding-inline-start: 20pt;
+  }
+
   nav,
   .skip-link,
   .search,
@@ -2406,9 +2507,11 @@ tbody tr:last-child > * {
 
   .tick-box {
     appearance: none;
-    width: 0.9em;
-    height: 0.9em;
-    border: 1px solid #000;
+    width: 11pt;
+    height: 11pt;
+    border: 1pt solid #000;
+    border-radius: 0;
+    background: #fff;
     vertical-align: -0.1em;
   }
 

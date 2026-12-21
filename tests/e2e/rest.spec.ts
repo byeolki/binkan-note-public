@@ -382,6 +382,27 @@ test.describe('checklist page', () => {
     expect(gap).toBeGreaterThanOrEqual(12);
   });
 
+  test('each checkbox sits in the gutter beside its item and draws a tick when checked', async ({
+    page,
+  }) => {
+    await page.goto(`${auditPath(featured)}actions/`);
+    const item = page.locator('[data-action]').first();
+    const box = item.locator('.tick-box');
+    const title = item.locator('.action-head strong');
+    const boxRect = await box.boundingBox();
+    const titleRect = await title.boundingBox();
+    expect(boxRect).not.toBeNull();
+    expect(titleRect).not.toBeNull();
+    if (boxRect === null || titleRect === null) return;
+    expect(boxRect.x + boxRect.width).toBeLessThan(titleRect.x);
+    expect(await box.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
+    await box.check();
+    expect(await box.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('svg');
+    expect(await box.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      'rgb(20, 24, 26)',
+    );
+  });
+
   test('the audit page links to its checklist', async ({ page }) => {
     await page.goto(auditPath(featured));
     await expect(page.getByTestId('checklist-link')).toHaveAttribute(
