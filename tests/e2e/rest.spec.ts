@@ -756,6 +756,21 @@ test.describe('landing first screen and 404', () => {
     });
   }
 
+  test('the sample banner stands out from the page by weight and an ink rule', async ({ page }) => {
+    await page.goto('/');
+    const banner = page.getByTestId('sample-banner');
+    await expect(banner).toBeVisible();
+    const style = await banner.evaluate((el) => {
+      const computed = getComputedStyle(el);
+      return {
+        weight: computed.fontWeight,
+        borderWidth: computed.borderBottomWidth,
+        borderColor: computed.borderBottomColor,
+      };
+    });
+    expect(style).toEqual({ weight: '600', borderWidth: '1px', borderColor: 'rgb(20, 24, 26)' });
+  });
+
   test('no page scrolls sideways at 320px', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop-1280', 'one run sets its own width');
     await page.setViewportSize({ width: 320, height: 640 });

@@ -17,8 +17,6 @@
   --color-gap: #d92d20;
   --color-on-gap: #ffffff;
   --color-gap-wash: #fff1ef;
-  --color-stale-bg: #fbeee9;
-  --color-stale-text: #6f2214;
   --font-sans:
     'Pretendard Variable', 'Pretendard Fallback Apple', 'Pretendard Fallback Malgun', Pretendard,
     -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic',
@@ -163,18 +161,21 @@
 .banner {
   margin: 0;
   padding: 0.5rem 1.25rem;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 600;
   text-align: center;
-  border-bottom: 1px solid var(--color-rule);
-}
-
-.banner-sample {
   background: var(--color-wash);
+  color: var(--color-ink);
 }
 
+/* A wash band alone is 1.08:1 against the page, so an ink rule marks where the banner ends. */
+.banner-sample {
+  border-bottom: 1px solid var(--color-ink);
+}
+
+/* Ink on wash like the sample banner: the site's only red stays reserved for gaps. */
 .banner-stale {
-  background: var(--color-stale-bg);
-  color: var(--color-stale-text);
+  border-bottom: 1px solid var(--color-rule);
 }
 
 .site-header-inner {
@@ -226,19 +227,25 @@ main {
 }
 
 /*
- * Landing hero: the headline is the type moment, set large and tight, and kept to two lines at
- * desktop widths so the featured grid starts inside the first screen.
+ * Landing hero: the headline is the type moment. From 72rem the search moves into a right-hand
+ * column beside it, so the hero stays short and the featured grid starts inside the first screen
+ * at 1280x800, sample banner included.
  */
 .hero {
-  padding-block: 0 1rem;
+  padding-block: 1.75rem;
+}
+
+/* The hero's own padding is the gap under the header; main's top padding would double it. */
+main:has(> .hero) {
+  padding-top: 0;
 }
 
 .headline {
-  margin: 0 0 0.75rem;
-  font-size: clamp(1.6rem, 2.8vw, 2.5rem);
+  margin: 0;
+  font-size: clamp(1.75rem, 1.1rem + 1.6vw, 2.25rem);
   font-weight: 700;
   letter-spacing: -0.01em;
-  line-height: 1.22;
+  line-height: 1.3;
 }
 
 .sub-headline {
@@ -248,9 +255,62 @@ main {
   color: var(--color-ink);
 }
 
-/* Wide enough that the landing sub-headline keeps to two lines above the grid at desktop widths. */
 .hero .sub-headline {
-  max-width: 66rem;
+  max-width: 50rem;
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--color-muted);
+}
+
+.hero .hero-find {
+  margin-top: 1.75rem;
+}
+
+@media (min-width: 72rem) {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-rows: auto 1fr;
+    column-gap: 3rem;
+  }
+
+  .hero .headline,
+  .hero .sub-headline {
+    grid-column: 1;
+  }
+
+  .hero .hero-find {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: end;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 0;
+  }
+}
+
+/* Example brands read as a row of plain links; each keeps the 44px target it had as a chip. */
+.hero .chips {
+  column-gap: 1.25rem;
+  row-gap: 0;
+}
+
+.hero .chip {
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+@media (hover: hover) {
+  .hero .chip:hover {
+    text-decoration-color: var(--color-ink);
+  }
 }
 
 .chips-title {
@@ -307,8 +367,8 @@ main {
 }
 
 .featured {
-  border-top: 2px solid var(--color-ink);
-  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-ink);
+  padding-top: 1.5rem;
 }
 
 /*
@@ -320,8 +380,7 @@ main {
 }
 
 .featured > .block {
-  margin-top: 1.25rem;
-  padding-top: 1rem;
+  margin-top: 2.25rem;
 }
 
 .featured .block-head {
@@ -385,20 +444,43 @@ main {
   margin: 0;
 }
 
+/* The landing's case name sits a step under the 2.25rem headline; audit and question pages keep 2rem. */
 .featured-brand {
-  margin: 0 0 0.25rem;
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
-/* The blank-cell note shares the case title's line where it fits, to keep the grid in the first screen. */
+/* Beside the name rather than above it: a line of its own pushed the first grid row past 800px. */
+.featured-kicker {
+  margin-inline-end: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--color-muted);
+}
+
+/* The blank-cell note shares the case name's line where it fits, to keep the grid in the first screen. */
 .featured-title-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 1rem;
+  align-items: last baseline;
+  gap: 0 1.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.featured-title-row .blank-note {
+  margin: 0;
+  font-size: 0.8125rem;
 }
 
 .featured-head .brand-category {
   margin-bottom: 0.25rem;
+}
+
+.featured-head .audit-link {
+  margin-inline-start: auto;
 }
 
 .audit-link {
@@ -1727,14 +1809,17 @@ tbody tr:last-child > * {
   color: var(--color-ink);
 }
 
-/* Search sits beside the example chips at desktop widths so the hero keeps its height. */
+/*
+ * Search sits beside the example brands from tablet widths so the input never stretches across a
+ * wide screen; from 72rem both move into the hero's right-hand column, stacked.
+ */
 .hero-find {
   display: grid;
   gap: 1rem 2.5rem;
   align-items: start;
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 48rem) {
   .hero-find {
     grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
   }
