@@ -283,6 +283,11 @@ export interface SourcePanel {
     domains: DomainFlow[];
   } | null;
 }
+/**
+ * A quote from one answer. `start`/`end` are offsets of a raw span of the answer's
+ * `response_text`; `text` is that span with Markdown markup removed for display, so
+ * `cleanQuote(responseText.slice(start, end)) === text` and `text.length <= end - start`.
+ */
 export interface QuoteSpan {
   surfaceId: SurfaceId;
   week: WeekStart;

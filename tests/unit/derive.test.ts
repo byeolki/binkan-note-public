@@ -347,12 +347,12 @@ describe('worklist', () => {
     expect(w.category.rank).toBeLessThanOrEqual(w.category.totalRanked);
   });
 
-  it('quotes rival spans verbatim with keyword tags', () => {
+  it('quotes rival spans with raw offsets and keyword tags', () => {
     const best = gapOf(worklist(), 'q-best');
     expect(best.quotes.length).toBeGreaterThan(0);
     for (const quote of best.quotes) {
       expect(quote.text).toContain(quote.rival.name);
-      expect(quote.end - quote.start).toBe(quote.text.length);
+      expect(quote.end - quote.start).toBeGreaterThanOrEqual(quote.text.length);
     }
     expect(best.quotes[0]?.rival.id).toBe(LEAD.id);
     expect(best.quotes[0]?.attributeTags).toContain('가격');
