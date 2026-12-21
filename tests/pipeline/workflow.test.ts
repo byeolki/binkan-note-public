@@ -31,12 +31,9 @@ describe('refresh workflow', () => {
     expect(commit).toContain('ledger.jsonl');
   });
 
-  it('commits page checks after the page check and derived data after derive (item 1)', () => {
+  it('commits page checks after the page check (item 1)', () => {
     const names = stepNames();
     expect(names.indexOf('Commit page checks')).toBe(names.indexOf('Page check') + 1);
-    expect(names.indexOf('Commit derived data')).toBe(
-      names.indexOf('Derive (with new page checks)') + 1,
-    );
     expect(step('Commit page checks')).toContain('git add -A pagecheck');
     expect(step('Commit derived data')).toContain('git add -A derived');
   });
@@ -127,7 +124,7 @@ describe('refresh workflow', () => {
       expect(derive).toContain("vars.PAGECHECK_ENABLED == 'true'");
       expect(step('Page check')).not.toContain('steps.gate.outputs.publish');
       expect(step('Commit page checks')).not.toContain('steps.gate.outputs.publish');
-      for (const name of ['Derive (with new page checks)', 'Commit derived data', 'Build']) {
+      for (const name of ['Derive (with new page checks)', 'Build']) {
         expect(step(name)).toContain("steps.gate.outputs.publish == 'true'");
       }
     });
@@ -195,6 +192,33 @@ describe('refresh workflow', () => {
       const config = readFileSync('playwright.config.ts', 'utf8');
       expect(config).toContain('command: `astro preview');
       expect(config).not.toContain('astro build');
+    });
+  });
+
+  describe('deploy path fixes', () => {
+    it('stores the derived site only after a successful deploy (C1)', () => {
+      const names = stepNames();
+      expect(step('Deploy')).toContain('id: deploy');
+      expect(names.indexOf('Commit derived data')).toBe(names.indexOf('Deploy') + 1);
+      expect(names.indexOf('Commit derived data')).toBeLessThan(
+        names.indexOf('Fail when prefetch needs attention'),
+      );
+      expect(step('Commit derived data')).toContain(
+        "if: steps.deploy.outcome == 'success' && env.DATA_REF == 'data'",
+      );
+    });
+
+    it('fails visibly on a rejected derived push without touching the deploy (C1)', () => {
+      const commit = step('Commit derived data');
+      expect(commit).toContain('if ! git push origin HEAD:data; then');
+      expect(commit).toMatch(/git push origin HEAD:data; then\n\s+echo "[^"]+" >&2\n\s+exit 1/);
+      expect(commit).not.toContain('continue-on-error');
+      expect(commit).not.toContain('wrangler');
+    });
+
+    it('keeps the job token out of the code checkout only (C2)', () => {
+      expect(step('Check out code')).toContain('persist-credentials: false');
+      expect(step('Check out the data')).not.toContain('persist-credentials');
     });
   });
 });

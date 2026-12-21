@@ -46,8 +46,12 @@ jobs:
           echo "data_ref '$DATA_REF' is not the data branch; set skip_prefetch to build and deploy from it" >&2
           exit 1
 
+      # Only the commit steps in ./data push, so the job token stays out of the code checkout
+      # where install scripts, the build, Playwright and wrangler could read it.
       - name: Check out code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Check out the data
         uses: actions/checkout@v4
@@ -177,29 +181,6 @@ jobs:
           steps.pagecheck.outcome != 'skipped'
         run: npm run derive -- --data-dir "$DATA_DIR"
 
-      # A build-only dispatch of the data branch tip also stores what it deploys, so the stored
-      # derived site matches the live one. Any other ref never receives commits.
-      - name: Commit derived data
-        if: >-
-          steps.gate.outputs.publish == 'true' && steps.derive_first.outcome == 'success' &&
-          env.DATA_REF == 'data'
-        working-directory: data
-        run: |
-          if grep -rIl "grk""_" .; then
-            echo "key-like string found in the data" >&2
-            exit 1
-          fi
-          find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +
-          if [ -d derived ]; then git add -A derived; fi
-          if git diff --cached --quiet; then
-            echo "no derived change"
-            exit 0
-          fi
-          git config user.name "refresh-bot"
-          git config user.email "refresh-bot@users.noreply.github.com"
-          git commit -m "chore(data): derive $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push origin HEAD:data
-
       - name: Build
         id: build
         if: steps.gate.outputs.publish == 'true' && steps.derive_first.outcome == 'success'
@@ -228,6 +209,7 @@ jobs:
           fi
 
       - name: Deploy
+        id: deploy
         if: steps.leaks.outcome == 'success'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -243,6 +225,31 @@ jobs:
             exit 1
           fi
           npx wrangler pages deploy dist --project-name "$PAGES_PROJECT" --branch main
+
+      # Runs only after a successful deploy, so derived/ on the data branch is always the live
+      # site, including on a build-only dispatch of the data branch tip. Any other ref never
+      # receives commits. A rejected push fails the job but leaves the deploy in place.
+      - name: Commit derived data
+        if: steps.deploy.outcome == 'success' && env.DATA_REF == 'data'
+        working-directory: data
+        run: |
+          if grep -rIl "grk""_" .; then
+            echo "key-like string found in the data" >&2
+            exit 1
+          fi
+          find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +
+          if [ -d derived ]; then git add -A derived; fi
+          if git diff --cached --quiet; then
+            echo "no derived change"
+            exit 0
+          fi
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          git commit -m "chore(data): derive $(date -u +%Y-%m-%dT%H:%MZ)"
+          if ! git push origin HEAD:data; then
+            echo "the data branch moved during this run; the deploy is live but its derived site was not stored" >&2
+            exit 1
+          fi
 
       - name: Fail when prefetch needs attention
         if: always() && steps.prefetch.outcome == 'failure'
