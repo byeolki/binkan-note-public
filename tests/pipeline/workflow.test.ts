@@ -184,6 +184,13 @@ describe('refresh workflow', () => {
       expect(smoke).not.toContain('npm run build');
     });
 
+    it('stores the derived site on a build-only dispatch of the data branch tip (follow-up 5)', () => {
+      const commit = step('Commit derived data');
+      expect(commit).toContain("env.DATA_REF == 'data'");
+      expect(commit).not.toContain('SKIP_PREFETCH');
+      expect(commit).toContain('git push origin HEAD:data');
+    });
+
     it('serves the built dist/ in the e2e server instead of rebuilding it (item 2)', () => {
       const config = readFileSync('playwright.config.ts', 'utf8');
       expect(config).toContain('command: `astro preview');

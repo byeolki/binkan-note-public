@@ -177,10 +177,12 @@ jobs:
           steps.pagecheck.outcome != 'skipped'
         run: npm run derive -- --data-dir "$DATA_DIR"
 
+      # A build-only dispatch of the data branch tip also stores what it deploys, so the stored
+      # derived site matches the live one. Any other ref never receives commits.
       - name: Commit derived data
         if: >-
           steps.gate.outputs.publish == 'true' && steps.derive_first.outcome == 'success' &&
-          env.DATA_REF == 'data' && env.SKIP_PREFETCH != 'true'
+          env.DATA_REF == 'data'
         working-directory: data
         run: |
           if grep -rIl "grk""_" .; then
