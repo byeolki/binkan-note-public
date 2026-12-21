@@ -7,6 +7,8 @@ import { tempDir } from './helpers.ts';
 const WORKFLOW = readFileSync('.github/workflows/refresh.yml', 'utf8');
 const AUTH_PUSH =
   'git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf \'x-access-token:%s\' "$GITHUB_TOKEN" | base64 -w0)" push origin HEAD:data';
+/** The key scan, split so neither the workflow nor this file holds a key-shaped string. */
+const KEY_SCAN = 'grep -rIlE "grk""_[A-Za-z0-9_-]{8,}"';
 
 /** The text of one step, from its `- name:` line to the next step. */
 function step(name: string): string {
@@ -43,11 +45,32 @@ describe('refresh workflow', () => {
   it('runs the key-leak grep over the data before every commit and before deploy (item 1)', () => {
     for (const name of ['Commit raw data', 'Commit page checks', 'Commit derived data']) {
       const text = step(name);
-      expect(text.indexOf('grep -rIl "grk""_" .')).toBeGreaterThan(-1);
+      expect(text.indexOf(`${KEY_SCAN} .`)).toBeGreaterThan(-1);
       expect(text.indexOf('grep -rIl')).toBeLessThan(text.indexOf('git commit'));
     }
     expect(step('Check for key leaks')).toContain('data/');
     expect(stepNames().indexOf('Check for key leaks')).toBeLessThan(stepNames().indexOf('Deploy'));
+  });
+
+  describe('leak scan', () => {
+    it('matches the key shape in all four scans and nothing looser', () => {
+      expect(WORKFLOW.split(KEY_SCAN)).toHaveLength(5);
+      expect(step('Check for key leaks')).toContain(`${KEY_SCAN} dist/ src/ scripts/ data/`);
+      expect(WORKFLOW.match(/grep -rIl/g)).toHaveLength(4);
+      expect(WORKFLOW).not.toMatch(/grk_[A-Za-z0-9_-]{8,}/);
+    });
+
+    it('flags a key but not the detector regex or the mask text', () => {
+      const dir = tempDir('bn-leak-scan-');
+      const fakeKey = `grk${'_'}${'Ab3_-x9Z'.repeat(7)}Qw1e`;
+      expect(fakeKey).toHaveLength(64);
+      writeFileSync(join(dir, 'mask.txt'), 'key: grk_<masked>\n');
+      writeFileSync(join(dir, 'detector.ts'), 'const KEY = /grk_[A-Za-z0-9_-]{8,}/;\n');
+      writeFileSync(join(dir, 'leak.json'), `{"key":"${fakeKey}"}\n`);
+      const listed = execFileSync('bash', ['-ec', `${KEY_SCAN} .`], { cwd: dir, encoding: 'utf8' });
+      expect(listed.trim().split('\n')).toEqual(['./leak.json']);
+      expect(listed).not.toContain(fakeKey);
+    });
   });
 
   it('skips publishing without a manifest or on a scheduled run without new raw data (item 1)', () => {
@@ -240,6 +263,8 @@ describe('refresh workflow', () => {
           expect(text).not.toContain('GITHUB_TOKEN');
         }
       }
+      // A job- or workflow-level env entry would hand the token to every step.
+      expect(WORKFLOW.match(/github\.token/g)).toHaveLength(3);
       expect(WORKFLOW).not.toContain('set -x');
       expect(WORKFLOW).not.toMatch(/echo[^\n]*GITHUB_TOKEN/);
     });
