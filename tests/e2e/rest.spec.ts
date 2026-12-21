@@ -580,6 +580,34 @@ test.describe('audit page header', () => {
     await page.goto(auditPath(featured));
     await expect(page.getByTestId('rank-move')).toContainText('이번 주 순위 변화는 흔들림 범위 안');
   });
+
+  test('the audit header leads with the gaps button and sets the chart beside the facts', async ({
+    page,
+  }, info) => {
+    await page.goto(auditPath(featured));
+    const fills = await page
+      .locator('.jump-link')
+      .evaluateAll((links) => links.map((link) => getComputedStyle(link).backgroundColor));
+    expect(fills).toEqual(['rgb(20, 24, 26)', 'rgb(255, 255, 255)']);
+    test.skip(info.project.name !== 'desktop-1280', 'two columns from 64rem only');
+    const boxes = await page.locator('.brand-header').evaluate((header) => {
+      const box = (selector: string): DOMRect | undefined =>
+        header.querySelector(selector)?.getBoundingClientRect();
+      const facts = box('.facts');
+      const chart = box('.rank-history');
+      if (facts === undefined || chart === undefined) return undefined;
+      return {
+        factsRight: facts.right,
+        factsTop: facts.top,
+        chartLeft: chart.left,
+        chartTop: chart.top,
+      };
+    });
+    expect(boxes).toBeDefined();
+    if (boxes === undefined) return;
+    expect(boxes.chartLeft).toBeGreaterThan(boxes.factsRight);
+    expect(Math.abs(boxes.chartTop - boxes.factsTop)).toBeLessThan(2);
+  });
 });
 
 test.describe('grid rival side', () => {
