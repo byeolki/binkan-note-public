@@ -264,6 +264,16 @@ export function rivalMarkState(cell: MentionGridCell): CellState {
   return cell.rivalNamed ? 'mentioned' : 'not_mentioned';
 }
 
+/**
+ * Whether one week's brand mark is drawn as a gap: the brand was missing while a comparison brand
+ * was named, in a question that carries a gap verdict. In questions without one such weeks stay a
+ * plain blank, because on real data they are the majority and would bury the verdicts.
+ */
+export function isGapMark(verdict: GapVerdict | undefined, cell: MentionGridCell): boolean {
+  if (verdict !== 'clear' && verdict !== 'possible') return false;
+  return cell.state === 'not_mentioned' && cell.rivalNamed === true;
+}
+
 /** Anchor id of one action item, on the audit page and the checklist alike. */
 export function actionAnchor(actionId: string): string {
   return `todo-${actionId}`;

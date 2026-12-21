@@ -744,8 +744,8 @@ main {
 
 /*
  * The grid: empty boxes are the brand's blanks and ink fills are mentions. Where a question has
- * comparison brands, a quieter second row of marks shows their weeks beneath, so an empty top row
- * over a filled bottom row reads as a gap without the legend.
+ * comparison brands, a grey bar under each box shows their week, so each week reads as a box
+ * standing on a bar. In a question with a gap verdict, a blank over a named bar turns red.
  */
 .legend-block {
   display: grid;
@@ -761,7 +761,7 @@ main {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   color: var(--color-muted);
 }
 
@@ -784,15 +784,18 @@ main {
 }
 
 .legend-group .mark {
-  margin-top: calc((1lh - 0.8rem) / 2);
+  margin-top: calc((1lh - var(--mark-size)) / 2);
 }
 
+.legend-group .marks-rival .mark {
+  margin-top: calc((1lh - var(--bar-height)) / 2);
+}
+
+/* No box: one ink rule over the header row and hairlines between rows carry the table. */
 .table-scroll {
   /* Contains the absolutely positioned .sr-only spans in cells, which would widen the page. */
   position: relative;
   overflow-x: auto;
-  border: 1px solid var(--color-rule);
-  background: var(--color-sheet);
 }
 
 table {
@@ -813,6 +816,7 @@ thead th {
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-muted);
+  border-top: 1px solid var(--color-ink);
   border-bottom: 1px solid var(--color-rule);
   white-space: nowrap;
 }
@@ -825,26 +829,45 @@ tbody tr:last-child > * {
   min-width: 52rem;
 }
 
+.mention-grid :is(th, td) {
+  padding-inline: 0.5rem;
+}
+
+.mention-grid tbody :is(th, td) {
+  padding-block: 1rem;
+}
+
+/*
+ * The question column takes what the surface columns leave. Its small start padding keeps the
+ * focus ring of a question link inside the scroll box, which would clip it at the edge.
+ */
 .grid-question {
-  width: 40%;
   min-width: 13rem;
   font-weight: 500;
+}
+
+.mention-grid .grid-question {
+  padding-inline-start: 0.25rem;
 }
 
 .mention-grid tbody .grid-question {
   position: sticky;
   inset-inline-start: 0;
-  background: var(--color-sheet);
+  background: var(--color-paper);
   box-shadow: 1px 0 0 var(--color-rule);
 }
 
 .grid-question .question-link {
   color: var(--color-ink);
+  font-size: 1.0625rem;
   font-weight: 600;
+  line-height: 1.5;
 }
 
 .grid-question .verdict {
-  margin-inline-end: 0.4rem;
+  display: block;
+  width: fit-content;
+  margin-bottom: 0.35rem;
 }
 
 .grid-question .genrank-out {
@@ -853,10 +876,10 @@ tbody tr:last-child > * {
   margin-top: 0.25rem;
   margin-inline-start: auto;
   font-weight: 400;
-  font-size: 0.75rem;
 }
 
 .cell {
+  width: 7.5rem;
   white-space: nowrap;
 }
 
@@ -867,7 +890,7 @@ tbody tr:last-child > * {
 .cell-text {
   display: block;
   margin-top: 0.3rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .grid-lead {
@@ -879,18 +902,26 @@ tbody tr:last-child > * {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.8rem;
-}
-
-.cell-row + .cell-row {
-  margin-top: 0.15rem;
+  font-size: 0.8125rem;
+  line-height: 1.25;
 }
 
 .cell-count {
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cell-row[data-rival-count] {
+  font-size: 0.75rem;
+}
+
+/* Pulls the bar row up so each bar sits a fixed gap under its box, whatever the text height. */
+.cell-row + .cell-row {
+  margin-top: calc(var(--bar-gap) - (1lh - var(--bar-height)) / 2);
 }
 
 .cell-row[data-rival-count] .cell-count {
+  font-weight: 400;
   color: var(--color-muted);
 }
 
@@ -942,17 +973,20 @@ tbody tr:last-child > * {
   }
 
   .mention-grid thead .grid-lead {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
   }
 
+  /* One hairline under each question instead of a card box. */
   .mention-grid tr {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem 0.5rem;
-    margin-bottom: 0.75rem;
-    padding: 0.85rem;
-    border: 1px solid var(--color-rule);
-    background: var(--color-sheet);
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .mention-grid tbody tr:first-child {
+    border-top: 1px solid var(--color-ink);
   }
 
   .mention-grid tbody .grid-question {
@@ -967,6 +1001,7 @@ tbody tr:last-child > * {
   .mention-grid td,
   .mention-grid tbody tr:last-child > * {
     display: block;
+    width: auto;
     padding: 0;
     border: 0;
   }
@@ -1000,6 +1035,25 @@ tbody tr:last-child > * {
   }
 }
 
+/* Under 22.5rem a third of the width cannot hold four marks, so the cards use two columns. */
+@media (width < 22.5rem) {
+  .mention-grid tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+:root {
+  --mark-size: 1rem;
+  --bar-height: 4px;
+  --bar-gap: 4px;
+}
+
+@media (width < 40rem) {
+  :root {
+    --mark-size: 0.875rem;
+  }
+}
+
 .marks {
   display: inline-flex;
   gap: 3px;
@@ -1008,10 +1062,12 @@ tbody tr:last-child > * {
 .mark {
   display: inline-block;
   flex: none;
-  width: 0.8rem;
-  height: 0.8rem;
-  border: 1.5px solid var(--color-ink);
-  border-radius: 1px;
+  box-sizing: border-box;
+  width: var(--mark-size);
+  height: var(--mark-size);
+  border: 1px solid var(--color-line);
+  border-radius: 3px;
+  background: var(--color-sheet);
 }
 
 .mark-mentioned {
@@ -1019,27 +1075,65 @@ tbody tr:last-child > * {
   background: var(--color-ink);
 }
 
-.mark-not_mentioned {
-  background: var(--color-sheet);
+/*
+ * A red blank also has a thicker border, so it differs from a plain blank in shape as well as
+ * colour: under red-green colour blindness the two reds and greys are nearly the same.
+ */
+.mark-gap {
+  border: 2px solid var(--color-gap);
+  background: var(--color-gap-wash);
 }
 
 .mark-no_answer {
-  border-color: var(--color-muted);
-  background: repeating-linear-gradient(135deg, var(--color-muted) 0 1.5px, transparent 1.5px 4px);
+  background: repeating-linear-gradient(135deg, var(--color-line) 0 1px, transparent 1px 4px);
 }
 
 .mark-not_measured {
-  border-style: dotted;
-  border-color: var(--color-muted);
+  border-style: dashed;
 }
 
-/* The comparison side stays quieter than the brand's ink: grey fills, lighter outlines. */
+/* The comparison side is a bar under each box: grey where a comparison brand was named. */
 .marks-rival .mark {
-  border-color: var(--color-muted);
+  height: var(--bar-height);
+  border: 0;
+  border-radius: 2px;
+  background: var(--color-rule);
 }
 
 .marks-rival .mark-mentioned {
-  background: var(--color-muted);
+  background: var(--color-line);
+}
+
+.marks-rival :is(.mark-no_answer, .mark-not_measured) {
+  border: 1px dashed var(--color-line);
+  background: none;
+}
+
+/*
+ * Forced colours replace author colours with system ones; the fills, the gap border and the bars
+ * are mapped to system colours so each mark keeps its meaning on light and dark themes.
+ */
+@media (forced-colors: active) {
+  .mark {
+    border-color: CanvasText;
+  }
+
+  .mark-mentioned {
+    border-color: CanvasText;
+    background: CanvasText;
+  }
+
+  .mark-gap {
+    border-color: Highlight;
+  }
+
+  .marks-rival .mark {
+    background: GrayText;
+  }
+
+  .marks-rival .mark-mentioned {
+    background: CanvasText;
+  }
 }
 
 .tag {
@@ -1454,7 +1548,12 @@ tbody tr:last-child > * {
 
 .strip-cell .mark {
   margin-inline-end: 0.35rem;
-  vertical-align: -0.1em;
+  vertical-align: -0.15em;
+}
+
+/* Same start padding as the grid's question column, for the same focus ring reason. */
+.strip :is(thead th:first-child, tbody th) {
+  padding-inline-start: 0.25rem;
 }
 
 .strip-entry {
@@ -1466,7 +1565,7 @@ tbody tr:last-child > * {
 .strip-marks {
   display: inline-flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--bar-gap);
 }
 
 .strip-marks .mark {
@@ -1492,6 +1591,18 @@ tbody tr:last-child > * {
   .strip th,
   .strip td {
     padding: 0.55rem 0.4rem;
+  }
+
+  /*
+   * Pretendard's tabular figures make the week headers wider than the old system font did; slimmer
+   * week columns leave the surface names room to stay whole at 390px.
+   */
+  .strip :is(.strip-cell, thead th:not(:first-child, :last-child)) {
+    padding-inline: 0.25rem;
+  }
+
+  .strip thead th {
+    font-size: 0.75rem;
   }
 
   /*

@@ -26,6 +26,7 @@ import {
   actionTarget,
   auditPath,
   getSite,
+  isGapMark,
   nextGap,
   questionPath,
   rivalMarkState,
@@ -170,7 +171,13 @@ const next = nextGap(worklist, row.questionSlug);
                   ) : (
                     <span class="strip-entry">
                       <span class="strip-marks" aria-hidden="true">
-                        <span class={`mark mark-${cell.state}`} />
+                        <span
+                          class:list={[
+                            'mark',
+                            `mark-${cell.state}`,
+                            { 'mark-gap': isGapMark(gap?.verdict, cell) },
+                          ]}
+                        />
                         <span class="marks-rival">
                           <span class={`mark mark-${rivalMarkState(cell)}`} />
                         </span>

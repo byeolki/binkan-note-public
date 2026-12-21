@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ACTIONABLE_SHARE_DESCRIPTION_KO, MAX_ACTIONS } from '../../src/analysis/actions.ts';
 import { pageCheckFetchLine } from '../../src/components/about-copy.ts';
 import {
+  GAP_MARK_LABEL,
   RANK_BAND_UNAVAILABLE,
   RANK_LEGEND,
   SEARCH_TOO_SHORT,
@@ -24,6 +25,7 @@ import {
   searchKeys,
   type SearchIndex,
 } from '../../src/components/search.ts';
+import { gapVerdictFor, isGapMark } from '../../src/components/site-data.ts';
 import type { BrandIndexEntry, DerivedSite, Worklist } from '../../src/contracts/types.ts';
 
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
@@ -616,6 +618,20 @@ test.describe('grid rival side', () => {
     const mark = row.getByRole('img', { name: label, exact: true });
     await expect(mark).toBeVisible();
     await expect(mark).toHaveClass(/mark-not_mentioned/u);
+    await expect(mark).toHaveClass(/mark-gap/u);
+    // Red only where the brand was missing, a comparison brand was named and the question has a
+    // gap verdict; every other week keeps a plain mark.
+    const gapMarks = featured.grid.reduce((total, gridRow) => {
+      const verdict = gapVerdictFor(featured, gridRow.questionSlug);
+      return (
+        total +
+        gridRow.bySurface.flatMap((s) => s.weeks).filter((w) => isGapMark(verdict, w)).length
+      );
+    }, 0);
+    expect(gapMarks).toBeGreaterThan(0);
+    await expect(page.locator('[data-block="grid"] tbody .mark-gap')).toHaveCount(gapMarks);
+    await expect(page.locator('[data-block="grid"] .marks-rival .mark-gap')).toHaveCount(0);
+    await expect(legend.getByTestId('grid-legend-gap')).toHaveText(GAP_MARK_LABEL);
     const cell = mark.locator('xpath=ancestor::td');
     const weekIndex = gapSurface.weeks.indexOf(gapWeek);
     // The same week in the comparison row is filled, drawn and not announced twice.
@@ -673,6 +689,12 @@ test.describe('grid rival side', () => {
     const weekCell = stripRow.locator('.strip-cell').nth(weekIndex);
     await expect(weekCell.locator('.strip-state')).toHaveText('비교 브랜드만 나옴');
     await expect(weekCell.locator('.marks-rival .mark')).toHaveClass(/mark-mentioned/u);
+    await expect(weekCell.locator('.strip-marks > .mark')).toHaveClass(/mark-gap/u);
+    const verdict = gapVerdictFor(featured, gapRow.questionSlug);
+    const stripGaps = gapRow.bySurface
+      .flatMap((s) => s.weeks)
+      .filter((w) => isGapMark(verdict, w)).length;
+    await expect(page.locator('table.strip .mark-gap')).toHaveCount(stripGaps);
   });
 });
 
@@ -702,6 +724,8 @@ test.describe('wider fallback fonts', () => {
 });
 
 test.describe('landing first screen and 404', () => {
+  const firstGapSlug = featured.gaps[0]?.question.slug ?? '';
+
   for (const font of ['default', 'wider'] as const) {
     test(`the first grid row is visible at 1280x800 with the ${font} font`, async ({
       page,
@@ -731,6 +755,23 @@ test.describe('landing first screen and 404', () => {
       expect(countsBottom).toBeLessThan(DESKTOP_FOLD);
     });
   }
+
+  test('no page scrolls sideways at 320px', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one run sets its own width');
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const path of [
+      '/',
+      auditPath(featured),
+      `${auditPath(featured)}q/${firstGapSlug}/`,
+      `${auditPath(featured)}actions/`,
+    ]) {
+      await page.goto(path);
+      const sideways = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(sideways, `sideways scroll on ${path} at 320px`).toBeLessThanOrEqual(0);
+    }
+  });
 
   test('404 offers search and the covered-brand list', async ({ page }) => {
     await page.goto('/no-such-page/');

@@ -125,7 +125,21 @@ function mixedSite(site: DerivedSite): DerivedSite {
     ]),
     ...rest,
   ];
+  const quiet = copy.worklists.find((w) => w.gaps.length === 0 && w.grid.length > 0);
+  const [quietFirst, ...quietRest] = quiet?.grid ?? [];
+  if (quiet === undefined || quietFirst === undefined) {
+    throw new Error('fixture has no worklist without gaps');
+  }
+  // A week where only the comparison side was named, in a worklist with no gap verdict at all.
+  quiet.grid = [editRow(quietFirst, [(s) => withWeekState(s, 0, 'not_mentioned')]), ...quietRest];
   return copy;
+}
+
+/** The worklist `mixedSite` gave a comparison-only week without any gap verdict. */
+function quietWorklist(site: DerivedSite): Worklist {
+  const quiet = site.worklists.find((w) => w.gaps.length === 0 && w.grid.length > 0);
+  if (quiet === undefined) throw new Error('mock has no worklist without gaps');
+  return quiet;
 }
 
 function serveDir(root: string): Promise<Server> {
@@ -276,10 +290,26 @@ test.describe('grid with mixed cell data', () => {
         }
         await page.goto(`${base}${audit}`);
         await expectMixedRowLayout(page, width);
+        await expect(page.locator('[data-block="grid"] tbody .mark-gap').first()).toBeVisible();
         await page
           .locator('[data-block="grid"]')
           .screenshot({ path: join(SCREENS_DIR, `grid-mixed-${String(width)}.png`) });
       }
+
+      // Without a gap verdict a comparison-only week stays a plain blank, in the grid and strip.
+      const quiet = quietWorklist(mixed);
+      const quietAudit = `/b/${quiet.brand.id}/${quiet.category.key}/`;
+      await page.goto(`${base}${quietAudit}`);
+      await expect(
+        page.locator('[data-block="grid"] .mark-not_mentioned[aria-label*="비교 브랜드 나옴"]'),
+      ).not.toHaveCount(0);
+      await expect(page.locator('.mark-gap')).toHaveCount(0);
+      await expect(page.getByTestId('grid-legend-gap')).toHaveCount(0);
+      await page.goto(`${base}${quietAudit}q/${quiet.grid[0]?.questionSlug ?? ''}/`);
+      await expect(page.locator('.strip-state', { hasText: '비교 브랜드만 나옴' })).not.toHaveCount(
+        0,
+      );
+      await expect(page.locator('.mark-gap')).toHaveCount(0);
     } finally {
       await new Promise<void>((resolve) => {
         if (server === undefined) {
