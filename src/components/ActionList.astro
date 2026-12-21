@@ -7,6 +7,7 @@ import SourceLine from './SourceLine.astro';
 import {
   CHECKLIST_TITLE,
   HOW_LABEL,
+  isWebUrl,
   NEXT_STEP_LABEL,
   nextStepFor,
   NOT_RECOMMENDED_TITLE,
@@ -120,9 +121,13 @@ function questionText(slug: string): string {
             )}
             <p class="page-detail">
               대상 페이지:{' '}
-              <a href={action.pageUrl} rel="nofollow noopener" data-url-shown>
-                {readableUrl(action.pageUrl)}
-              </a>
+              {isWebUrl(action.pageUrl) ? (
+                <a href={action.pageUrl} rel="nofollow noopener" data-url-shown>
+                  {readableUrl(action.pageUrl)}
+                </a>
+              ) : (
+                <span data-url-shown>{readableUrl(action.pageUrl)}</span>
+              )}
             </p>
             <details class="evidence" open={isChecklist}>
               <summary>

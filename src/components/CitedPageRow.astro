@@ -2,7 +2,7 @@
 import type { CitedPage, PageCheckMode, Surface } from '@contracts/types.ts';
 import Derived from './Derived.astro';
 import PageCheckBadge from './PageCheckBadge.astro';
-import { SOURCE_LABEL, shortWeek } from './copy.ts';
+import { isWebUrl, SOURCE_LABEL, shortWeek } from './copy.ts';
 import { surfaceName } from './site-data.ts';
 
 interface Props {
@@ -23,9 +23,13 @@ const rivals = [...new Set(page.citedBy.flatMap((c) => c.rivalsNamed.map((r) => 
 
 <li class="page-row" data-cited-page={page.url}>
   <div class="page-title">
-    <a href={page.url} rel="nofollow noopener">
-      {page.title ?? page.domain}
-    </a>
+    {isWebUrl(page.url) ? (
+      <a href={page.url} rel="nofollow noopener">
+        {page.title ?? page.domain}
+      </a>
+    ) : (
+      <span>{page.title ?? page.domain}</span>
+    )}
     <span class="page-domain">{page.domain}</span>
   </div>
   <div class="page-meta">

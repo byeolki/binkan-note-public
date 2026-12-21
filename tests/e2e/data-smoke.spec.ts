@@ -35,6 +35,21 @@ async function expectAttributedEdition(page: Page): Promise<void> {
   await expect(header).toContainText(EDITION_PATTERN);
 }
 
+/** Records uncaught script errors so a broken client script fails the smoke. */
+function trackPageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(`${page.url()}: ${error.message}`));
+  return errors;
+}
+
+async function expectAuditPage(page: Page, path: string): Promise<void> {
+  const response = await page.goto(path);
+  expect(response?.status(), path).toBe(200);
+  await expectAttributedEdition(page);
+  await expect(page.locator('[data-block="grid"] [data-grid-row]').first()).toBeVisible();
+  await expectNoSidewaysScroll(page);
+}
+
 async function featuredAuditPath(page: Page): Promise<string> {
   await page.goto('/');
   const href = await page.getByTestId('featured-audit-link').getAttribute('href');
@@ -44,13 +59,16 @@ async function featuredAuditPath(page: Page): Promise<string> {
 
 test.describe('real-data smoke', () => {
   let foreign: string[] = [];
+  let pageErrors: string[] = [];
 
   test.beforeEach(({ page, baseURL }) => {
     foreign = trackForeignRequests(page, baseURL);
+    pageErrors = trackPageErrors(page);
   });
 
   test.afterEach(() => {
     expect(foreign, 'requests that left the site origin').toEqual([]);
+    expect(pageErrors, 'uncaught script errors').toEqual([]);
   });
 
   test('landing shows the edition and source @data-smoke', async ({ page }) => {
@@ -63,13 +81,22 @@ test.describe('real-data smoke', () => {
   });
 
   test('featured audit page shows a grid and a gap @data-smoke', async ({ page }) => {
-    const path = await featuredAuditPath(page);
-    const response = await page.goto(path);
-    expect(response?.status()).toBe(200);
-    await expectAttributedEdition(page);
-    await expect(page.locator('[data-block="grid"] [data-grid-row]').first()).toBeVisible();
+    await expectAuditPage(page, await featuredAuditPath(page));
     expect(await page.locator('[data-block="gaps"] [data-gap]').count()).toBeGreaterThan(0);
-    await expectNoSidewaysScroll(page);
+  });
+
+  test('example chip opens a second audit page with a grid, skipped when the landing has no chip @data-smoke', async ({
+    page,
+  }) => {
+    const featured = await featuredAuditPath(page);
+    const chipHrefs = await page
+      .locator('a.chip[data-chip]')
+      .evaluateAll((chips) => chips.map((chip) => chip.getAttribute('href') ?? ''));
+    test.skip(chipHrefs.length === 0, 'the landing page shows no example chip');
+    // Prefer a chip other than the featured audit so a second page gets checked.
+    const path = chipHrefs.find((href) => href !== featured) ?? chipHrefs[0];
+    if (path === undefined || path === '') throw new Error('example chip has no address');
+    await expectAuditPage(page, path);
   });
 
   test('featured checklist loads from the audit page @data-smoke', async ({ page }) => {
@@ -106,6 +133,7 @@ test.describe('real-data smoke', () => {
   test('unknown address shows the not-found page @data-smoke', async ({ page }) => {
     const response = await page.goto(MISSING_PATH);
     expect(response?.status()).toBe(404);
+    await expectAttributedEdition(page);
     await expect(page.getByTestId('not-found-brands')).toBeVisible();
     await expectNoSidewaysScroll(page);
   });

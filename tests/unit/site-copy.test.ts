@@ -15,6 +15,7 @@ import {
   findingSentence,
   gridMarkLabel,
   actionTextBody,
+  isWebUrl,
   nextStepFor,
   rankMove,
   rankMoveLine,
@@ -245,5 +246,42 @@ describe('readable url (D real-data item 2)', () => {
 
   it('leaves plain addresses unchanged', () => {
     expect(readableUrl('https://a.example/path')).toBe('https://a.example/path');
+  });
+
+  it('keeps a right-to-left override encoded so the text cannot read backwards', () => {
+    expect(readableUrl('https://a.example/%E2%80%AEfdp.exe')).toBe(
+      'https://a.example/%E2%80%AEfdp.exe',
+    );
+  });
+
+  it('keeps a line feed encoded', () => {
+    expect(readableUrl('https://a.example/a%0Ab')).toBe('https://a.example/a%0Ab');
+  });
+
+  it('keeps zero-width and line separator characters encoded next to decoded text', () => {
+    expect(readableUrl('https://a.example/%EC%BD%94%E2%80%8B%E2%80%A8')).toBe(
+      'https://a.example/코%E2%80%8B%E2%80%A8',
+    );
+  });
+});
+
+describe('web url check for cited links (deploy path review D2)', () => {
+  it('accepts http and https addresses', () => {
+    expect(isWebUrl('https://a.example/path')).toBe(true);
+    expect(isWebUrl('http://a.example/')).toBe(true);
+    expect(isWebUrl('HTTPS://A.EXAMPLE/')).toBe(true);
+  });
+
+  it('rejects script and data schemes in any spelling', () => {
+    expect(isWebUrl('javascript:alert(1)')).toBe(false);
+    expect(isWebUrl('JavaScript:alert(1)')).toBe(false);
+    expect(isWebUrl(' javascript:alert(1)')).toBe(false);
+    expect(isWebUrl('java\tscript:alert(1)')).toBe(false);
+    expect(isWebUrl('data:text/html,<script>alert(1)</script>')).toBe(false);
+  });
+
+  it('rejects addresses without a scheme', () => {
+    expect(isWebUrl('a.example/path')).toBe(false);
+    expect(isWebUrl('//a.example/path')).toBe(false);
   });
 });
