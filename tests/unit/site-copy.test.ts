@@ -18,6 +18,7 @@ import {
   nextStepFor,
   rankMove,
   rankMoveLine,
+  readableUrl,
   rivalCountLine,
   stripStateText,
   stripTotalParts,
@@ -224,5 +225,25 @@ describe('grid rival side copy', () => {
     expect(stripTotalParts(4, { k: 0, n: 4 }, 4)).toEqual(['4주 중 0회', '비교 브랜드 4회']);
     expect(stripTotalParts(4, { k: 2, n: 4 }, undefined)).toEqual(['4주 중 2회']);
     expect(stripTotalParts(4, { k: 0, n: 0 }, 0)).toEqual(['답변 없음']);
+  });
+});
+
+describe('readable url (D real-data item 2)', () => {
+  it('decodes percent-encoded Korean paths for display', () => {
+    expect(readableUrl('https://bluehournews.com/news/%EC%BD%94%EC%9B%8C%ED%82%B9')).toBe(
+      'https://bluehournews.com/news/코워킹',
+    );
+  });
+
+  it('keeps reserved characters encoded so the shown address stays the same address', () => {
+    expect(readableUrl('https://a.example/q?x=%26y%3D1')).toBe('https://a.example/q?x=%26y%3D1');
+  });
+
+  it('falls back to the raw string when the encoding is malformed', () => {
+    expect(readableUrl('https://a.example/%E0%A4%A')).toBe('https://a.example/%E0%A4%A');
+  });
+
+  it('leaves plain addresses unchanged', () => {
+    expect(readableUrl('https://a.example/path')).toBe('https://a.example/path');
   });
 });
