@@ -214,6 +214,11 @@ jobs:
             echo "key-like string found" >&2
             exit 1
           fi
+          # dist/ only: data/ keeps raw answers whose cited URLs may carry third-party share tokens.
+          if grep -rIlE "ey""J[A-Za-z0-9_-]{8,}\.ey""J[A-Za-z0-9_-]{8,}" dist/; then
+            echo "JWT-like string found in dist/" >&2
+            exit 1
+          fi
 
       - name: Deploy
         id: deploy

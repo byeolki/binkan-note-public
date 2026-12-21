@@ -9,6 +9,9 @@ const AUTH_PUSH =
   'git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf \'x-access-token:%s\' "$GITHUB_TOKEN" | base64 -w0)" push origin HEAD:data';
 /** The key scan, split so neither the workflow nor this file holds a key-shaped string. */
 const KEY_SCAN = 'grep -rIlE "grk""_[A-Za-z0-9_-]{8,}"';
+/** The JWT-like scan (header.payload), split the same way so no file holds a match. */
+const JWT_SCAN = 'grep -rIlE "ey""J[A-Za-z0-9_-]{8,}\\.ey""J[A-Za-z0-9_-]{8,}"';
+const JWT_LIKE = /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}/;
 
 /** The text of one step, from its `- name:` line to the next step. */
 function step(name: string): string {
@@ -56,8 +59,33 @@ describe('refresh workflow', () => {
     it('matches the key shape in all four scans and nothing looser', () => {
       expect(WORKFLOW.split(KEY_SCAN)).toHaveLength(5);
       expect(step('Check for key leaks')).toContain(`${KEY_SCAN} dist/ src/ scripts/ data/`);
-      expect(WORKFLOW.match(/grep -rIl/g)).toHaveLength(4);
+      expect(WORKFLOW.match(/grep -rIl/g)).toHaveLength(5);
       expect(WORKFLOW).not.toMatch(/grk_[A-Za-z0-9_-]{8,}/);
+    });
+
+    it('scans dist/ alone for JWT-like strings before deploy', () => {
+      expect(WORKFLOW.split(JWT_SCAN)).toHaveLength(2);
+      expect(step('Check for key leaks')).toContain(`${JWT_SCAN} dist/;`);
+      expect(WORKFLOW).not.toMatch(JWT_LIKE);
+    });
+
+    it('flags a JWT-like string but not the detector regex or a bare header', () => {
+      const dir = tempDir('bn-jwt-scan-');
+      const segment = 'Ab3_-x9Z'.repeat(2);
+      const fakeToken = `ey${'J'}${segment}.ey${'J'}${segment}.sig`;
+      expect(fakeToken).toMatch(JWT_LIKE);
+      writeFileSync(
+        join(dir, 'detector.ts'),
+        'const JWT = /eyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}/;\n',
+      );
+      writeFileSync(join(dir, 'header-only.txt'), `ey${'J'}${segment}\n`);
+      writeFileSync(
+        join(dir, 'leak.html'),
+        `<a href="https://cafe.example/x?art=${fakeToken}">x</a>\n`,
+      );
+      const listed = execFileSync('bash', ['-ec', `${JWT_SCAN} .`], { cwd: dir, encoding: 'utf8' });
+      expect(listed.trim().split('\n')).toEqual(['./leak.html']);
+      expect(listed).not.toContain(fakeToken);
     });
 
     it('flags a key but not the detector regex or the mask text', () => {
