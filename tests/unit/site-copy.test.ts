@@ -84,6 +84,19 @@ describe('finding sentence (B integration item 12)', () => {
     const emoji = `${'😀'.repeat(FINDING_QUESTION_MAX_CHARS)}😀`;
     expect(cappedQuestion(emoji)).toBe(`${'😀'.repeat(FINDING_QUESTION_MAX_CHARS)}…`);
   });
+
+  it('cuts between visible characters, not inside a joined emoji or a decomposed syllable', () => {
+    const coder = '👩‍💻';
+    const joined = coder.repeat(FINDING_QUESTION_MAX_CHARS + 1);
+    expect(cappedQuestion(joined)).toBe(`${coder.repeat(FINDING_QUESTION_MAX_CHARS)}…`);
+    const decomposed = '가'.normalize('NFD');
+    expect(cappedQuestion(decomposed.repeat(FINDING_QUESTION_MAX_CHARS))).toBe(
+      decomposed.repeat(FINDING_QUESTION_MAX_CHARS),
+    );
+    expect(cappedQuestion(decomposed.repeat(FINDING_QUESTION_MAX_CHARS + 1))).toBe(
+      `${decomposed.repeat(FINDING_QUESTION_MAX_CHARS)}…`,
+    );
+  });
 });
 
 describe('change counts (V2)', () => {

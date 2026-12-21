@@ -285,7 +285,11 @@ test.describe('first visit flow', () => {
     await expect(page.locator('[data-block="brand"] .notes')).toHaveCount(0);
     const grid = page.locator('[data-block="grid"]').first();
     await expect(grid).toBeVisible();
-    // The question the finding names is a row of the grid right below it.
+    // The question the finding names is the top row of the grid right below it.
+    await expect(grid.locator('[data-grid-row]').first()).toHaveAttribute(
+      'data-grid-row',
+      firstGap.question.slug,
+    );
     await expect(
       grid.locator(`[data-grid-row="${firstGap.question.slug}"] .question-link`),
     ).toHaveText(firstGap.question.text);
@@ -345,6 +349,10 @@ test.describe('first visit flow', () => {
     await expect(page.locator('h1')).toHaveText(featured.brand.name);
     // The verdict and the two ways down sit right under the name.
     await expect(page.getByTestId('audit-verdict')).toHaveText(auditVerdict(featured));
+    await expect(page.locator('[data-block="grid"] [data-grid-row]').first()).toHaveAttribute(
+      'data-grid-row',
+      firstGap.question.slug,
+    );
     await expect(page.getByTestId('jump-gaps')).toHaveText(
       `격차 질문 ${String(featured.gaps.length)}개 보기`,
     );

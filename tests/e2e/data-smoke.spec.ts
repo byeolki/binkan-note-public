@@ -9,6 +9,7 @@ import { expect, test, type Page } from '@playwright/test';
 const ATTRIBUTION = '출처: GenRank.com';
 const EDITION_PATTERN = /\d{4}년 \d{1,2}월 \d{1,2}일 에디션/;
 const MISSING_PATH = '/no-such-page-for-smoke/';
+const ELLIPSIS = '…';
 
 /** Records every request the page makes that leaves the preview server's origin. */
 function trackForeignRequests(page: Page, baseURL: string | undefined): string[] {
@@ -78,6 +79,22 @@ test.describe('real-data smoke', () => {
     await expect(page.locator('[data-source-line]').first()).toContainText(ATTRIBUTION);
     await expect(page.getByTestId('featured-audit-link')).toBeVisible();
     await expectNoSidewaysScroll(page);
+  });
+
+  test('landing finding names the top grid row question @data-smoke', async ({ page }) => {
+    await page.goto('/');
+    const finding = (await page.getByTestId('finding').textContent()) ?? '';
+    const named = /「(.+?)」/.exec(finding)?.[1];
+    if (named === undefined) throw new Error(`finding names no question: ${finding}`);
+    const topQuestion =
+      (await page
+        .locator('[data-block="grid"] [data-grid-row]')
+        .first()
+        .locator('.question-link')
+        .textContent()) ?? '';
+    // A long question is cut with "…" in the finding, so compare the visible prefix.
+    if (named.endsWith(ELLIPSIS)) expect(topQuestion.trim()).toContain(named.slice(0, -1));
+    else expect(topQuestion.trim()).toBe(named);
   });
 
   test('featured audit page shows a grid and a gap @data-smoke', async ({ page }) => {
