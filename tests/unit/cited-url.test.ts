@@ -71,6 +71,31 @@ describe('normalizeCitedUrl', () => {
     );
   });
 
+  it('drops a pair that is only a JWT, with no equals sign, parsable or not', () => {
+    expect(normalizeCitedUrl(`https://a.example/p?${FAKE_JWT}&q=1`).url).toBe(
+      'https://a.example/p?q=1',
+    );
+    expect(normalizeCitedUrl(`http://[bad?${FAKE_JWT}&y=1`).url).toBe('http://[bad?y=1');
+  });
+
+  it('matches names behind an HTML-escaped &amp; separator', () => {
+    expect(
+      normalizeCitedUrl('https://a.example/p?id=1&amp;utm_source=x&amp;amp;art=y&amp;page=2').url,
+    ).toBe('https://a.example/p?id=1&amp;page=2');
+  });
+
+  it('keeps a fragment route and cleans only its query', () => {
+    expect(normalizeCitedUrl(`https://a.example/#/route?art=${FAKE_JWT}&page=2`).url).toBe(
+      'https://a.example/#/route?page=2',
+    );
+    expect(normalizeCitedUrl('https://a.example/#/route?utm_source=x').url).toBe(
+      'https://a.example/#/route',
+    );
+    expect(normalizeCitedUrl(`https://a.example/#/${FAKE_JWT}?page=2`).url).toBe(
+      'https://a.example/',
+    );
+  });
+
   it('leaves a URL without a query as it is, fragment included', () => {
     expect(normalizeCitedUrl('https://a.example/p#section').url).toBe(
       'https://a.example/p#section',
@@ -108,6 +133,23 @@ describe('normalizeUrlsIn', () => {
         `출처 https://a.example/p?utm_source=openai 참고 (https://b.example/?art=${FAKE_JWT})`,
       ),
     ).toBe('출처 https://a.example/p 참고 (https://b.example/)');
+  });
+
+  it('reads a URL through its Markdown backslash escapes', () => {
+    expect(normalizeUrlsIn('https://x.example/p?utm\\_source=openai&a=1')).toBe(
+      'https://x.example/p?a=1',
+    );
+    const escapedJwt = [['eyJ', 'hb\\_GciOiJIUzI1NiJ9'].join(''), PAYLOAD, 'c2\\-ln'].join('.');
+    expect(hasJwtLike(escapedJwt)).toBe(false);
+    expect(normalizeUrlsIn(`https://x.example/p?ref=${escapedJwt}&a=1`)).toBe(
+      'https://x.example/p?a=1',
+    );
+  });
+
+  it('ends a bare URL at the first non-ASCII character', () => {
+    expect(normalizeUrlsIn(`https://x.example/p?art=${FAKE_JWT}에서 봄`)).toBe(
+      'https://x.example/p에서 봄',
+    );
   });
 });
 

@@ -47,8 +47,8 @@ const BARE_URL = /https?:\/\/\S+/gu;
 const LETTER = /\p{L}/gu;
 // A backslash escape keeps its character; other emphasis and inline-code markers go.
 const ESCAPE_OR_EMPHASIS = /\\([\\`*_~#|\-[\]()!.+{}>])|\*\*|__|[*`]/gu;
-// The target may hold one level of balanced parentheses, as Wikipedia URLs do.
-const MARKDOWN_LINK = /(?<!\\)!?\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*\)/gu;
+// The target may hold one level of balanced parentheses, as Wikipedia URLs do, and a "title".
+const MARKDOWN_LINK = /(?<!\\)!?\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/gu;
 // A quote cut at its length limit can end inside a link target.
 const CUT_LINK = /(?<!\\)!?\[([^\]]*)\]\([^)\s]*$/u;
 const LINE_START_MARKER = /^[ \t]*(?:#{1,6}[ \t]+|(?:[-*•·]|\d{1,2}[.)])[ \t]+)/gmu;
