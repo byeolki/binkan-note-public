@@ -5,6 +5,7 @@ import {
   EntityFileSchema,
   IdAliasFileSchema,
   ManifestSchema,
+  QuoteSpanSchema,
   RawRequestRecordSchema,
   RawResponseFileSchema,
   RawWeekBundleSchema,
@@ -195,5 +196,35 @@ describe('BrandHostMapSchema', () => {
     expect(() => BrandHostMapSchema.parse(entry(['https://brand.example']))).toThrow();
     expect(() => BrandHostMapSchema.parse(entry(['Brand.example']))).toThrow();
     expect(() => BrandHostMapSchema.parse(entry(['brand.example'], 'a'))).toThrow();
+  });
+});
+
+describe('QuoteSpanSchema', () => {
+  const quote = {
+    surfaceId: 'openai/gpt',
+    week: '2026-12-13',
+    rival: {
+      id: 'ent-lead',
+      slug: 'lead-coffee',
+      name: '리드커피',
+      genrankUrl: 'https://www.genrank.com/ko-kr/e/lead-coffee',
+    },
+    text: '리드커피: 원두가 좋습니다',
+    start: 10,
+    end: 27,
+    attributeTags: [],
+    genrankUrl: 'https://www.genrank.com/ko-kr/q/q-best',
+  };
+
+  it('accepts cleaned text shorter than the raw span and verbatim text of its length', () => {
+    expect(QuoteSpanSchema.safeParse(quote).success).toBe(true);
+    expect(QuoteSpanSchema.safeParse({ ...quote, end: 10 + quote.text.length }).success).toBe(true);
+  });
+
+  it('rejects empty text, an empty or reversed span and text longer than the span', () => {
+    expect(QuoteSpanSchema.safeParse({ ...quote, text: '' }).success).toBe(false);
+    expect(QuoteSpanSchema.safeParse({ ...quote, end: quote.start }).success).toBe(false);
+    expect(QuoteSpanSchema.safeParse({ ...quote, start: 30 }).success).toBe(false);
+    expect(QuoteSpanSchema.safeParse({ ...quote, end: 12 }).success).toBe(false);
   });
 });

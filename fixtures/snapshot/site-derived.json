@@ -3342,9 +3342,9 @@
           ]
         },
         {
-          "questionSlug": "q-study",
-          "questionText": "공부하기 좋은 카페는?",
-          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-study",
+          "questionSlug": "q-quiet",
+          "questionText": "조용한 카페 알려줘",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
           "questionState": "active",
           "bySurface": [
             {
@@ -3352,27 +3352,27 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned",
+                  "state": "not_mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned",
+                  "state": "not_mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned",
+                  "state": "not_mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned",
+                  "state": "not_mentioned",
                   "rivalNamed": true
                 }
               ],
               "count": {
-                "k": 4,
+                "k": 0,
                 "n": 4
               },
               "rivalCount": {
@@ -3418,27 +3418,27 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "mentioned",
+                  "state": "not_mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "mentioned",
+                  "state": "not_mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "mentioned",
+                  "state": "not_mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "mentioned",
+                  "state": "not_mentioned",
                   "rivalNamed": true
                 }
               ],
               "count": {
-                "k": 4,
+                "k": 0,
                 "n": 4
               },
               "rivalCount": {
@@ -3548,9 +3548,9 @@
           ]
         },
         {
-          "questionSlug": "q-quiet",
-          "questionText": "조용한 카페 알려줘",
-          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
+          "questionSlug": "q-study",
+          "questionText": "공부하기 좋은 카페는?",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/q-study",
           "questionState": "active",
           "bySurface": [
             {
@@ -3558,27 +3558,27 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned",
+                  "state": "mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned",
+                  "state": "mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned",
+                  "state": "mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned",
+                  "state": "mentioned",
                   "rivalNamed": true
                 }
               ],
               "count": {
-                "k": 0,
+                "k": 4,
                 "n": 4
               },
               "rivalCount": {
@@ -3624,27 +3624,27 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_mentioned",
+                  "state": "mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_mentioned",
+                  "state": "mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-12-06",
-                  "state": "not_mentioned",
+                  "state": "mentioned",
                   "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
-                  "state": "not_mentioned",
+                  "state": "mentioned",
                   "rivalNamed": true
                 }
               ],
               "count": {
-                "k": 0,
+                "k": 4,
                 "n": 4
               },
               "rivalCount": {

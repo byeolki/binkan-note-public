@@ -270,6 +270,41 @@ describe('worklist', () => {
     }
   });
 
+  it('orders grid rows clear, then possible, then no gap, keeping question order within ties', () => {
+    const base = sampleSpec();
+    const [category] = base.categories;
+    if (category === undefined) throw new Error('sample has a category');
+    const bySlug = (slug: string) => {
+      const found = category.questions.find((q) => q.slug === slug);
+      if (found === undefined) throw new Error(`no question ${slug}`);
+      return found;
+    };
+    const spec: StoreSpec = {
+      ...base,
+      categories: [
+        {
+          ...category,
+          questions: [
+            { slug: 'q-lonely', text: '혼자 가기 좋은 카페', score: 10 },
+            ...['q-study', 'q-dessert', 'q-premium', 'q-best', 'q-out'].map(bySlug),
+          ],
+        },
+      ],
+      answers: (week, slug) =>
+        slug === 'q-lonely'
+          ? SURFACES.map((surface) => ({ model: surface.id, entities: [BRAND.id] }))
+          : base.answers(week, slug),
+    };
+    const w = worklistOf(deriveSite(inputsFor(storeDir(spec))).worklists, BRAND.id);
+    expect(w.grid.map((row) => row.questionSlug)).toEqual([
+      'q-dessert',
+      'q-premium',
+      'q-best',
+      'q-study',
+      'q-lonely',
+    ]);
+  });
+
   it('lists clear then possible gaps, by GenRank score within a verdict', () => {
     const w = worklist();
     expect(w.gaps.map((gap) => [gap.question.slug, gap.verdict])).toEqual([
@@ -312,12 +347,12 @@ describe('worklist', () => {
     expect(w.category.rank).toBeLessThanOrEqual(w.category.totalRanked);
   });
 
-  it('quotes rival spans verbatim with keyword tags', () => {
+  it('quotes rival spans with raw offsets and keyword tags', () => {
     const best = gapOf(worklist(), 'q-best');
     expect(best.quotes.length).toBeGreaterThan(0);
     for (const quote of best.quotes) {
       expect(quote.text).toContain(quote.rival.name);
-      expect(quote.end - quote.start).toBe(quote.text.length);
+      expect(quote.end - quote.start).toBeGreaterThanOrEqual(quote.text.length);
     }
     expect(best.quotes[0]?.rival.id).toBe(LEAD.id);
     expect(best.quotes[0]?.attributeTags).toContain('가격');
@@ -668,5 +703,51 @@ describe('answers whose text names the brand', () => {
         featured: { entityId: BRAND.id, categoryKey: CATEGORY, gate: 'clear' },
       }).success,
     ).toBe(true);
+  });
+});
+
+describe('one page record per URL', () => {
+  const RANKING_TITLE = '카페 BEST 5';
+
+  /** q-premium cites the unknown page with a ranking title; q-best cites it bare. */
+  function specWithTitledCitation(): StoreSpec {
+    const base = sampleSpec();
+    return {
+      ...base,
+      answers: (week, slug) =>
+        base.answers(week, slug)?.map((answer) =>
+          slug === 'q-premium'
+            ? {
+                ...answer,
+                citations: (answer.citations ?? []).map((citation) =>
+                  citation.url === URLS.unknown
+                    ? { ...citation, title: RANKING_TITLE, type: 'other' }
+                    : citation,
+                ),
+              }
+            : answer,
+        ) ?? null,
+    };
+  }
+
+  it('labels a URL the same in every panel when questions cite it with different titles', () => {
+    // Every cited page is shown, so the unknown page reaches the panels and the actions.
+    const curated = sampleCurated({
+      pageCheck: { topPagesPerGapQuestion: 10, reachThreshold: 0.4 },
+    });
+    const site = deriveSite(inputsFor(storeDir(specWithTitledCitation()), { curated }));
+    expect(DerivedSiteSchema.safeParse(site).success).toBe(true);
+    const w = worklistOf(site.worklists, BRAND.id);
+    for (const slug of ['q-best', 'q-premium']) {
+      expect(gapOf(w, slug).sources.unclassifiedPages).toBe(0);
+    }
+    const unknownPages = site.worklists
+      .flatMap((worklist) => worklist.gaps)
+      .flatMap((gap) => gap.sources.groups.flatMap((group) => group.pages))
+      .filter((page) => page.url === URLS.unknown);
+    expect(unknownPages.length).toBeGreaterThan(0);
+    for (const page of unknownPages) {
+      expect(page).toMatchObject({ title: RANKING_TITLE, label: 'comparison_site' });
+    }
   });
 });

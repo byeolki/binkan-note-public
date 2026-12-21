@@ -2,6 +2,7 @@
  * The analysis entry point: turns the raw store, page checks and curated config into the one
  * JSON file the site reads (`DerivedSite`). Pure apart from reading through the injected stores.
  */
+import type { QuestionResult } from '@contracts/api-schemas.ts';
 import type {
   BrandHostMap,
   BrandIndexEntry,
@@ -12,6 +13,7 @@ import type {
   DerivedSite,
   EntityId,
   GapItem,
+  GapVerdict,
   Manifest,
   MentionGridCell,
   MentionGridRow,
@@ -46,9 +48,11 @@ import { sitePageCheck } from './page-checks.ts';
 import { attributeTags, findQuote } from './quotes.ts';
 import { readRawView, type CategoryView, type RawView } from './raw-view.ts';
 import { partitionScope } from './scope.ts';
-import { buildSourcePanel } from './source-panel.ts';
+import { buildSourcePanel, resolvePageMeta, type PageMetaMap } from './source-panel.ts';
 import { changeTest, rankNoiseBand, wilson } from './stats.ts';
 import { textMentionsNotCounted, textNamesBrand } from './text-mentions.ts';
+
+type QuestionResponse = QuestionResult['responses'][number];
 
 const GENRANK_BASE = 'https://www.genrank.com/ko-kr';
 
@@ -93,6 +97,7 @@ interface SiteContext {
   surfaceNames: Map<SurfaceId, string>;
   brandRef: (id: EntityId) => BrandRef;
   keeperOf: (id: EntityId) => EntityId;
+  pageMeta: PageMetaMap;
 }
 
 function entityAliases(raw: RawStore, id: EntityId): readonly string[] {
@@ -263,6 +268,7 @@ function gapItem(
     (answer) => !textNamesBrand(answer.response.response_text ?? '', brand.ref.id, brands),
   );
   const { panel, actionableShare } = buildSourcePanel(evidenceAnswers, {
+    pageMeta: site.pageMeta,
     classify: {
       brandId: brand.ref.id,
       categoryBrandIds: category.covered.map((covered) => covered.ref.id),
@@ -320,6 +326,33 @@ function compareGaps(a: GapItem, b: GapItem): number {
     shareOf(b.actionableShare) - shareOf(a.actionableShare) ||
     (a.question.slug < b.question.slug ? -1 : a.question.slug > b.question.slug ? 1 : 0)
   );
+}
+
+const GRID_VERDICT_ORDER: Readonly<Record<GapVerdict, number>> = { clear: 0, possible: 1, none: 2 };
+
+/**
+ * Grid rows in reading order: clear gaps, then possible gaps, then rows without a gap. Within a
+ * verdict the stronger evidence comes first (more surfaces naming rivals, then fewer naming the
+ * brand); remaining ties keep GenRank's question order.
+ */
+function orderGrid(
+  rows: readonly MentionGridRow[],
+  assessments: readonly GapAssessment[],
+): MentionGridRow[] {
+  const entries = rows.map((row, index) => {
+    const assessment = assessments[index];
+    if (assessment === undefined) throw new Error(`no assessment for ${row.questionSlug}`);
+    return { row, index, assessment };
+  });
+  return entries
+    .sort(
+      (a, b) =>
+        GRID_VERDICT_ORDER[a.assessment.verdict] - GRID_VERDICT_ORDER[b.assessment.verdict] ||
+        b.assessment.rivalSurfaces - a.assessment.rivalSurfaces ||
+        a.assessment.brandSurfaces - b.assessment.brandSurfaces ||
+        a.index - b.index,
+    )
+    .map((entry) => entry.row);
 }
 
 function windowOf(site: SiteContext) {
@@ -444,7 +477,7 @@ function buildWorklist(
     window: windowOf(site),
     notes: notesFor(site, site.windowWeeks),
     categoryRate: wilson(categoryCount),
-    grid,
+    grid: orderGrid(grid, assessments),
     rankSeries: series,
     rankNoiseBand: rankNoiseBand(series.map((point) => point.rank)),
     change: changeResult(site, inScope, brandId),
@@ -504,6 +537,25 @@ function siteManifest(raw: RawStore, options: DeriveOptions): Manifest {
   };
 }
 
+/** Every answered response of the curated categories, in a stable order: category, question, week, surface. */
+function* curatedResponses(
+  view: RawView,
+  categoryKeys: readonly string[],
+  surfaceIds: readonly SurfaceId[],
+): Generator<QuestionResponse> {
+  for (const key of categoryKeys) {
+    for (const question of view.categories.get(key)?.answers ?? []) {
+      for (const week of [...question.weeks.keys()].sort()) {
+        const answers = question.weeks.get(week);
+        for (const surfaceId of surfaceIds) {
+          const answer = answers?.get(surfaceId);
+          if (answer?.state === 'answered') yield answer.response;
+        }
+      }
+    }
+  }
+}
+
 function currentSurfaces(view: RawView): Surface[] {
   return view.surfaces.map((surface) => ({ ...surface }));
 }
@@ -519,18 +571,18 @@ export type UngatedSite = Omit<DerivedSite, 'featured'>;
  * @throws MissingRawDataError when a curated category or a required record is not in the store.
  */
 export function assembleSite(inputs: DeriveInputs, options: DeriveOptions = {}): UngatedSite {
-  const view = readRawView(
-    inputs.raw,
-    inputs.curated.categories.map((category) => category.key),
-  );
+  const categoryKeys = inputs.curated.categories.map((category) => category.key);
+  const view = readRawView(inputs.raw, categoryKeys);
+  const surfaceIds = view.surfaces.map((surface) => surface.id);
   const site: SiteContext = {
     view,
     inputs,
     windowWeeks: view.keptWeeks.slice(-WINDOW_WEEKS),
-    surfaceIds: view.surfaces.map((surface) => surface.id),
+    surfaceIds,
     surfaceNames: new Map(view.surfaces.map((surface) => [surface.id, surface.name])),
     brandRef: makeBrandRef(view),
     keeperOf: (id) => resolveEntity(view.idAlias, id),
+    pageMeta: resolvePageMeta(curatedResponses(view, categoryKeys, surfaceIds)),
   };
   const categories = inputs.curated.categories.map((config) => categoryContext(site, config));
   const worklists = categories.flatMap((category) =>

@@ -36,8 +36,8 @@ export const MIN_LATIN_ALNUM_CHARS = 3;
 /** Longest quote taken from an answer, in UTF-16 code units (JavaScript string length). */
 export const QUOTE_MAX_CHARS = 200;
 /**
- * A quote needs at least this many letters besides brand names, markup and links; a bare name, a
- * bold label or "1위 BBQ: 약 2,316개점" falls below it and is used only when nothing else names
- * the brand.
+ * A quote needs at least this many letters besides brand names, markup and links; a list of names,
+ * a bold label or "1위 BBQ: 약 2,316개점" falls below it and is used only when nothing else names
+ * the brand. A segment with fewer letters besides the quoted brand's own name is never quoted.
  */
 export const MIN_QUOTE_CONTENT_LETTERS = 6;

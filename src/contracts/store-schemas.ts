@@ -586,7 +586,8 @@ const SourcePanelSchema = z
     { error: "coverage must count this panel's pages (not_run pages excluded)" },
   );
 
-const QuoteSpanSchema = z
+/** Exported for its contract test; `DerivedSiteSchema` is the entry point. */
+export const QuoteSpanSchema = z
   .strictObject({
     surfaceId: z.string().min(1),
     week: WeekStartSchema,
@@ -597,9 +598,16 @@ const QuoteSpanSchema = z
     attributeTags: z.array(z.string()),
     genrankUrl: z.url(),
   })
-  .refine((quote) => quote.start < quote.end && quote.end - quote.start === quote.text.length, {
-    error: 'start/end must be offsets of the verbatim quote text',
-  });
+  // The text is the raw span with Markdown markup removed, so it may be shorter, never longer.
+  .refine(
+    (quote) =>
+      quote.start < quote.end &&
+      quote.text.length > 0 &&
+      quote.text.length <= quote.end - quote.start,
+    {
+      error: 'start/end must cover the raw span the quote text was cleaned from',
+    },
+  );
 
 const EvidenceRefSchema = z.strictObject({
   questionSlug: z.string().min(1),
