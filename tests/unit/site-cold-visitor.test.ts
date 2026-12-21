@@ -100,10 +100,8 @@ describe('audit rate base and no-gap state (C1)', () => {
 
 describe('hero (C3)', () => {
   it('says who measures, which AIs, the scope and no rank promise', () => {
-    expect(
-      subHeadline({ surfaceNames: ['ChatGPT', 'Claude'], categoryCount: 12, coveredTopN: 30 }),
-    ).toBe(
-      'GenRank.com이 매주 AI 2곳(ChatGPT, Claude)에 같은 질문을 묻고 모은 답변으로 만듭니다. 12개 카테고리의 GenRank 순위 상위 30개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.',
+    expect(subHeadline({ surfaceCount: 6, categoryCount: 12, coveredTopN: 30 })).toBe(
+      'GenRank.com이 매주 AI 6곳에 같은 질문을 물어 모은 답변으로 12개 카테고리 GenRank 상위 30개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.',
     );
   });
 });

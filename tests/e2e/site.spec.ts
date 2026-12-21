@@ -21,6 +21,7 @@ import {
   noGapLine,
   outOfScopeTag,
   rateBaseLine,
+  statLineParts,
 } from '../../src/components/copy.ts';
 import { outOfScopeId } from '../../src/components/site-data.ts';
 import type { DerivedSite, Worklist } from '../../src/contracts/types.ts';
@@ -266,10 +267,17 @@ test.describe('first visit flow', () => {
     await page.goto('/');
     await expect(page.locator('h1')).toHaveText(HEADLINE);
     await expect(page.getByTestId('sub-headline')).toContainText(
-      `AI ${String(site.surfaces.length)}곳(${site.surfaces.map((s) => s.name).join(', ')})`,
+      `AI ${String(site.surfaces.length)}곳에 같은 질문을`,
     );
     await expect(page.getByTestId('sub-headline')).toContainText('순위 상승을 약속하지 않습니다.');
     await expect(page.getByTestId('blank-note')).toBeVisible();
+    await expect(page.getByTestId('featured-stat')).toHaveText(
+      statLineParts({
+        questions: featured.grid.length,
+        clearGaps: featured.gaps.filter((g) => g.verdict === 'clear').length,
+        possibleGaps: featured.gaps.filter((g) => g.verdict === 'possible').length,
+      }).join(' · '),
+    );
     // Edition and attribution sit in the first viewport, once, in the site header.
     await expect(page.getByTestId('header-edition')).toBeInViewport();
     await expect(page.getByTestId('finding')).toHaveText(

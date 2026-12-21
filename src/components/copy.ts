@@ -26,16 +26,17 @@ export const HEADLINE =
   'AI 답변에서 우리 브랜드만 빠진 질문과, 그 답변이 인용한 페이지를 보여 줍니다';
 
 /**
- * The landing sub-headline: who measures, which AIs, the covered scope and no rank promise. The
- * AI names come from the site's surfaces, so a panel change cannot leave the line stale.
+ * The landing sub-headline: who measures, how many AIs, the covered scope and no rank promise. The
+ * AI count comes from the site's surfaces, so a panel change cannot leave the line stale; the grid
+ * header right below and the about page name each AI.
  */
 export function subHeadline(input: {
-  surfaceNames: readonly string[];
+  surfaceCount: number;
   categoryCount: number;
   coveredTopN: number;
 }): string {
-  const { surfaceNames, categoryCount, coveredTopN } = input;
-  return `GenRank.com이 매주 AI ${String(surfaceNames.length)}곳(${surfaceNames.join(', ')})에 같은 질문을 묻고 모은 답변으로 만듭니다. ${String(categoryCount)}개 카테고리의 GenRank 순위 상위 ${String(coveredTopN)}개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.`;
+  const { surfaceCount, categoryCount, coveredTopN } = input;
+  return `GenRank.com이 매주 AI ${String(surfaceCount)}곳에 같은 질문을 물어 모은 답변으로 ${String(categoryCount)}개 카테고리 GenRank 상위 ${String(coveredTopN)}개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.`;
 }
 
 /** The one line under the landing case title that ties the name to the grid's blank cells. */
@@ -432,6 +433,33 @@ export function findingSentence(input: {
   const question = `「${cappedQuestion(topGap.questionText)}」 질문에서`;
   const where = topGap.verdict === 'clear' ? question : `격차 가능성이 있는 ${question}`;
   return `${lead} ${where} 비교 브랜드 가운데 값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
+}
+
+/**
+ * The landing case's stat line in parts: ["질문 6개 중 분명한 격차 4개", "격차 가능성 2개"], read
+ * joined by " · ". Same counts as the finding sentence, so the two never disagree.
+ */
+export function statLineParts(input: {
+  questions: number;
+  clearGaps: number;
+  possibleGaps: number;
+}): string[] {
+  const { questions, clearGaps, possibleGaps } = input;
+  const parts = [
+    ...(clearGaps > 0 ? [`분명한 격차 ${String(clearGaps)}개`] : []),
+    ...(possibleGaps > 0 ? [`격차 가능성 ${String(possibleGaps)}개`] : []),
+  ];
+  const [first = '격차 없음', ...rest] = parts;
+  return [`질문 ${String(questions)}개 중 ${first}`, ...rest];
+}
+
+/** The stat line parts for one worklist. */
+export function worklistStatParts(worklist: Pick<Worklist, 'grid' | 'gaps'>): string[] {
+  return statLineParts({
+    questions: worklist.grid.length,
+    clearGaps: worklist.gaps.filter((gap) => gap.verdict === 'clear').length,
+    possibleGaps: worklist.gaps.filter((gap) => gap.verdict === 'possible').length,
+  });
 }
 
 /** The finding for one worklist, from the fields its audit page shows. */

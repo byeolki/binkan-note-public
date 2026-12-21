@@ -299,6 +299,18 @@ export function nextGap(worklist: Worklist, questionSlug: string): GapItem | und
   return worklist.gaps[position + 1];
 }
 
+/** Whether any grid row carries comparison-brand counts, which adds the second line to each cell. */
+export function gridShowsRival(worklist: Pick<Worklist, 'grid'>): boolean {
+  return worklist.grid.some((row) =>
+    row.bySurface.some((surface) => surface.rivalCount !== undefined),
+  );
+}
+
+/** Weeks counted in the grid window, from the first cell; every cell spans the same window. */
+export function gridWindowWeeks(worklist: Pick<Worklist, 'grid'>): number {
+  return worklist.grid[0]?.bySurface[0]?.weeks.length ?? 0;
+}
+
 /** Verdict of the gap on a question, or undefined when the question has no gap. */
 export function gapVerdictFor(worklist: Worklist, questionSlug: string): GapVerdict | undefined {
   return worklist.gaps.find((gap) => gap.question.slug === questionSlug)?.verdict;
