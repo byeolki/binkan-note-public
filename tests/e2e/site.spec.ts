@@ -33,8 +33,8 @@ const STALE_TEXT = '빌드 시점에 더 새로운 에디션이 있었지만 아
 const SAMPLE_BANNER = '샘플 데이터 (실제 GenRank.com 최신 데이터 아님)';
 const SCREENS_DIR = 'test-results/screens';
 const DESKTOP_FOLD = 800;
-// --color-pencil; reserved for verdict badges.
-const PENCIL_RGB = 'rgb(181, 50, 30)';
+// --color-gap; reserved for verdict badges.
+const GAP_RGB = 'rgb(217, 45, 32)';
 
 const site = JSON.parse(readFileSync(SITE_JSON, 'utf8')) as DerivedSite;
 const { manifest } = site;
@@ -185,6 +185,13 @@ function expectedBlockWeeks(route: string): Record<string, string[]> {
   return weeks;
 }
 
+/** Waits for the webfont, so a measurement does not depend on whether a subset had loaded. */
+async function fontsLoaded(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+}
+
 async function screenshot(page: Page, projectName: string, name: string): Promise<void> {
   await page.screenshot({ path: `${SCREENS_DIR}/${projectName}-${name}.png`, fullPage: true });
 }
@@ -297,6 +304,7 @@ test.describe('first visit flow', () => {
       `「${cappedQuestion(firstGap.question.text)}」`,
     );
     if (info.project.name === 'desktop-1280') {
+      await fontsLoaded(page);
       const headline = await page.locator('h1').evaluate((h) => ({
         height: h.getBoundingClientRect().height,
         lineHeight: Number.parseFloat(getComputedStyle(h).lineHeight),
@@ -547,8 +555,8 @@ test.describe('first visit flow', () => {
         'href',
         question.genrankUrl,
       );
-      // Greyed: --color-muted, not the pen colour of the grid's question links.
-      expect(await row.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(86, 99, 94)');
+      // Greyed: --color-muted, not the ink of the grid's question links.
+      expect(await row.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(91, 100, 104)');
     }
     // The rows come after the grid, not inside its table.
     await expect(page.locator('table.mention-grid [data-out-of-scope]')).toHaveCount(0);
@@ -583,17 +591,17 @@ test.describe('first visit flow', () => {
     page,
   }, info) => {
     await page.goto(featuredAudit);
-    const pen = 'rgb(43, 70, 194)';
+    const ink = 'rgb(20, 24, 26)';
     for (const link of await page
       .locator('[data-block="grid"] .question-link, [data-block="gaps"] .question-link')
       .all()) {
-      expect(await link.evaluate((a) => getComputedStyle(a).color)).toBe(pen);
+      expect(await link.evaluate((a) => getComputedStyle(a).color)).toBe(ink);
     }
     for (const out of await page
       .locator('[data-block="grid"] [data-genrank-link], [data-block="gaps"] [data-genrank-link]')
       .all()) {
       await expect(out).toHaveAttribute('target', '_blank');
-      expect(await out.evaluate((a) => getComputedStyle(a).color)).not.toBe(pen);
+      expect(await out.evaluate((a) => getComputedStyle(a).color)).not.toBe(ink);
     }
     if (info.project.name === 'mobile-390') {
       const heights = await page
@@ -642,13 +650,13 @@ test.describe('first visit flow', () => {
     for (const route of ['/', featuredAudit, `${featuredAudit}q/${firstGap.question.slug}/`]) {
       await page.goto(route);
       const offenders = await page.locator('body *').evaluateAll(
-        (nodes, pencil) =>
+        (nodes, gap) =>
           nodes
             .filter((n) => n.closest('.verdict') === null && n.childElementCount === 0)
             .filter((n) => (n.textContent ?? '').trim() !== '')
-            .filter((n) => getComputedStyle(n).color === pencil)
+            .filter((n) => getComputedStyle(n).color === gap)
             .map((n) => n.textContent),
-        PENCIL_RGB,
+        GAP_RGB,
       );
       expect(offenders, route).toEqual([]);
     }

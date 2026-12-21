@@ -20,6 +20,11 @@ const { title, description } = Astro.props;
 const { manifest } = getSite();
 const { provenance } = manifest;
 const pageTitle = title === '' ? '빈칸노트' : `${title} | 빈칸노트`;
+const FONT_DIR = '/fonts/pretendard-1.3.9';
+// Kept apart from the main bundle so the font CSS caches on its own with the font files.
+const FONT_STYLESHEET = `${FONT_DIR}/pretendard.css`;
+// Subset 91 holds basic Latin and the digits, which every page renders in its first screen.
+const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset.91.woff2`;
 ---
 
 <html lang="ko">
@@ -28,6 +33,8 @@ const pageTitle = title === '' ? '빈칸노트' : `${title} | 빈칸노트`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={FONT_PRELOAD} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="stylesheet" href={FONT_STYLESHEET} />
     {description !== undefined && <meta name="description" content={description} />}
   </head>
   <body>

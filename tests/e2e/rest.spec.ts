@@ -102,6 +102,13 @@ async function expectActionText(item: Locator, action: Worklist['actions'][numbe
   expect(order).toEqual(['title', 'why', 'how']);
 }
 
+/** Waits for the webfont, so a measurement does not depend on whether a subset had loaded. */
+async function fontsLoaded(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+}
+
 async function search(page: Page, query: string): Promise<void> {
   const input = page.locator('[data-search-input]').first();
   await input.fill(query);
@@ -596,6 +603,7 @@ test.describe('grid rival side', () => {
       '/about/#benchmark',
     );
     if (info.project.name === 'desktop-1280') {
+      await fontsLoaded(page);
       const lines = await legend.evaluate((el) => {
         const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
         return Math.round(el.getBoundingClientRect().height / lineHeight);
@@ -701,6 +709,7 @@ test.describe('landing first screen and 404', () => {
       test.skip(info.project.name !== 'desktop-1280', 'desktop fold only');
       await page.goto('/');
       if (font === 'wider') await page.addStyleTag({ content: WIDER_TEXT });
+      await fontsLoaded(page);
       const firstRow = page.locator('[data-block="grid"] tbody tr').first();
       const top = await firstRow.evaluate(
         (row) => row.getBoundingClientRect().top + window.scrollY,
