@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { loadRaw, readQuestionResult } from '@contracts/index';
 import { brandTerms, prepareTerms, type BrandTerms } from '../../src/analysis/mention.ts';
-import { attributeTags, findQuote, segmentAnswer } from '../../src/analysis/quotes.ts';
+import { attributeTags, cleanQuote, findQuote, segmentAnswer } from '../../src/analysis/quotes.ts';
 import { QUOTE_MAX_CHARS } from '../../src/analysis/constants.ts';
 
 const ANSWER = [
@@ -47,6 +47,11 @@ function expectVerbatim(source: string, span: { text: string; start: number; end
   expect(span.text.length).toBeLessThanOrEqual(QUOTE_MAX_CHARS);
 }
 
+function expectRawSpan(source: string, span: { text: string; start: number; end: number }) {
+  expect(cleanQuote(source.slice(span.start, span.end))).toBe(span.text);
+  expect(span.text.length).toBeLessThanOrEqual(QUOTE_MAX_CHARS);
+}
+
 function quoteOf(source: string, name: string, names: string[]): string | null {
   return findQuote(source, name, brandsOf(names))?.text ?? null;
 }
@@ -88,22 +93,25 @@ describe('segments', () => {
 describe('quotes', () => {
   it('returns the first sentence or list item naming the rival', () => {
     const quote = findQuote(ANSWER, '컴포즈커피', brandsOf(['컴포즈커피']));
-    expect(quote?.text).toBe('**컴포즈커피**: 저렴한 가격과 전국 매장 수가 강점');
-    if (quote) expectVerbatim(ANSWER, quote);
+    expect(quote?.text).toBe('컴포즈커피: 저렴한 가격과 전국 매장 수가 강점');
+    expect(ANSWER.slice(quote?.start, quote?.end)).toBe(
+      '**컴포즈커피**: 저렴한 가격과 전국 매장 수가 강점',
+    );
+    if (quote) expectRawSpan(ANSWER, quote);
   });
 
   it('returns null when the rival is not in the text', () => {
     expect(quoteOf(ANSWER, '투썸플레이스', ['투썸플레이스'])).toBeNull();
   });
 
-  it('skips bare names, bold labels and table rows when a sentence names the brand', () => {
+  it('never quotes a bare name, a bold label or a table row', () => {
     const source = [
       '**버거킹**',
       '| 1 | 버거킹 | 400곳 |',
       '버거킹은 와퍼가 대표 메뉴입니다.',
     ].join('\n');
     expect(quoteOf(source, '버거킹', ['버거킹'])).toBe('버거킹은 와퍼가 대표 메뉴입니다.');
-    expect(quoteOf('**버거킹**\n| 1 | 버거킹 | 400곳 |', '버거킹', ['버거킹'])).toBe('**버거킹**');
+    expect(quoteOf('**버거킹**\n| 1 | 버거킹 | 400곳 |', '버거킹', ['버거킹'])).toBeNull();
   });
 
   it('skips citation lines', () => {
@@ -129,13 +137,13 @@ describe('quotes', () => {
     ].join('\n');
     const quote = findQuote(source, '피클스', brandsOf(['피클스']));
     expect(quote?.text).toBe(
-      '### 피클스\n\n- 수제 피클을 곁들인 버거가 유명합니다.\n- 매장이 넓고 조용합니다.',
+      '피클스\n\n수제 피클을 곁들인 버거가 유명합니다.\n매장이 넓고 조용합니다.',
     );
-    if (quote) expectVerbatim(source, quote);
+    if (quote) expectRawSpan(source, quote);
     const long = `### 피클스\n${'버거 설명 '.repeat(60)}`;
     const cut = findQuote(long, '피클스', brandsOf(['피클스']));
-    expect(cut?.text.startsWith('### 피클스\n버거 설명')).toBe(true);
-    if (cut) expectVerbatim(long, cut);
+    expect(cut?.text.startsWith('피클스\n버거 설명')).toBe(true);
+    if (cut) expectRawSpan(long, cut);
   });
 
   it("stops a heading quote at a table, so other brands' rows stay out", () => {
@@ -147,11 +155,11 @@ describe('quotes', () => {
       '| 다른버거 | 가격이 저렴합니다 |',
     ].join('\n');
     const quote = findQuote(source, '피클스', brands);
-    expect(quote?.text).toBe('### 1. 피클스\n수제 피클을 곁들인 버거가 유명합니다.');
-    if (quote) expectVerbatim(source, quote);
+    expect(quote?.text).toBe('1. 피클스\n수제 피클을 곁들인 버거가 유명합니다.');
+    if (quote) expectRawSpan(source, quote);
     const spaced = source.replace('다.\n|', '다.\n\n|');
     expect(findQuote(spaced, '피클스', brands)?.text).toBe(
-      '### 1. 피클스\n수제 피클을 곁들인 버거가 유명합니다.',
+      '1. 피클스\n수제 피클을 곁들인 버거가 유명합니다.',
     );
   });
 
@@ -192,7 +200,7 @@ describe('quotes', () => {
       { id: 'mega', terms: prepareTerms(['메가엠지씨커피']) },
     ]);
     expect(quote).not.toBeNull();
-    if (quote) expectVerbatim(source, quote);
+    if (quote) expectRawSpan(source, quote);
   });
 });
 
@@ -202,9 +210,9 @@ describe('quotes on real markdown answers', () => {
   it('quotes a sentence, not the table row, from a table answer', () => {
     const answer = real(chicken, 'openai/gpt-6-luna');
     expect(quoteOf(answer.text, 'BBQ', answer.entities)).toBe(
-      '즉, **매장 수로는 BBQ·BHC·교촌이 상위권**이에요.',
+      '즉, 매장 수로는 BBQ·BHC·교촌이 상위권이에요.',
     );
-    expect(quoteOf(answer.text, '자담치킨', answer.entities)).toBe('| 10 | 자담치킨 | 793개 |');
+    expect(quoteOf(answer.text, '자담치킨', answer.entities)).toBeNull();
   });
 
   it('passes over "1위 BBQ: 약 2,316개점" for a sentence with content', () => {
@@ -214,9 +222,9 @@ describe('quotes on real markdown answers', () => {
     );
   });
 
-  it('never quotes a citation line and falls back to a table row only when nothing else names the brand', () => {
+  it('gives no quote when only a citation line or a table row names the brand', () => {
     const answer = real(chicken, 'serpapi/naver-ai-mode');
-    expect(quoteOf(answer.text, '다사랑', answer.entities)).toBe('| 3 | 교촌치킨 | 다사랑 |');
+    expect(quoteOf(answer.text, '다사랑', answer.entities)).toBeNull();
   });
 
   it('quotes the sentence before the heading-and-link block', () => {
@@ -226,17 +234,29 @@ describe('quotes on real markdown answers', () => {
     );
   });
 
-  it('keeps every quote verbatim, within 200 characters and free of scraper tokens', () => {
+  it('keeps every quote a cleaned raw span, within 200 characters, free of markup and scraper tokens', () => {
     const names = [...new Set(REAL.flatMap((answer) => answer.entities))];
     for (const answer of REAL) {
       for (const name of answer.entities) {
         const quote = findQuote(answer.text, name, brandsOf(names));
         if (!quote) continue;
-        expectVerbatim(answer.text, quote);
+        expectRawSpan(answer.text, quote);
         expect(quote.text).not.toMatch(ARTEFACT);
         expect(quote.text).not.toMatch(/^\[\d+\] \[/u);
+        expect(quote.text).not.toMatch(/\*\*|^\||^#/u);
       }
     }
+  });
+});
+
+describe('cleanQuote', () => {
+  it('removes emphasis, inline code and line-start heading and list markers', () => {
+    expect(cleanQuote('**스타벅스**는 __좌석__이 *넓고* `앱`이 편합니다.')).toBe(
+      '스타벅스는 좌석이 넓고 앱이 편합니다.',
+    );
+    expect(cleanQuote('## 1. 스타벅스\n- 좌석이 넓습니다.\n* 앱 주문')).toBe(
+      '1. 스타벅스\n좌석이 넓습니다.\n앱 주문',
+    );
   });
 });
 

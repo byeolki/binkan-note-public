@@ -1,6 +1,7 @@
 /**
- * Quotes and attribute tags from answer text (design 2.7). Quotes are verbatim substrings of
- * `response_text`, so `text === source.slice(start, end)` always holds.
+ * Quotes and attribute tags from answer text (design 2.7). A quote's `start`/`end` mark a raw span
+ * of `response_text` and its text is that span with Markdown markup removed, so
+ * `cleanQuote(source.slice(start, end)) === text` always holds.
  */
 import type { EntityId } from '@contracts/types.ts';
 import { MIN_QUOTE_CONTENT_LETTERS, QUOTE_MAX_CHARS } from './constants.ts';
@@ -13,7 +14,7 @@ import {
   type PreparedText,
 } from './mention.ts';
 
-/** A verbatim span of a source text. */
+/** A span of a source text: `text` is `source.slice(start, end)`, or its `cleanQuote` for a quote. */
 export interface TextSpan {
   text: string;
   start: number;
@@ -43,6 +44,8 @@ const LINK_ONLY = /^(?:\[[\d,\s]+\]\s*)*(?:\[[^\]]*\]\([^)]*\)[\s,.;]*)+$|^<?htt
 const LINK_TARGET = /\]\([^)]*\)/gu;
 const BARE_URL = /https?:\/\/\S+/gu;
 const LETTER = /\p{L}/gu;
+const EMPHASIS_MARKER = /\*\*|__|[*`]/gu;
+const LINE_START_MARKER = /^[ \t]*(?:#{1,6}[ \t]+|(?:[-*•·]|\d{1,2}[.)])[ \t]+)/gmu;
 // Google AI Overview scraper tokens: "[강조 표시 시작]" markers and ids like "_o3Yda9D6BIPR5NoPzP226Aw_29".
 const ARTEFACT_SOURCE = String.raw`\[강조 표시 (?:시작|끝)\]|(?<![\p{L}\p{N}])_[A-Za-z0-9_-]{12,}_\d{1,3}(?![\p{L}\p{N}])`;
 const ARTEFACT = new RegExp(ARTEFACT_SOURCE, 'u');
@@ -149,7 +152,7 @@ function segmentsOf(source: string, lines: readonly (Line | null)[]): Segment[] 
 }
 
 /**
- * Splits an answer into list items and sentences, each at most 200 characters, with offsets into
+ * Splits an answer into list items and sentences, each at most 200 characters, with verbatim text and offsets into
  * the source. A list item, heading or table row is one segment; other lines split after
  * sentence-ending punctuation.
  */
@@ -226,6 +229,15 @@ interface QuoteCandidate {
   tier: number;
 }
 
+/**
+ * Display text of a raw quote span: heading and list markers at the start of each line and
+ * Markdown emphasis and inline-code markers are removed, since the site shows quotes as plain
+ * text.
+ */
+export function cleanQuote(raw: string): string {
+  return raw.replace(LINE_START_MARKER, '').replace(EMPHASIS_MARKER, '').trim();
+}
+
 function candidateFor(
   source: string,
   lines: readonly (Line | null)[],
@@ -233,6 +245,8 @@ function candidateFor(
   brandId: EntityId,
   brands: readonly BrandTerms[],
 ): QuoteCandidate | null {
+  // A table row is a cell list, not a statement about the brand.
+  if (segment.kind === 'table') return null;
   const own = matchBrands(prepareText(segment.text), brands).get(brandId);
   if (own === undefined || own.matchedChars === 0) return null;
   const extended =
@@ -240,18 +254,32 @@ function candidateFor(
   const quote = withoutArtefacts(source, extended);
   if (quote === null) return null;
   const prepared = prepareText(quote.text);
-  const isListOrLink = segment.kind === 'table' || segment.kind === 'link';
+  const matches = matchBrands(prepared, brands);
+  const ownInQuote = matches.get(brandId);
+  if (
+    ownInQuote === undefined ||
+    contentLetters(prepared, [ownInQuote]) < MIN_QUOTE_CONTENT_LETTERS
+  ) {
+    return null;
+  }
+  const text = cleanQuote(quote.text);
+  if (text === '') return null;
   const hasContent =
-    !isListOrLink &&
-    contentLetters(prepared, matchBrands(prepared, brands).values()) >= MIN_QUOTE_CONTENT_LETTERS;
-  return { span: quote, tier: (own.ambiguous ? 2 : 0) + (hasContent ? 0 : 1) };
+    segment.kind !== 'link' &&
+    contentLetters(prepared, matches.values()) >= MIN_QUOTE_CONTENT_LETTERS;
+  return {
+    span: { text, start: quote.start, end: quote.end },
+    tier: (own.ambiguous ? 2 : 0) + (hasContent ? 0 : 1),
+  };
 }
 
 /**
  * The quote for one brand: the first segment naming it that says something beyond brand names
- * and markup. A sure match beats a stoplist-only one; table rows, link lines, bare names and bold
- * labels are used only when nothing better names the brand. A heading quote extends over the
- * lines below it. Segments with a scraper token inside are never quoted.
+ * and markup. A sure match beats a stoplist-only one; link lines and lists of brand names are used
+ * only when nothing better names the brand. Table rows and segments that hold little besides the
+ * brand's own name are never quoted, nor are segments with a scraper token inside. A heading quote
+ * extends over the lines below it. The returned text is cleaned (`cleanQuote`); `start`/`end` mark
+ * the raw span.
  *
  * @param brands every covered brand of the category, the quoted one included, so a name inside a
  *   longer rival name does not count.
