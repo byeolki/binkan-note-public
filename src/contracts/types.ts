@@ -422,6 +422,8 @@ export interface DerivedSite {
   brands: BrandIndexEntry[]; // every (brand, listed category) pair has a worklist
   featured: { entityId: EntityId; categoryKey: string; gate: 'clear' | 'possible' };
   worklists: Worklist[];
+  /** The source audit for `manifest.latestWeek`; absent until page audits exist for that week. */
+  audit?: SiteAudit;
 }
 
 // ---- page-check store (pipeline -> analysis) ----
@@ -482,3 +484,296 @@ export interface BrandHostMap {
   schemaVersion: 2;
   brands: Record<EntityId, { hosts: string[]; pathPrefixes: { host: string; prefix: string }[] }>;
 }
+
+// ---- page-audit store (pipeline -> analysis) ----
+/** Page types the audit tells apart; blog and community pages are where disclosures are expected. */
+export type AuditPageType =
+  'blog' | 'community' | 'video' | 'media' | 'shopping' | 'directory' | 'official' | 'other';
+/**
+ * What a reader can tell from one piece of evidence: `label_text` is a disclosure sentence on the
+ * page (Naver's 쇼핑 커넥트 header sentence included), `banner` a review-platform banner text or link,
+ * `affiliate_link_only` an affiliate link with no visible label.
+ */
+export type DisclosureClass = 'label_text' | 'banner' | 'affiliate_link_only';
+/** Most characters of a stored disclosure quote: the matching line or sentence, cut. */
+export const DISCLOSURE_QUOTE_MAX_CHARS = 120;
+/** Most characters of each stored sentence of a copied pair. */
+export const PAIR_SENTENCE_MAX_CHARS = 200;
+/** Most copied pairs kept per page per citing answer. */
+export const MAX_PAIRS_PER_PAGE_ANSWER = 3;
+/** Trigram Jaccard at or above which an answer sentence and a page sentence count as a copied pair. */
+export const COPIED_PAIR_MIN_JACCARD = 0.5;
+export interface DisclosureItem {
+  /** Detector rule name, e.g. `coupang_partners`, `platform_revu`, `affiliate_link`. */
+  rule: string;
+  class: DisclosureClass;
+  /**
+   * The line or sentence holding the hit, at most `DISCLOSURE_QUOTE_MAX_CHARS`, with phone numbers
+   * and e-mail addresses masked.
+   */
+  quote: string;
+}
+export type PageAuditOutcome = 'fetched' | 'unreachable' | 'not_checked';
+/**
+ * Why a page has no fetched text. `unreachable` pairs with `http_error`, `timeout` or
+ * `network_error`; `not_checked` with `robots`, `policy`, `not_html` or `too_large`.
+ */
+export type PageAuditReason =
+  'http_error' | 'timeout' | 'network_error' | 'robots' | 'policy' | 'not_html' | 'too_large';
+/** Language of the visible text; the disclosure rules read Korean only. */
+export type PageLanguage = 'ko' | 'other';
+/** Which signal tied a cited page to a brand named in a citing answer. All are name matches. */
+export type SellerSignal = 'website' | 'host_token' | 'blog_name' | 'branch_title';
+export interface SellerMatch {
+  entityId: EntityId;
+  name: string;
+  signal: SellerSignal;
+}
+/**
+ * A blog that names itself a business (official blog, travel agency, branch office). Stored for
+ * later use only: it does not make a page `brand_side`, which needs a brand-name match.
+ */
+export interface BusinessBlog {
+  name: string;
+  inCategory: boolean;
+}
+/**
+ * One copied pair found at fetch time, since page text is never stored. `answerSentenceIndex`
+ * indexes `splitSentences(response_text)` of that answer (src/analysis/audit), so the site can
+ * mark the full sentence; both texts here are cut to `PAIR_SENTENCE_MAX_CHARS`.
+ */
+export interface StoredCopiedPair {
+  questionSlug: string;
+  surfaceId: SurfaceId;
+  answerSentenceIndex: number;
+  answerSentence: string;
+  pageSentence: string;
+  jaccard: number;
+}
+/**
+ * The audit of one cited page in one edition, stored as
+ * `pageaudit/{week}/{sha1(normalizeAuditUrl(url))}.json` (`pageAuditPath`). Records are per
+ * edition and never reused across editions. Holds flags, short quotes and paired sentences only;
+ * page text is never stored.
+ *
+ * Text evidence (`disclosures`, `pairs`, `brandMentions`, blog-name seller matches, `businessBlog`,
+ * `bannerImageCandidate`) exists only when `outcome` is `fetched`. A value that was not captured
+ * (records converted from the kill test) is null, never guessed: `fetchedAt`, `textChars`,
+ * `title`, `contentHash`, `language` and `brandMentions`. `stale` is true when `publishDate` lies
+ * more than two years before `week`.
+ */
+export interface PageAudit {
+  schemaVersion: 2;
+  url: string;
+  week: WeekStart;
+  fetchedAt: string | null;
+  outcome: PageAuditOutcome;
+  reason?: PageAuditReason; // required unless fetched
+  httpStatus: number | null;
+  pageType: AuditPageType;
+  /** Visible characters of the cited unit's text, whitespace removed. */
+  textChars: number | null;
+  /** Fetched, but too little visible text to read without running scripts. */
+  scriptRendered: boolean;
+  title: string | null;
+  /** SHA-1 of the normalized visible text, to tell a changed page between editions. */
+  contentHash: string | null;
+  language: PageLanguage | null;
+  publishDate: string | null;
+  stale: boolean;
+  disclosures: DisclosureItem[];
+  sellerOwned: SellerMatch[];
+  businessBlog: BusinessBlog | null;
+  /** Brands named in the citing answers whose aliases the page text contains. */
+  brandMentions: EntityId[] | null;
+  /** A banner-shaped image or sticker at the top or end of the post: a disclosure the text rules cannot read. */
+  bannerImageCandidate: boolean;
+  /** At most `MAX_PAIRS_PER_PAGE_ANSWER` per (questionSlug, surfaceId). */
+  pairs: StoredCopiedPair[];
+}
+/** Read-only view over one edition's page audits; implemented by loadPageAudits(root, week). */
+export interface PageAuditStore {
+  week: WeekStart;
+  /** Looks up by the cited URL, normalized the same way as the file name. */
+  get(url: string): PageAudit | null;
+  all(): readonly PageAudit[];
+}
+
+// ---- derived audit (analysis -> site) ----
+/**
+ * One class per cited page, first match wins, in this order: `disclosed` (label_text or banner),
+ * `brand_side` (a brand-name match with a brand the citing answers name), `affiliate_link_only`,
+ * `no_text_label` (read in Korean, no text label found), `unreachable`, `not_checked` (robots,
+ * policy, not HTML, too large, script-rendered, not Korean, or no audit). Script-rendered and
+ * non-Korean pages are never `no_text_label`. Korean wording: `AUDIT_LABEL_TEXT_KO`.
+ */
+export type AuditLabelClass =
+  | 'disclosed'
+  | 'brand_side'
+  | 'affiliate_link_only'
+  | 'no_text_label'
+  | 'unreachable'
+  | 'not_checked';
+/** Why a cited page is `not_checked`. */
+export type NotCheckedReason =
+  'robots' | 'policy' | 'not_html' | 'too_large' | 'script_rendered' | 'not_korean' | 'no_audit';
+/** One label row: how many of the cited pages fall in the class. Rows sum to the pages cited. */
+export interface LabelRow {
+  labelClass: AuditLabelClass;
+  pages: number;
+}
+/** Label counts of one edition. */
+export interface LabelCounts {
+  week: WeekStart;
+  pagesCited: number;
+  rows: LabelRow[];
+}
+/**
+ * A copied pair as the site shows it: an answer sentence almost the same as a sentence on a page
+ * that answer cited. `id` is unique within its question; `pageDisclosed` is true when that page's
+ * label class is `disclosed`.
+ */
+export interface CopiedPair {
+  id: string;
+  surfaceId: SurfaceId;
+  url: string;
+  answerSentence: string;
+  pageSentence: string;
+  jaccard: number;
+  pageDisclosed: boolean;
+}
+/** Why the "협찬 빼고 보기" toggle strikes a sentence (design Amendment 6, sentence level). */
+export type SentenceStrikeReason = 'paired_with_disclosed_page';
+export interface AnswerSentence {
+  text: string;
+  /** Ids of the question's `CopiedPair`s for this sentence: the evidence marks. */
+  pairIds: string[];
+  strike: SentenceStrikeReason | null;
+}
+/** Answer-level strike: every page the answer cited carries a visible disclosure. */
+export interface AnswerStrike {
+  kind: 'all_cited_disclosed';
+  pages: number;
+}
+/** One AI surface's answer to the question in the label's week, sentence by sentence. */
+export interface AnswerView {
+  surfaceId: SurfaceId;
+  genrankUrl: string;
+  /** The surface's own public search or chat URL with the question text, or null when it has none. */
+  reAskUrl: string | null;
+  sentences: AnswerSentence[];
+  citedUrls: string[];
+  strike: AnswerStrike | null;
+}
+/** One cited page as the question page lists it, with what was found on it. */
+export interface AuditSource {
+  url: string;
+  domain: string;
+  title: string | null;
+  labelClass: AuditLabelClass;
+  /** Set exactly when `labelClass` is `not_checked`. */
+  notCheckedReason: NotCheckedReason | null;
+  pageType: AuditPageType;
+  publishDate: string | null;
+  stale: boolean;
+  disclosures: DisclosureItem[];
+  /** Brand names matched for `brand_side`, shown with the class. */
+  brandNames: string[];
+  bannerImageCandidate: boolean;
+  citedBy: SurfaceId[];
+}
+/**
+ * What the "협찬 빼고 보기" control hides on one question: struck sentences (not counting those inside
+ * a struck answer), struck answers, and folded `disclosed` pages. All zero means no control is
+ * rendered.
+ */
+export interface ToggleEffect {
+  sentences: number;
+  answers: number;
+  pages: number;
+}
+/**
+ * The ingredient label of one question for one week. `rows` lists all six classes in
+ * `AuditLabelClass` order and sums to `pagesCited`; `sources` arrive in display order;
+ * `copiedPairs` equals `pairs.length`. `previous` holds the previous edition's counts, or null
+ * when that edition has no audit of this question.
+ */
+export interface QuestionLabel {
+  questionSlug: string;
+  questionText: string;
+  genrankUrl: string;
+  categoryKey: string;
+  week: WeekStart;
+  pagesCited: number;
+  rows: LabelRow[];
+  stalePages: number;
+  copiedPairs: number;
+  toggleEffect: ToggleEffect;
+  previous: LabelCounts | null;
+  answers: AnswerView[];
+  sources: AuditSource[];
+  pairs: CopiedPair[];
+}
+/**
+ * One category's audit. `answersCitingDisclosed`: k = answers citing at least one `disclosed`
+ * page, n = answers with at least one citation. `blogCommunityDisclosed`: k = `disclosed` pages,
+ * n = blog and community pages that were read (fetched, not script-rendered, Korean).
+ */
+export interface CategoryAudit {
+  categoryKey: string;
+  nameKo: string;
+  week: WeekStart;
+  purchase: boolean;
+  questions: number;
+  pagesCited: number;
+  rows: LabelRow[];
+  answersCitingDisclosed: Count;
+  blogCommunityDisclosed: Count;
+  copiedPairs: number;
+}
+/** The headline numbers of an earlier edition, for the change line. */
+export interface HeadlinePrevious {
+  week: WeekStart;
+  answersCitingDisclosed: Count;
+  copiedPairs: number;
+}
+/**
+ * The two landing numbers (design Amendment 5). Categories arrive purchase categories first.
+ * `newDisclosedPages` counts `disclosed` pages cited this edition and not cited in `previous`;
+ * it and `previous` are null when no earlier edition has audits.
+ */
+export interface Headline {
+  week: WeekStart;
+  answersCitingDisclosed: Count;
+  byCategory: { categoryKey: string; nameKo: string; purchase: boolean; count: Count }[];
+  copiedPairs: { total: number; bySurface: { surfaceId: SurfaceId; pairs: number }[] };
+  previous: HeadlinePrevious | null;
+  newDisclosedPages: number | null;
+}
+export interface SiteAudit {
+  week: WeekStart;
+  headline: Headline;
+  categories: CategoryAudit[];
+  questions: QuestionLabel[];
+}
+/** Label row wording (plan review M7); the image limit sits inside the two "찾지 못함" rows. */
+export const AUDIT_LABEL_TEXT_KO: Readonly<Record<AuditLabelClass, string>> = {
+  disclosed: '협찬·제휴 표시가 있음',
+  brand_side: '추천된 브랜드 쪽 페이지 (이름 일치)',
+  affiliate_link_only: '제휴 링크 있음 · 글자로 된 표시는 찾지 못함 (이미지는 읽지 않음)',
+  no_text_label: '글자로 된 표시를 찾지 못함 (이미지는 읽지 않음)',
+  unreachable: '열리지 않음',
+  not_checked: '확인하지 않음',
+};
+export const NOT_CHECKED_REASON_TEXT_KO: Readonly<Record<NotCheckedReason, string>> = {
+  robots: '사이트가 수집을 막음 (robots.txt)',
+  policy: '수집하지 않는 사이트',
+  not_html: '웹 문서가 아님',
+  too_large: '문서가 너무 큼',
+  script_rendered: '스크립트로 그리는 페이지라 글을 읽지 못함',
+  not_korean: '한국어 페이지가 아님 (한국어 표시만 찾음)',
+  no_audit: '이번 에디션에 확인 기록 없음',
+};
+export const BANNER_IMAGE_CANDIDATE_TEXT_KO = '글 처음이나 끝에 배너 모양 이미지 있음 (읽지 않음)';
+/** Heading of the first source group on a question page (plan review M7). */
+export const NO_TEXT_LABEL_GROUP_TEXT_KO = '글자로 된 협찬·제휴 표시를 찾지 못한 페이지';
