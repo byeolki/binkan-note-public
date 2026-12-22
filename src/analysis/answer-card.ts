@@ -1,7 +1,8 @@
 /**
  * Picks the one answer an audit opens with: the strongest honest example of a gap, an answer in
  * the latest week that lists rivals and leaves the brand out, both by GenRank's list and by its
- * own text.
+ * own text. The card shows the brand as a blank, so it is stricter than the counts: any trace of
+ * the brand in the text or in a listed name rules the answer out.
  */
 import type { QuestionResult } from '@contracts/api-schemas.ts';
 import {
@@ -14,9 +15,8 @@ import {
   type Surface,
   type WeekStart,
 } from '@contracts/types.ts';
-import type { BrandTerms } from './mention.ts';
+import { aliasTerms, matchBrands, prepareText, type BrandTerms } from './mention.ts';
 import type { QuestionWeeks } from './missing.ts';
-import { textNamesBrand } from './text-mentions.ts';
 
 type QuestionResponse = QuestionResult['responses'][number];
 
@@ -39,10 +39,12 @@ export interface AnswerCardInputs {
   grid: readonly Pick<MentionGridRow, 'questionSlug' | 'bySurface'>[];
   surfaces: readonly Surface[];
   questions: ReadonlyMap<string, QuestionWeeks>;
-  /** Every brand of the category, the brand included, for the text check. */
-  brands: readonly BrandTerms[];
+  /** The brand's own match terms, for the text and listed-name checks. */
+  brandTerms: BrandTerms;
   keeperOf: (id: EntityId) => EntityId;
   brandName: (id: EntityId) => string;
+  /** GenRank's API aliases of an entity, for the listed-name check. */
+  brandAliases: (id: EntityId) => readonly string[];
 }
 
 /** Share for ordering; a count without answers sorts as if it had no share at all. */
@@ -87,6 +89,8 @@ export function orderCandidateGaps(inputs: AnswerCardInputs): AnswerCardGap[] {
   return [...ordered('clear'), ...ordered('possible')];
 }
 
+type ListedBrand = AnswerCard['listed'][number] & { id: EntityId };
+
 /**
  * GenRank's listed brands for one answer, in GenRank's rank order (unranked last, then list
  * order), one entry per keeper id, without the brand.
@@ -94,7 +98,7 @@ export function orderCandidateGaps(inputs: AnswerCardInputs): AnswerCardGap[] {
 export function listedBrands(
   response: QuestionResponse,
   inputs: Pick<AnswerCardInputs, 'brandId' | 'keeperOf' | 'brandName'>,
-): AnswerCard['listed'] {
+): ListedBrand[] {
   const ranked = (response.entities ?? [])
     .map((entity, index) => ({
       id: inputs.keeperOf(entity.id),
@@ -107,13 +111,40 @@ export function listedBrands(
         a.index - b.index,
     );
   const seen = new Set<EntityId>([inputs.brandId]);
-  const listed: AnswerCard['listed'] = [];
+  const listed: ListedBrand[] = [];
   for (const entry of ranked) {
     if (seen.has(entry.id)) continue;
     seen.add(entry.id);
-    listed.push({ name: inputs.brandName(entry.id), rank: entry.rank });
+    listed.push({ id: entry.id, name: inputs.brandName(entry.id), rank: entry.rank });
   }
   return listed;
+}
+
+/**
+ * Whether any term of the brand appears in `text`, matched on its own. Unlike the count's text
+ * check, a match inside a longer name of another brand still counts ("이마트·피코크" names 피코크
+ * although "이마트 피코크" is a separate entity), and so does a stoplisted term (삼성): a card may
+ * lose a fair example this way, but it never shows the brand as a blank next to its own name.
+ */
+export function namesBrandAnywhere(text: string, brand: BrandTerms): boolean {
+  return (matchBrands(prepareText(text), [brand]).get(brand.id)?.matchedChars ?? 0) > 0;
+}
+
+/**
+ * Whether a listed brand carries the brand's name in its own name or API aliases, such as a
+ * product line ("지누스 그린티 토퍼") or a parent listed under another spelling ("Samsung
+ * Electronics", alias 삼성전자). Such a card would show the brand while calling it absent.
+ */
+function listedNamesBrand(
+  listed: readonly ListedBrand[],
+  brand: BrandTerms,
+  inputs: Pick<AnswerCardInputs, 'brandName' | 'brandAliases'>,
+): boolean {
+  return listed.some((entry) =>
+    aliasTerms({ name: inputs.brandName(entry.id), aliases: inputs.brandAliases(entry.id) }).some(
+      (name) => namesBrandAnywhere(name, brand),
+    ),
+  );
 }
 
 function surfacesByWeight(surfaces: readonly Surface[]): Surface[] {
@@ -122,14 +153,19 @@ function surfacesByWeight(surfaces: readonly Surface[]): Surface[] {
   );
 }
 
+interface CardSearch {
+  inputs: AnswerCardInputs;
+  surfaces: readonly Surface[];
+  rows: ReadonlyMap<string, AnswerCardInputs['grid'][number]>;
+}
+
 function cardForGap(
-  inputs: AnswerCardInputs,
+  { inputs, surfaces, rows }: CardSearch,
   gap: AnswerCardGap,
-  surfaces: readonly Surface[],
   minListed: number,
 ): AnswerCard | undefined {
   const slug = gap.question.slug;
-  const row = inputs.grid.find((candidate) => candidate.questionSlug === slug);
+  const row = rows.get(slug);
   const cells = new Map(
     latestCells(row, inputs.week).map(({ surfaceId, cell }) => [surfaceId, cell]),
   );
@@ -141,14 +177,13 @@ function cardForGap(
     if (answer?.state !== 'answered') continue;
     const listed = listedBrands(answer.response, inputs);
     if (listed.length < minListed) continue;
-    if (textNamesBrand(answer.response.response_text ?? '', inputs.brandId, inputs.brands)) {
-      continue;
-    }
+    if (namesBrandAnywhere(answer.response.response_text ?? '', inputs.brandTerms)) continue;
+    if (listedNamesBrand(listed, inputs.brandTerms, inputs)) continue;
     return {
       questionSlug: slug,
       surfaceId: surface.id,
       week: inputs.week,
-      listed: listed.slice(0, ANSWER_CARD_MAX_LISTED),
+      listed: listed.slice(0, ANSWER_CARD_MAX_LISTED).map(({ name, rank }) => ({ name, rank })),
       listedMore: Math.max(0, listed.length - ANSWER_CARD_MAX_LISTED),
     };
   }
@@ -161,11 +196,15 @@ function cardForGap(
  * a second pass accept a single one.
  */
 export function pickAnswerCard(inputs: AnswerCardInputs): AnswerCard | undefined {
-  const surfaces = surfacesByWeight(inputs.surfaces);
+  const search: CardSearch = {
+    inputs,
+    surfaces: surfacesByWeight(inputs.surfaces),
+    rows: new Map(inputs.grid.map((row) => [row.questionSlug, row])),
+  };
   const candidates = orderCandidateGaps(inputs);
   for (const minListed of [ANSWER_CARD_MIN_LISTED, 1]) {
     for (const gap of candidates) {
-      const card = cardForGap(inputs, gap, surfaces, minListed);
+      const card = cardForGap(search, gap, minListed);
       if (card !== undefined) return card;
     }
   }

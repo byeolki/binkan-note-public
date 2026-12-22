@@ -470,9 +470,10 @@ function buildWorklist(
     grid,
     surfaces: site.view.surfaces,
     questions: new Map(inScope.map((question) => [question.slug, question])),
-    brands: [...category.termsById.values()],
+    brandTerms: brand.terms,
     keeperOf: site.keeperOf,
     brandName: (id) => site.brandRef(id).name,
+    brandAliases: (id) => entityAliases(site.inputs.raw, id),
   });
   return {
     brand: brand.ref,

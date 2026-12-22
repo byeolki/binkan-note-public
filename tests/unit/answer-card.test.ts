@@ -11,12 +11,18 @@ import type { QuestionWeeks, SurfaceAnswer } from '../../src/analysis/missing.ts
 
 const WEEK = '2026-12-13';
 const OLDER = '2026-12-06';
-const BRAND = { id: 'ent-brand', name: '구름다방' };
+const BRAND = { id: 'ent-brand', name: '구름다방', aliases: ['Cloud Cafe'] };
 const RIVALS = Array.from({ length: 10 }, (_, index) => ({
   id: `ent-r${String(index)}`,
   name: `라이벌${String(index)}`,
 }));
-const NAMES = new Map([BRAND, ...RIVALS].map((entity) => [entity.id, entity.name]));
+/** Listed entities that carry the brand: a product line by name, a parent by an API alias. */
+const PRODUCT_LINE = { id: 'ent-line', name: '구름다방 라떼 세트' };
+const PARENT = { id: 'ent-parent', name: 'Sky Holdings', aliases: ['구름다방컴퍼니'] };
+const NAMES = new Map(
+  [BRAND, ...RIVALS, PRODUCT_LINE, PARENT].map((entity) => [entity.id, entity.name]),
+);
+const ALIASES = new Map([BRAND, PARENT].map((entity) => [entity.id, entity.aliases]));
 const SURFACES: Surface[] = [
   { id: 's-low', name: 'Low', weight: 0.1 },
   { id: 's-high', name: 'High', weight: 0.4 },
@@ -110,9 +116,10 @@ function inputsFor(specs: QuestionSpec[]): AnswerCardInputs {
     grid,
     surfaces: SURFACES,
     questions,
-    brands: [BRAND, ...RIVALS].map((entity) => brandTerms(entity)),
+    brandTerms: brandTerms(BRAND),
     keeperOf: (id) => (id === 'ent-r0-old' ? 'ent-r0' : id),
     brandName: (id) => NAMES.get(id) ?? id,
+    brandAliases: (id) => ALIASES.get(id) ?? [],
   };
 }
 
@@ -291,6 +298,97 @@ describe('pickAnswerCard', () => {
       ]),
     );
     expect(card?.surfaceId).toBe('s-low');
+  });
+
+  it('skips an answer whose text names the brand by a separate Latin alias', () => {
+    const naming: AnswerSpec = { ...THREE_RIVALS, text: 'Cloud Cafe is fine, 라이벌1 is better.' };
+    const card = pickAnswerCard(
+      inputsFor([
+        {
+          slug: 'q1',
+          brand: [0, 24],
+          benchmark: [20, 24],
+          answers: { 's-high': naming, 's-low': THREE_RIVALS },
+        },
+      ]),
+    );
+    expect(card?.surfaceId).toBe('s-low');
+  });
+
+  it("skips an answer naming the brand inside another entity's longer name", () => {
+    // The count's text check drops 구름다방 here when "하늘구름다방" is another entity's name.
+    const naming: AnswerSpec = {
+      ...THREE_RIVALS,
+      text: '하늘·구름다방 상품을 자주 사면 좋습니다.',
+    };
+    const card = pickAnswerCard(
+      inputsFor([
+        {
+          slug: 'q1',
+          brand: [0, 24],
+          benchmark: [20, 24],
+          answers: { 's-high': naming, 's-low': THREE_RIVALS },
+        },
+      ]),
+    );
+    expect(card?.surfaceId).toBe('s-low');
+  });
+
+  it('skips an answer whose listed names or their aliases carry the brand', () => {
+    const withLine: AnswerSpec = { entities: [...THREE_RIVALS.entities, [PRODUCT_LINE.id, 4]] };
+    const withParent: AnswerSpec = { entities: [[PARENT.id, 1], ...THREE_RIVALS.entities] };
+    const card = pickAnswerCard(
+      inputsFor([
+        {
+          slug: 'q1',
+          brand: [0, 24],
+          benchmark: [20, 24],
+          answers: { 's-high': withLine, 's-tie-a': withParent, 's-low': THREE_RIVALS },
+        },
+      ]),
+    );
+    expect(card?.surfaceId).toBe('s-low');
+  });
+
+  it('skips an answer naming the brand only by a stoplisted term', () => {
+    const inputs = inputsFor([
+      {
+        slug: 'q1',
+        brand: [0, 24],
+        benchmark: [20, 24],
+        answers: {
+          's-high': { ...THREE_RIVALS, text: '달콤 매장도 가까워요.' },
+          's-low': THREE_RIVALS,
+        },
+      },
+    ]);
+    const card = pickAnswerCard({
+      ...inputs,
+      brandTerms: brandTerms({ id: BRAND.id, name: '달콤', aliases: [] }),
+    });
+    expect(card?.surfaceId).toBe('s-low');
+  });
+
+  it('sorts a candidate with no answers last on the brand share and on the benchmark share', () => {
+    const byBrand = pickAnswerCard(
+      inputsFor([
+        {
+          slug: 'q-empty',
+          brand: [0, 0],
+          benchmark: [20, 24],
+          answers: { 's-high': THREE_RIVALS },
+        },
+        { slug: 'q2', brand: [12, 24], benchmark: [20, 24], answers: { 's-low': THREE_RIVALS } },
+      ]),
+    );
+    expect(byBrand?.questionSlug).toBe('q2');
+    const byBenchmark = pickAnswerCard(
+      inputsFor([
+        { slug: 'q-empty', brand: [0, 24], benchmark: [0, 0], answers: { 's-high': THREE_RIVALS } },
+        { slug: 'q2', brand: [0, 24], benchmark: [1, 24], answers: { 's-low': THREE_RIVALS } },
+      ]),
+    );
+    expect(byBenchmark?.questionSlug).toBe('q2');
   });
 
   it('moves to the next question when no surface of the first qualifies', () => {
