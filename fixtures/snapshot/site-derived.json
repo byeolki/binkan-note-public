@@ -9238,7 +9238,27 @@
           ],
           "evidenceCount": 12
         }
-      ]
+      ],
+      "answerCard": {
+        "questionSlug": "q-dessert",
+        "surfaceId": "openai/gpt",
+        "week": "2026-12-13",
+        "listed": [
+          {
+            "name": "리드커피",
+            "rank": 1
+          },
+          {
+            "name": "라이벌커피",
+            "rank": 2
+          },
+          {
+            "name": "작은가게",
+            "rank": 3
+          }
+        ],
+        "listedMore": 0
+      }
     },
     {
       "brand": {
