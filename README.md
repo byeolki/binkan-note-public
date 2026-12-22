@@ -36,8 +36,8 @@ GenRank.com은 매주 같은 질문을 AI 6곳(ChatGPT, 네이버 AI 브리핑, 
 | 첫 화면 | <img src=".github/readme/landing-desktop.webp" alt="첫 화면: 브랜드 검색창과 Spaces 사례의 답변 카드, 이번 주 빠진 질문 4개" width="480"> | <img src=".github/readme/landing-mobile.webp" alt="첫 화면 휴대폰 배치: 검색창과 답변 카드가 한 줄로 쌓인 모습" width="180"> |
 | 브랜드 감사 (Spaces, 코워킹 스페이스) | <img src=".github/readme/audit-desktop.webp" alt="Spaces 브랜드 감사: GenRank 순위 17위, 이번 주 질문 6개 중 4개에서 빠짐, 답변 카드" width="480"> | <img src=".github/readme/audit-mobile.webp" alt="Spaces 브랜드 감사 휴대폰 배치: 빠진 질문 수, 최근 4주 144개 답변 중 9개, 답변 카드" width="180"> |
 | 질문 상세 | <img src=".github/readme/question-desktop.webp" alt="질문 상세: Spaces 2/24와 비교 브랜드 20/24, AI별 4주 기록 표" width="480"> | <img src=".github/readme/question-mobile.webp" alt="질문 상세 휴대폰 배치: 격차 판정과 비교 수치" width="180"> |
-| 데이터 상태 (`/status`) | <img src=".github/readme/status-desktop.webp" alt="데이터 상태: 에디션, 실행 ID, 수집 시각과 수집 기록 요약" width="480"> | <img src=".github/readme/status-mobile.webp" alt="데이터 상태 휴대폰 배치: 에디션 정보 목록" width="180"> |
-| 검색 결과 없음 | <img src=".github/readme/search-none-desktop.webp" alt="다루지 않는 브랜드 검색: 다루지 않는 이유, 다루는 카테고리 목록, GenRank.com 바로가기" width="480"> | <img src=".github/readme/search-none-mobile.webp" alt="다루지 않는 브랜드 검색 휴대폰 배치: 이유와 카테고리 칩" width="180"> |
+| 데이터 상태 (`/status`) | <img src=".github/readme/status-desktop.webp" alt="데이터 상태: 에디션, 실행 ID, 수집 시각과 이번 실행 API 요청 수" width="480"> | <img src=".github/readme/status-mobile.webp" alt="데이터 상태 휴대폰 배치: 에디션 정보 목록" width="180"> |
+| 검색 결과 없음 | <img src=".github/readme/search-none-desktop.webp" alt="다루지 않는 브랜드 검색: 다루지 않는 이유, 다루는 카테고리 목록, 다루는 브랜드 전체 보기와 GenRank.com 처음 화면 열기 링크" width="480"> | <img src=".github/readme/search-none-mobile.webp" alt="다루지 않는 브랜드 검색 휴대폰 배치: 이유와 카테고리 칩" width="180"> |
 
 ## GenRank.com 화면과 다른 점
 
