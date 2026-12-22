@@ -595,6 +595,26 @@ describe('third-party tokens in cited URLs', () => {
     expect(message).toMatch(/\$\.worklists\[\d+\]\.gaps\[\d+\]\.sources\.groups/u);
     expect(message).not.toContain(jwt.slice(0, 12));
   });
+
+  it("fails when a brand listed on the answer card holds one in GenRank's name", () => {
+    const base = sampleSpec();
+    const spec: StoreSpec = {
+      ...base,
+      entities: base.entities.map((entity) =>
+        entity.id === UNCOVERED.id ? { ...entity, name: `${UNCOVERED.name} ${jwt}` } : entity,
+      ),
+    };
+    let thrown: unknown = null;
+    try {
+      deriveSite(inputsFor(storeDir(spec)), { generatedAt: NOW });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(TokenInSiteError);
+    const paths = thrown instanceof TokenInSiteError ? thrown.paths : [];
+    expect(paths.some((path) => /\.answerCard\.listed\[\d+\]\.name$/u.test(path))).toBe(true);
+    expect(String(thrown)).not.toContain(jwt.slice(0, 12));
+  });
 });
 
 describe('failures', () => {
