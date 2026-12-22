@@ -9,6 +9,7 @@ import CitedPages from '../../../../components/CitedPages.astro';
 import QuestionList from '../../../../components/QuestionList.astro';
 import { getSite } from '../../../../components/site-data.ts';
 import Base from '../../../../layouts/Base.astro';
+import { auditMeta } from '../../../../og/page-meta.ts';
 
 export const getStaticPaths = (() =>
   getSite().worklists.map((worklist) => ({
@@ -25,7 +26,10 @@ const { worklist } = Astro.props;
 const { surfaces } = getSite();
 ---
 
-<Base title={`${worklist.brand.name} ${worklist.category.nameKo} 감사`}>
+<Base
+  title={`${worklist.brand.name} ${worklist.category.nameKo} 감사`}
+  meta={auditMeta(getSite(), worklist)}
+>
   <nav class="crumbs" aria-label="현재 위치">
     <a href="/">빈칸노트</a>
     <span aria-current="page">{worklist.category.nameKo}</span>

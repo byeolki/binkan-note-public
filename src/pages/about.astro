@@ -40,6 +40,7 @@ import {
 } from '../components/copy.ts';
 import { coveredByCategory, getCurated, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
+import { aboutMeta } from '../og/page-meta.ts';
 
 const site = getSite();
 const { manifest, surfaces } = site;
@@ -238,7 +239,7 @@ const continuityRows = [
 ] as const;
 ---
 
-<Base title="계산 방법과 데이터 출처">
+<Base title="계산 방법과 데이터 출처" meta={aboutMeta(site)}>
   <nav class="crumbs" aria-label="현재 위치">
     <a href="/">처음</a>
     <span aria-current="page">계산 방법과 데이터 출처</span>

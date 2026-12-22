@@ -32,6 +32,7 @@ import {
   topCitedPages,
 } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
+import { landingMeta } from '../og/page-meta.ts';
 
 const QUESTION_CARDS = 6;
 const EVIDENCE_PAGES = 3;
@@ -56,7 +57,7 @@ const sub = subHeadline(surfaces.length);
 const hasEvidence = quote !== undefined || pages.length > 0 || actions.length > 0;
 ---
 
-<Base title={SITE_TAGLINE} description={sub}>
+<Base title={SITE_TAGLINE} meta={landingMeta(site)}>
   <section class="hero" aria-labelledby="headline">
     <h1 id="headline" class="headline">
       {HEADLINE}

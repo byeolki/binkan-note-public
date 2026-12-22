@@ -9,16 +9,24 @@ import {
   staleBanner,
 } from '../components/copy.ts';
 import { ABOUT_PATH, BRANDS_PATH, getSite } from '../components/site-data.ts';
+import { OG_HEIGHT, OG_WIDTH, type PageMeta } from '../og/page-meta.ts';
 
 interface Props {
   title: string;
-  description?: string;
+  /** The page's description and share card, from src/og/page-meta.ts. */
+  meta: Pick<PageMeta, 'route' | 'description' | 'imagePath' | 'imageAlt'>;
 }
 
-const { title, description } = Astro.props;
+const SITE_NAME = '빈칸노트';
+const { title, meta } = Astro.props;
 const { manifest } = getSite();
 const { provenance } = manifest;
-const pageTitle = title === '' ? '빈칸노트' : `${title} | 빈칸노트`;
+const pageTitle = title === '' ? SITE_NAME : `${title} | ${SITE_NAME}`;
+// Share previews need absolute addresses; a build without SITE_URL keeps them site-relative.
+const absolute = (path: string): string =>
+  Astro.site === undefined ? path : new URL(path, Astro.site).href;
+const pageUrl = absolute(meta.route);
+const imageUrl = absolute(meta.imagePath);
 const FONT_DIR = '/fonts/pretendard-1.3.9';
 // Kept apart from the main bundle so the font CSS caches on its own with the font files.
 const FONT_STYLESHEET = `${FONT_DIR}/pretendard.css`;
@@ -34,7 +42,24 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={FONT_PRELOAD} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="stylesheet" href={FONT_STYLESHEET} />
-    {description !== undefined && <meta name="description" content={description} />}
+    <meta name="description" content={meta.description} />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={meta.description} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(OG_WIDTH)} />
+    <meta property="og:image:height" content={String(OG_HEIGHT)} />
+    <meta property="og:image:alt" content={meta.imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={meta.description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={meta.imageAlt} />
   </head>
   <body>
     <a class="skip-link" href="#main">

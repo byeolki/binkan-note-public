@@ -34,6 +34,7 @@ import {
   surfaceName,
 } from '../../../../../components/site-data.ts';
 import Base from '../../../../../layouts/Base.astro';
+import { questionMeta } from '../../../../../og/page-meta.ts';
 
 export const getStaticPaths = (() =>
   getSite().worklists.flatMap((worklist) =>
@@ -67,7 +68,7 @@ const actionHref = actionTarget(worklist, row.questionSlug);
 const next = nextGap(worklist, row.questionSlug);
 ---
 
-<Base title={`${row.questionText} | ${brand}`}>
+<Base title={`${row.questionText} | ${brand}`} meta={questionMeta(site, worklist, row)}>
   <nav class="crumbs" aria-label="현재 위치">
     <a href="/">처음</a>
     <a href={auditPath(worklist)}>
