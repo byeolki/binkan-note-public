@@ -19,6 +19,7 @@
     "probe": "tsx scripts/probe.ts",
     "prefetch": "tsx scripts/prefetch.ts",
     "derive": "tsx scripts/derive.ts",
+    "pageaudit": "tsx scripts/pageaudit.ts",
     "check:submission": "tsx scripts/check-submission.ts"
   },
   "dependencies": {
