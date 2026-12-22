@@ -39,7 +39,7 @@ const FAKE_KEY = ['grk', 'Ab12Cd34Ef56Gh78'].join('_');
 const FAKE_JWT = [
   ['eyJ', 'hbGciOiJIUzI1NiJ9'].join(''),
   ['eyJ', 'zdWIiOiJ0ZXN0In0'].join(''),
-  'c2lnbmF0dXJl',
+  'c2lnbmF0dXJlX29mX2FfZmFrZV90b2tlbl9mb3JfdGVzdHM',
 ].join('.');
 const SHARE_URL = `https://cafe.naver.com/x/1?art=${FAKE_JWT}`;
 
@@ -112,6 +112,8 @@ describe('findDenyListedPaths', () => {
       '.continue/config.yaml',
       '.amazonq/rules/a.md',
       'src/CLAUDE-notes.md',
+      'CLAUDE-notes.md.bak',
+      'src/claude_rules.txt~',
       'src/claude_rules.md',
       'src/AGENTS-guide.md',
       'CLAUDE-notes.txt',
@@ -215,6 +217,12 @@ describe('JWT-like tokens', () => {
     '&#x2e;',
     '&#X2E;',
     '&period;',
+    String.raw`\u{2e}`,
+    String.raw`\u{002E}`,
+    String.raw`\056`,
+    '%252E',
+    '%25252e',
+    '&#46',
   ];
 
   it.each(escapedDots)('flags a token whose dot is written as %s', (dot) => {
@@ -225,6 +233,20 @@ describe('JWT-like tokens', () => {
   it('flags a token spelled with escaped letters', () => {
     const escaped = `${String.raw`\u0065`}${header.slice(1)}.${payload}`;
     expect(findJwtLikeTokens([file('dist/a.html', escaped)])).toEqual(['dist/a.html:1']);
+  });
+
+  it('flags a token whose first letter is percent-encoded', () => {
+    const line = `?art=%65${header.slice(1)}.%65${payload.slice(1)}`;
+    expect(findJwtLikeTokens([file('dist/a.html', line)])).toEqual(['dist/a.html:1']);
+  });
+
+  it('flags a token with Markdown escapes inside it', () => {
+    const line = `see ${header}\\.${payload}\\.${signature}`.replace(/_/g, '\\_');
+    expect(findJwtLikeTokens([file('README.md', line)])).toEqual(['README.md:1']);
+  });
+
+  it('does not decode escapes of characters a token never holds', () => {
+    expect(tokenSearchText('a%20b &#60 c%2Fd')).toBe('a%20b &#60 c%2Fd');
   });
 
   it('flags a UTF-16 token and keeps its line number', () => {
@@ -258,6 +280,10 @@ describe('masking', () => {
     expect(masked).toBe('dist/eyJ<masked>/index.html');
   });
 
+  it('keeps a file extension after a token without a signature', () => {
+    expect(maskTokens(`dist/${header}.${payload}.json`)).toBe('dist/eyJ<masked>.json');
+  });
+
   it('leaves text without a token unchanged', () => {
     expect(maskTokens('dist/a%2Eb/index.html')).toBe('dist/a%2Eb/index.html');
   });
@@ -288,6 +314,17 @@ describe('attribution and edition label', () => {
   it('flags a page without the attribution', () => {
     const page = file('dist/x.html', PAGE_OK.replace('출처: GenRank.com', 'GenRank'));
     expect(findPagesWithoutAttribution([page])).toEqual(['dist/x.html']);
+  });
+
+  it('reads the attribution from the visible text, across a link', () => {
+    const page = file(
+      'dist/404.html',
+      PAGE_OK.replace(
+        '출처: GenRank.com',
+        '출처: <a href="https://www.genrank.com">GenRank.com</a>',
+      ),
+    );
+    expect(findPagesWithoutAttribution([page])).toEqual([]);
   });
 
   it('requires the label inside the header edition element', () => {
