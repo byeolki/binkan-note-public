@@ -2,12 +2,15 @@
 /*
  * A question's title, verdict, latest-week sentence, 4-week counts and six AI chips. It sits inside
  * a link on the landing and inside a <summary> on the audit page, so it holds phrasing content
- * only.
+ * only. The parent names itself with `aria-labelledby={questionNameIds(labelId).labelledBy}`: the title,
+ * verdict and a short chip summary, not every chip label and sentence. The summary span is
+ * `hidden`: `aria-labelledby` still reads it, and the card text already says it in full.
  */
 import type { GapItem, MentionGridRow, Surface } from '@contracts/types.ts';
 import AiChips from './AiChips.astro';
 import { rowWeekTally, rowWindowCount } from './chips.ts';
-import { GAP_VERDICT, NEW_QUESTION, rowWeekLine, rowWindowLine } from './copy.ts';
+import { GAP_VERDICT, NEW_QUESTION, rowWeekBrief, rowWeekLine, rowWindowLine } from './copy.ts';
+import { questionNameIds } from './site-data.ts';
 
 interface Props {
   row: MentionGridRow;
@@ -17,9 +20,12 @@ interface Props {
   brand: string;
   /** The audit page sets the chips right under the title; the landing card ends with them. */
   chipsFirst?: boolean;
+  /** Prefix for the ids the parent's `aria-labelledby` points at. */
+  labelId: string;
 }
 
-const { row, gap, surfaces, week, brand, chipsFirst = false } = Astro.props;
+const { row, gap, surfaces, week, brand, chipsFirst = false, labelId } = Astro.props;
+const nameIds = questionNameIds(labelId);
 const tally = rowWeekTally(row, week);
 const say = rowWeekLine({ ...tally, surfaceCount: surfaces.length, brand });
 const windowLine = rowWindowLine({
@@ -29,7 +35,7 @@ const windowLine = rowWindowLine({
 });
 ---
 
-<span class="q-head">
+<span class="q-head" id={nameIds.head}>
   <span class="q-title">
     {row.questionText}
     {row.questionState === 'new_question' && <span class="pill">{NEW_QUESTION}</span>}
@@ -39,6 +45,9 @@ const windowLine = rowWindowLine({
       {GAP_VERDICT[gap.verdict]}
     </span>
   )}
+</span>
+<span hidden id={nameIds.brief}>
+  {rowWeekBrief({ ...tally, surfaceCount: surfaces.length })}
 </span>
 {chipsFirst && <AiChips row={row} surfaces={surfaces} week={week} brand={brand} />}
 <span class:list={['q-say', { 'q-say-hit': tally.named > 0 }]} data-derived>

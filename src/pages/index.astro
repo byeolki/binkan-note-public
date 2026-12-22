@@ -22,6 +22,7 @@ import {
   exampleBrands,
   featuredWorklist,
   getSite,
+  questionNameIds,
   questionPath,
   surfaceName,
   topCitedPages,
@@ -99,6 +100,7 @@ const hasEvidence = quote !== undefined || pages.length > 0 || actions.length > 
           <a
             class="card q-card"
             href={questionPath(featured, row.questionSlug)}
+            aria-labelledby={questionNameIds(`case-${row.questionSlug}`).labelledBy}
             data-question={row.questionSlug}
           >
             <QuestionFacts
@@ -107,6 +109,7 @@ const hasEvidence = quote !== undefined || pages.length > 0 || actions.length > 
               surfaces={surfaces}
               week={week}
               brand={brand}
+              labelId={`case-${row.questionSlug}`}
             />
           </a>
         </li>

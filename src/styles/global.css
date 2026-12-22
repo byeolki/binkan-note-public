@@ -933,10 +933,7 @@ tbody tr:last-child > * {
   background: var(--color-ink);
 }
 
-/*
- * A red blank also has a thicker border, so it differs from a plain blank in shape as well as
- * colour: under red-green colour blindness the two reds and greys are nearly the same.
- */
+/* The thicker border lets a gap mark differ from a plain blank in shape, not only in colour. */
 .mark-gap {
   border: 2px solid var(--color-gap);
   background: var(--color-gap-wash);
@@ -1618,10 +1615,20 @@ tbody tr:last-child > * {
 .footer-routes summary {
   display: inline-flex;
   align-items: center;
+  gap: 0.25rem;
+  list-style: none;
   min-height: 1.5rem;
   cursor: pointer;
   color: var(--color-body);
   font-weight: 600;
+}
+
+.footer-routes summary::-webkit-details-marker {
+  display: none;
+}
+
+.footer-routes[open] summary .glyph {
+  transform: rotate(180deg);
 }
 
 .routes {
@@ -2371,6 +2378,16 @@ tbody tr:last-child > * {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
 }
 
+/* Without an answer card beside it, the big number would stretch into a mostly empty row. */
+.moment:not(.moment-card),
+.summary-grid:not(.summary-grid-card) {
+  max-width: 38rem;
+}
+
+.moment:not(.moment-card) {
+  margin-inline: auto;
+}
+
 .ai-tag {
   display: inline-flex;
   align-items: center;
@@ -2919,12 +2936,6 @@ tbody tr:last-child > * {
   gap: 1rem;
 }
 
-.mini {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
 .mini-card {
   border-radius: 1.5rem;
   padding: 1.375rem;
@@ -2975,7 +2986,6 @@ tbody tr:last-child > * {
   .moment,
   .summary-grid,
   .summary-col,
-  .mini,
   .q-grid,
   .q-list,
   .three {

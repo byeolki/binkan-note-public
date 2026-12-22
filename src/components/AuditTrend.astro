@@ -6,7 +6,6 @@ import {
   CHANGE_VERDICT,
   CONTINUITY_NOTE,
   GENRANK_LINK,
-  auditVerdict,
   changeCountsLine,
   intervalLine,
   rateBaseLine,
@@ -28,9 +27,6 @@ const categoryQuestions = worklist.grid.length + worklist.outOfScopeQuestions;
 <section class="block" aria-labelledby={headingId} data-block="trend">
   <div class="block-head">
     <h2 id={headingId}>비율과 순위의 흐름</h2>
-    <p class="block-sub" data-testid="audit-verdict">
-      <span data-derived>{auditVerdict(worklist)}</span>
-    </p>
   </div>
   <div class="card trend-card">
     <dl class="facts">
@@ -42,7 +38,7 @@ const categoryQuestions = worklist.grid.length + worklist.outOfScopeQuestions;
           </span>
         </dt>
         <dd>
-          <span data-derived>{intervalLine(worklist.categoryRate)}</span>
+          <span data-derived>{intervalLine(worklist.categoryRate)}</span>{' '}
           <a class="genrank-out" href={category.genrankUrl} data-genrank-link>
             {GENRANK_LINK}
             <span class="sr-only"> ({category.nameKo})</span>

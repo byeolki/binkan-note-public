@@ -13,7 +13,6 @@ import {
   subHeadline,
   uncoveredLead,
   uncoveredOutLink,
-  worklistFinding,
 } from '../../src/components/copy.ts';
 import {
   actionTarget,
@@ -178,6 +177,5 @@ describe('audit finding and question list lead', () => {
     expect(questionListLead(worklist)).toContain(
       `분명한 격차 ${String(counts.clearGaps)}개, 격차 가능성 ${String(counts.possibleGaps)}개예요.`,
     );
-    expect(worklistFinding(worklist)).toContain(`${String(counts.clearGaps)}개에서 분명한 격차`);
   });
 });

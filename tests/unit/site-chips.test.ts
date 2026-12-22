@@ -8,7 +8,13 @@ import {
   rowWeekTally,
   rowWindowCount,
 } from '../../src/components/chips.ts';
-import { bigNumberLine, chipLabel, rowWeekLine, rowWindowLine } from '../../src/components/copy.ts';
+import {
+  bigNumberLine,
+  chipLabel,
+  rowWeekBrief,
+  rowWeekLine,
+  rowWindowLine,
+} from '../../src/components/copy.ts';
 
 const LATEST = '2026-12-20';
 const EARLIER = '2026-12-13';
@@ -172,6 +178,14 @@ describe('bright copy', () => {
     expect(join(rowWeekLine({ answered: 0, named: 0, surfaceCount: 6, brand: 'Spaces' }))).toBe(
       '이번 주 답변 없음',
     );
+  });
+
+  it('gives a short chip summary for the card name', () => {
+    expect(rowWeekBrief({ answered: 6, named: 0, surfaceCount: 6 })).toBe('AI 6곳 중 0곳 언급');
+    expect(rowWeekBrief({ answered: 5, named: 2, surfaceCount: 6 })).toBe(
+      '답한 AI 5곳 중 2곳 언급',
+    );
+    expect(rowWeekBrief({ answered: 0, named: 0, surfaceCount: 6 })).toBe('이번 주 답변 없음');
   });
 
   it('adds the comparison median only for a gap question', () => {

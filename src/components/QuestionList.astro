@@ -29,6 +29,7 @@ import {
   gapsHeadingId,
   getSite,
   outOfScopeId,
+  questionNameIds,
   questionPath,
   scopeWeekCount,
   surfaceName,
@@ -81,7 +82,7 @@ const scopeTag = outOfScopeTag(scopeWeekCount(getSite().manifest));
       const path = questionPath(worklist, row.questionSlug);
       return (
         <details class="card q-card q-details" open={index === 0} data-question={row.questionSlug}>
-          <summary>
+          <summary aria-labelledby={questionNameIds(`q-${row.questionSlug}`).labelledBy}>
             <QuestionFacts
               row={row}
               gap={gap}
@@ -89,6 +90,7 @@ const scopeTag = outOfScopeTag(scopeWeekCount(getSite().manifest));
               week={week}
               brand={brand}
               chipsFirst
+              labelId={`q-${row.questionSlug}`}
             />
             <span class="q-toggle">
               4주 기록

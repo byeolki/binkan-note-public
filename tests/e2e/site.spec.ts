@@ -9,7 +9,6 @@ import {
   NO_CITED_PAGES,
   OUT_OF_SCOPE_REASON,
   PAGE_CHECK_SECONDARY_NOTE,
-  auditVerdict,
   bigNumberLine,
   checklistFindingLine,
   editionLabelFor,
@@ -19,9 +18,11 @@ import {
   nextStepFor,
   noGapLine,
   outOfScopeTag,
+  GENRANK_LINK,
   rateBaseLine,
+  rowWeekBrief,
 } from '../../src/components/copy.ts';
-import { blankQuestions, chipKind } from '../../src/components/chips.ts';
+import { blankQuestions, chipKind, rowWeekTally } from '../../src/components/chips.ts';
 import { outOfScopeId, topCitedPages } from '../../src/components/site-data.ts';
 import type { DerivedSite, Worklist } from '../../src/contracts/types.ts';
 
@@ -361,7 +362,6 @@ test.describe('first visit flow', () => {
     );
     const target = ((await page.getByTestId('jump-actions').getAttribute('href')) ?? '').slice(1);
     await expect(page.locator(`[id="${target}"]`)).toHaveCount(1);
-    await expect(page.getByTestId('audit-verdict')).toHaveText(auditVerdict(featured));
     await expect(page.getByTestId('rate-base')).toHaveText(
       rateBaseLine(
         featured.brand.name,
@@ -625,6 +625,64 @@ test.describe('first visit flow', () => {
     }
   });
 
+  test('question cards are named by question, verdict and a short chip summary', async ({
+    page,
+  }) => {
+    const nameOf = (slug: string): { start: string; end: string } => {
+      const row = featured.grid.find((r) => r.questionSlug === slug);
+      if (row === undefined) throw new Error(`no row ${slug}`);
+      const tally = rowWeekTally(row, featured.window.toWeek);
+      return {
+        start: row.questionText,
+        end: rowWeekBrief({ ...tally, surfaceCount: site.surfaces.length }),
+      };
+    };
+    const check = async (selector: string): Promise<void> => {
+      const cards = await page.locator(selector).all();
+      expect(cards.length).toBeGreaterThan(0);
+      for (const card of cards) {
+        const slug =
+          (await card.getAttribute('data-question')) ??
+          (await card.locator('xpath=..').getAttribute('data-question')) ??
+          '';
+        const { start, end } = nameOf(slug);
+        await expect(card).toHaveAccessibleName(new RegExp(`^${RegExp.escape(start)}.*${end}$`));
+        const name = await card.evaluate((node) => {
+          const ids = (node.getAttribute('aria-labelledby') ?? '').split(' ');
+          return ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+        });
+        for (const surface of site.surfaces) expect(name).not.toContain(surface.name);
+      }
+    };
+    await page.goto('/');
+    await check('[data-block="questions"] a[data-question]');
+    await page.goto(featuredAudit);
+    await check('[data-block="questions"] details[data-question] > summary');
+    // The chips keep their per-AI labels in the page text.
+    await expect(
+      page.locator('[data-block="questions"] details[data-question]').first().locator('.ai-chip'),
+    ).toHaveCount(site.surfaces.length);
+  });
+
+  test('joined texts keep their spaces and the rank shows once', async ({ page }) => {
+    await page.goto(featuredAudit);
+    await expect(page.locator('[data-block="trend"] .facts dd').first()).toContainText(
+      new RegExp(`\\S ${GENRANK_LINK}`),
+    );
+    const footerGap = await page
+      .getByTestId('provenance')
+      .locator('p')
+      .first()
+      .evaluate((line) => {
+        const [, dot, edition] = Array.from(line.children);
+        if (dot === undefined || edition === undefined) return 0;
+        return edition.getBoundingClientRect().left - dot.getBoundingClientRect().right;
+      });
+    expect(footerGap).toBeGreaterThanOrEqual(3);
+    await expect(page.getByTestId('genrank-rank')).toHaveCount(1);
+    await expect(page.locator('[data-block="summary"] [data-genrank-number]')).toHaveCount(0);
+  });
+
   test('the 4-week detail opens with the keyboard and holds a text table', async ({ page }) => {
     await page.goto(featuredAudit);
     const second = page.locator('details[data-question]').nth(1);
@@ -698,7 +756,6 @@ test.describe('first visit flow', () => {
     if (empty === undefined) return;
     await page.goto(`/b/${empty.brand.id}/${empty.category.key}/`);
     await expect(page.getByTestId('no-gap')).toHaveText(noGapLine(empty));
-    await expect(page.getByTestId('audit-verdict')).toHaveText(auditVerdict(empty));
   });
 
   test('keyboard: skip link comes first and focus is visible', async ({ page }) => {

@@ -150,6 +150,20 @@ export function questionPath(
   return `${auditPath(worklist)}q/${questionSlug}/`;
 }
 
+/**
+ * Ids inside a question card that make up its accessible name: the title and verdict, then a short
+ * chip summary. `labelledBy` is the value for the card's `aria-labelledby`.
+ */
+export function questionNameIds(prefix: string): {
+  head: string;
+  brief: string;
+  labelledBy: string;
+} {
+  const head = `${prefix}-head`;
+  const brief = `${prefix}-brief`;
+  return { head, brief, labelledBy: `${head} ${brief}` };
+}
+
 /** Id of the audit page's gap-list heading, the target of the verdict's "격차 질문" link. */
 export function gapsHeadingId(worklist: Pick<Worklist, 'brand' | 'category'>): string {
   return `gaps-${worklist.brand.id}-${worklist.category.key}`;

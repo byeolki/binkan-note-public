@@ -34,7 +34,6 @@ export function subHeadline(surfaceCount: number): string {
 }
 
 export const SAMPLE_BANNER = '샘플 데이터 (실제 GenRank.com 최신 데이터 아님)';
-export const NO_GAP = '이번 4주 표본에서는 격차로 볼 질문이 없습니다.';
 export const NO_ANSWER = '답변 없음';
 export const NEW_QUESTION = '새 질문';
 export const UNCITED = '출처 미표시';
@@ -201,7 +200,8 @@ export function nextStepFor(label: ActionabilityClass): string | null {
 
 export type ActionableClass = Exclude<ActionabilityClass, 'out_of_reach' | 'unclassified'>;
 
-export const CELL_STATE: Record<CellState, string> = {
+/** Question-page strip state for a week without a rival side. */
+const CELL_STATE: Record<CellState, string> = {
   mentioned: '언급됨',
   not_mentioned: '언급 안 됨',
   no_answer: NO_ANSWER,
@@ -370,59 +370,7 @@ export function withObject(word: string): string {
   return `${word}${endsWithConsonant(word) ? '을' : '를'}`;
 }
 
-/** Long enough for most question texts; past it the finding sentence wraps into a paragraph. */
-export const FINDING_QUESTION_MAX_CHARS = 40;
-
-const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
-
-/**
- * A question text for the finding sentence, cut with "…" when too long. It counts visible
- * characters (grapheme clusters), so a joined emoji or a decomposed Hangul syllable is never split.
- */
-export function cappedQuestion(text: string): string {
-  const characters = Array.from(graphemes.segment(text.trim()), (part) => part.segment);
-  if (characters.length <= FINDING_QUESTION_MAX_CHARS) return characters.join('');
-  return `${characters.slice(0, FINDING_QUESTION_MAX_CHARS).join('').trimEnd()}…`;
-}
-
-type TopGap = { verdict: GapVerdict; questionText: string; brandRate: Count; benchmarkRate: Count };
-
-/**
- * The top-gap half of the finding: the question with the largest gap and its counts. The landing
- * shows it alone under the stat line, which already carries the gap counts.
- */
-export function topGapSentence(input: { brand: string; topGap: TopGap }): string {
-  const { brand, topGap } = input;
-  const question = `「${cappedQuestion(topGap.questionText)}」 질문에서`;
-  const where = topGap.verdict === 'clear' ? question : `격차 가능성이 있는 ${question}`;
-  return `${where} 비교 브랜드 가운데 값은 답변 ${String(topGap.benchmarkRate.n)}개 중 ${String(topGap.benchmarkRate.k)}개, ${withTopic(brand)} ${String(topGap.brandRate.k)}개입니다.`;
-}
-
-/**
- * The audit page's finding, from fields already on the page. Clear and possible gaps are counted
- * apart, and a possible gap is worded as a possibility, never as a fact.
- */
-export function findingSentence(input: {
-  brand: string;
-  questions: number;
-  clearGaps: number;
-  possibleGaps: number;
-  topGap: TopGap | undefined;
-}): string {
-  const { brand, questions, clearGaps, possibleGaps, topGap } = input;
-  if (clearGaps + possibleGaps === 0) return NO_GAP;
-  const lead =
-    clearGaps === 0
-      ? `${withTopic(brand)} 질문 ${String(questions)}개 중 ${String(possibleGaps)}개에서 격차 가능성이 보였습니다. 분명한 격차로 판정된 질문은 없습니다.`
-      : `${withTopic(brand)} 질문 ${String(questions)}개 중 ${[
-          `${String(clearGaps)}개에서 분명한 격차`,
-          ...(possibleGaps > 0 ? [`${String(possibleGaps)}개에서 격차 가능성`] : []),
-        ].join(', ')}이 보였습니다.`;
-  if (topGap === undefined) return lead;
-  return `${lead} ${topGapSentence({ brand, topGap })}`;
-}
-
-/** The question and gap counts for one worklist, shared by its stat line and its finding. */
+/** The question and gap counts for one worklist. */
 export function gapCounts(worklist: Pick<Worklist, 'grid' | 'gaps'>): {
   questions: number;
   clearGaps: number;
@@ -433,34 +381,6 @@ export function gapCounts(worklist: Pick<Worklist, 'grid' | 'gaps'>): {
     clearGaps: worklist.gaps.filter((gap) => gap.verdict === 'clear').length,
     possibleGaps: worklist.gaps.filter((gap) => gap.verdict === 'possible').length,
   };
-}
-
-function worklistTopGap(worklist: Pick<Worklist, 'gaps'>): TopGap | undefined {
-  const topGap = worklist.gaps[0];
-  if (topGap === undefined) return undefined;
-  return {
-    verdict: topGap.verdict,
-    questionText: topGap.question.text,
-    brandRate: topGap.brandRate,
-    benchmarkRate: topGap.benchmark.rate,
-  };
-}
-
-/** The finding for one worklist, from the fields its audit page shows. */
-export function worklistFinding(worklist: Pick<Worklist, 'brand' | 'grid' | 'gaps'>): string {
-  return findingSentence({
-    brand: worklist.brand.name,
-    ...gapCounts(worklist),
-    topGap: worklistTopGap(worklist),
-  });
-}
-
-/** The audit page's verdict: the finding, or the no-gap line that names its base. */
-export function auditVerdict(
-  worklist: Pick<Worklist, 'brand' | 'grid' | 'gaps' | 'outOfScopeQuestions' | 'outOfScope'>,
-): string {
-  if (worklist.gaps.length > 0) return worklistFinding(worklist);
-  return noGapLine(worklist);
 }
 
 /**
@@ -499,23 +419,23 @@ export function surfacesLine(rivalSurfaces: number, brandSurfaces: number, brand
   return `경쟁사를 언급한 AI ${String(rivalSurfaces)}곳 · ${withObject(brand)} 언급한 AI ${String(brandSurfaces)}곳`;
 }
 
-/** The visible count beside one row of grid marks, "n회". */
-export function timesLine(mentions: number): string {
+/** A mention count, "n회", as used in the question-page strip totals. */
+function timesLine(mentions: number): string {
   return `${String(mentions)}회`;
 }
 
-/** The lead of a brand count, "4주 중", shown in the grid's column header and read before "n회". */
-export function weeksLead(weeksShown: number): string {
+/** The lead of a brand count, "4주 중", read before "n회". */
+function weeksLead(weeksShown: number): string {
   return `${String(weeksShown)}주 중`;
 }
 
-/** The rival half of a grid cell's count, "비교 브랜드 m회", from the pooled `rivalCount.k`. */
+/** The rival half of a question-page strip total, "비교 브랜드 m회", from the pooled `rivalCount.k`. */
 export function rivalCountLine(rivalMentions: number): string {
   return `${BENCHMARK_TERM} ${timesLine(rivalMentions)}`;
 }
 
-/** Grid cell text: "4주 중 n회", or "답변 없음" when no week was answered. */
-export function cellCountLine(weeksShown: number, mentions: number, answered: number): string {
+/** A brand count, "4주 중 n회", or "답변 없음" when no week was answered. */
+function cellCountLine(weeksShown: number, mentions: number, answered: number): string {
   if (answered === 0) return NO_ANSWER;
   return `${weeksLead(weeksShown)} ${timesLine(mentions)}`;
 }
@@ -717,6 +637,22 @@ export function rowWeekLine(input: {
     strong: `${String(named)}곳`,
     tail: `이 ${withObject(brand)} 말했어요`,
   };
+}
+
+/**
+ * The short chip summary read in a question card's accessible name, "AI 6곳 중 0곳 언급", so the
+ * name stays short while the chips themselves keep their per-AI labels.
+ */
+export function rowWeekBrief(input: {
+  answered: number;
+  named: number;
+  surfaceCount: number;
+}): string {
+  const { answered, named, surfaceCount } = input;
+  if (answered === 0) return '이번 주 답변 없음';
+  const who =
+    answered === surfaceCount ? `AI ${String(answered)}곳` : `답한 AI ${String(answered)}곳`;
+  return `${who} 중 ${String(named)}곳 언급`;
 }
 
 /** One question's 4-week counts: the brand's answers and, for a gap, the comparison median. */

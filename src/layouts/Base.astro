@@ -78,7 +78,7 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
         <p>
           출처: <a href={GENRANK_HOME}>GenRank.com</a>
           <span aria-hidden="true">·</span>
-          {manifest.editionLabel}
+          <span>{manifest.editionLabel}</span>
         </p>
         <dl class="provenance">
           <div>
@@ -97,7 +97,19 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
           </div>
         </dl>
         <details class="footer-routes">
-          <summary>사용한 API 경로</summary>
+          <summary>
+            사용한 API 경로
+            <svg class="glyph" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+              <path
+                d="M4 6.5l4 4 4-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </summary>
           <ul class="routes">
             {provenance.routes.map((route) => (
               <li>
