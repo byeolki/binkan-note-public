@@ -52,6 +52,13 @@ export const SEARCH_LABEL = '브랜드 찾기';
 export const SEARCH_PLACEHOLDER = '브랜드 이름 또는 홈페이지 주소';
 export const SEARCH_SUBMIT = '찾기';
 export const SEARCH_FAILED = '브랜드 목록을 불러오지 못했습니다.';
+export const SEARCH_LOADING = '브랜드 목록을 불러오는 중이에요';
+export const SEARCH_FAILED_HELP = '잠시 뒤 다시 찾아보거나, 전체 목록에서 고르세요.';
+export const BRANDS_ALL_LINK = '다루는 브랜드 전체 보기';
+/** The no-result lead before a query is known; the script swaps in `uncoveredLead(query, …)`. */
+export function uncoveredLeadGeneric(categoryCount: number, coveredTopN: number): string {
+  return `찾는 브랜드를 아직 다루지 않을 수 있어요. ${String(categoryCount)}개 카테고리의 GenRank 순위 상위 ${String(coveredTopN)}개 브랜드만 분석합니다. 다루는 카테고리에서 브랜드 고르기:`;
+}
 export const BRANDS_TITLE = '다루는 브랜드';
 
 /** The "Not covered" lead: what was typed, why it is missing, and the category chips after it. */
@@ -234,6 +241,14 @@ export function shortWeek(week: WeekStart): string {
   const { month, day } = weekParts(week);
   return `${String(month)}/${String(day)}`;
 }
+
+/** Shown when the edition was already overdue when the site data was made. */
+export function overdueBanner(editionLabel: string, ageDays: number): string {
+  return `이 화면은 ${editionLabel} 기준입니다. 사이트 데이터를 만든 시점에 이미 ${String(ageDays)}일 지난 주라, 새 주 데이터가 아직 확정되지 않았을 수 있습니다.`;
+}
+
+export const STATUS_TITLE = '데이터 상태';
+export const STATUS_LINK = '데이터 상태 보기';
 
 export function staleBanner(editionLabel: string): string {
   return `이 화면은 ${editionLabel} 기준입니다. 빌드 시점에 더 새로운 에디션이 있었지만 아직 반영하지 않았습니다.`;

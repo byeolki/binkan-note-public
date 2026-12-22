@@ -1,10 +1,10 @@
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { buildSite } from './astro-build.ts';
 import {
   OUT_OF_SCOPE_REASON,
   moreOutOfScopeLine,
@@ -211,10 +211,7 @@ test.describe('questions with mixed cell data', () => {
       const siteJson = join(dir, 'site.json');
       writeFileSync(siteJson, JSON.stringify(mixed));
       const outDir = join(dir, 'dist');
-      execFileSync('npx', ['astro', 'build', '--outDir', outDir], {
-        env: { ...process.env, SITE_JSON: siteJson },
-        stdio: 'pipe',
-      });
+      buildSite(siteJson, outDir);
       server = await serveDir(outDir);
       const { port } = server.address() as AddressInfo;
       const base = `http://127.0.0.1:${String(port)}`;
@@ -321,10 +318,7 @@ test.describe('long out-of-scope list', () => {
       const siteJson = join(dir, 'site.json');
       writeFileSync(siteJson, JSON.stringify(site));
       const outDir = join(dir, 'dist');
-      execFileSync('npx', ['astro', 'build', '--outDir', outDir], {
-        env: { ...process.env, SITE_JSON: siteJson },
-        stdio: 'pipe',
-      });
+      buildSite(siteJson, outDir);
       server = await serveDir(outDir);
       const { port } = server.address() as AddressInfo;
       const base = `http://127.0.0.1:${String(port)}`;

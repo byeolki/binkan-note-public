@@ -1,0 +1,247 @@
+---
+/*
+ * "데이터 상태": the edition, the run and its fetch record, missing weeks and the page-check mode,
+ * each with what it means for the numbers on the site. Every value comes from the derived site or,
+ * on a real-data build, the store's ledger.jsonl.
+ */
+import SourceLine from '../components/SourceLine.astro';
+import {
+  STATUS_TITLE,
+  editionLabelFor,
+  kstDateTime,
+  overdueBanner,
+  staleBanner,
+} from '../components/copy.ts';
+import {
+  EDITION_OVERDUE_DAYS,
+  editionAgeDays,
+  isEditionOverdue,
+  loadLedgerSummary,
+  missingWeeks,
+} from '../components/data-status.ts';
+import { ABOUT_PATH, getSite } from '../components/site-data.ts';
+import Base from '../layouts/Base.astro';
+import { statusMeta } from '../og/page-meta.ts';
+
+const site = getSite();
+const { manifest, pageCheck } = site;
+const { provenance } = manifest;
+const ledger = loadLedgerSummary(process.env);
+const missing = missingWeeks(manifest.weeks);
+const madeAt = new Date(manifest.generatedAt);
+const ageDays = editionAgeDays(manifest.latestWeek, madeAt);
+const isOverdue = isEditionOverdue(manifest.latestWeek, madeAt);
+const isStale = manifest.newerRunAtBuild !== null;
+const isSample = manifest.dataMode === 'sample';
+
+type EditionState = 'sample' | 'stale' | 'overdue' | 'current';
+const editionState: EditionState = isSample
+  ? 'sample'
+  : isStale
+    ? 'stale'
+    : isOverdue
+      ? 'overdue'
+      : 'current';
+const EDITION_STATE_TEXT: Record<EditionState, string> = {
+  sample: '샘플 데이터: 실제 GenRank.com 최신 데이터가 아닌 시험용 데이터로 만든 화면입니다.',
+  stale: staleBanner(manifest.editionLabel),
+  overdue: overdueBanner(manifest.editionLabel, ageDays),
+  current: `최신: ${manifest.editionLabel}가 사이트 데이터를 만든 시점의 가장 새로운 확정 에디션입니다.`,
+};
+const PAGE_CHECK_TEXT = {
+  headline: '켜짐: 인용 페이지에 브랜드가 실렸는지 확인한 결과를 앞에 보여 줍니다.',
+  secondary:
+    '보조: 확인한 페이지가 적어, 확인 결과는 참고로만 보여 주고 도메인 흐름을 앞에 둡니다.',
+  off: '꺼짐: 이번 에디션은 인용 페이지를 열어 보지 않았습니다. 페이지마다 "확인 안 함"으로 두고, 브랜드가 실렸는지는 판단하지 않습니다.',
+} as const;
+---
+
+<Base title={STATUS_TITLE} meta={statusMeta(site)}>
+  <nav class="crumbs" aria-label="현재 위치">
+    <a href="/">처음</a>
+    <span aria-current="page">{STATUS_TITLE}</span>
+  </nav>
+  <header class="page-header">
+    <h1 class="question-title">{STATUS_TITLE}</h1>
+    <p class="sub-headline">
+      이 사이트는 화면을 열 때 GenRank API를 부르지 않고, 미리 받아 둔 응답으로 만든 정적
+      페이지입니다. 그래서 요청 오류나 느린 응답은 데이터를 받을 때 생기고, 그 결과가 아래 기록에
+      남습니다. 각 상태가 화면의 숫자에 무엇을 뜻하는지도 함께 적었습니다.
+    </p>
+  </header>
+
+  <article class="prose">
+    <section
+      id="edition"
+      aria-labelledby="edition-title"
+      data-block="status-edition"
+      data-testid="status-edition"
+      data-edition-state={editionState}
+    >
+      <h2 id="edition-title">에디션</h2>
+      <p data-testid="status-edition-state">{EDITION_STATE_TEXT[editionState]}</p>
+      <dl class="provenance about-provenance">
+        <div>
+          <dt>에디션</dt>
+          <dd>{manifest.editionLabel}</dd>
+        </div>
+        <div>
+          <dt>실행 ID</dt>
+          <dd data-testid="status-run-id">{provenance.runId}</dd>
+        </div>
+        <div>
+          <dt>수집 시각</dt>
+          <dd>
+            <time datetime={provenance.fetchedAt}>{kstDateTime(provenance.fetchedAt)}</time>
+          </dd>
+        </div>
+        <div>
+          <dt>사이트 데이터를 만든 시각</dt>
+          <dd>
+            <time datetime={manifest.generatedAt}>{kstDateTime(manifest.generatedAt)}</time>
+          </dd>
+        </div>
+        <div>
+          <dt>그때 에디션의 나이</dt>
+          <dd>{ageDays}일</dd>
+        </div>
+        <div>
+          <dt>빌드 때 확인한 더 새로운 에디션</dt>
+          <dd data-testid="status-newer-run">
+            {manifest.newerRunAtBuild === null ? '없음' : editionLabelFor(manifest.newerRunAtBuild)}
+          </dd>
+        </div>
+      </dl>
+      <p>
+        GenRank.com은 매주 새로 측정합니다. 에디션이 주 시작일로부터 {EDITION_OVERDUE_DAYS}일을
+        넘기면 갱신이 한 번 이상 밀린 것으로 보고, 모든 화면 위에 알림을 띄웁니다. 갱신이 실패하면
+        새 주를 확정하지 않고 직전 에디션을 그대로 보여 주므로, 화면의 숫자는 늘 위 에디션 하나에서
+        나옵니다.
+      </p>
+      <div class="block-foot">
+        <SourceLine week={manifest.latestWeek} />
+      </div>
+    </section>
+
+    <section
+      id="requests"
+      aria-labelledby="requests-title"
+      data-block="status-requests"
+      data-testid="status-requests"
+    >
+      <h2 id="requests-title">요청 기록</h2>
+      {ledger === null ? (
+        <p data-testid="status-no-ledger">
+          이 빌드는 요청 기록 파일(ledger.jsonl)이 없는 데이터로 만들어, 요청별 기록을 보여 주지
+          않습니다. 이번 실행의 API 요청 수는 {provenance.requestCount}회입니다.
+        </p>
+      ) : (
+        <>
+          <p>
+            데이터 저장소에 쌓인 요청 기록 전체입니다 ({kstDateTime(ledger.firstAt)}부터{' '}
+            {kstDateTime(ledger.lastAt)}까지). 다시 보낸 요청도 한 줄씩 셉니다.
+          </p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="요청 기록 요약">
+            <table class="about-table" data-testid="status-ledger">
+              <thead>
+                <tr>
+                  <th scope="col">결과</th>
+                  <th scope="col">요청 수</th>
+                  <th scope="col">화면의 숫자에 주는 영향</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-ledger="ok">
+                  <th scope="row">성공 (2xx)</th>
+                  <td>{ledger.ok}회</td>
+                  <td>저장해 계산에 씁니다.</td>
+                </tr>
+                <tr data-ledger="rate-limited">
+                  <th scope="row">요청 한도 초과 (429)</th>
+                  <td>{ledger.rateLimited}회</td>
+                  <td>GenRank.com이 알려 준 시간만큼 기다린 뒤 다시 요청합니다. 영향 없음.</td>
+                </tr>
+                <tr data-ledger="unavailable">
+                  <th scope="row">일시적 서버 오류 (503)</th>
+                  <td>{ledger.unavailable}회</td>
+                  <td>
+                    간격을 늘려 가며 다시 요청합니다. 끝내 실패하면 그 주를 확정하지 않고 직전
+                    에디션을 유지합니다.
+                  </td>
+                </tr>
+                <tr data-ledger="other">
+                  <th scope="row">그 밖의 오류</th>
+                  <td>{ledger.otherErrors}회</td>
+                  <td>
+                    그 응답은 계산에 쓰지 않습니다. 다시 받을 수 있는 오류면 다음 실행에서 다시
+                    요청합니다.
+                  </td>
+                </tr>
+                <tr data-ledger="stale">
+                  <th scope="row">오래된 응답 표시</th>
+                  <td>{ledger.stale}회</td>
+                  <td>
+                    저장은 하지만 그 응답으로는 새 주를 확정하지 않고, 다음 실행에서 다시 받습니다.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <div class="block-foot">
+        <SourceLine week={manifest.latestWeek} />
+      </div>
+    </section>
+
+    <section
+      id="weeks"
+      aria-labelledby="weeks-title"
+      data-block="status-weeks"
+      data-testid="status-weeks"
+    >
+      <h2 id="weeks-title">기록된 주</h2>
+      <p>
+        {manifest.weeks.length}주:{' '}
+        {[...manifest.weeks]
+          .sort()
+          .map((week) => editionLabelFor(week))
+          .join(', ')}
+      </p>
+      <p data-testid="status-missing-weeks">
+        {missing.length === 0
+          ? '빠진 주: 없음.'
+          : `빠진 주: ${missing.map((week) => editionLabelFor(week)).join(', ')}.`}{' '}
+        빠진 주와 아직 측정하지 않은 주는 4주 기록에서 "측정 전"으로 표시하고, 비율의 분모에 넣지
+        않습니다. AI가 그 주에 답하지 않은 칸은 "답변 없음"으로 표시하고 역시 분모에 넣지 않습니다.
+      </p>
+      <div class="block-foot">
+        <SourceLine week={manifest.latestWeek} />
+      </div>
+    </section>
+
+    <section
+      id="page-check"
+      aria-labelledby="page-check-title"
+      data-block="status-page-check"
+      data-testid="status-page-check"
+      data-page-check-mode={pageCheck.mode}
+    >
+      <h2 id="page-check-title">인용 페이지 확인</h2>
+      <p>{PAGE_CHECK_TEXT[pageCheck.mode]}</p>
+      <p>
+        확인한 페이지 {pageCheck.coverage.checked}개 (열린 페이지 {pageCheck.coverage.reachable}개,
+        정책상 열지 않은 페이지 {pageCheck.coverage.notCheckedPolicy}개, 열리지 않은 페이지{' '}
+        {pageCheck.coverage.unreachable}개), 아직 확인하지 않은 페이지 {pageCheck.coverage.notRun}
+        개.
+      </p>
+      <div class="block-foot">
+        <SourceLine week={manifest.latestWeek} />
+      </div>
+    </section>
+
+    <p>
+      계산 방법은 <a href={ABOUT_PATH}>계산 방법과 데이터 출처</a>에 적었습니다.
+    </p>
+  </article>
+</Base>

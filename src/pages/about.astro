@@ -34,11 +34,12 @@ import {
   PAGE_CHECK_EXPLAINER,
   RANK_LEGEND,
   SOURCE_LABEL,
+  STATUS_TITLE,
   TAGS_NOTE,
   editionLabelFor,
   kstDateTime,
 } from '../components/copy.ts';
-import { coveredByCategory, getCurated, getSite } from '../components/site-data.ts';
+import { STATUS_PATH, coveredByCategory, getCurated, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
 import { aboutMeta } from '../og/page-meta.ts';
 
@@ -561,7 +562,8 @@ const continuityRows = [
       <p>
         이 사이트는 화면을 열 때 GenRank API를 부르지 않습니다. 정해진 일정에 미리 받아 둔 응답으로
         만든 정적 페이지입니다. 각 숫자 옆의 "GenRank.com에서 보기"는 그 숫자의 바탕이 된
-        GenRank.com 페이지(카테고리, 질문, 브랜드)로 이어집니다.
+        GenRank.com 페이지(카테고리, 질문, 브랜드)로 이어집니다. 요청 오류와 재시도 기록, 빠진 주,
+        에디션이 밀렸는지는 <a href={STATUS_PATH}>{STATUS_TITLE}</a>에 있습니다.
       </p>
       <dl class="provenance about-provenance">
         <div>

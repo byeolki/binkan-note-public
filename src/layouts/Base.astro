@@ -5,10 +5,14 @@ import {
   LIMITS,
   LIMITS_TITLE,
   SAMPLE_BANNER,
+  STATUS_LINK,
+  STATUS_TITLE,
   kstDateTime,
+  overdueBanner,
   staleBanner,
 } from '../components/copy.ts';
-import { ABOUT_PATH, BRANDS_PATH, getSite } from '../components/site-data.ts';
+import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
+import { ABOUT_PATH, BRANDS_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
 import { OG_HEIGHT, OG_WIDTH, type PageMeta } from '../og/page-meta.ts';
 
 interface Props {
@@ -27,6 +31,10 @@ const absolute = (path: string): string =>
   Astro.site === undefined ? path : new URL(path, Astro.site).href;
 const pageUrl = absolute(meta.route);
 const imageUrl = absolute(meta.imagePath);
+// Decided from when the site data was made, never from the visitor's clock (design 2.8).
+const madeAt = new Date(manifest.generatedAt);
+const isOverdue =
+  manifest.newerRunAtBuild === null && isEditionOverdue(manifest.latestWeek, madeAt);
 const FONT_DIR = '/fonts/pretendard-1.3.9';
 // Kept apart from the main bundle so the font CSS caches on its own with the font files.
 const FONT_STYLESHEET = `${FONT_DIR}/pretendard.css`;
@@ -72,7 +80,13 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     )}
     {manifest.newerRunAtBuild !== null && (
       <p class="banner banner-stale" data-testid="stale-banner" role="status">
-        {staleBanner(manifest.editionLabel)}
+        {staleBanner(manifest.editionLabel)} <a href={STATUS_PATH}>{STATUS_LINK}</a>
+      </p>
+    )}
+    {isOverdue && (
+      <p class="banner banner-stale" data-testid="overdue-banner" role="status">
+        {overdueBanner(manifest.editionLabel, editionAgeDays(manifest.latestWeek, madeAt))}{' '}
+        <a href={STATUS_PATH}>{STATUS_LINK}</a>
       </p>
     )}
     <header class="site-header">
@@ -152,6 +166,7 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
         <nav class="footer-nav" aria-label="바닥글 메뉴">
           <a href={BRANDS_PATH}>다루는 브랜드</a>
           <a href={ABOUT_PATH}>계산 방법</a>
+          <a href={STATUS_PATH}>{STATUS_TITLE}</a>
         </nav>
       </div>
     </footer>

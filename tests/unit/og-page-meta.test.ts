@@ -15,9 +15,9 @@ describe('share card paths', () => {
 describe('page meta', () => {
   const metas = allPageMeta(site);
 
-  it('covers the landing, brands, about and every audit, checklist and question page once', () => {
+  it('covers the landing, brands, about, status and every audit, checklist and question page once', () => {
     const questions = site.worklists.reduce((sum, worklist) => sum + worklist.grid.length, 0);
-    expect(metas).toHaveLength(3 + site.worklists.length * 2 + questions);
+    expect(metas).toHaveLength(4 + site.worklists.length * 2 + questions);
     expect(new Set(metas.map((meta) => meta.imagePath)).size).toBe(metas.length);
   });
 

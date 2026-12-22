@@ -1,8 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { buildSite } from './astro-build.ts';
 import {
   HEADLINE,
   NEXT_STEP_LABEL,
@@ -924,10 +924,7 @@ test.describe('built files', () => {
         const siteJson = join(dir, 'site.json');
         writeFileSync(siteJson, JSON.stringify(withPageCheckMode(mode)));
         const outDir = join(dir, 'dist');
-        execFileSync('npx', ['astro', 'build', '--outDir', outDir], {
-          env: { ...process.env, SITE_JSON: siteJson },
-          stdio: 'pipe',
-        });
+        buildSite(siteJson, outDir);
         for (const file of [auditHtml, questionHtml]) {
           const html = readFileSync(join(outDir, file), 'utf8');
           if (file === questionHtml && firstGap.sources.graphFallback !== null) {
@@ -963,10 +960,7 @@ test.describe('built files', () => {
       const siteJson = join(dir, 'site.json');
       writeFileSync(siteJson, JSON.stringify(bare));
       const outDir = join(dir, 'dist');
-      execFileSync('npx', ['astro', 'build', '--outDir', outDir], {
-        env: { ...process.env, SITE_JSON: siteJson },
-        stdio: 'pipe',
-      });
+      buildSite(siteJson, outDir);
       for (const file of [`${base}index.html`, `${base}actions/index.html`]) {
         await page.setContent(readFileSync(join(outDir, file), 'utf8'));
         const item = page.locator(`[data-action="${action.id}"]`);
@@ -997,10 +991,7 @@ test.describe('built files', () => {
       const siteJson = join(dir, 'site.json');
       writeFileSync(siteJson, JSON.stringify(scripted));
       const outDir = join(dir, 'dist');
-      execFileSync('npx', ['astro', 'build', '--outDir', outDir], {
-        env: { ...process.env, SITE_JSON: siteJson },
-        stdio: 'pipe',
-      });
+      buildSite(siteJson, outDir);
       for (const file of [`${base}index.html`, `${base}actions/index.html`]) {
         await page.setContent(readFileSync(join(outDir, file), 'utf8'));
         await expect(page.locator('a[href^="javascript:" i]')).toHaveCount(0);
@@ -1025,10 +1016,7 @@ test.describe('built files', () => {
     test.setTimeout(180_000);
     const outDir = mkdtempSync(join(tmpdir(), 'bn-stale-'));
     try {
-      execFileSync('npx', ['astro', 'build', '--outDir', outDir], {
-        env: { ...process.env, SITE_JSON: STALE_SITE_JSON },
-        stdio: 'pipe',
-      });
+      buildSite(STALE_SITE_JSON, outDir);
       const html = readFileSync(join(outDir, 'index.html'), 'utf8');
       expect(html).toContain(STALE_TEXT);
       expect(html).toContain('data-testid="stale-banner"');

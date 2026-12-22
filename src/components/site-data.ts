@@ -133,6 +133,7 @@ export function scopeWeekCount(manifest: Pick<Manifest, 'latestWeek' | 'weeks'>)
 
 export const BRANDS_PATH = '/brands/';
 export const ABOUT_PATH = '/about/';
+export const STATUS_PATH = '/status/';
 export const SEARCH_INDEX_PATH = '/search-index.json';
 
 export function auditPath(worklist: Pick<Worklist, 'brand' | 'category'>): string {

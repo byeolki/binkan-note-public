@@ -9,6 +9,7 @@ import {
   BRANDS_TITLE,
   CHECKLIST_TITLE,
   GAP_VERDICT,
+  STATUS_TITLE,
   HEADLINE,
   SITE_TAGLINE,
   bigNumberLine,
@@ -17,9 +18,11 @@ import {
   rankLine,
   subHeadline,
 } from '../components/copy.ts';
+import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
 import {
   ABOUT_PATH,
   BRANDS_PATH,
+  STATUS_PATH,
   actionsPath,
   auditPath,
   coveredByCategory,
@@ -171,6 +174,30 @@ export function aboutMeta(site: DerivedSite): PageMeta {
   );
 }
 
+export function statusMeta(site: DerivedSite): PageMeta {
+  const { manifest } = site;
+  const madeAt = new Date(manifest.generatedAt);
+  const age = editionAgeDays(manifest.latestWeek, madeAt);
+  const state =
+    manifest.newerRunAtBuild !== null
+      ? '더 새로운 에디션 미반영'
+      : isEditionOverdue(manifest.latestWeek, madeAt)
+        ? `갱신 지연 (${String(age)}일)`
+        : '최신';
+  const fact = `${state} · 실행 ${manifest.provenance.runId.slice(0, 8)} · API 요청 ${String(manifest.provenance.requestCount)}회`;
+  return meta(
+    STATUS_PATH,
+    `${manifest.editionLabel} 데이터의 상태: ${state}. 수집 시각, API 요청 수, 요청 한도 초과와 서버 오류 기록, 빠진 주, 인용 페이지 확인 여부와 그것이 화면의 숫자에 주는 영향을 적었어요.`,
+    {
+      kicker: SITE_TAGLINE,
+      title: STATUS_TITLE,
+      fact,
+      isDerived: false,
+      editionLabel: manifest.editionLabel,
+    },
+  );
+}
+
 /** The 404 page shares the landing card: it has no data of its own. */
 export function notFoundMeta(site: DerivedSite): PageMeta {
   return { ...landingMeta(site), route: NOT_FOUND_ROUTE };
@@ -182,6 +209,7 @@ export function allPageMeta(site: DerivedSite): PageMeta[] {
     landingMeta(site),
     brandsMeta(site),
     aboutMeta(site),
+    statusMeta(site),
     ...site.worklists.flatMap((worklist) => [
       auditMeta(site, worklist),
       actionsMeta(worklist),

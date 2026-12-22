@@ -1824,6 +1824,16 @@ tbody tr:last-child > * {
   margin-top: 0.75rem;
 }
 
+.search-state {
+  margin: 0.75rem 0 0;
+  color: var(--color-body);
+  font-size: 0.9375rem;
+}
+
+.search-state.uncovered p {
+  margin: 0 0 0.5rem;
+}
+
 .search-list {
   margin: 0;
   padding: 0;
