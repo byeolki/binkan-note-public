@@ -33,9 +33,10 @@ export function caseless(text: string): string {
  * Any file whose name is an agent instruction name, alone or followed by a dot (CLAUDE.md,
  * CLAUDE.local.md, CLAUDE.md.orig, claude.markdown, AGENT.md, agents), or followed by a dash or
  * underscore in a text file or a file without an extension (CLAUDE-notes.md, claude-3.5-rules.md,
- * claude_rules.md, AGENTS-guide). The dash and underscore form is limited to those because model
- * IDs such as gemini-3.5-flash also name product assets. A directory with such a name (src/agents/)
- * is not matched.
+ * claude_rules.md, AGENTS-guide), with any backup suffix after the text extension
+ * (CLAUDE-notes.md.bak, claude_rules.txt~). The dash and underscore form is limited to those
+ * because model IDs such as gemini-3.5-flash also name product assets. A directory with such a name
+ * (src/agents/) is not matched.
  */
 const AGENT_FILE_NAMES = ['claude', 'agents', 'agent', 'gemini'] as const;
 const AGENT_TEXT_EXTENSIONS = ['md', 'mdc', 'txt', 'markdown'] as const;
@@ -43,7 +44,7 @@ const agentFiles: DenyRule = {
   label: 'agent instruction file',
   pattern:
     `(^|/)(${AGENT_FILE_NAMES.map(caseless).join('|')})` +
-    `(\\.[^/]*|[_-][^/]*\\.(${AGENT_TEXT_EXTENSIONS.map(caseless).join('|')})|[_-][^/.]*)?$`,
+    `(\\.[^/]*|[_-][^/]*\\.(${AGENT_TEXT_EXTENSIONS.map(caseless).join('|')})([.~][^/]*)?|[_-][^/.]*)?$`,
 };
 const directory = (name: string, scope: 'anywhere' | 'root' = 'anywhere'): DenyRule => ({
   label: `${name}/`,
@@ -133,26 +134,78 @@ export function maskKeys(text: string): string {
  * file and line only, so the token never reaches a log. Match it against `tokenSearchText(line)`.
  */
 export const JWT_LIKE_PATTERN = /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}/;
-/** The whole token, signature included, so a masked report keeps no part of its value. */
-const JWT_LIKE_MASK_PATTERN = new RegExp(`${JWT_LIKE_PATTERN.source}(?:\\.[A-Za-z0-9_-]+)?`, 'g');
+/**
+ * The whole token, signature included, so a masked report keeps no part of its value. A signature
+ * is at least 16 characters (HS256 gives 43), so a token in a file name keeps its `.json` extension.
+ */
+const JWT_LIKE_MASK_PATTERN = new RegExp(
+  `${JWT_LIKE_PATTERN.source}(?:\\.[A-Za-z0-9_-]{16,})?`,
+  'g',
+);
 
-/** Spellings of `.` that a URL, an HTML page or a string literal may use between token parts. */
-const ESCAPED_DOT = /%2e|&#0*46;|&#x0*2e;|&period;/gi;
-const CODE_ESCAPE = /\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2}))/g;
+/** Characters a token is made of; only these are decoded from URL and HTML escapes. */
+const TOKEN_CHAR = /^[A-Za-z0-9._-]$/;
+const MAX_CODE_POINT = 0x10ffff;
+/** `\u{2e}`, `.`, `\x2e` and octal `\056` in string literals. */
+const CODE_ESCAPE = /\\(?:u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|([0-7]{3}))/g;
+/** `%2e`, `%65` and the double-encoded `%252E`. */
+const PERCENT_ESCAPE = /%(?:25)*([0-9a-fA-F]{2})/g;
+/** `&#46;`, `&#x2e;` and the same without the closing semicolon, which browsers still decode. */
+const HTML_NUMERIC_ESCAPE =
+  /&#(?:[xX]0*([0-9a-fA-F]{1,6})(?![0-9a-fA-F])|0*([0-9]{1,7})(?![0-9]));?/g;
+const HTML_NAMED_DOT = /&period;/gi;
+/** Markdown backslash escapes such as `\.` and `\_` inside a token. */
+const MARKDOWN_ESCAPE = /\\([._-])/g;
+
+function codePointText(code: number): string | null {
+  return Number.isInteger(code) && code <= MAX_CODE_POINT ? String.fromCodePoint(code) : null;
+}
+
+function tokenCharOr(whole: string, code: number): string {
+  const char = codePointText(code);
+  return char !== null && TOKEN_CHAR.test(char) ? char : whole;
+}
 
 /**
- * A view of `text` for the token rule only: NUL bytes are dropped (UTF-16 text), `\uXXXX` and
- * `\xXX` escapes are decoded and escaped dots become `.`, so an escaped separator cannot hide a
- * token. Line breaks are kept, so line numbers still match the source.
+ * A view of `text` for the token rule only: NUL bytes are dropped (UTF-16 text), string-literal
+ * escapes are decoded, URL and HTML escapes of token characters are decoded and Markdown escapes
+ * are dropped, so an escaped separator or letter cannot hide a token. Line breaks are kept, so line
+ * numbers still match the source.
  */
 export function tokenSearchText(text: string): string {
   return text
     .replaceAll('\0', '')
-    .replace(CODE_ESCAPE, (_whole, unicode: string | undefined, hex: string | undefined) => {
-      const char = String.fromCharCode(Number.parseInt(unicode ?? hex ?? '', 16));
-      return char === '\n' || char === '\r' ? ' ' : char;
-    })
-    .replace(ESCAPED_DOT, '.');
+    .replace(
+      CODE_ESCAPE,
+      (
+        whole: string,
+        braced: string | undefined,
+        unicode: string | undefined,
+        hex: string | undefined,
+        octal: string | undefined,
+      ) => {
+        const code =
+          octal === undefined
+            ? Number.parseInt(braced ?? unicode ?? hex ?? '', 16)
+            : Number.parseInt(octal, 8);
+        const char = codePointText(code);
+        if (char === null) return whole;
+        return char === '\n' || char === '\r' ? ' ' : char;
+      },
+    )
+    .replace(PERCENT_ESCAPE, (whole: string, hex: string) =>
+      tokenCharOr(whole, Number.parseInt(hex, 16)),
+    )
+    .replace(
+      HTML_NUMERIC_ESCAPE,
+      (whole: string, hex: string | undefined, decimal: string | undefined) =>
+        tokenCharOr(
+          whole,
+          hex === undefined ? Number.parseInt(decimal ?? '', 10) : Number.parseInt(hex, 16),
+        ),
+    )
+    .replace(HTML_NAMED_DOT, '.')
+    .replace(MARKDOWN_ESCAPE, '$1');
 }
 
 export function hasJwtLikeToken(text: string): boolean {
