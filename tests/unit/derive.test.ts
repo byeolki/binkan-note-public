@@ -248,6 +248,27 @@ describe('worklist', () => {
     expect(gapCells?.length).toBeGreaterThan(0);
   });
 
+  it("opens with an answer card from the latest week's gap answers, listing GenRank's brands", () => {
+    const w = worklist();
+    expect(w.answerCard).toEqual({
+      questionSlug: 'q-best',
+      surfaceId: 'openai/gpt',
+      week: WEEKS.at(-1)?.week,
+      listed: [
+        { name: LEAD.name, rank: 1 },
+        { name: RIVAL.name, rank: 2 },
+      ],
+      listedMore: 0,
+    });
+  });
+
+  it('leaves the answer card out of a worklist without gaps', () => {
+    const site = deriveSite(inputsFor(sampleDir));
+    const withoutGaps = site.worklists.filter((w) => w.gaps.length === 0);
+    expect(withoutGaps.length).toBeGreaterThan(0);
+    for (const w of withoutGaps) expect(w.answerCard).toBeUndefined();
+  });
+
   it('leaves the rival side out of a row whose question has no benchmark brand', () => {
     const base = sampleSpec();
     const [category] = base.categories;

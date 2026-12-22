@@ -24,6 +24,7 @@ import type {
   Worklist,
 } from '@contracts/types.ts';
 import { buildActions } from './actions.ts';
+import { pickAnswerCard } from './answer-card.ts';
 import { jwtLikePaths } from './cited-url.ts';
 import { WINDOW_WEEKS } from './constants.ts';
 import { continuityNotes } from './continuity.ts';
@@ -462,6 +463,17 @@ function buildWorklist(
   );
   const series = rankSeries(site, category, brandId);
   const { rankings } = category.view;
+  const answerCard = pickAnswerCard({
+    brandId,
+    week: site.view.latestWeek,
+    gaps,
+    grid,
+    surfaces: site.view.surfaces,
+    questions: new Map(inScope.map((question) => [question.slug, question])),
+    brands: [...category.termsById.values()],
+    keeperOf: site.keeperOf,
+    brandName: (id) => site.brandRef(id).name,
+  });
   return {
     brand: brand.ref,
     category: {
@@ -491,6 +503,7 @@ function buildWorklist(
       surfaceIds: site.surfaceIds,
       surfaceName: (id) => site.surfaceNames.get(id) ?? id,
     }),
+    ...(answerCard !== undefined && { answerCard }),
   };
 }
 

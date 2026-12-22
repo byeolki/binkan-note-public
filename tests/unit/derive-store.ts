@@ -99,10 +99,11 @@ function questionResult(spec: StoreSpec, week: string, slug: string, version: st
       week_start: week,
       status: answer.status ?? 'ok',
       response_text: answer.text ?? '',
-      entities: answer.entities.map((id) => ({
+      entities: answer.entities.map((id, index) => ({
         id,
         slug: names.get(id)?.slug ?? id,
         name: names.get(id)?.name ?? id,
+        rank: index + 1,
       })),
       citations: (answer.citations ?? []).map((citation) => ({
         url: citation.url,
