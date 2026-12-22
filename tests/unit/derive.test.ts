@@ -250,13 +250,15 @@ describe('worklist', () => {
 
   it("opens with an answer card from the latest week's gap answers, listing GenRank's brands", () => {
     const w = worklist();
+    // q-best comes first in the order but lists two brands; q-dessert lists three.
     expect(w.answerCard).toEqual({
-      questionSlug: 'q-best',
+      questionSlug: 'q-dessert',
       surfaceId: 'openai/gpt',
       week: WEEKS.at(-1)?.week,
       listed: [
         { name: LEAD.name, rank: 1 },
         { name: RIVAL.name, rank: 2 },
+        { name: UNCOVERED.name, rank: 3 },
       ],
       listedMore: 0,
     });

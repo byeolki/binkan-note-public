@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CellState, MentionGridRow, Surface } from '@contracts/index';
 import {
+  ANSWER_CARD_MIN_LISTED,
   pickAnswerCard,
   type AnswerCardGap,
   type AnswerCardInputs,
@@ -122,6 +123,14 @@ const TWO_RIVALS: AnswerSpec = {
   ],
 };
 
+const THREE_RIVALS: AnswerSpec = {
+  entities: [
+    ['ent-r1', 1],
+    ['ent-r2', 2],
+    ['ent-r3', 3],
+  ],
+};
+
 describe('pickAnswerCard', () => {
   it('takes the highest-weight qualifying surface of the first candidate question', () => {
     const card = pickAnswerCard(
@@ -204,7 +213,7 @@ describe('pickAnswerCard', () => {
     ).toBe('q-first');
   });
 
-  it('takes clear gaps only, and possible gaps only when there is no clear gap', () => {
+  it('tries clear gaps in order, then possible gaps in order', () => {
     const answers = { 's-high': TWO_RIVALS };
     const possible: QuestionSpec = {
       slug: 'q-possible',
@@ -217,7 +226,53 @@ describe('pickAnswerCard', () => {
     expect(pickAnswerCard(inputsFor([possible, clear]))?.questionSlug).toBe('q-clear');
     expect(pickAnswerCard(inputsFor([possible]))?.questionSlug).toBe('q-possible');
     const clearWithoutAnswer: QuestionSpec = { ...clear, answers: {} };
-    expect(pickAnswerCard(inputsFor([possible, clearWithoutAnswer]))).toBeUndefined();
+    expect(pickAnswerCard(inputsFor([possible, clearWithoutAnswer]))?.questionSlug).toBe(
+      'q-possible',
+    );
+    const possibleLater: QuestionSpec = { ...possible, slug: 'q-possible-later', brand: [2, 24] };
+    expect(
+      pickAnswerCard(inputsFor([possibleLater, clearWithoutAnswer, possible]))?.questionSlug,
+    ).toBe('q-possible');
+  });
+
+  it(`prefers any answer listing ${String(ANSWER_CARD_MIN_LISTED)} brands over a shorter list`, () => {
+    const oneRival: AnswerSpec = { entities: [['ent-r1', 1]] };
+    const card = pickAnswerCard(
+      inputsFor([
+        {
+          slug: 'q-first',
+          brand: [0, 24],
+          benchmark: [24, 24],
+          answers: { 's-high': oneRival, 's-low': TWO_RIVALS },
+        },
+        {
+          slug: 'q-possible',
+          verdict: 'possible',
+          brand: [0, 24],
+          benchmark: [10, 24],
+          answers: { 's-low': THREE_RIVALS },
+        },
+      ]),
+    );
+    expect(card).toMatchObject({ questionSlug: 'q-possible', surfaceId: 's-low' });
+    expect(card?.listed).toHaveLength(3);
+  });
+
+  it('falls back to a shorter list, first candidate first, when no answer lists enough', () => {
+    const oneRival: AnswerSpec = { entities: [['ent-r1', 1]] };
+    const card = pickAnswerCard(
+      inputsFor([
+        { slug: 'q-first', brand: [0, 24], benchmark: [24, 24], answers: { 's-low': oneRival } },
+        {
+          slug: 'q-second',
+          brand: [0, 24],
+          benchmark: [20, 24],
+          answers: { 's-high': TWO_RIVALS },
+        },
+      ]),
+    );
+    expect(card).toMatchObject({ questionSlug: 'q-first', surfaceId: 's-low' });
+    expect(card?.listed).toEqual([{ name: '라이벌1', rank: 1 }]);
   });
 
   it('skips an answer whose text names the brand and moves on', () => {

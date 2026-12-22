@@ -9240,7 +9240,7 @@
         }
       ],
       "answerCard": {
-        "questionSlug": "q-best",
+        "questionSlug": "q-dessert",
         "surfaceId": "openai/gpt",
         "week": "2026-12-13",
         "listed": [
@@ -9251,6 +9251,10 @@
           {
             "name": "라이벌커피",
             "rank": 2
+          },
+          {
+            "name": "작은가게",
+            "rank": 3
           }
         ],
         "listedMore": 0

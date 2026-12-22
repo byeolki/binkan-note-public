@@ -20,6 +20,12 @@ import { textNamesBrand } from './text-mentions.ts';
 
 type QuestionResponse = QuestionResult['responses'][number];
 
+/**
+ * Fewest listed brands for the first pass: a card naming one or two rivals reads as a weak
+ * example, so such an answer is used only when no answer anywhere lists this many.
+ */
+export const ANSWER_CARD_MIN_LISTED = 3;
+
 export type AnswerCardGap = Pick<GapItem, 'verdict' | 'brandRate'> & {
   question: Pick<GapItem['question'], 'slug'>;
   benchmark: { rate: Count };
@@ -52,13 +58,11 @@ function latestCells(row: AnswerCardInputs['grid'][number] | undefined, week: We
 }
 
 /**
- * Clear gaps, or possible ones when there is no clear gap, ordered: no surface naming the brand
- * in the latest week first, then lowest brand share, then highest benchmark share, then display
- * order.
+ * Clear gaps in order, then possible gaps in order. Within each verdict: no surface naming the
+ * brand in the latest week first, then lowest brand share, then highest benchmark share, then
+ * display order.
  */
 export function orderCandidateGaps(inputs: AnswerCardInputs): AnswerCardGap[] {
-  const clear = inputs.gaps.filter((gap) => gap.verdict === 'clear');
-  const pool = clear.length > 0 ? clear : inputs.gaps.filter((gap) => gap.verdict === 'possible');
   const rows = new Map(inputs.grid.map((row) => [row.questionSlug, row]));
   const brandNamedLatest = (gap: AnswerCardGap) =>
     latestCells(rows.get(gap.question.slug), inputs.week).some(
@@ -66,18 +70,21 @@ export function orderCandidateGaps(inputs: AnswerCardInputs): AnswerCardGap[] {
     )
       ? 1
       : 0;
-  return pool
-    .map((gap, index) => ({ gap, index }))
-    .sort(
-      (a, b) =>
-        brandNamedLatest(a.gap) - brandNamedLatest(b.gap) ||
-        share(a.gap.brandRate, Number.POSITIVE_INFINITY) -
-          share(b.gap.brandRate, Number.POSITIVE_INFINITY) ||
-        share(b.gap.benchmark.rate, Number.NEGATIVE_INFINITY) -
-          share(a.gap.benchmark.rate, Number.NEGATIVE_INFINITY) ||
-        a.index - b.index,
-    )
-    .map((entry) => entry.gap);
+  const ordered = (verdict: AnswerCardGap['verdict']) =>
+    inputs.gaps
+      .map((gap, index) => ({ gap, index }))
+      .filter((entry) => entry.gap.verdict === verdict)
+      .sort(
+        (a, b) =>
+          brandNamedLatest(a.gap) - brandNamedLatest(b.gap) ||
+          share(a.gap.brandRate, Number.POSITIVE_INFINITY) -
+            share(b.gap.brandRate, Number.POSITIVE_INFINITY) ||
+          share(b.gap.benchmark.rate, Number.NEGATIVE_INFINITY) -
+            share(a.gap.benchmark.rate, Number.NEGATIVE_INFINITY) ||
+          a.index - b.index,
+      )
+      .map((entry) => entry.gap);
+  return [...ordered('clear'), ...ordered('possible')];
 }
 
 /**
@@ -119,6 +126,7 @@ function cardForGap(
   inputs: AnswerCardInputs,
   gap: AnswerCardGap,
   surfaces: readonly Surface[],
+  minListed: number,
 ): AnswerCard | undefined {
   const slug = gap.question.slug;
   const row = inputs.grid.find((candidate) => candidate.questionSlug === slug);
@@ -132,7 +140,7 @@ function cardForGap(
     const answer = answers?.get(surface.id);
     if (answer?.state !== 'answered') continue;
     const listed = listedBrands(answer.response, inputs);
-    if (listed.length === 0) continue;
+    if (listed.length < minListed) continue;
     if (textNamesBrand(answer.response.response_text ?? '', inputs.brandId, inputs.brands)) {
       continue;
     }
@@ -147,12 +155,19 @@ function cardForGap(
   return undefined;
 }
 
-/** The audit's answer card, or undefined when no candidate answer qualifies. */
+/**
+ * The audit's answer card, or undefined when no candidate answer qualifies. A first pass over all
+ * candidates asks for at least ANSWER_CARD_MIN_LISTED listed brands; only when none qualifies does
+ * a second pass accept a single one.
+ */
 export function pickAnswerCard(inputs: AnswerCardInputs): AnswerCard | undefined {
   const surfaces = surfacesByWeight(inputs.surfaces);
-  for (const gap of orderCandidateGaps(inputs)) {
-    const card = cardForGap(inputs, gap, surfaces);
-    if (card !== undefined) return card;
+  const candidates = orderCandidateGaps(inputs);
+  for (const minListed of [ANSWER_CARD_MIN_LISTED, 1]) {
+    for (const gap of candidates) {
+      const card = cardForGap(inputs, gap, surfaces, minListed);
+      if (card !== undefined) return card;
+    }
   }
   return undefined;
 }
