@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 export const RAW_FIXTURE = 'fixtures/raw';
 export const SITE_FIXTURE = 'fixtures/snapshot/site.json';
+export const DERIVED_SITE_FIXTURE = 'fixtures/snapshot/site-derived.json';
 export const STALE_SITE_FIXTURE = 'fixtures/snapshot/site-stale.json';
 
 export function readJsonFile(path: string): unknown {

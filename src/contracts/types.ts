@@ -359,6 +359,26 @@ export interface OutOfScopeQuestion {
   text: string;
   genrankUrl: string;
 }
+/** Most brands an `AnswerCard` lists; the rest only count toward `listedMore`. */
+export const ANSWER_CARD_MAX_LISTED = 8;
+/**
+ * One answer shown as the product moment: what GenRank.com listed for it. The answer is in
+ * `Worklist.window.toWeek`, its grid cell is `not_mentioned` with `rivalNamed: true`, and its text
+ * names no alias of the brand.
+ */
+export interface AnswerCard {
+  questionSlug: string;
+  surfaceId: SurfaceId;
+  week: WeekStart;
+  /**
+   * GenRank's listed brands for this answer, in GenRank's rank order, at least one and at most
+   * `ANSWER_CARD_MAX_LISTED`. Never the audited brand. `rank` can skip values, so it orders the
+   * list and is not a display position.
+   */
+  listed: { name: string; rank: number | null }[];
+  /** Listed brands cut by the cap. */
+  listedMore: number;
+}
 export interface Worklist {
   brand: BrandRef;
   category: { key: string; nameKo: string; rank: number; totalRanked: number; genrankUrl: string };
@@ -379,6 +399,8 @@ export interface Worklist {
    */
   outOfScope?: OutOfScopeQuestion[];
   actions: ActionItem[]; // display order
+  /** The answer the audit opens with; absent when no answer in the latest week qualifies. */
+  answerCard?: AnswerCard;
 }
 export type PageCheckMode = 'headline' | 'secondary' | 'off';
 /**

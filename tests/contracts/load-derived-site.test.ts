@@ -15,10 +15,17 @@ import {
   QUESTION_STATES,
   SchemaVersionMismatchError,
   loadDerivedSite,
+  type AnswerCard,
   type CitedPage,
   type DerivedSite,
 } from '@contracts/index';
-import { SITE_FIXTURE, STALE_SITE_FIXTURE, editJson, readJsonFile } from './helpers.ts';
+import {
+  DERIVED_SITE_FIXTURE,
+  SITE_FIXTURE,
+  STALE_SITE_FIXTURE,
+  editJson,
+  readJsonFile,
+} from './helpers.ts';
 
 const NON_ACTIONABLE = ['out_of_reach', 'unclassified'];
 const MIN_CHIP_BRANDS = 6;
@@ -51,9 +58,12 @@ function collect(site: DerivedSite) {
   };
 }
 
-/** Parses a mutated copy of the raw snapshot JSON and returns the first issue message. */
-function issueAfter(edit: (site: DerivedSite) => void): string | undefined {
-  const copy = structuredClone(readJsonFile(SITE_FIXTURE)) as DerivedSite;
+/** Parses a mutated copy of a snapshot's raw JSON and returns the first issue message. */
+function issueAfter(
+  edit: (site: DerivedSite) => void,
+  fixture: string = SITE_FIXTURE,
+): string | undefined {
+  const copy = structuredClone(readJsonFile(fixture)) as DerivedSite;
   edit(copy);
   const result = DerivedSiteSchema.safeParse(copy);
   return result.success ? undefined : (result.error.issues[0]?.message ?? 'invalid');
@@ -318,6 +328,78 @@ describe('DerivedSiteSchema invariants', () => {
         delete featuredWorklist(site).outOfScope;
       }),
     ).toBeUndefined();
+  });
+
+  describe('answer card', () => {
+    // Only the derived snapshot carries the grid rival side a card points at.
+    const cardIssueAfter = (edit: (site: DerivedSite) => void) =>
+      issueAfter(edit, DERIVED_SITE_FIXTURE);
+
+    /** Puts a card on the featured worklist at its first latest-week gap cell. */
+    function withCard(site: DerivedSite, edit: (card: AnswerCard) => void = () => undefined) {
+      const worklist = featuredWorklist(site);
+      const week = worklist.window.toWeek;
+      for (const row of worklist.grid) {
+        for (const surface of row.bySurface) {
+          const cell = surface.weeks.find((c) => c.week === week);
+          if (cell?.state !== 'not_mentioned' || cell.rivalNamed !== true) continue;
+          const card: AnswerCard = {
+            questionSlug: row.questionSlug,
+            surfaceId: surface.surfaceId,
+            week,
+            listed: [{ name: '리드커피', rank: 1 }],
+            listedMore: 0,
+          };
+          edit(card);
+          worklist.answerCard = card;
+          return;
+        }
+      }
+      throw new Error('fixture lost a latest-week gap cell');
+    }
+
+    it('accepts a card on a latest-week gap cell, and no card', () => {
+      expect(cardIssueAfter((site) => withCard(site))).toBeUndefined();
+      expect(
+        cardIssueAfter((site) => {
+          delete featuredWorklist(site).answerCard;
+        }),
+      ).toBeUndefined();
+    });
+
+    it('rejects a card off the latest week or on a cell that is not a gap answer', () => {
+      expect(
+        cardIssueAfter((site) =>
+          withCard(site, (card) => {
+            card.week = featuredWorklist(site).window.fromWeek;
+          }),
+        ),
+      ).toMatch(/answerCard/);
+      expect(
+        cardIssueAfter((site) =>
+          withCard(site, (card) => {
+            card.surfaceId = 'no/such-surface';
+          }),
+        ),
+      ).toMatch(/answerCard/);
+    });
+
+    it('rejects an empty list, more than eight brands and a negative listedMore', () => {
+      expect(cardIssueAfter((site) => withCard(site, (card) => (card.listed = [])))).toBeDefined();
+      expect(
+        cardIssueAfter((site) =>
+          withCard(site, (card) => {
+            card.listed = Array.from({ length: 9 }, (_, index) => ({
+              name: `brand-${String(index)}`,
+              rank: index + 1,
+            }));
+          }),
+        ),
+      ).toBeDefined();
+      expect(
+        cardIssueAfter((site) => withCard(site, (card) => (card.listedMore = -1))),
+      ).toBeDefined();
+    });
   });
 
   it('accepts actions without whyKo and howKo, but not with empty ones', () => {

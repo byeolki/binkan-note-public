@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import {
+  ANSWER_CARD_MAX_LISTED,
   SCHEMA_VERSION,
   TERMINAL_ERROR_CODES,
   type ActionabilityClass,
@@ -713,6 +714,32 @@ function actionEvidenceIsCited(worklist: Pick<Worklist, 'gaps' | 'actions'>) {
   );
 }
 
+const AnswerCardSchema = z.strictObject({
+  questionSlug: z.string().min(1),
+  surfaceId: z.string().min(1),
+  week: WeekStartSchema,
+  listed: z
+    .array(z.strictObject({ name: z.string().min(1), rank: z.number().int().nullable() }))
+    .min(1)
+    .max(ANSWER_CARD_MAX_LISTED),
+  listedMore: NonNegativeInt,
+});
+
+/** The card's answer is a gap answer of the latest week: `not_mentioned` with a rival named. */
+function answerCardIsGapCell(worklist: Pick<Worklist, 'answerCard' | 'grid' | 'window'>) {
+  const card = worklist.answerCard;
+  if (card === undefined) return true;
+  const cell = worklist.grid
+    .find((row) => row.questionSlug === card.questionSlug)
+    ?.bySurface.find((surface) => surface.surfaceId === card.surfaceId)
+    ?.weeks.find((week) => week.week === card.week);
+  return (
+    card.week === worklist.window.toWeek &&
+    cell?.state === 'not_mentioned' &&
+    cell.rivalNamed === true
+  );
+}
+
 const WorklistSchema = z
   .strictObject({
     brand: BrandRefSchema,
@@ -741,6 +768,7 @@ const WorklistSchema = z
       )
       .exactOptional(),
     actions: z.array(ActionItemSchema).max(MAX_ACTIONS_PER_WORKLIST),
+    answerCard: AnswerCardSchema.exactOptional(),
   })
   .refine((w) => w.gaps.every((gap) => GAP_VERDICTS_LISTED.includes(gap.verdict)), {
     error: 'gaps holds only clear and possible items',
@@ -763,6 +791,9 @@ const WorklistSchema = z
   })
   .refine(actionLabelMatchesPage, {
     error: "an action's label must be its page's label and actionable",
+  })
+  .refine(answerCardIsGapCell, {
+    error: "answerCard must point at the latest week's grid cell, not_mentioned with a rival named",
   });
 
 function worklistKey(entityId: string, categoryKey: string) {
