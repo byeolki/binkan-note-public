@@ -24,3 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Weekly refresh workflow (fetch, page check, derive, build, end-to-end smoke test, deploy to Cloudflare Pages) that stays idle unless enabled, and a fixture-mode CI workflow.
 - MIT license for the code (`LICENSE`); GenRank.com data is not covered by it.
 - Pre-submission check script for deny-listed files, key patterns, attribution and edition labels on every page, the README section on AI tool use, and a release gate for README fill-in text and a missing LICENSE file.
+- Links to the GenRank.com page behind each piece of data: every source line links its question, brand or category page, and brand names, question text, category labels and the GenRank rank link to their own pages.
+- Per-page share cards (1200x630 PNG built from the page's own data), descriptions, Open Graph and Twitter tags, and canonical URLs on every page.
+- Search loading, failure (with a 10-second timeout) and no-result states built into the HTML, a no-script hint, an overdue-edition banner decided at build time, and a `/status` page with the edition state, the fetch record and recorded weeks.
+- README screenshots of the landing page, an audit page, a question page, `/status` and the search no-result state at 1440px and 390px, and README sections on the GenRank.com links and on the states the site shows.

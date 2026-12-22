@@ -23,6 +23,21 @@ GenRank.com은 매주 같은 질문을 AI 6곳(ChatGPT, 네이버 AI 브리핑, 
 | 질문 상세 | `/b/{브랜드}/{카테고리}/q/{질문}` | AI별 4주 기록, 경쟁사만 나온 답변이 인용한 페이지와 그 분류, 페이지 확인 결과(확인 기록이 없으면 표시하지 않음), 4주 도메인 흐름, 경쟁사가 추천된 문장 인용(200자 이내, 키워드 태그 포함) 3개와 접어 둔 나머지, 이 질문이 근거인 할 일과 다음 격차 질문으로 가는 링크 |
 | 할 일 목록 | `/b/{브랜드}/{카테고리}/actions` | 근거가 있는 페이지별 할 일 최대 5개와 권하지 않는 방법, 인쇄용 화면 |
 | 계산 방법 | `/about` | 모든 판정 규칙, 방법론 연속성 표(GenRank 방법론 버전 가운데 서로 비교해도 되는 구간), 데이터 출처와 수집 기록 |
+| 데이터 상태 | `/status` | 에디션 상태(최신, 더 새 에디션 있음, 오래됨, 샘플), 실행 ID, 수집 시각, 수집 기록 요약(성공, 429, 503, 오래된 캐시 응답 수)과 그 상태가 화면 숫자에 주는 뜻, 기록된 주와 빠진 주, 페이지 확인 상태. 바닥글과 `/about`에서 연결 |
+
+모든 페이지에는 그 페이지 내용으로 만든 공유 이미지(1200x630 PNG)와 설명, Open Graph 태그가 붙습니다. 브랜드 감사 이미지에는 빠진 질문 수가, 질문 상세 이미지에는 질문과 격차 수가 들어가고, 출처와 에디션, 자체 계산 표시가 함께 들어갑니다. 빌드할 때 `src/og/`(`page-meta.ts`가 문구, `render.ts`가 그림)에서 만들어 `dist/og/`에 씁니다.
+
+## 화면
+
+실제 데이터(2026년 12월 20일 에디션)로 만든 사이트를 너비 1440px와 390px에서 찍었습니다.
+
+| 화면 | 1440px | 390px |
+|---|---|---|
+| 첫 화면 | <img src=".github/readme/landing-desktop.webp" alt="첫 화면: 브랜드 검색창과 Spaces 사례의 답변 카드, 이번 주 빠진 질문 4개" width="480"> | <img src=".github/readme/landing-mobile.webp" alt="첫 화면 휴대폰 배치: 검색창과 답변 카드가 한 줄로 쌓인 모습" width="180"> |
+| 브랜드 감사 (Spaces, 코워킹 스페이스) | <img src=".github/readme/audit-desktop.webp" alt="Spaces 브랜드 감사: GenRank 순위 17위, 이번 주 질문 6개 중 4개에서 빠짐, 답변 카드" width="480"> | <img src=".github/readme/audit-mobile.webp" alt="Spaces 브랜드 감사 휴대폰 배치: 빠진 질문 수, 최근 4주 144개 답변 중 9개, 답변 카드" width="180"> |
+| 질문 상세 | <img src=".github/readme/question-desktop.webp" alt="질문 상세: Spaces 2/24와 비교 브랜드 20/24, AI별 4주 기록 표" width="480"> | <img src=".github/readme/question-mobile.webp" alt="질문 상세 휴대폰 배치: 격차 판정과 비교 수치" width="180"> |
+| 데이터 상태 (`/status`) | <img src=".github/readme/status-desktop.webp" alt="데이터 상태: 에디션, 실행 ID, 수집 시각과 수집 기록 요약" width="480"> | <img src=".github/readme/status-mobile.webp" alt="데이터 상태 휴대폰 배치: 에디션 정보 목록" width="180"> |
+| 검색 결과 없음 | <img src=".github/readme/search-none-desktop.webp" alt="다루지 않는 브랜드 검색: 다루지 않는 이유, 다루는 카테고리 목록, GenRank.com 바로가기" width="480"> | <img src=".github/readme/search-none-mobile.webp" alt="다루지 않는 브랜드 검색 휴대폰 배치: 이유와 카테고리 칩" width="180"> |
 
 ## GenRank.com 화면과 다른 점
 
@@ -32,6 +47,37 @@ GenRank.com은 질문마다 AI 답변, 언급된 브랜드, 인용된 출처를 
 - 경쟁사만 나온 답변이 인용한 페이지를 직접 열어 이 브랜드 이름이 실려 있는지 확인합니다.
 - 인용 페이지를 대응 방법이 있는 유형과 손댈 수 없는 유형으로 나눕니다.
 - 근거 답변이 붙은 페이지별 할 일과, 권하지 않는 방법 목록을 냅니다.
+
+## GenRank.com 연결
+
+GenRank 데이터가 나오는 곳마다 그 데이터가 나온 GenRank.com 페이지로 연결합니다. 주소는 `https://www.genrank.com/ko-kr/` 아래 카테고리(`c/`), 브랜드(`e/`), 질문(`q/`) 페이지이며, 원본 응답의 slug로 `src/analysis/derive.ts`에서 만듭니다. 이름 안에 넣은 링크에는 ↗ 표시가 붙습니다.
+
+| 요소 | 연결되는 페이지 | 파일 |
+|---|---|---|
+| 데이터 블록 끝 출처 줄의 "GenRank.com" | 그 블록의 질문(질문 상세, 출처 패널, 도메인 흐름, 첫 화면 근거), 브랜드(첫 화면 사례, 감사 요약), 카테고리(질문 목록, 인용 페이지, 할 일, 순위 추이). 여러 카테고리를 묶은 블록(첫 화면 범위, `/brands`, `/about`, `/status`)은 링크 없이 이름만 둡니다 | `src/components/SourceLine.astro` |
+| 브랜드 이름 (답변 카드에 나온 브랜드와 빈칸 브랜드, 인용 페이지와 인용문의 경쟁사, 질문 상세의 비교 브랜드) | 브랜드 | `src/components/BrandName.astro` |
+| 답변 카드의 질문, 감사 머리글의 카테고리와 GenRank 순위, 첫 화면 제목의 브랜드와 카테고리, 인용 페이지의 "인용한 질문" | 질문, 카테고리, 브랜드 | `src/components/GenrankLink.astro` |
+| "GenRank.com에서 보기" 버튼과 문구: 감사 머리글(브랜드), 질문 카드와 첫 화면 질문 카드, 질문 상세, 인용문(질문), 순위 추이와 `/brands`(카테고리) | 브랜드, 질문, 카테고리 | `src/components/GenrankOut.astro`, `src/components/BrandHeader.astro`, `src/components/QuoteFigure.astro`, `src/components/AuditTrend.astro` |
+
+머리글과 바닥글의 GenRank.com은 첫 화면으로 연결합니다. e2e 검사(`tests/e2e/genrank-links.spec.ts`)는 실제 데이터 빌드에서 머리글과 바닥글을 뺀 모든 GenRank 링크가 `c/`, `e/`, `q/` 페이지인지, 브랜드 감사 페이지마다 세 종류가 다 있는지 확인합니다.
+
+## 화면에서 알리는 상태
+
+느리거나 실패하거나 비어 있는 상태를 화면에 글로 알립니다. 검색 상태 문구는 빌드된 HTML에 숨긴 채로 들어 있고 스크립트가 맞는 것을 보여 줍니다. 데이터 상태는 빌드할 때 정하므로 방문자의 시계에 따라 화면이 바뀌지 않습니다.
+
+| 상태 | 화면에 나오는 것 | 나오는 곳 | 파일 |
+|---|---|---|---|
+| 검색 목록 불러오는 중 | "브랜드 목록을 불러오는 중이에요" | 첫 화면 검색창 아래 | `src/components/BrandSearch.astro` |
+| 검색 목록 불러오기 실패 (10초 제한 포함) | 실패 안내와 `/brands` 브랜드 목록 링크 | 첫 화면 검색창 아래 | `src/components/BrandSearch.astro` |
+| 검색 결과 없음 | 다루지 않는 이유, 이름이 비슷한 브랜드, 다루는 카테고리, GenRank.com에서 찾아보기 링크 | 첫 화면 검색창 아래 | `src/components/BrandSearch.astro` |
+| 자바스크립트 꺼짐 | 검색 대신 `/brands`로 가는 안내 | 첫 화면 검색창 아래 | `src/components/BrandSearch.astro` |
+| 이번 주 답변 없음 | 질문 카드 요약에 "이번 주 답변 없음", AI 칩은 "답변 없음" | 브랜드 감사의 질문 카드 | `src/components/QuestionFacts.astro`, `src/components/copy.ts` |
+| 빌드 때 더 새 에디션이 있음 | 머리글 아래 띠와 "데이터 상태 보기" 링크 | 모든 페이지 | `src/layouts/Base.astro` |
+| 에디션이 오래됨 (사이트 데이터를 만들 때 에디션 시작일에서 14일 넘게 지남) | 머리글 아래 띠, 에디션 나이, "데이터 상태 보기" 링크 | 모든 페이지 | `src/layouts/Base.astro`, `src/components/data-status.ts` |
+| 샘플 데이터로 빌드 | "샘플 데이터 (실제 GenRank.com 최신 데이터 아님)" 띠 | 모든 페이지 | `src/layouts/Base.astro` |
+| 수집 기록 | 429, 503, 오래된 캐시 응답 수와 그 뜻, 빠진 주, 페이지 확인 상태 | `/status` | `src/pages/status.astro`, `src/components/data-status.ts` |
+
+주간 수집이 실패하면 그 주는 완료 처리되지 않고, 다음 빌드는 마지막으로 완료된 에디션을 그대로 씁니다. 이 경우는 `/status`의 에디션 나이와 오래됨 띠로 드러납니다. e2e 검사는 `tests/e2e/states.spec.ts`에 있습니다.
 
 ## GenRank 데이터 사용 방식
 
@@ -126,7 +172,7 @@ DATA_DIR=./data npm run build
 
 | 폴더 | 내용 |
 |---|---|
-| `.github/` | CI(샘플 데이터 모드)와 주간 수집 워크플로 |
+| `.github/` | CI(샘플 데이터 모드)와 주간 수집 워크플로, 이 문서의 화면 캡처(`.github/readme/`) |
 | `config/` | 다루는 12개 카테고리, 첫 화면 사례 후보, 페이지 확인 기준 |
 | `fixtures/` | 잘라 낸 실제 응답 몇 개와 경계 사례용 합성 데이터 |
 | `public/` | 정적 파일 |
@@ -135,6 +181,7 @@ DATA_DIR=./data npm run build
 | `src/genrank/` | API 클라이언트, 요청 간격, 할당량 기록 |
 | `src/analysis/` | 격차, 변화, 분류, 인용문 계산 (입출력 없는 순수 함수) |
 | `src/pipeline/` | 요청 계획, 원본 저장, 페이지 확인 |
+| `src/og/` | 페이지별 공유 이미지와 설명 |
 | `src/pages/`, `src/components/`, `src/layouts/`, `src/styles/` | Astro 사이트 |
 | `tests/` | Vitest 단위 테스트와 Playwright e2e |
 
