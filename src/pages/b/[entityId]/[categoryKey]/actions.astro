@@ -36,7 +36,10 @@ const brand = worklist.brand.name;
 const titleId = 'checklist-title';
 ---
 
-<Base title={`${brand} ${CHECKLIST_TITLE} 체크리스트`} meta={actionsMeta(worklist)}>
+<Base
+  title={`${brand}, ${worklist.category.nameKo} ${CHECKLIST_TITLE} 체크리스트`}
+  meta={actionsMeta(worklist)}
+>
   <nav class="crumbs" aria-label="현재 위치">
     <a href="/">처음</a>
     <a href={auditPath(worklist)}>

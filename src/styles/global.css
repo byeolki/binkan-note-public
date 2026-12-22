@@ -2247,6 +2247,21 @@ tbody tr:last-child > * {
   margin-block: 0.75rem;
 }
 
+/* A label never breaks mid-word on a phone; a value that does not fit moves under it instead. */
+.about-provenance > div {
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+}
+
+.about-provenance dt {
+  white-space: nowrap;
+}
+
+/* /status has no contents list between its header and first section, so the gap is closed here. */
+.page-header + .prose > section:first-child {
+  margin-top: 0.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;

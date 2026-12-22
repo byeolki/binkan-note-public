@@ -8,6 +8,7 @@ import SourceLine from '../components/SourceLine.astro';
 import {
   STATUS_TITLE,
   editionLabelFor,
+  runRequestsLine,
   kstDateTime,
   overdueBanner,
   staleBanner,
@@ -46,7 +47,7 @@ const EDITION_STATE_TEXT: Record<EditionState, string> = {
   sample: '샘플 데이터: 실제 GenRank.com 최신 데이터가 아닌 시험용 데이터로 만든 화면입니다.',
   stale: staleBanner(manifest.editionLabel),
   overdue: overdueBanner(manifest.editionLabel, ageDays),
-  current: `최신: ${manifest.editionLabel}가 사이트 데이터를 만든 시점의 가장 새로운 확정 에디션입니다.`,
+  current: `최신: ${manifest.editionLabel}이 사이트 데이터를 만든 시점의 가장 새로운 확정 에디션입니다.`,
 };
 const PAGE_CHECK_TEXT = {
   headline: '켜짐: 인용 페이지에 브랜드가 실렸는지 확인한 결과를 앞에 보여 줍니다.',
@@ -130,16 +131,18 @@ const PAGE_CHECK_TEXT = {
       data-testid="status-requests"
     >
       <h2 id="requests-title">요청 기록</h2>
+      <p data-testid="status-run-requests">{runRequestsLine(provenance.requestCount)}.</p>
       {ledger === null ? (
         <p data-testid="status-no-ledger">
           이 빌드는 요청 기록 파일(ledger.jsonl)이 없는 데이터로 만들어, 요청별 기록을 보여 주지
-          않습니다. 이번 실행의 API 요청 수는 {provenance.requestCount}회입니다.
+          않습니다.
         </p>
       ) : (
         <>
           <p>
-            데이터 저장소에 쌓인 요청 기록 전체입니다 ({kstDateTime(ledger.firstAt)}부터{' '}
-            {kstDateTime(ledger.lastAt)}까지). 다시 보낸 요청도 한 줄씩 셉니다.
+            아래 표는 이전 실행까지 포함해 데이터 저장소에 쌓인 요청 기록 전체입니다 (
+            {kstDateTime(ledger.firstAt)}부터 {kstDateTime(ledger.lastAt)}까지). 다시 보낸 요청도 한
+            줄씩 셉니다.
           </p>
           <div class="table-scroll" tabindex="0" role="region" aria-label="요청 기록 요약">
             <table class="about-table" data-testid="status-ledger">

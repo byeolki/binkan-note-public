@@ -16,6 +16,7 @@ import {
   checklistFindingLine,
   editionLabelFor,
   rankLine,
+  runRequestsLine,
   subHeadline,
 } from '../components/copy.ts';
 import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
@@ -134,13 +135,17 @@ export function questionMeta(site: DerivedSite, worklist: Worklist, row: Mention
 
 export function actionsMeta(worklist: Worklist): PageMeta {
   const fact = checklistFindingLine(worklist);
-  return meta(actionsPath(worklist), `${worklist.brand.name} ${CHECKLIST_TITLE}: ${fact}`, {
-    kicker: `${worklist.brand.name}, ${worklist.category.nameKo}`,
-    title: `${CHECKLIST_TITLE} 체크리스트`,
-    fact,
-    isDerived: true,
-    editionLabel: editionLabelFor(worklist.window.toWeek),
-  });
+  return meta(
+    actionsPath(worklist),
+    `${worklist.brand.name}, ${worklist.category.nameKo} ${CHECKLIST_TITLE}: ${fact}`,
+    {
+      kicker: `${worklist.brand.name}, ${worklist.category.nameKo}`,
+      title: `${CHECKLIST_TITLE} 체크리스트`,
+      fact,
+      isDerived: true,
+      editionLabel: editionLabelFor(worklist.window.toWeek),
+    },
+  );
 }
 
 export function brandsMeta(site: DerivedSite): PageMeta {
@@ -184,7 +189,7 @@ export function statusMeta(site: DerivedSite): PageMeta {
       : isEditionOverdue(manifest.latestWeek, madeAt)
         ? `갱신 지연 (${String(age)}일)`
         : '최신';
-  const fact = `${state} · 실행 ${manifest.provenance.runId.slice(0, 8)} · API 요청 ${String(manifest.provenance.requestCount)}회`;
+  const fact = `${state} · 실행 ${manifest.provenance.runId.slice(0, 8)} · ${runRequestsLine(manifest.provenance.requestCount)}`;
   return meta(
     STATUS_PATH,
     `${manifest.editionLabel} 데이터의 상태: ${state}. 수집 시각, API 요청 수, 요청 한도 초과와 서버 오류 기록, 빠진 주, 인용 페이지 확인 여부와 그것이 화면의 숫자에 주는 영향을 적었어요.`,

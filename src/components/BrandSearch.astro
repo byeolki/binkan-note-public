@@ -93,7 +93,7 @@ const categories = coveredByCategory(getSite());
     categoryMatchLink,
     suggestionTail,
     uncoveredLead,
-    uncoveredOutLink,
+    UNCOVERED_GENRANK_LINK,
   } from './copy.ts';
   import {
     searchBrands,
@@ -192,10 +192,12 @@ const categories = coveredByCategory(getSite());
       lead.textContent = uncoveredLead(query, index.categories.length, index.coveredTopN);
       if (nearest.length > 0) lead.before(suggestionLine(nearest));
     }
-    const outLink = link(GENRANK_HOME, uncoveredOutLink(query));
+    // The built /brands/ link stays; the GenRank.com link is added after it, named for where it goes.
+    const outLink = link(GENRANK_HOME, UNCOVERED_GENRANK_LINK);
     outLink.target = '_blank';
     outLink.rel = 'noopener';
-    box.querySelector('[data-search-none-out]')?.replaceChildren(outLink);
+    outLink.dataset['genrankHome'] = '';
+    box.querySelector('[data-search-none-out]')?.append(' · ', outLink);
     return box;
   }
 

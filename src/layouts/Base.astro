@@ -17,12 +17,14 @@ import { OG_HEIGHT, OG_WIDTH, type PageMeta } from '../og/page-meta.ts';
 
 interface Props {
   title: string;
+  /** Set on pages with no address of their own (404): no canonical, and og:url points at the site root. */
+  isUnaddressable?: boolean;
   /** The page's description and share card, from src/og/page-meta.ts. */
   meta: Pick<PageMeta, 'route' | 'description' | 'imagePath' | 'imageAlt'>;
 }
 
 const SITE_NAME = '빈칸노트';
-const { title, meta } = Astro.props;
+const { title, meta, isUnaddressable = false } = Astro.props;
 const { manifest } = getSite();
 const { provenance } = manifest;
 const pageTitle = title === '' ? SITE_NAME : `${title} | ${SITE_NAME}`;
@@ -30,6 +32,7 @@ const pageTitle = title === '' ? SITE_NAME : `${title} | ${SITE_NAME}`;
 const absolute = (path: string): string =>
   Astro.site === undefined ? path : new URL(path, Astro.site).href;
 const pageUrl = absolute(meta.route);
+const shareUrl = isUnaddressable ? absolute('/') : pageUrl;
 const imageUrl = absolute(meta.imagePath);
 // Decided from when the site data was made, never from the visitor's clock (design 2.8).
 const madeAt = new Date(manifest.generatedAt);
@@ -51,11 +54,11 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     <link rel="preload" href={FONT_PRELOAD} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="stylesheet" href={FONT_STYLESHEET} />
     <meta name="description" content={meta.description} />
-    <link rel="canonical" href={pageUrl} />
+    {!isUnaddressable && <link rel="canonical" href={pageUrl} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:locale" content="ko_KR" />
-    <meta property="og:url" content={pageUrl} />
+    <meta property="og:url" content={shareUrl} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={meta.description} />
     <meta property="og:image" content={imageUrl} />

@@ -8,6 +8,7 @@ import {
   SEARCH_LOADING,
   STATUS_TITLE,
   overdueBanner,
+  runRequestsLine,
 } from '../../src/components/copy.ts';
 import { EDITION_OVERDUE_DAYS } from '../../src/components/data-status.ts';
 import type { DerivedSite } from '../../src/contracts/types.ts';
@@ -18,6 +19,7 @@ import type { DerivedSite } from '../../src/contracts/types.ts';
  */
 
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
+const MAX_STATUS_INTRO_GAP_PX = 40;
 const DAY_MS = 86_400_000;
 const site = JSON.parse(readFileSync(SITE_JSON, 'utf8')) as DerivedSite;
 
@@ -99,6 +101,10 @@ test.describe('data states', () => {
     await expect(page).toHaveURL('/status/');
     await expect(page.locator('h1')).toHaveText(STATUS_TITLE);
     await expect(page.getByTestId('status-run-id')).toHaveText(site.manifest.provenance.runId);
+    await expect(page.getByTestId('status-edition-state')).not.toContainText('에디션가');
+    await expect(page.getByTestId('status-run-requests')).toContainText(
+      runRequestsLine(site.manifest.provenance.requestCount),
+    );
     await expect(page.getByTestId('status-edition')).toHaveAttribute(
       'data-edition-state',
       site.manifest.dataMode === 'sample' ? 'sample' : 'current',
@@ -113,6 +119,23 @@ test.describe('data states', () => {
     await expect(
       page.locator('#provenance').getByRole('link', { name: STATUS_TITLE }),
     ).toHaveAttribute('href', '/status/');
+  });
+
+  test('/status reads compactly on a 390px phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/status/');
+    const header = await page.locator('.page-header').boundingBox();
+    const edition = await page.getByTestId('status-edition').boundingBox();
+    if (header === null || edition === null) throw new Error('status header or edition missing');
+    // No empty band between the intro and the first section.
+    expect(edition.y - (header.y + header.height)).toBeLessThan(MAX_STATUS_INTRO_GAP_PX);
+    const runLabel = page.getByTestId('status-edition').locator('dt', { hasText: '실행 ID' });
+    const box = await runLabel.boundingBox();
+    const lineHeight = await runLabel.evaluate((node) =>
+      Number.parseFloat(getComputedStyle(node).lineHeight),
+    );
+    if (box === null) throw new Error('run id label missing');
+    expect(box.height).toBeLessThan(lineHeight * 1.5);
   });
 
   test('an edition already overdue at build shows the overdue banner on every page', ({

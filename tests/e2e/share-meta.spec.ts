@@ -11,6 +11,8 @@ const DIST = 'dist';
 const OG_WIDTH = 1200;
 const OG_HEIGHT = 630;
 const PNG_SIGNATURE = '89504e470d0a1a0a';
+const NOT_FOUND_PAGE = '404.html';
+const CANONICAL = 'link[rel="canonical"]';
 const REQUIRED = [
   'meta[name="description"]',
   'link[rel="canonical"]',
@@ -67,6 +69,7 @@ test.describe('share previews @data-smoke', () => {
     expect(pages.length).toBeGreaterThan(0);
     for (const { name, html } of pages) {
       for (const selector of REQUIRED) {
+        if (name === NOT_FOUND_PAGE && selector === CANONICAL) continue;
         expect(tagValue(html, selector), `${name} ${selector}`).toBeTruthy();
       }
       expect(tagValue(html, 'meta[property="og:locale"]'), name).toBe('ko_KR');
@@ -75,6 +78,23 @@ test.describe('share previews @data-smoke', () => {
       expect(tagValue(html, 'meta[property="og:image:width"]'), name).toBe(String(OG_WIDTH));
       expect(tagValue(html, 'meta[property="og:image:height"]'), name).toBe(String(OG_HEIGHT));
     }
+  });
+
+  test('404 has no canonical and shares the site root', () => {
+    const notFound = pages.find(({ name }) => name === NOT_FOUND_PAGE);
+    const landing = pages.find(({ name }) => name === 'index.html');
+    if (notFound === undefined || landing === undefined) throw new Error('404 or landing missing');
+    expect(tagValue(notFound.html, CANONICAL)).toBeUndefined();
+    expect(tagValue(notFound.html, 'meta[property="og:url"]')).toBe(
+      tagValue(landing.html, 'meta[property="og:url"]'),
+    );
+  });
+
+  test('every page title is unique', () => {
+    const titles = pages
+      .filter(({ name }) => name !== NOT_FOUND_PAGE)
+      .map(({ html }) => /<title>([^<]*)<\/title>/.exec(html)?.[1]);
+    expect(new Set(titles).size).toBe(titles.length);
   });
 
   test('every og:image exists in dist and is a 1200x630 PNG', () => {

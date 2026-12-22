@@ -14,7 +14,8 @@ import {
   categoryMatchLead,
   textMentionsLine,
   uncoveredLead,
-  uncoveredOutLink,
+  UNCOVERED_GENRANK_LINK,
+  BRANDS_ALL_LINK,
 } from '../../src/components/copy.ts';
 import {
   normalizedEditDistance,
@@ -172,7 +173,11 @@ test.describe('search on /', () => {
         `/brands/#cat-${key}`,
       );
     }
-    const out = box.getByRole('link', { name: uncoveredOutLink('qqzz없는브랜드') });
+    await expect(box.getByRole('link', { name: BRANDS_ALL_LINK })).toHaveAttribute(
+      'href',
+      '/brands/',
+    );
+    const out = box.getByRole('link', { name: UNCOVERED_GENRANK_LINK });
     await expect(out).toHaveAttribute('href', /^https:\/\/www\.genrank\.com\//);
     await expect(out).toHaveAttribute('target', '_blank');
     await page.screenshot({ path: `${SCREENS_DIR}/${info.project.name}-search-uncovered.png` });

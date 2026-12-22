@@ -66,10 +66,8 @@ export function uncoveredLead(query: string, categoryCount: number, coveredTopN:
   return `'${query}'${endsWithConsonant(query) ? '은' : '는'} 아직 다루지 않습니다. ${String(categoryCount)}개 카테고리의 GenRank 순위 상위 ${String(coveredTopN)}개 브랜드만 분석합니다. 다루는 카테고리에서 브랜드 고르기:`;
 }
 
-/** The outbound link of the uncovered state. It opens GenRank.com's home: the site has no search address to link. */
-export function uncoveredOutLink(query: string): string {
-  return `GenRank.com에서 '${query}' 찾아보기`;
-}
+/** The outbound link of the uncovered state. GenRank.com has no search address to link, so it names the home page it opens. */
+export const UNCOVERED_GENRANK_LINK = 'GenRank.com 처음 화면 열기';
 
 /** "'카페'는 카테고리 이름입니다." The link to that category's brands follows it. */
 export function categoryMatchLead(query: string): string {
@@ -248,6 +246,10 @@ export function overdueBanner(editionLabel: string, ageDays: number): string {
 }
 
 export const STATUS_TITLE = '데이터 상태';
+/** The latest run's request count, worded the same on the /status page and its share card. */
+export function runRequestsLine(requestCount: number): string {
+  return `이번 실행 API 요청 ${String(requestCount)}회`;
+}
 export const STATUS_LINK = '데이터 상태 보기';
 
 export function staleBanner(editionLabel: string): string {

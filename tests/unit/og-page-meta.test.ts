@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
-import { allPageMeta, ogImagePath, questionMeta } from '../../src/og/page-meta.ts';
+import { runRequestsLine } from '../../src/components/copy.ts';
+import {
+  actionsMeta,
+  allPageMeta,
+  ogImagePath,
+  questionMeta,
+  statusMeta,
+} from '../../src/og/page-meta.ts';
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
 
@@ -43,5 +50,19 @@ describe('page meta', () => {
     );
     expect(meta.card.isDerived).toBe(true);
     expect(meta.description).toContain(row.questionText);
+  });
+
+  it('words the status card request count as the page does', () => {
+    const count = site.manifest.provenance.requestCount;
+    expect(runRequestsLine(count)).toBe(`이번 실행 API 요청 ${String(count)}회`);
+    expect(statusMeta(site).card.fact).toContain(runRequestsLine(count));
+  });
+
+  it('names the category in every checklist description', () => {
+    for (const worklist of site.worklists) {
+      expect(actionsMeta(worklist).description).toContain(
+        `${worklist.brand.name}, ${worklist.category.nameKo}`,
+      );
+    }
   });
 });

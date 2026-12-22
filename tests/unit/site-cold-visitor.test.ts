@@ -12,7 +12,7 @@ import {
   rateBaseLine,
   subHeadline,
   uncoveredLead,
-  uncoveredOutLink,
+  UNCOVERED_GENRANK_LINK,
 } from '../../src/components/copy.ts';
 import {
   actionTarget,
@@ -110,7 +110,7 @@ describe('search states (C5)', () => {
       "'스타벅스'는 아직 다루지 않습니다. 12개 카테고리의 GenRank 순위 상위 30개 브랜드만 분석합니다. 다루는 카테고리에서 브랜드 고르기:",
     );
     expect(uncoveredLead('빽다방', 2, 30).startsWith("'빽다방'은 ")).toBe(true);
-    expect(uncoveredOutLink('스타벅스')).toBe("GenRank.com에서 '스타벅스' 찾아보기");
+    expect(UNCOVERED_GENRANK_LINK).not.toContain('찾아');
     expect(categoryMatchLead('카페')).toBe("'카페'는 카테고리 이름입니다.");
   });
 });
