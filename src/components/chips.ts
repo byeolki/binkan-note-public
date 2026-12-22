@@ -2,7 +2,6 @@ import type {
   MentionGridCell,
   MentionGridRow,
   Surface,
-  SurfaceId,
   WeekStart,
   Worklist,
 } from '@contracts/types.ts';
@@ -113,22 +112,4 @@ export function rowWindowCount(row: Pick<MentionGridRow, 'bySurface'>): { k: num
     (sum, entry) => ({ k: sum.k + entry.count.k, n: sum.n + entry.count.n }),
     { k: 0, n: 0 },
   );
-}
-
-/**
- * One answer shown as the product moment: what GenRank.com listed for it. Mirrors the contract
- * `AnswerCard` so the site builds before the contract carries the field.
- */
-export interface AnswerCardData {
-  questionSlug: string;
-  surfaceId: SurfaceId;
-  week: WeekStart;
-  listed: { name: string; rank: number | null }[];
-  listedMore: number;
-}
-
-/** The worklist's answer card, or undefined when derive picked none. */
-export function answerCardOf(worklist: Worklist): AnswerCardData | undefined {
-  const withCard: Worklist & { answerCard?: AnswerCardData } = worklist;
-  return withCard.answerCard;
 }

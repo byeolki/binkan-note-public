@@ -19,11 +19,12 @@ import {
   noGapLine,
   outOfScopeTag,
   GENRANK_LINK,
+  LISTED_CAPTION,
   rateBaseLine,
   rowWeekBrief,
 } from '../../src/components/copy.ts';
 import { blankQuestions, chipKind, rowWeekTally } from '../../src/components/chips.ts';
-import { outOfScopeId, topCitedPages } from '../../src/components/site-data.ts';
+import { outOfScopeId, surfaceName, topCitedPages } from '../../src/components/site-data.ts';
 import type { DerivedSite, Worklist } from '../../src/contracts/types.ts';
 
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
@@ -623,6 +624,52 @@ test.describe('first visit flow', () => {
         .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().height));
       for (const height of heights) expect(height).toBeGreaterThanOrEqual(24);
     }
+  });
+
+  test('the answer card shows one answer with the brand as the empty slot', async ({
+    page,
+  }, info) => {
+    const card = featured.answerCard;
+    if (card === undefined) throw new Error('fixture featured worklist has no answer card');
+    const question = featured.grid.find((row) => row.questionSlug === card.questionSlug);
+    if (question === undefined) throw new Error('answer card question is not in the grid');
+    for (const route of ['/', featuredAudit]) {
+      await page.goto(route);
+      const answer = page.getByTestId('answer-card');
+      await expect(answer).toHaveCount(1);
+      await expect(answer.locator('.ai-tag')).toHaveText(
+        surfaceName(site.surfaces, card.surfaceId),
+      );
+      await expect(answer.getByTestId('answer-question')).toHaveText(question.questionText);
+      await expect(answer.locator('.answer-caption')).toHaveText(LISTED_CAPTION);
+      const listed = answer.locator('[data-testid="answer-listed"] li:not(.listed-more)');
+      await expect(listed).toHaveText(
+        card.listed.map((entry, index) => `${String(index + 1)}${entry.name}`),
+      );
+      await expect(answer.getByTestId('answer-slot')).toHaveText(`${featured.brand.name}빈칸`);
+      const block = answer.locator('xpath=ancestor::section[@data-block]');
+      await expect(block.locator('[data-source-line]')).toContainText(manifest.editionLabel);
+      await expect(block.locator('[data-source-line]')).toContainText(SOURCE_DERIVED);
+    }
+    if (info.project.name === 'mobile-390') {
+      await page.goto('/');
+      await fontsLoaded(page);
+      const bottoms = await page
+        .locator('[data-testid="answer-card"], [data-testid="big-number"]')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => node.getBoundingClientRect().bottom + window.scrollY),
+        );
+      expect(bottoms).toHaveLength(2);
+      for (const bottom of bottoms) expect(bottom).toBeLessThanOrEqual(844);
+    }
+  });
+
+  test('a worklist without an answer card shows the big number alone', async ({ page }) => {
+    const plain = site.worklists.find((w) => w.answerCard === undefined && w.grid.length > 0);
+    if (plain === undefined) throw new Error('fixture has no worklist without an answer card');
+    await page.goto(`/b/${plain.brand.id}/${plain.category.key}/`);
+    await expect(page.getByTestId('answer-card')).toHaveCount(0);
+    await expect(page.getByTestId('big-number')).toHaveCount(1);
   });
 
   test('question cards are named by question, verdict and a short chip summary', async ({

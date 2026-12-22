@@ -7,7 +7,6 @@ import type { Surface, Worklist } from '@contracts/types.ts';
 import AnswerCard from './AnswerCard.astro';
 import BigNumber from './BigNumber.astro';
 import SourceLine from './SourceLine.astro';
-import { answerCardOf } from './chips.ts';
 import { withSubject } from './copy.ts';
 
 interface Props {
@@ -16,7 +15,7 @@ interface Props {
 }
 
 const { worklist, surfaces } = Astro.props;
-const card = answerCardOf(worklist);
+const card = worklist.answerCard;
 const { categoryRate, brand } = worklist;
 ---
 

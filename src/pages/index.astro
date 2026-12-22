@@ -5,7 +5,7 @@ import BrandSearch from '../components/BrandSearch.astro';
 import ChipLegend from '../components/ChipLegend.astro';
 import QuestionFacts from '../components/QuestionFacts.astro';
 import SourceLine from '../components/SourceLine.astro';
-import { answerCardOf, chipKindsShown } from '../components/chips.ts';
+import { chipKindsShown } from '../components/chips.ts';
 import {
   CHECKLIST_TITLE,
   HEADLINE,
@@ -39,7 +39,7 @@ const { surfaces } = site;
 const featured = featuredWorklist(site);
 const brand = featured.brand.name;
 const week = featured.window.toWeek;
-const card = answerCardOf(featured);
+const card = featured.answerCard;
 const rows = featured.grid.slice(0, QUESTION_CARDS);
 const pages = topCitedPages(featured, EVIDENCE_PAGES);
 const pagesWeek = featured.gaps[0]?.sources.week ?? week;

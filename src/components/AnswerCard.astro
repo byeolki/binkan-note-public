@@ -4,14 +4,13 @@
  * its order, and the audited brand as the empty seat. Brands are numbered by position because
  * GenRank's rank can skip values.
  */
-import type { Surface, Worklist } from '@contracts/types.ts';
-import type { AnswerCardData } from './chips.ts';
+import type { AnswerCard, Surface, Worklist } from '@contracts/types.ts';
 import { ASKED_TAIL, BLANK_SLOT, LISTED_CAPTION, answerQuoteCite, listedMoreLine } from './copy.ts';
 import { surfaceName } from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
-  card: AnswerCardData;
+  card: AnswerCard;
   surfaces: readonly Surface[];
 }
 
