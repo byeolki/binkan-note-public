@@ -60,7 +60,10 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
           <a href={ABOUT_PATH}>계산 방법</a>
         </nav>
         <p class="edition-meta" data-testid="header-edition">
-          출처: <a href={GENRANK_HOME}>GenRank.com</a>
+          출처:{' '}
+          <a href={GENRANK_HOME} data-genrank-home>
+            GenRank.com
+          </a>
           <span aria-hidden="true">·</span>
           <span>{manifest.editionLabel}</span>
         </p>
@@ -76,7 +79,10 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     <footer class="site-footer" data-testid="provenance">
       <div class="wrap footer-row">
         <p>
-          출처: <a href={GENRANK_HOME}>GenRank.com</a>
+          출처:{' '}
+          <a href={GENRANK_HOME} data-genrank-home>
+            GenRank.com
+          </a>
           <span aria-hidden="true">·</span>
           <span>{manifest.editionLabel}</span>
         </p>

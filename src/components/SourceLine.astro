@@ -2,17 +2,22 @@
 /*
  * The one source line a data block ends with: "출처: GenRank.com · <에디션> · 수치는 자체 계산".
  * A block of our own numbers carries the derived tail, which also serves as the block's derived
- * note; a block showing only GenRank's own values says so instead.
+ * note; a block showing only GenRank's own values says so instead. "GenRank.com" links to the
+ * GenRank page the block's data comes from (its question, brand or category); a block that sums
+ * up many categories passes no page and the name stays plain text.
  */
 import type { WeekStart } from '@contracts/types.ts';
-import { ATTRIBUTION, GENRANK_VALUES, SOURCE_DERIVED, editionLabelFor } from './copy.ts';
+import GenrankLink from './GenrankLink.astro';
+import { GENRANK_VALUES, SOURCE_DERIVED, editionLabelFor } from './copy.ts';
 
 interface Props {
   week: WeekStart;
   values?: 'derived' | 'genrank';
+  /** The GenRank.com question, brand or category page this block's data comes from. */
+  href?: string;
 }
 
-const { week, values = 'derived' } = Astro.props;
+const { week, values = 'derived', href } = Astro.props;
 const isDerived = values === 'derived';
 ---
 
@@ -22,7 +27,9 @@ const isDerived = values === 'derived';
   data-week={week}
   data-derived-note={isDerived ? '' : undefined}
 >
-  <span>{ATTRIBUTION}</span>
+  <span>
+    출처: {href === undefined ? 'GenRank.com' : <GenrankLink href={href}>GenRank.com</GenrankLink>}
+  </span>
   <span data-edition>{editionLabelFor(week)}</span>
   <span>{isDerived ? SOURCE_DERIVED : GENRANK_VALUES}</span>
 </p>

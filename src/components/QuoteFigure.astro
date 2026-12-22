@@ -1,5 +1,6 @@
 ---
 import type { QuoteSpan, Surface } from '@contracts/types.ts';
+import BrandName from './BrandName.astro';
 import { GENRANK_LINK, TAGS_NOTE, shortWeek } from './copy.ts';
 import { surfaceName } from './site-data.ts';
 
@@ -19,7 +20,7 @@ const { quote, surfaces, testId } = Astro.props;
     </blockquote>
     <figcaption>
       {surfaceName(surfaces, quote.surfaceId)}, {shortWeek(quote.week)} 답변, 언급된 경쟁사{' '}
-      {quote.rival.name}.{' '}
+      <BrandName name={quote.rival.name} href={quote.rival.genrankUrl} />.{' '}
       <a href={quote.genrankUrl}>
         {GENRANK_LINK}
         <span class="sr-only"> (전체 답변)</span>

@@ -21,9 +21,11 @@ interface Props {
   pageCheckMode: PageCheckMode;
   brandName: string;
   categoryName: string;
+  /** The GenRank.com page of the question whose answers these are. */
+  questionUrl: string;
 }
 
-const { panel, surfaces, pageCheckMode, brandName, categoryName } = Astro.props;
+const { panel, surfaces, pageCheckMode, brandName, categoryName, questionUrl } = Astro.props;
 const pages = panelPages(panel);
 const notRunPages = pages.filter((page) => page.check.reason === 'not_run').length;
 const hasSkippedPages = pages.some(
@@ -80,7 +82,12 @@ const shownPagesLine = `${String(panel.citedPages)}개 중 상위 ${String(pages
     )}
   </div>
   {fallback !== null && fallbackLeads && (
-    <GraphFallback fallback={fallback} brandName={brandName} categoryName={categoryName} />
+    <GraphFallback
+      fallback={fallback}
+      brandName={brandName}
+      categoryName={categoryName}
+      questionUrl={questionUrl}
+    />
   )}
   {hasPages ? (
     <ul class="page-list">
@@ -100,9 +107,14 @@ const shownPagesLine = `${String(panel.citedPages)}개 중 상위 ${String(pages
     </p>
   )}
   <div class="block-foot">
-    <SourceLine week={panel.week} />
+    <SourceLine week={panel.week} href={questionUrl} />
   </div>
   {fallback !== null && !fallbackLeads && (
-    <GraphFallback fallback={fallback} brandName={brandName} categoryName={categoryName} />
+    <GraphFallback
+      fallback={fallback}
+      brandName={brandName}
+      categoryName={categoryName}
+      questionUrl={questionUrl}
+    />
   )}
 </section>

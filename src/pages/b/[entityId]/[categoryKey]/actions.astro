@@ -56,7 +56,7 @@ const titleId = 'checklist-title';
       </p>
       <div class="block-foot featured-foot">
         <DerivedNote />
-        <SourceLine week={worklist.window.toWeek} />
+        <SourceLine week={worklist.window.toWeek} href={worklist.category.genrankUrl} />
       </div>
     </div>
     <p class="sub-headline">
@@ -90,7 +90,7 @@ const titleId = 'checklist-title';
         </ul>
       </div>
       <div class="block-foot">
-        <SourceLine week={worklist.window.toWeek} />
+        <SourceLine week={worklist.window.toWeek} href={worklist.category.genrankUrl} />
       </div>
     </section>
   )}

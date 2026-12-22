@@ -3,7 +3,7 @@ import type { Surface, Worklist } from '@contracts/types.ts';
 import CitedPageRow from './CitedPageRow.astro';
 import SourceLine from './SourceLine.astro';
 import { PAGE_CHECK_SECONDARY_NOTE, withSubject } from './copy.ts';
-import { getSite, topCitedPages } from './site-data.ts';
+import { citingQuestions, getSite, topCitedPages } from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
@@ -42,9 +42,10 @@ const brand = worklist.brand.name;
           pageCheckMode={pageCheck.mode}
           brandName={brand}
           variant="summary"
+          questions={citingQuestions(worklist, page.url)}
         />
       ))}
     </ul>
-    <SourceLine week={week} />
+    <SourceLine week={week} href={worklist.category.genrankUrl} />
   </section>
 )}

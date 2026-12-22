@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   HEADLINE,
   NEXT_STEP_LABEL,
@@ -30,6 +30,7 @@ import type { DerivedSite, Worklist } from '../../src/contracts/types.ts';
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
 const STALE_SITE_JSON = 'fixtures/snapshot/site-stale.json';
 const ATTRIBUTION = '출처: GenRank.com';
+const GENRANK_PAGE = /^https:\/\/www\.genrank\.com\/ko-kr\/[ceq]\/[^/?#]+$/;
 const DERIVED_TAG = '자체 계산 (GenRank.com 집계 기반, GenRank 점수 아님)';
 const SOURCE_DERIVED = '수치는 자체 계산';
 const STALE_TEXT = '빌드 시점에 더 새로운 에디션이 있었지만 아직 반영하지 않았습니다.';
@@ -261,19 +262,34 @@ async function expectHonestyLayer(page: Page): Promise<void> {
       (blocks) => blocks.filter((b) => b.querySelector('[data-source-line]') === null).length,
     );
   expect(blocksWithoutSource).toBe(0);
-  // Each source line shows the edition of its own data-week, and only header and footer link out.
+  // Each source line shows the edition of its own data-week, and links at most once: "GenRank.com"
+  // to the question, brand or category page the block's data comes from, never the home page.
   const lines = await page.locator('[data-source-line]').evaluateAll((nodes) =>
     nodes.map((n) => ({
       text: n.textContent,
       week: n.getAttribute('data-week') ?? '',
-      links: n.querySelectorAll('a').length,
+      hrefs: [...n.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? ''),
     })),
   );
   for (const line of lines) {
     expect(line.text).toContain(ATTRIBUTION);
     expect(line.text).toContain(editionLabelFor(line.week));
-    expect(line.links).toBe(0);
+    expect(line.hrefs.length).toBeLessThanOrEqual(1);
+    for (const href of line.hrefs) expect(href).toMatch(GENRANK_PAGE);
   }
+}
+
+/**
+ * Text of each node as drawn, without the link arrow, the screen-reader-only hints and whitespace.
+ */
+async function namesShown(locator: Locator): Promise<string[]> {
+  return locator.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const copy = node.cloneNode(true) as HTMLElement;
+      for (const hidden of copy.querySelectorAll('.out-mark, .sr-only')) hidden.remove();
+      return (copy.textContent ?? '').replace(/\s+/g, '');
+    }),
+  );
 }
 
 async function expectBlockWeeks(page: Page, route: string): Promise<void> {
@@ -640,13 +656,23 @@ test.describe('first visit flow', () => {
       await expect(answer.locator('.ai-tag')).toHaveText(
         surfaceName(site.surfaces, card.surfaceId),
       );
-      await expect(answer.getByTestId('answer-question')).toHaveText(question.questionText);
+      expect(await namesShown(answer.getByTestId('answer-question'))).toEqual([
+        question.questionText.replace(/\s+/g, ''),
+      ]);
       await expect(answer.locator('.answer-caption')).toHaveText(LISTED_CAPTION);
       const listed = answer.locator('[data-testid="answer-listed"] li:not(.listed-more)');
-      await expect(listed).toHaveText(
-        card.listed.map((entry, index) => `${String(index + 1)}${entry.name}`),
+      expect(await namesShown(listed)).toEqual(
+        card.listed.map((entry, index) => `${String(index + 1)}${entry.name}`.replace(/\s+/g, '')),
       );
-      await expect(answer.getByTestId('answer-slot')).toHaveText(`${featured.brand.name}빈칸`);
+      expect(await namesShown(answer.getByTestId('answer-slot'))).toEqual([
+        `${featured.brand.name}빈칸`.replace(/\s+/g, ''),
+      ]);
+      // Each listed name that the site can place opens its GenRank.com brand page.
+      for (const href of await listed
+        .locator('a')
+        .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''))) {
+        expect(href).toMatch(/^https:\/\/www\.genrank\.com\/ko-kr\/e\//);
+      }
       const block = answer.locator('xpath=ancestor::section[@data-block]');
       await expect(block.locator('[data-source-line]')).toContainText(manifest.editionLabel);
       await expect(block.locator('[data-source-line]')).toContainText(SOURCE_DERIVED);

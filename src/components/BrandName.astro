@@ -1,0 +1,19 @@
+---
+/*
+ * A brand name that links to its GenRank.com brand page when the derived site knows one, and stays
+ * plain text otherwise.
+ */
+import GenrankLink from './GenrankLink.astro';
+import { brandPageFor } from './site-data.ts';
+
+interface Props {
+  name: string;
+  /** The brand page when the caller already has it; else it is looked up by name. */
+  href?: string;
+}
+
+const { name, href } = Astro.props;
+const page = href ?? brandPageFor(name);
+---
+
+{page === undefined ? name : <GenrankLink href={page}>{name}</GenrankLink>}

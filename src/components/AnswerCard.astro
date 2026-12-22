@@ -6,6 +6,8 @@
  */
 import type { AnswerCard, Surface, Worklist } from '@contracts/types.ts';
 import { ASKED_TAIL, BLANK_SLOT, LISTED_CAPTION, answerQuoteCite, listedMoreLine } from './copy.ts';
+import BrandName from './BrandName.astro';
+import GenrankLink from './GenrankLink.astro';
 import { surfaceName } from './site-data.ts';
 
 interface Props {
@@ -29,7 +31,7 @@ const quote = worklist.gaps
       {ASKED_TAIL}
     </p>
     <p class="answer-ask" data-testid="answer-question">
-      {question.questionText}
+      <GenrankLink href={question.genrankUrl}>{question.questionText}</GenrankLink>
     </p>
     <div class="answer-body">
       <p class="answer-caption">{LISTED_CAPTION}</p>
@@ -39,13 +41,15 @@ const quote = worklist.gaps
             <span class="listed-n" aria-hidden="true">
               {index + 1}
             </span>
-            {entry.name}
+            <BrandName name={entry.name} />
           </li>
         ))}
         {card.listedMore > 0 && <li class="listed-more">{listedMoreLine(card.listedMore)}</li>}
       </ol>
       <p class="slot" data-testid="answer-slot">
-        <strong>{worklist.brand.name}</strong>
+        <strong>
+          <BrandName name={worklist.brand.name} href={worklist.brand.genrankUrl} />
+        </strong>
         <span class="slot-tag">{BLANK_SLOT}</span>
       </p>
     </div>

@@ -364,3 +364,45 @@ export function buildSearchIndex(site: DerivedSite): SearchIndex {
   }));
   return { entries, categories, coveredTopN: coveredTopN() };
 }
+
+/**
+ * GenRank.com brand pages by brand name, from every brand reference in the derived site. Answer
+ * cards list brands by name only, so this is how their names find a page; a name no reference
+ * carries has none.
+ */
+export function brandPagesByName(site: DerivedSite): ReadonlyMap<string, string> {
+  const pages = new Map<string, string>();
+  const add = (ref: { name: string; genrankUrl: string }): void => {
+    if (!pages.has(ref.name)) pages.set(ref.name, ref.genrankUrl);
+  };
+  site.brands.forEach(add);
+  for (const worklist of site.worklists) {
+    add(worklist.brand);
+    for (const gap of worklist.gaps) {
+      gap.benchmark.brands.forEach(add);
+      for (const quote of gap.quotes) add(quote.rival);
+      for (const group of gap.sources.groups) {
+        for (const page of group.pages) {
+          for (const citation of page.citedBy) citation.rivalsNamed.forEach(add);
+        }
+      }
+    }
+    for (const action of worklist.actions) action.rivals.forEach(add);
+  }
+  return pages;
+}
+
+let cachedBrandPages: ReadonlyMap<string, string> | undefined;
+
+/** `brandPagesByName` over the site the build renders. */
+export function brandPageFor(name: string): string | undefined {
+  cachedBrandPages ??= brandPagesByName(getSite());
+  return cachedBrandPages.get(name);
+}
+
+/** The gap questions whose answers cited this page, in the audit page's order. */
+export function citingQuestions(worklist: Worklist, url: string): GapItem['question'][] {
+  return worklist.gaps
+    .filter((gap) => panelPages(gap.sources).some((page) => page.url === url))
+    .map((gap) => gap.question);
+}

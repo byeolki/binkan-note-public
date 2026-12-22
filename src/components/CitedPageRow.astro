@@ -1,6 +1,8 @@
 ---
 import type { CitedPage, PageCheckMode, Surface } from '@contracts/types.ts';
+import BrandName from './BrandName.astro';
 import Derived from './Derived.astro';
+import GenrankLink from './GenrankLink.astro';
 import PageCheckBadge from './PageCheckBadge.astro';
 import { isWebUrl, SOURCE_LABEL, shortWeek } from './copy.ts';
 import { surfaceName } from './site-data.ts';
@@ -12,13 +14,17 @@ interface Props {
   brandName: string;
   /** `summary` keeps title, label, page check and count; `detail` adds who cited it. */
   variant: 'summary' | 'detail';
+  /** The questions whose answers cited the page, each linked to its GenRank.com page. */
+  questions?: readonly { text: string; genrankUrl: string }[];
 }
 
-const { page, surfaces, pageCheckMode, brandName, variant } = Astro.props;
+const { page, surfaces, pageCheckMode, brandName, variant, questions = [] } = Astro.props;
 const citations = page.citedBy
   .map((c) => `${surfaceName(surfaces, c.surfaceId)} ${shortWeek(c.week)}`)
   .join(', ');
-const rivals = [...new Set(page.citedBy.flatMap((c) => c.rivalsNamed.map((r) => r.name)))];
+const rivals = [
+  ...new Map(page.citedBy.flatMap((c) => c.rivalsNamed).map((r) => [r.name, r])).values(),
+];
 ---
 
 <li class="page-row" data-cited-page={page.url}>
@@ -41,10 +47,31 @@ const rivals = [...new Set(page.citedBy.flatMap((c) => c.rivalsNamed.map((r) => 
       인용 <Derived>{page.evidenceCount}회</Derived>
     </span>
   </div>
+  {questions.length > 0 && (
+    <p class="page-detail" data-testid="citing-questions">
+      인용한 질문:{' '}
+      {questions.map((question, index) => (
+        <>
+          {index > 0 && ', '}
+          <GenrankLink href={question.genrankUrl}>{question.text}</GenrankLink>
+        </>
+      ))}
+    </p>
+  )}
   {variant === 'detail' && (
     <>
       <p class="page-detail">인용한 답변: {citations}</p>
-      {rivals.length > 0 && <p class="page-detail">그 답변이 언급한 경쟁사: {rivals.join(', ')}</p>}
+      {rivals.length > 0 && (
+        <p class="page-detail">
+          그 답변이 언급한 경쟁사:{' '}
+          {rivals.map((rival, index) => (
+            <>
+              {index > 0 && ', '}
+              <BrandName name={rival.name} href={rival.genrankUrl} />
+            </>
+          ))}
+        </p>
+      )}
     </>
   )}
 </li>

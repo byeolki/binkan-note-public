@@ -35,5 +35,5 @@ const { categoryRate, brand } = worklist;
     </div>
     {card !== undefined && <AnswerCard worklist={worklist} card={card} surfaces={surfaces} />}
   </div>
-  <SourceLine week={worklist.window.toWeek} />
+  <SourceLine week={worklist.window.toWeek} href={brand.genrankUrl} />
 </section>

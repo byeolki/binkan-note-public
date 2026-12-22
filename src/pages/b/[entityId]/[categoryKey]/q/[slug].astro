@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import type { MentionGridRow, Worklist } from '@contracts/types.ts';
+import BrandName from '../../../../../components/BrandName.astro';
 import Derived from '../../../../../components/Derived.astro';
 import DerivedNote from '../../../../../components/DerivedNote.astro';
 import DerivedShort from '../../../../../components/DerivedShort.astro';
@@ -94,16 +95,24 @@ const next = nextGap(worklist, row.questionSlug);
       <p class="empty">이 질문에서는 경쟁사와 비교해 격차로 볼 차이가 없습니다.</p>
     ) : (
       <>
-        <DerivedNote />
         <p class="question-verdict">
           <span class={`verdict verdict-${gap.verdict}`}>{GAP_VERDICT[gap.verdict]}</span>
         </p>
+        <DerivedNote />
         <GapCompare gap={gap} brandName={brand} />
         <ul class="gap-facts">
           <li>
             <Derived>{surfacesLine(gap.rivalSurfaces, gap.brandSurfaces, brand)}</Derived>
           </li>
-          <li>비교 브랜드: {gap.benchmark.brands.map((b) => b.name).join(', ')}</li>
+          <li>
+            비교 브랜드:{' '}
+            {gap.benchmark.brands.map((benchmarkBrand, index) => (
+              <>
+                {index > 0 && ', '}
+                <BrandName name={benchmarkBrand.name} href={benchmarkBrand.genrankUrl} />
+              </>
+            ))}
+          </li>
           {(gap.textMentionsNotCounted ?? 0) > 0 && (
             <li data-testid="text-mentions">
               <Derived>{textMentionsLine(gap.textMentionsNotCounted ?? 0)}</Derived>
@@ -117,7 +126,7 @@ const next = nextGap(worklist, row.questionSlug);
       </>
     )}
     <div class="block-foot">
-      <SourceLine week={worklist.window.toWeek} />
+      <SourceLine week={worklist.window.toWeek} href={row.genrankUrl} />
     </div>
   </header>
 
@@ -210,7 +219,7 @@ const next = nextGap(worklist, row.questionSlug);
       </table>
     </div>
     <div class="block-foot">
-      <SourceLine week={worklist.window.toWeek} />
+      <SourceLine week={worklist.window.toWeek} href={row.genrankUrl} />
     </div>
   </section>
 
@@ -221,6 +230,7 @@ const next = nextGap(worklist, row.questionSlug);
       pageCheckMode={site.pageCheck.mode}
       brandName={brand}
       categoryName={worklist.category.nameKo}
+      questionUrl={row.genrankUrl}
     />
   )}
 
@@ -250,7 +260,7 @@ const next = nextGap(worklist, row.questionSlug);
         </details>
       )}
       <div class="block-foot">
-        <SourceLine week={worklist.window.toWeek} />
+        <SourceLine week={worklist.window.toWeek} href={row.genrankUrl} />
       </div>
     </section>
   )}

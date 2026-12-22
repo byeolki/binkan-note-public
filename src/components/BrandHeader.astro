@@ -1,5 +1,6 @@
 ---
 import type { Worklist } from '@contracts/types.ts';
+import GenrankLink from './GenrankLink.astro';
 import { GENRANK_LINK, rankLine } from './copy.ts';
 import { actionsHeadingId } from './site-data.ts';
 
@@ -15,15 +16,15 @@ const rank = rankLine(category.rank, category.totalRanked);
 <header class="audit-head">
   <h1 class="brand-name">{brand.name}</h1>
   <p class="audit-meta">
-    <span>{category.nameKo}</span>
+    <GenrankLink href={category.genrankUrl}>{category.nameKo}</GenrankLink>
     <span aria-hidden="true"> · </span>
-    <span>
+    <GenrankLink href={category.genrankUrl}>
       GenRank 순위{' '}
       <strong data-testid="genrank-rank" data-genrank-number>
         {rank.rank}
       </strong>
       {rank.total !== null && <span data-testid="genrank-total"> ({rank.total})</span>}
-    </span>
+    </GenrankLink>
   </p>
   <p class="actions-row">
     {worklist.actions.length > 0 && (

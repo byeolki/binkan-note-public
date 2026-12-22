@@ -1,8 +1,11 @@
 ---
 import AnswerCard from '../components/AnswerCard.astro';
 import BigNumber from '../components/BigNumber.astro';
+import BrandName from '../components/BrandName.astro';
 import BrandSearch from '../components/BrandSearch.astro';
 import ChipLegend from '../components/ChipLegend.astro';
+import GenrankOut from '../components/GenrankOut.astro';
+import GenrankLink from '../components/GenrankLink.astro';
 import QuestionFacts from '../components/QuestionFacts.astro';
 import SourceLine from '../components/SourceLine.astro';
 import { chipKindsShown } from '../components/chips.ts';
@@ -17,6 +20,7 @@ import {
   BRANDS_PATH,
   actionsPath,
   auditPath,
+  citingQuestions,
   coveredByCategory,
   coveredTopN,
   exampleBrands,
@@ -82,15 +86,17 @@ const hasEvidence = quote !== undefined || pages.length > 0 || actions.length > 
       {card !== undefined && <AnswerCard worklist={featured} card={card} surfaces={surfaces} />}
       <BigNumber worklist={featured} />
     </div>
-    <SourceLine week={week} />
+    <SourceLine week={week} href={featured.brand.genrankUrl} />
   </section>
 
   <section class="block" aria-labelledby="case-questions" data-block="questions">
     <div class="block-head">
-      <h2 id="case-questions">{brand}, 질문마다 이렇게 달랐어요</h2>
+      <h2 id="case-questions">
+        <BrandName name={brand} href={featured.brand.genrankUrl} />, 질문마다 이렇게 달랐어요
+      </h2>
       <p class="block-sub">
-        {featured.category.nameKo} 질문 {featured.grid.length}개에 AI {surfaces.length}곳이 이번
-        주에 한 답변이에요.
+        <GenrankLink href={featured.category.genrankUrl}>{featured.category.nameKo}</GenrankLink>{' '}
+        질문 {featured.grid.length}개에 AI {surfaces.length}곳이 이번 주에 한 답변이에요.
       </p>
       <ChipLegend brand={brand} kinds={chipKindsShown(rows, surfaces, [week])} />
     </div>
@@ -112,10 +118,13 @@ const hasEvidence = quote !== undefined || pages.length > 0 || actions.length > 
               labelId={`case-${row.questionSlug}`}
             />
           </a>
+          <p class="q-card-out">
+            <GenrankOut href={row.genrankUrl} label={row.questionText} />
+          </p>
         </li>
       ))}
     </ul>
-    <SourceLine week={week} />
+    <SourceLine week={week} href={featured.category.genrankUrl} />
     <p class="more">
       <a class="btn btn-soft" href={auditPath(featured)} data-testid="featured-audit-link">
         {brand} 감사 전체 보기
@@ -141,6 +150,7 @@ const hasEvidence = quote !== undefined || pages.length > 0 || actions.length > 
                 {surfaceName(surfaces, quote.surfaceId)}, 「{quoteGap.question.text}」
               </cite>
             </blockquote>
+            <GenrankOut href={quote.genrankUrl} label={`${quoteGap.question.text} 전체 답변`} />
           </div>
         )}
         {pages.length > 0 && (
@@ -152,6 +162,16 @@ const hasEvidence = quote !== undefined || pages.length > 0 || actions.length > 
                   <span class="rows-title">{page.title ?? page.domain}</span>
                   <span class="rows-meta">
                     {page.domain} · {SOURCE_LABEL[page.label]}
+                    {citingQuestions(featured, page.url)
+                      .slice(0, 1)
+                      .map((question) => (
+                        <>
+                          {' · '}
+                          <GenrankLink href={question.genrankUrl} label={question.text}>
+                            인용한 질문
+                          </GenrankLink>
+                        </>
+                      ))}
                   </span>
                   <span class="rows-n" data-evidence-count={page.evidenceCount}>
                     <span data-derived>{page.evidenceCount}</span>
@@ -181,7 +201,10 @@ const hasEvidence = quote !== undefined || pages.length > 0 || actions.length > 
           </div>
         )}
       </div>
-      <SourceLine week={pagesWeek} />
+      <SourceLine
+        week={pagesWeek}
+        href={quoteGap?.question.genrankUrl ?? featured.category.genrankUrl}
+      />
     </section>
   )}
 

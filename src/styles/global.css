@@ -629,6 +629,39 @@ dd > .genrank-out {
   margin-inline-start: 0.375rem;
 }
 
+/*
+ * A brand, category or question name that opens its GenRank.com page. Beside body text it takes the
+ * same accent and weight as .genrank-out; where the name is the whole line (a heading, a listed
+ * brand) it keeps the line's own look and only the arrow marks it.
+ */
+.genrank-name {
+  font-weight: 700;
+  color: var(--color-accent-ink);
+}
+
+.out-mark {
+  margin-inline-start: 0.15em;
+  font-size: 0.75em;
+  font-weight: 700;
+  color: var(--color-accent-ink);
+}
+
+.answer-ask .genrank-name,
+.listed .genrank-name,
+.slot .genrank-name,
+.audit-meta .genrank-name {
+  font-weight: inherit;
+  color: inherit;
+}
+
+.source-line .genrank-name {
+  font-weight: inherit;
+}
+
+.q-card-out {
+  margin: 0;
+}
+
 .action a[data-url-shown] {
   font-weight: 700;
   color: var(--color-accent-ink);
@@ -2141,6 +2174,19 @@ tbody tr:last-child > * {
   margin-top: 0.75rem;
 }
 
+/* The prose measure and body size would shrink the source line off-centre and enlarge it. */
+.prose .source-line {
+  max-width: none;
+  font-size: 0.8125rem;
+  line-height: inherit;
+}
+
+@media (width < 56rem) {
+  .prose .source-line {
+    font-size: 0.75rem;
+  }
+}
+
 .prose .formula {
   margin-bottom: 0.75rem;
 }
@@ -2598,6 +2644,8 @@ tbody tr:last-child > * {
 
 .q-grid > li {
   display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .q-card {

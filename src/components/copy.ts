@@ -18,7 +18,6 @@ import type {
   Worklist,
 } from '@contracts/types.ts';
 
-export const ATTRIBUTION = '출처: GenRank.com';
 export const GENRANK_HOME = 'https://www.genrank.com/ko-kr';
 export const DERIVED_TAG = '자체 계산 (GenRank.com 집계 기반, GenRank 점수 아님)';
 export const DERIVED_TAG_SHORT = '자체 계산';
