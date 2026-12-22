@@ -16,6 +16,7 @@ export default defineConfig(
       'playwright-report/',
       'test-results/',
       'data/',
+      'docs/',
     ],
   },
   js.configs.recommended,
