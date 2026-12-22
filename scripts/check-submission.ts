@@ -354,8 +354,15 @@ export function findKeysInMessages(messages: readonly CommitMessage[]): string[]
     .map((message) => `${message.sha} (commit message)`);
 }
 
+/** Text a reader sees: tags dropped and whitespace collapsed, so `출처: <a>GenRank.com</a>` counts. */
+export function visibleText(html: string): string {
+  return html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+}
+
 export function findPagesWithoutAttribution(pages: readonly TextFile[]): string[] {
-  return pages.filter((page) => !page.content.includes(ATTRIBUTION)).map((page) => page.path);
+  return pages
+    .filter((page) => !visibleText(page.content).includes(ATTRIBUTION))
+    .map((page) => page.path);
 }
 
 /** Text of the whole element that carries `marker`, including nested elements of the same tag. */

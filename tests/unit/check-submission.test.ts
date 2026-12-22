@@ -316,6 +316,17 @@ describe('attribution and edition label', () => {
     expect(findPagesWithoutAttribution([page])).toEqual(['dist/x.html']);
   });
 
+  it('reads the attribution from the visible text, across a link', () => {
+    const page = file(
+      'dist/404.html',
+      PAGE_OK.replace(
+        '출처: GenRank.com',
+        '출처: <a href="https://www.genrank.com">GenRank.com</a>',
+      ),
+    );
+    expect(findPagesWithoutAttribution([page])).toEqual([]);
+  });
+
   it('requires the label inside the header edition element', () => {
     expect(hasEditionLabel('<p>2026년 12월 13일 에디션</p>')).toBe(false);
     expect(
