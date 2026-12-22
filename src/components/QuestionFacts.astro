@@ -1,0 +1,50 @@
+---
+/*
+ * A question's title, verdict, latest-week sentence, 4-week counts and six AI chips. It sits inside
+ * a link on the landing and inside a <summary> on the audit page, so it holds phrasing content
+ * only.
+ */
+import type { GapItem, MentionGridRow, Surface } from '@contracts/types.ts';
+import AiChips from './AiChips.astro';
+import { rowWeekTally, rowWindowCount } from './chips.ts';
+import { GAP_VERDICT, NEW_QUESTION, rowWeekLine, rowWindowLine } from './copy.ts';
+
+interface Props {
+  row: MentionGridRow;
+  gap: GapItem | undefined;
+  surfaces: readonly Surface[];
+  week: string;
+  brand: string;
+  /** The audit page sets the chips right under the title; the landing card ends with them. */
+  chipsFirst?: boolean;
+}
+
+const { row, gap, surfaces, week, brand, chipsFirst = false } = Astro.props;
+const tally = rowWeekTally(row, week);
+const say = rowWeekLine({ ...tally, surfaceCount: surfaces.length, brand });
+const windowLine = rowWindowLine({
+  brand,
+  brandCount: gap?.brandRate ?? rowWindowCount(row),
+  ...(gap === undefined ? {} : { benchmark: gap.benchmark.rate }),
+});
+---
+
+<span class="q-head">
+  <span class="q-title">
+    {row.questionText}
+    {row.questionState === 'new_question' && <span class="pill">{NEW_QUESTION}</span>}
+  </span>
+  {gap !== undefined && (
+    <span class={`pill verdict verdict-${gap.verdict}`} data-verdict={gap.verdict}>
+      {GAP_VERDICT[gap.verdict]}
+    </span>
+  )}
+</span>
+{chipsFirst && <AiChips row={row} surfaces={surfaces} week={week} brand={brand} />}
+<span class:list={['q-say', { 'q-say-hit': tally.named > 0 }]} data-derived>
+  {say.lead}
+  <strong>{say.strong}</strong>
+  {say.tail}
+  <small>{windowLine}</small>
+</span>
+{!chipsFirst && <AiChips row={row} surfaces={surfaces} week={week} brand={brand} />}

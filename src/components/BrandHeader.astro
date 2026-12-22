@@ -1,109 +1,39 @@
 ---
 import type { Worklist } from '@contracts/types.ts';
-import Derived from './Derived.astro';
-import DerivedNote from './DerivedNote.astro';
-import DerivedShort from './DerivedShort.astro';
-import RankHistory from './RankHistory.astro';
-import SourceLine from './SourceLine.astro';
-import {
-  CHANGE_VERDICT,
-  CONTINUITY_NOTE,
-  GENRANK_LINK,
-  auditVerdict,
-  changeCountsLine,
-  intervalLine,
-  rankLine,
-  rateBaseLine,
-} from './copy.ts';
-import { actionsHeadingId, gapsHeadingId } from './site-data.ts';
+import { GENRANK_LINK, rankLine } from './copy.ts';
+import { actionsHeadingId } from './site-data.ts';
 
 interface Props {
   worklist: Worklist;
 }
 
 const { worklist } = Astro.props;
-const { brand, category, change } = worklist;
-const notes = [...new Set([...worklist.notes, ...change.notes])];
-const notesId = `notes-${brand.id}-${category.key}`;
-const NOTES_TITLE = '최근 4주와 그 전 4주를 비교할 때 참고';
+const { brand, category } = worklist;
 const rank = rankLine(category.rank, category.totalRanked);
-const categoryQuestions = worklist.grid.length + worklist.outOfScopeQuestions;
 ---
 
-<header class="brand-header" data-block="brand">
+<header class="audit-head">
   <h1 class="brand-name">{brand.name}</h1>
-  <p class="verdict-line" data-testid="audit-verdict">
-    <Derived>{auditVerdict(worklist)}</Derived>
-  </p>
-  {(worklist.gaps.length > 0 || worklist.actions.length > 0) && (
-    <p class="jump-links">
-      {worklist.gaps.length > 0 && (
-        <a class="jump-link" href={`#${gapsHeadingId(worklist)}`} data-testid="jump-gaps">
-          격차 질문 {worklist.gaps.length}개 보기
-        </a>
-      )}
-      {worklist.actions.length > 0 && (
-        <a class="jump-link" href={`#${actionsHeadingId(worklist)}`} data-testid="jump-actions">
-          할 일 {worklist.actions.length}개 보기
-        </a>
-      )}
-    </p>
-  )}
-  <p class="brand-category">
+  <p class="audit-meta">
     <span>{category.nameKo}</span>
+    <span aria-hidden="true"> · </span>
     <span>
-      GenRank 순위 <span data-testid="genrank-rank">{rank.rank}</span>
+      GenRank 순위{' '}
+      <strong data-testid="genrank-rank" data-genrank-number>
+        {rank.rank}
+      </strong>
       {rank.total !== null && <span data-testid="genrank-total"> ({rank.total})</span>}
     </span>
-    <a href={brand.genrankUrl} data-genrank-link>
+  </p>
+  <p class="actions-row">
+    {worklist.actions.length > 0 && (
+      <a class="btn btn-sm" href={`#${actionsHeadingId(worklist)}`} data-testid="jump-actions">
+        할 수 있는 일 {worklist.actions.length}개 보기
+      </a>
+    )}
+    <a class="btn btn-grey btn-sm" href={brand.genrankUrl} data-genrank-link>
       {GENRANK_LINK}
       <span class="sr-only"> ({brand.name} 순위)</span>
     </a>
   </p>
-  <DerivedNote />
-  <dl class="facts">
-    <div>
-      <dt>
-        {brand.name} 언급 비율
-        <span class="fact-base" data-testid="rate-base">
-          {rateBaseLine(brand.name, worklist.grid.length, categoryQuestions)}
-        </span>
-      </dt>
-      <dd>
-        <Derived>{intervalLine(worklist.categoryRate)}</Derived>
-        <a class="genrank-out" href={category.genrankUrl} data-genrank-link>
-          {GENRANK_LINK}
-          <span class="sr-only"> ({category.nameKo})</span>
-        </a>
-      </dd>
-    </div>
-    <div>
-      <dt>최근 4주와 그 전 4주 비교</dt>
-      <dd>
-        <Derived>{CHANGE_VERDICT[change.verdict]}</Derived>
-        <span class="change-counts" data-testid="change-counts">
-          <Derived>{changeCountsLine(change)}</Derived>
-        </span>
-        {notes.length > 0 && (
-          <div class="notes-wrap" data-testid="change-notes">
-            <p class="notes-title" id={notesId}>
-              {NOTES_TITLE}
-            </p>
-            <ul class="notes" aria-labelledby={notesId}>
-              {notes.map((note) => (
-                <li>{CONTINUITY_NOTE[note]}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </dd>
-    </div>
-  </dl>
-  <p class="fact-tag">
-    <DerivedShort />
-  </p>
-  <RankHistory worklist={worklist} />
-  <div class="block-foot">
-    <SourceLine week={worklist.window.toWeek} />
-  </div>
 </header>

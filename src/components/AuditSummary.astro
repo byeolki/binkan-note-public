@@ -1,0 +1,48 @@
+---
+/*
+ * The audit page's first screen: the big number with two small facts beside the answer card.
+ */
+import type { Surface, Worklist } from '@contracts/types.ts';
+import AnswerCard from './AnswerCard.astro';
+import BigNumber from './BigNumber.astro';
+import SourceLine from './SourceLine.astro';
+import { answerCardOf } from './chips.ts';
+import { CHANGE_VERDICT, withSubject } from './copy.ts';
+
+interface Props {
+  worklist: Worklist;
+  surfaces: readonly Surface[];
+}
+
+const { worklist, surfaces } = Astro.props;
+const card = answerCardOf(worklist);
+const { categoryRate, category, change, brand } = worklist;
+---
+
+<section class="block" aria-label="요약" data-block="summary">
+  <div class:list={['summary-grid', { 'summary-grid-card': card !== undefined }]}>
+    <div class="summary-col">
+      <BigNumber worklist={worklist} />
+      <div class="mini">
+        <div class="card mini-card" data-testid="category-rate">
+          <p class="mini-n">
+            <span data-derived>{categoryRate.k}</span>
+            <small>/{categoryRate.n}</small>
+          </p>
+          <p>
+            최근 4주 답변 {categoryRate.n}개 중 {withSubject(brand.name)} 나온 답변
+          </p>
+        </div>
+        <div class="card mini-card">
+          <p class="mini-n">
+            <span data-genrank-number>{category.rank}</span>
+            <small>위</small>
+          </p>
+          <p>GenRank.com 순위. 4주 변화: {CHANGE_VERDICT[change.verdict]}</p>
+        </div>
+      </div>
+    </div>
+    {card !== undefined && <AnswerCard worklist={worklist} card={card} surfaces={surfaces} />}
+  </div>
+  <SourceLine week={worklist.window.toWeek} />
+</section>

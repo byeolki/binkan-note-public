@@ -3,12 +3,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ACTIONABLE_SHARE_DESCRIPTION_KO, MAX_ACTIONS } from '../../src/analysis/actions.ts';
 import { pageCheckFetchLine } from '../../src/components/about-copy.ts';
 import {
-  GAP_MARK_LABEL,
   RANK_BAND_UNAVAILABLE,
   RANK_LEGEND,
   SEARCH_TOO_SHORT,
   changeCountsLine,
-  gridMarkLabel,
   rankMove,
   rankMoveLine,
   SEARCH_EMPTY,
@@ -25,7 +23,7 @@ import {
   searchKeys,
   type SearchIndex,
 } from '../../src/components/search.ts';
-import { gapVerdictFor, isGapMark } from '../../src/components/site-data.ts';
+import { isGapMark } from '../../src/components/site-data.ts';
 import type { BrandIndexEntry, DerivedSite, Worklist } from '../../src/contracts/types.ts';
 
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
@@ -52,6 +50,9 @@ const ABOUT_HEADINGS = [
 const site = JSON.parse(readFileSync(SITE_JSON, 'utf8')) as DerivedSite;
 const auditPath = (w: Pick<Worklist, 'brand' | 'category'>): string =>
   `/b/${w.brand.id}/${w.category.key}/`;
+const verdictOf = (w: Worklist, slug: string): Worklist['gaps'][number]['verdict'] | undefined =>
+  w.gaps.find((gap) => gap.question.slug === slug)?.verdict;
+const INK = 'rgb(25, 31, 40)';
 const coveredCategories = [...new Set(site.worklists.map((w) => w.category.key))];
 
 function brandWhere(predicate: (brand: BrandIndexEntry) => boolean): BrandIndexEntry {
@@ -399,9 +400,7 @@ test.describe('checklist page', () => {
     expect(await box.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
     await box.check();
     expect(await box.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('svg');
-    expect(await box.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-      'rgb(20, 24, 26)',
-    );
+    expect(await box.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(INK);
   });
 
   test('the audit page links to its checklist', async ({ page }) => {
@@ -423,7 +422,7 @@ test.describe('checklist page', () => {
     await page.emulateMedia({ media: 'print' });
     for (const nav of await page.locator('nav').all()) await expect(nav).toBeHidden();
     await expect(page.locator('[data-print-button]')).toBeHidden();
-    await expect(page.locator('.provenance-routes')).toBeHidden();
+    await expect(page.locator('.footer-routes')).toBeHidden();
     await expect(page.getByTestId('provenance')).toContainText('출처: GenRank.com');
     await expect(page.getByTestId('provenance')).toContainText(site.manifest.editionLabel);
     const items = page.locator('[data-action]');
@@ -603,36 +602,18 @@ test.describe('audit page header', () => {
     await expect(page.getByTestId('rank-move')).toContainText('이번 주 순위 변화는 흔들림 범위 안');
   });
 
-  test('the audit header leads with the gaps button and sets the chart beside the facts', async ({
+  test('the audit header leads with the actions button, the GenRank link beside it in grey', async ({
     page,
-  }, info) => {
+  }) => {
     await page.goto(auditPath(featured));
     const fills = await page
-      .locator('.jump-link')
+      .locator('.audit-head .btn')
       .evaluateAll((links) => links.map((link) => getComputedStyle(link).backgroundColor));
-    expect(fills).toEqual(['rgb(20, 24, 26)', 'rgb(255, 255, 255)']);
-    test.skip(info.project.name !== 'desktop-1280', 'two columns from 64rem only');
-    const boxes = await page.locator('.brand-header').evaluate((header) => {
-      const box = (selector: string): DOMRect | undefined =>
-        header.querySelector(selector)?.getBoundingClientRect();
-      const facts = box('.facts');
-      const chart = box('.rank-history');
-      if (facts === undefined || chart === undefined) return undefined;
-      return {
-        factsRight: facts.right,
-        factsTop: facts.top,
-        chartLeft: chart.left,
-        chartTop: chart.top,
-      };
-    });
-    expect(boxes).toBeDefined();
-    if (boxes === undefined) return;
-    expect(boxes.chartLeft).toBeGreaterThan(boxes.factsRight);
-    expect(Math.abs(boxes.chartTop - boxes.factsTop)).toBeLessThan(2);
+    expect(fills).toEqual(['rgb(31, 111, 229)', 'rgb(255, 255, 255)']);
   });
 });
 
-test.describe('grid rival side', () => {
+test.describe('chips and the question strip', () => {
   const gapRow = featured.grid.find((row) =>
     featured.gaps.some((gap) => gap.question.slug === row.questionSlug),
   );
@@ -645,75 +626,28 @@ test.describe('grid rival side', () => {
   const surfaceLabel = site.surfaces.find((s) => s.id === gapSurface.surfaceId)?.name ?? '';
   if (gapWeek === undefined) throw new Error('unreachable');
 
-  test('a gap row shows the comparison side as a second row of marks', async ({ page }, info) => {
+  test('a gap answer reads as the strongest chip, with a glyph and a label', async ({ page }) => {
     await page.goto(auditPath(featured));
-    const legend = page.getByTestId('grid-legend-rival');
-    await expect(legend).toBeVisible();
-    await expect(legend).toContainText(`윗줄 ${featured.brand.name}:`);
-    await expect(legend.getByRole('link', { name: '비교 브랜드' })).toHaveAttribute(
-      'href',
-      '/about/#benchmark',
+    const legend = page.getByTestId('chip-legend');
+    // The legend lists only the kinds the page shows, gap state first.
+    await expect(legend.locator('.ai-chip').first()).toHaveText('경쟁사만 언급');
+    await expect(legend).toContainText(`${featured.brand.name} 언급`);
+    const latest = featured.window.toWeek;
+    const isGapThisWeek = gapSurface.weeks.some(
+      (w) => w.week === latest && w.state === 'not_mentioned' && w.rivalNamed === true,
     );
-    if (info.project.name === 'desktop-1280') {
-      await fontsLoaded(page);
-      const lines = await legend.evaluate((el) => {
-        const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
-        return Math.round(el.getBoundingClientRect().height / lineHeight);
-      });
-      expect(lines, 'legend fits one line at 1280px').toBe(1);
-    }
-    const row = page.locator(`[data-grid-row="${gapRow.questionSlug}"]`);
-    const label = gridMarkLabel(surfaceLabel, gapWeek);
-    expect(label).toContain('이 브랜드 없음, 비교 브랜드 나옴');
-    const mark = row.getByRole('img', { name: label, exact: true });
-    await expect(mark).toBeVisible();
-    await expect(mark).toHaveClass(/mark-not_mentioned/u);
-    await expect(mark).toHaveClass(/mark-gap/u);
-    // Red only where the brand was missing, a comparison brand was named and the question has a
-    // gap verdict; every other week keeps a plain mark.
-    const gapMarks = featured.grid.reduce((total, gridRow) => {
-      const verdict = gapVerdictFor(featured, gridRow.questionSlug);
-      return (
-        total +
-        gridRow.bySurface.flatMap((s) => s.weeks).filter((w) => isGapMark(verdict, w)).length
-      );
-    }, 0);
-    expect(gapMarks).toBeGreaterThan(0);
-    await expect(page.locator('[data-block="grid"] tbody .mark-gap')).toHaveCount(gapMarks);
-    await expect(page.locator('[data-block="grid"] .marks-rival .mark-gap')).toHaveCount(0);
-    await expect(legend.getByTestId('grid-legend-gap')).toHaveText(GAP_MARK_LABEL);
-    const cell = mark.locator('xpath=ancestor::td');
-    const weekIndex = gapSurface.weeks.indexOf(gapWeek);
-    // The same week in the comparison row is filled, drawn and not announced twice.
-    const rivalMark = cell.locator('.marks-rival .mark').nth(weekIndex);
-    await expect(rivalMark).toHaveClass(/mark-mentioned/u);
-    await expect(cell.locator('.marks-rival')).toHaveAttribute('aria-hidden', 'true');
-    await expect(cell.locator('.marks-rival .mark-mentioned')).toHaveCount(
-      gapSurface.rivalCount?.k ?? -1,
-    );
-    await expect(cell.locator(`[data-brand-count="${String(gapSurface.count.k)}"]`)).toHaveText(
-      `4주 중 ${String(gapSurface.count.k)}회`,
-    );
-    await expect(
-      cell.locator(`[data-rival-count="${String(gapSurface.rivalCount?.k)}"]`),
-    ).toHaveText(`비교 브랜드 ${String(gapSurface.rivalCount?.k)}회`);
-    await expect(page.getByTestId('grid-lead')).toBeVisible();
-    await expect(page.getByTestId('grid-lead')).toContainText('4주 중');
-    await expect(page.getByTestId('grid-lead')).toHaveAttribute('aria-hidden', 'true');
-    if (info.project.name === 'mobile-390') {
-      // The card layout names the surface above its marks, so the same mark reads in place.
-      await expect(cell.locator('.cell-surface')).toHaveText(surfaceLabel);
-      // Legend swatches sit level with the first line of their text.
-      const offsets = await legend.locator('.legend-group').evaluateAll((groups) =>
-        groups.map((group) => {
-          const text = group.firstElementChild?.getBoundingClientRect();
-          const swatch = group.querySelector('.mark')?.getBoundingClientRect();
-          if (text === undefined || swatch === undefined) return Number.POSITIVE_INFINITY;
-          return Math.abs(swatch.top + swatch.height / 2 - (text.top + text.height / 2));
-        }),
-      );
-      for (const offset of offsets) expect(offset).toBeLessThanOrEqual(2);
-    }
+    test.skip(!isGapThisWeek, 'the fixture gap answer is not in the latest week');
+    const chip = page
+      .locator(`details[data-question="${gapRow.questionSlug}"] [data-chip-kind]`)
+      .filter({ hasText: surfaceLabel })
+      .first();
+    await expect(chip).toHaveAttribute('data-chip-kind', 'rivals');
+    await expect(chip.locator('.sr-only')).toHaveText(': 경쟁사만 언급');
+    const style = await chip.evaluate((el) => {
+      const computed = getComputedStyle(el);
+      return { border: computed.borderTopStyle, fill: computed.backgroundColor };
+    });
+    expect(style).toEqual({ border: 'dashed', fill: 'rgb(232, 241, 254)' });
   });
 
   test('the question strip shows both sides per week', async ({ page }) => {
@@ -740,7 +674,7 @@ test.describe('grid rival side', () => {
     await expect(weekCell.locator('.strip-state')).toHaveText('비교 브랜드만 나옴');
     await expect(weekCell.locator('.marks-rival .mark')).toHaveClass(/mark-mentioned/u);
     await expect(weekCell.locator('.strip-marks > .mark')).toHaveClass(/mark-gap/u);
-    const verdict = gapVerdictFor(featured, gapRow.questionSlug);
+    const verdict = verdictOf(featured, gapRow.questionSlug);
     const stripGaps = gapRow.bySurface
       .flatMap((s) => s.weeks)
       .filter((w) => isGapMark(verdict, w)).length;
@@ -753,13 +687,13 @@ test.describe('question page layout', () => {
   if (gap === undefined) throw new Error('featured case has no gap with quotes and a domain table');
   const path = `${auditPath(featured)}q/${gap.question.slug}/`;
 
-  test('quotes sit in a wash well and the domain table right-aligns its counts', async ({
+  test('quotes sit in a white well and the domain table right-aligns its counts', async ({
     page,
   }) => {
     await page.goto(path);
     const well = page.locator('[data-block="quotes"] .quote-list .quote-wrap').first();
     expect(await well.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-      'rgb(244, 246, 246)',
+      'rgb(255, 255, 255)',
     );
     const quote = well.locator('blockquote');
     expect(await quote.evaluate((el) => getComputedStyle(el).borderInlineStartWidth)).toBe('0px');
@@ -790,10 +724,12 @@ test.describe('wider fallback fonts', () => {
   const firstGap = featured.gaps[0];
   if (firstGap === undefined) throw new Error('featured case has no gap');
 
-  test('the week strip and the grid still fit without sideways scroll', async ({ page }) => {
+  test('the week strip and the 4-week table still fit without sideways scroll', async ({
+    page,
+  }) => {
     for (const [path, selector] of [
       [`${auditPath(featured)}q/${firstGap.question.slug}/`, '.strip-scroll'],
-      [auditPath(featured), '.grid-scroll'],
+      [auditPath(featured), 'details[open] .table-scroll'],
     ] as const) {
       await page.goto(path);
       await page.addStyleTag({ content: WIDER_TEXT });
@@ -806,57 +742,47 @@ test.describe('wider fallback fonts', () => {
 
   // The 1024 case is where the wider font ran the top-right link into the badge before the
   // breakpoint moved to 66rem; 1056 is the first width that places the link there.
-  test('the GenRank link never covers the verdict badge or the question', async ({
-    page,
-  }, info) => {
+  test('a question title never runs under its verdict pill', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop-1280', 'one run sets its own widths');
-    for (const width of [640, 768, 928, 1024, 1056]) {
+    for (const width of [320, 390, 640, 768, 928, 1024, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of ['/', auditPath(featured)]) {
         for (const font of ['default', 'wider'] as const) {
           await page.goto(path);
           if (font === 'wider') await page.addStyleTag({ content: WIDER_TEXT });
           await fontsLoaded(page);
-          const rows = await page
-            .locator('[data-block="grid"] tbody .grid-question')
-            .evaluateAll((cells) => {
-              const meets = (a: DOMRect, b: DOMRect): boolean =>
-                a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-              return cells.map((cell) => {
-                const link = cell.querySelector('.genrank-out')?.getBoundingClientRect();
-                const badge = cell.querySelector('.verdict')?.getBoundingClientRect();
-                const lines = [...(cell.querySelector('.question-link')?.getClientRects() ?? [])];
-                if (link === undefined) return 'no link';
-                if (badge !== undefined && meets(link, badge)) return 'covers the badge';
-                if (lines.some((line) => meets(link, line))) return 'covers the question';
-                return 'clear';
-              });
-            });
-          expect(rows.length, `grid rows on ${path}`).toBeGreaterThan(0);
-          expect(
-            rows.filter((row) => row !== 'clear'),
-            `${path} at ${String(width)}px, ${font} font`,
-          ).toEqual([]);
+          const overlaps = await page.locator('[data-question] .q-head').evaluateAll(
+            (heads) =>
+              heads.filter((head) => {
+                const title = head.querySelector('.q-title')?.getBoundingClientRect();
+                const pill = head.querySelector('.verdict')?.getBoundingClientRect();
+                if (title === undefined || pill === undefined) return false;
+                return title.right > pill.left + 1 && title.bottom > pill.top;
+              }).length,
+          );
+          expect(overlaps, `${path} at ${String(width)}px, ${font} font`).toBe(0);
         }
       }
     }
   });
 
-  test('a card puts the GenRank link on its badge line, not on a line of its own', async ({
-    page,
-  }, info) => {
-    test.skip(info.project.name !== 'desktop-1280', 'one run sets its own width');
-    await page.setViewportSize({ width: 768, height: 900 });
-    await page.goto('/');
-    await page.addStyleTag({ content: WIDER_TEXT });
-    await fontsLoaded(page);
-    const cell = page.locator('[data-block="grid"] tbody .grid-question:has(> .verdict)').first();
-    const badge = await cell.locator('.verdict').boundingBox();
-    const link = await cell.locator('.genrank-out').boundingBox();
-    expect(badge).not.toBeNull();
-    expect(link).not.toBeNull();
-    if (badge === null || link === null) return;
-    expect(link.y).toBeLessThan(badge.y + badge.height);
+  test('no AI name is cut off in a chip', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one run sets its own widths');
+    for (const width of [320, 360, 390, 430, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ['/', auditPath(featured)]) {
+        await page.goto(path);
+        await fontsLoaded(page);
+        const cut = await page
+          .locator('.chip-name')
+          .evaluateAll((names) =>
+            names
+              .filter((name) => name.scrollWidth > name.clientWidth + 1)
+              .map((n) => n.textContent),
+          );
+        expect(cut, `${path} at ${String(width)}px`).toEqual([]);
+      }
+    }
   });
 });
 
@@ -864,38 +790,22 @@ test.describe('landing first screen and 404', () => {
   const firstGapSlug = featured.gaps[0]?.question.slug ?? '';
 
   for (const font of ['default', 'wider'] as const) {
-    test(`the first grid row is visible at 1280x800 with the ${font} font`, async ({
+    test(`the big number is in the 1280x800 first screen with the ${font} font`, async ({
       page,
     }, info) => {
       test.skip(info.project.name !== 'desktop-1280', 'desktop fold only');
       await page.goto('/');
       if (font === 'wider') await page.addStyleTag({ content: WIDER_TEXT });
       await fontsLoaded(page);
-      const firstRow = page.locator('[data-block="grid"] tbody tr').first();
-      const top = await firstRow.evaluate(
-        (row) => row.getBoundingClientRect().top + window.scrollY,
-      );
-      expect(top).toBeLessThan(DESKTOP_FOLD);
-      // Every count line of every cell in the row, not just the row's top. Grids without a
-      // comparison side render `.cell-text` only, so both are measured.
-      const { measured, countsBottom } = await firstRow.evaluate((row) => {
-        const bottoms = [...row.querySelectorAll('.cell-count, .cell-text')].map(
-          (count) => count.getBoundingClientRect().bottom + window.scrollY,
-        );
-        return { measured: bottoms.length, countsBottom: Math.max(...bottoms) };
-      });
-      expect(measured).toBeGreaterThan(0);
-      info.annotations.push({
-        type: 'counts-bottom',
-        description: `${font}: ${String(countsBottom)}`,
-      });
-      expect(countsBottom).toBeLessThan(DESKTOP_FOLD);
+      const bottom = await page
+        .getByTestId('big-number-line')
+        .evaluate((line) => line.getBoundingClientRect().bottom + window.scrollY);
+      expect(bottom).toBeLessThan(DESKTOP_FOLD);
     });
   }
 
-  // Below 40rem the case head carries a copy of the first grid card, the one place its marks can
-  // reach a phone's first screen without reordering the page. Touch screens get 44px brand links.
-  test('at 390x844 the first grid row marks are in the first screen', async ({
+  // The answer card exists only once derive picks an answer; the big number always does.
+  test('at 390x844 the answer card and the big number are in the first screen', async ({
     browser,
     baseURL,
   }, info) => {
@@ -913,40 +823,21 @@ test.describe('landing first screen and 404', () => {
         if (font === 'wider') await page.addStyleTag({ content: WIDER_TEXT });
         await fontsLoaded(page);
         const label = `${font} font${hasTouch ? ', touch' : ''}`;
-        const firstRow = page.locator('[data-block="grid"] tbody tr').first();
-        const preview = page.getByTestId('row-preview');
-        await expect(preview).toBeVisible();
-        await expect(preview).toHaveAttribute(
-          'data-preview-row',
-          (await firstRow.getAttribute('data-grid-row')) ?? '',
-        );
-        const markClasses = (row: Locator): Promise<string[]> =>
-          row
-            .locator('.marks:not(.marks-rival) .mark')
-            .evaluateAll((marks) => marks.map((mark) => mark.className));
-        expect(await markClasses(preview), label).toEqual(await markClasses(firstRow));
-        const markBottom = await preview
-          .locator('.mark')
-          .first()
-          .evaluate((mark) => mark.getBoundingClientRect().bottom + window.scrollY);
-        info.annotations.push({
-          type: 'preview-mark-bottom',
-          description: `${label}: ${String(markBottom)}`,
-        });
-        expect(markBottom, label).toBeLessThanOrEqual(PHONE.height);
+        const bottomOf = (testId: string): Promise<number[]> =>
+          page
+            .getByTestId(testId)
+            .evaluateAll((nodes) =>
+              nodes.map((node) => node.getBoundingClientRect().bottom + window.scrollY),
+            );
+        const numberBottom = await bottomOf('big-number');
+        expect(numberBottom.length, label).toBe(1);
+        for (const bottom of [...numberBottom, ...(await bottomOf('answer-card'))]) {
+          info.annotations.push({ type: 'fold', description: `${label}: ${String(bottom)}` });
+          expect(bottom, label).toBeLessThanOrEqual(PHONE.height);
+        }
         await context.close();
       }
     }
-  });
-
-  test('the first-row preview stays out of the desktop page and the accessibility tree', async ({
-    page,
-  }, info) => {
-    await page.goto('/');
-    const preview = page.getByTestId('row-preview');
-    await expect(preview).toHaveAttribute('aria-hidden', 'true');
-    await expect(preview.locator('a, button, [tabindex]')).toHaveCount(0);
-    if (info.project.name === 'desktop-1280') await expect(preview).toBeHidden();
   });
 
   test('the sample banner stands out from the page by weight and an ink rule', async ({ page }) => {
@@ -961,7 +852,7 @@ test.describe('landing first screen and 404', () => {
         borderColor: computed.borderBottomColor,
       };
     });
-    expect(style).toEqual({ weight: '600', borderWidth: '1px', borderColor: 'rgb(20, 24, 26)' });
+    expect(style).toEqual({ weight: '600', borderWidth: '1px', borderColor: INK });
   });
 
   test('no page scrolls sideways at 320px', async ({ page }, info) => {
@@ -985,6 +876,23 @@ test.describe('landing first screen and 404', () => {
     await page.addStyleTag({ content: WIDER_TEXT });
     await fontsLoaded(page);
     expect(await measure(), 'sideways scroll on / at 320px, wider font').toBeLessThanOrEqual(0);
+  });
+
+  test('the landing and the audit page never scroll sideways from 320 to 1920', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1280', 'one run sets its own widths');
+    for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ['/', auditPath(featured)]) {
+        await page.goto(path);
+        await fontsLoaded(page);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, `${path} at ${String(width)}px`).toBeLessThanOrEqual(0);
+      }
+    }
   });
 
   test('404 offers search and the covered-brand list', async ({ page }) => {
@@ -1018,17 +926,16 @@ test.describe('remaining screens', () => {
     expect(rank.x).toBeGreaterThan(name.x + name.width);
   });
 
-  test('the limits box sets its title beside the list from 64rem', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop-1280', 'two columns from 64rem only');
+  test('the limits read as one line: the title runs into its sentences', async ({ page }) => {
     await page.goto('/about/');
     const limits = page.getByTestId('limits');
     const title = await limits.locator('h2').boundingBox();
-    const list = await limits.locator('ul').boundingBox();
+    const text = await limits
+      .locator('p')
+      .evaluate((p) => p.getClientRects()[0]?.toJSON() as DOMRect);
     expect(title).not.toBeNull();
-    expect(list).not.toBeNull();
-    if (title === null || list === null) return;
-    expect(list.x).toBeGreaterThan(title.x + title.width);
-    expect(Math.abs(list.y - title.y)).toBeLessThan(8);
+    if (title === null) return;
+    expect(Math.abs(text.y - title.y)).toBeLessThan(4);
   });
 });
 
@@ -1048,10 +955,6 @@ test.describe('B derive fields', () => {
       const line = textMentionsLine(gap.textMentionsNotCounted ?? 0);
       await page.goto(`${auditPath(worklist)}q/${gap.question.slug}/`);
       await expect(page.getByTestId('text-mentions')).toHaveText(line);
-      await page.goto(auditPath(worklist));
-      await expect(
-        page.locator(`[data-gap="${gap.question.slug}"] [data-testid="text-mentions"]`),
-      ).toHaveText(line);
     });
   }
 

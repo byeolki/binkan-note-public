@@ -1,15 +1,28 @@
 ---
+/*
+ * The one source line a data block ends with: "출처: GenRank.com · <에디션> · 수치는 자체 계산".
+ * A block of our own numbers carries the derived tail, which also serves as the block's derived
+ * note; a block showing only GenRank's own values says so instead.
+ */
 import type { WeekStart } from '@contracts/types.ts';
-import { ATTRIBUTION, editionLabelFor } from './copy.ts';
+import { ATTRIBUTION, GENRANK_VALUES, SOURCE_DERIVED, editionLabelFor } from './copy.ts';
 
 interface Props {
   week: WeekStart;
+  values?: 'derived' | 'genrank';
 }
 
-const { week } = Astro.props;
+const { week, values = 'derived' } = Astro.props;
+const isDerived = values === 'derived';
 ---
 
-<p class="source-line" data-source-line data-week={week}>
+<p
+  class="source-line"
+  data-source-line
+  data-week={week}
+  data-derived-note={isDerived ? '' : undefined}
+>
   <span>{ATTRIBUTION}</span>
   <span data-edition>{editionLabelFor(week)}</span>
+  <span>{isDerived ? SOURCE_DERIVED : GENRANK_VALUES}</span>
 </p>

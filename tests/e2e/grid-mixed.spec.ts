@@ -10,7 +10,8 @@ import {
   moreOutOfScopeLine,
   outOfScopeTitle,
 } from '../../src/components/copy.ts';
-import { OUT_OF_SCOPE_SHOWN, gapsHeadingId, outOfScopeId } from '../../src/components/site-data.ts';
+import { chipKind } from '../../src/components/chips.ts';
+import { OUT_OF_SCOPE_SHOWN, outOfScopeId } from '../../src/components/site-data.ts';
 import type {
   CellState,
   DerivedSite,
@@ -24,12 +25,8 @@ const WIDTHS = [390, 1280] as const;
 const VIEWPORT_HEIGHT = 844;
 // A brand near the bottom of the top 30 can have this many never-named questions.
 const LONG_OUT_OF_SCOPE = 30;
-// How far below the grid the gap list may start at 1280 once the long list is folded.
-const GAP_LIST_MAX_OFFSET_PX = 600;
-// The card layout's breakpoint, 58rem.
-const PHONE_BREAK_PX = 928;
-// Sub-pixel rounding between text ranges and the cell box.
-const EDGE_TOLERANCE_PX = 0.5;
+// How far below the question cards the next block may start at 1280 once the long list is folded.
+const NEXT_BLOCK_MAX_OFFSET_PX = 600;
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -169,78 +166,34 @@ function serveDir(root: string): Promise<Server> {
   });
 }
 
-interface Escape {
-  cell: string;
-  text: string;
-  overflowLeft: number;
-  overflowRight: number;
+/** Chip kinds on the page for one question, in surface order, against the row's latest week. */
+async function expectChipKinds(
+  page: Page,
+  row: MentionGridRow,
+  surfaceIds: readonly string[],
+  week: string,
+): Promise<void> {
+  const expected = surfaceIds.map((id) => {
+    const cell = row.bySurface
+      .find((entry) => entry.surfaceId === id)
+      ?.weeks.find((w) => w.week === week);
+    return cell === undefined ? 'not_measured' : chipKind(cell);
+  });
+  const shown = await page
+    .locator(`[data-question="${row.questionSlug}"] [data-chip-kind]`)
+    .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-chip-kind')));
+  expect(shown, row.questionSlug).toEqual(expected);
 }
 
-/** Visible text and marks in each grid cell that reach past the cell's own box. */
-async function cellEscapes(page: Page, tolerance: number): Promise<Escape[]> {
-  return page.locator('[data-block="grid"] td.cell').evaluateAll((cells, tol) => {
-    const found: Escape[] = [];
-    cells.forEach((cell, index) => {
-      const box = cell.getBoundingClientRect();
-      const rects: { rect: DOMRect; text: string }[] = [];
-      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-        const text = node.textContent?.trim() ?? '';
-        const parent = node.parentElement;
-        // Clipped text is for screen readers only and draws nothing outside the cell.
-        if (text === '' || parent === null || parent.closest('.sr-only') !== null) continue;
-        if (getComputedStyle(parent).clipPath !== 'none') continue;
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        for (const rect of range.getClientRects()) rects.push({ rect, text });
-      }
-      for (const mark of cell.querySelectorAll('.mark')) {
-        rects.push({ rect: mark.getBoundingClientRect(), text: 'mark' });
-      }
-      for (const { rect, text } of rects) {
-        if (rect.width === 0) continue;
-        const overflowLeft = box.left - rect.left;
-        const overflowRight = rect.right - box.right;
-        if (overflowLeft > tol || overflowRight > tol) {
-          found.push({ cell: `#${String(index)}`, text, overflowLeft, overflowRight });
-        }
-      }
-    });
-    return found;
-  }, tolerance);
-}
-
-/**
- * The mock's first row on the audit page: a surface without the comparison side keeps one
- * `.cell-row` like the others, and a partly measured cell names its weeks once, beside the brand
- * count on wide screens and on the surface-name line on phones.
- */
-async function expectMixedRowLayout(page: Page, width: number): Promise<void> {
-  const cells = page.locator('[data-block="grid"] tbody tr').first().locator('td.cell');
-  const noRival = cells.nth(3);
-  await expect(noRival.locator('.cell-row')).toHaveCount(1);
-  await expect(noRival.locator('.cell-text')).toHaveCount(0);
-  const partial = cells.nth(0);
-  await expect(partial.locator('.cell-row')).toHaveCount(2);
-  const lead = partial.locator('.cell-lead');
-  await expect(lead).toHaveText('3주 중');
-  if (width < PHONE_BREAK_PX) {
-    await expect(partial.locator('.cell-surface')).toContainText('· 3주 중');
-    await expect(partial.locator('.cell-surface')).toBeVisible();
-    expect(await lead.evaluate((el) => getComputedStyle(el).clipPath)).not.toBe('none');
-  } else {
-    await expect(lead).toBeVisible();
-    expect(await lead.evaluate((el) => getComputedStyle(el).clipPath)).toBe('none');
-  }
-}
-
-test.describe('grid with mixed cell data', () => {
+test.describe('questions with mixed cell data', () => {
   // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from an object pattern
   test.beforeEach(({}, info) => {
     test.skip(info.project.name !== 'desktop-1280', 'one build, both widths set in the test');
   });
 
-  test('every cell keeps its text inside its column at 390 and 1280', async ({ page }) => {
+  test('chips and the 4-week table follow mixed cells without sideways scroll', async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     const site = JSON.parse(readFileSync(SITE_JSON, 'utf8')) as DerivedSite;
     const mixed = mixedSite(site);
@@ -282,29 +235,34 @@ test.describe('grid with mixed cell data', () => {
             );
             continue;
           }
-          expect(await page.locator('[data-block="grid"] td.cell').count()).toBeGreaterThan(0);
-          expect(
-            await cellEscapes(page, EDGE_TOLERANCE_PX),
-            `cell text outside its column on ${path} at ${String(width)}`,
-          ).toEqual([]);
+          for (const row of featured.grid.slice(0, 6)) {
+            await expectChipKinds(
+              page,
+              row,
+              mixed.surfaces.map((surface) => surface.id),
+              featured.window.toWeek,
+            );
+          }
         }
         await page.goto(`${base}${audit}`);
-        await expectMixedRowLayout(page, width);
-        await expect(page.locator('[data-block="grid"] tbody .mark-gap').first()).toBeVisible();
+        // The open table names every week of every AI in text, measured or not.
+        const firstRow = featured.grid[0];
+        const weeks = firstRow?.bySurface[0]?.weeks.length ?? 0;
+        await expect(
+          page.locator('details[open] table.weeks tbody td[data-week-kind]'),
+        ).toHaveCount(weeks * mixed.surfaces.length);
+        const overflow = await page
+          .locator('details[open] .table-scroll')
+          .evaluate((el) => el.scrollWidth - el.clientWidth);
+        expect(overflow, `4-week table scrolls at ${String(width)}`).toBeLessThanOrEqual(0);
         await page
-          .locator('[data-block="grid"]')
-          .screenshot({ path: join(SCREENS_DIR, `grid-mixed-${String(width)}.png`) });
+          .locator('[data-block="questions"]')
+          .screenshot({ path: join(SCREENS_DIR, `questions-mixed-${String(width)}.png`) });
       }
 
-      // Without a gap verdict a comparison-only week stays a plain blank, in the grid and strip.
+      // Without a gap verdict a comparison-only week stays a plain blank in the question strip.
       const quiet = quietWorklist(mixed);
       const quietAudit = `/b/${quiet.brand.id}/${quiet.category.key}/`;
-      await page.goto(`${base}${quietAudit}`);
-      await expect(
-        page.locator('[data-block="grid"] .mark-not_mentioned[aria-label*="비교 브랜드 나옴"]'),
-      ).not.toHaveCount(0);
-      await expect(page.locator('.mark-gap')).toHaveCount(0);
-      await expect(page.getByTestId('grid-legend-gap')).toHaveCount(0);
       await page.goto(`${base}${quietAudit}q/${quiet.grid[0]?.questionSlug ?? ''}/`);
       await expect(page.locator('.strip-state', { hasText: '비교 브랜드만 나옴' })).not.toHaveCount(
         0,
@@ -350,7 +308,9 @@ test.describe('long out-of-scope list', () => {
     test.skip(info.project.name !== 'desktop-1280', 'one build, both widths set in the test');
   });
 
-  test('folds past the first rows and keeps the gap list near the grid', async ({ page }) => {
+  test('folds past the first rows and keeps the next block near the questions', async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     const source = JSON.parse(readFileSync(SITE_JSON, 'utf8')) as DerivedSite;
     const { site, worklist } = longOutOfScopeSite(source, LONG_OUT_OF_SCOPE);
@@ -391,8 +351,6 @@ test.describe('long out-of-scope list', () => {
         await expect(block.locator('.out-of-scope-note')).toHaveText(OUT_OF_SCOPE_REASON);
         await expect(fold.locator('.out-of-scope-note')).toHaveCount(0);
 
-        const scopeLink = page.getByTestId('out-of-scope').locator('a');
-        await expect(scopeLink).toHaveAttribute('href', `#${outOfScopeId(worklist)}`);
         await expect(page.locator(`#${outOfScopeId(worklist)}`)).toBeVisible();
 
         const sideways = await page.evaluate(
@@ -400,16 +358,16 @@ test.describe('long out-of-scope list', () => {
         );
         expect(sideways, `sideways scroll at ${String(width)}`).toBeLessThanOrEqual(0);
         if (width === 1280) {
-          const gridBottom = await page
-            .locator('[data-block="grid"] .grid-scroll')
+          const listBottom = await page
+            .locator('[data-block="questions"] .q-list')
             .evaluate((el) => el.getBoundingClientRect().bottom);
-          const gapTop = await page
-            .locator(`#${gapsHeadingId(worklist)}`)
+          const pagesTop = await page
+            .locator('[data-block="pages"]')
             .evaluate((el) => el.getBoundingClientRect().top);
-          expect(gapTop - gridBottom).toBeLessThanOrEqual(GAP_LIST_MAX_OFFSET_PX);
+          expect(pagesTop - listBottom).toBeLessThanOrEqual(NEXT_BLOCK_MAX_OFFSET_PX);
         }
         await page
-          .locator('[data-block="grid"]')
+          .locator('[data-block="questions"]')
           .screenshot({ path: join(SCREENS_DIR, `out-of-scope-long-${String(width)}.png`) });
       }
     } finally {

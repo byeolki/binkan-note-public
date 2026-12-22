@@ -1,22 +1,28 @@
 @import 'tailwindcss';
 
 /*
- * Visual direction: a white page, one Korean sans and ink for everything except one red. The red
- * marks a blank week in a question that carries a gap verdict, and the verdict itself; nothing
- * else on the site is coloured.
+ * Visual direction ("bright"): a grey page, white rounded cards, one Korean sans, neutrals and one
+ * blue. The blue stands for the main action and, in the AI chips, for the gap state the site is
+ * about; nothing else is coloured.
  */
 @theme {
-  --color-paper: #ffffff;
+  --color-paper: #f2f4f6;
   --color-sheet: #ffffff;
-  --color-wash: #f4f6f6;
-  --color-ink: #14181a;
-  --color-muted: #5b6468;
+  --color-wash: #f2f4f6;
+  --color-ink: #191f28;
+  --color-body: #4e5968;
+  /* 4.7:1 on the grey page, 5.3:1 on white. */
+  --color-faint: #626d7a;
+  --color-muted: #4e5968;
   /* 3.76:1 on white: the lightest grey that still meets the 3:1 non-text minimum for controls. */
   --color-line: #7c858a;
-  --color-rule: #e7eaeb;
-  --color-gap: #d92d20;
+  --color-rule: #e5e8eb;
+  --color-accent: #1f6fe5;
+  --color-accent-ink: #1558c0;
+  --color-accent-soft: #e8f1fe;
+  --color-gap: #1558c0;
   --color-on-gap: #ffffff;
-  --color-gap-wash: #fff1ef;
+  --color-gap-wash: #e8f1fe;
   --font-sans:
     'Pretendard Variable', 'Pretendard Fallback Apple', 'Pretendard Fallback Malgun', Pretendard,
     -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic',
@@ -74,23 +80,22 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Links read as buttons, cards or quiet bold text, never as underlined prose. */
   a {
     color: var(--color-ink);
-    text-decoration: underline;
-    text-decoration-color: var(--color-line);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.25em;
+    text-decoration: none;
   }
 
   @media (hover: hover) {
     a:hover {
-      text-decoration-color: var(--color-ink);
+      color: var(--color-accent-ink);
     }
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 3px solid var(--color-accent);
     outline-offset: 2px;
+    border-radius: 0.375rem;
   }
 
   h1,
@@ -148,14 +153,14 @@
 
 .wrap {
   --wrap-padding: 1.5rem;
-  max-width: 72rem;
+  max-width: 67.5rem;
   margin-inline: auto;
   padding-inline: var(--wrap-padding);
 }
 
-@media (width < 40rem) {
+@media (width < 56rem) {
   .wrap {
-    --wrap-padding: 1.25rem;
+    --wrap-padding: 1rem;
   }
 }
 
@@ -165,75 +170,122 @@
   font-size: 0.875rem;
   font-weight: 600;
   text-align: center;
-  background: var(--color-wash);
+  background: var(--color-sheet);
   color: var(--color-ink);
 }
 
-/* A wash band alone is 1.08:1 against the page, so an ink rule marks where the banner ends. */
+/* A white band on the grey page is faint on its own, so an ink rule marks where the banner ends. */
 .banner-sample {
   border-bottom: 1px solid var(--color-ink);
 }
 
-/* Ink on wash like the sample banner: the site's only red stays reserved for gaps. */
 .banner-stale {
   border-bottom: 1px solid var(--color-rule);
 }
 
 .site-header-inner {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 1.5rem;
-  padding-block: 0.85rem;
+  align-items: center;
+  gap: 0.5rem 1.75rem;
+  min-height: 4rem;
 }
 
-/* The wordmark leads with one empty box, the blank the site is named after. */
+/* The wordmark leads with one dashed empty box: the blank seat the site is named after. */
 .site-name {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 0.4em;
+  gap: 0.5rem;
+  min-height: 2.75rem;
   color: var(--color-ink);
-  font-weight: 700;
-  font-size: 1.125rem;
-  text-decoration: none;
+  font-weight: 800;
+  font-size: 1.1875rem;
+  letter-spacing: -0.02em;
 }
 
 .site-name::before {
   content: '';
   flex: none;
-  width: 0.8em;
-  height: 0.8em;
+  width: 1.375rem;
+  height: 1.375rem;
   box-sizing: border-box;
-  border: 2px solid currentColor;
-  border-radius: 2px;
+  border: 2px dashed var(--color-accent);
+  border-radius: 0.4375rem;
 }
 
-.edition-meta,
+.edition-meta {
+  margin: 0 0 0 auto;
+  font-size: 0.8125rem;
+  color: var(--color-faint);
+  text-align: end;
+}
+
+.edition-meta a,
+.site-footer p a {
+  color: var(--color-body);
+  font-weight: 650;
+}
+
 .source-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--color-muted);
+  justify-content: center;
+  gap: 0 0.35rem;
+  margin: 0.875rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-faint);
+  text-align: center;
 }
 
-.source-line {
-  font-size: 0.8125rem;
+.source-line > span + span::before {
+  content: '·';
+  margin-inline-end: 0.35rem;
+}
+
+.source-line > span:first-child {
+  color: var(--color-body);
+  font-weight: 600;
 }
 
 main {
   padding-block: 1.25rem 3rem;
 }
 
-/*
- * Landing hero: the headline is the type moment. From 72rem the search moves into a right-hand
- * column beside it, so the hero stays short and the featured grid starts inside the first screen
- * at 1280x800, sample banner included.
- */
+@media (width < 56rem) {
+  /* The nav stays beside the wordmark; the source line drops to its own row under them. */
+  .site-header-inner {
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    min-height: 0;
+    padding-block: 0.25rem 0.5rem;
+  }
+
+  .site-nav {
+    margin-inline-start: auto;
+  }
+
+  .site-name {
+    font-size: 1.0625rem;
+  }
+
+  .edition-meta {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    text-align: start;
+  }
+
+  .source-line {
+    justify-content: flex-start;
+    font-size: 0.75rem;
+    text-align: start;
+  }
+}
+
 .hero {
-  padding-block: 1.75rem;
+  padding-block: 3.5rem 2.25rem;
+  text-align: center;
 }
 
 /* The hero's own padding is the gap under the header; main's top padding would double it. */
@@ -243,9 +295,9 @@ main:has(> .hero) {
 
 .headline {
   margin: 0;
-  font-size: clamp(1.75rem, 1.1rem + 1.6vw, 2.25rem);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 2.875rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   line-height: 1.3;
 }
 
@@ -253,120 +305,107 @@ main:has(> .hero) {
   max-width: 44rem;
   margin: 0 0 1rem;
   font-size: 1.0625rem;
-  line-height: 1.7;
-  color: var(--color-ink);
+  line-height: 1.6;
+  color: var(--color-body);
 }
 
 .hero .sub-headline {
-  max-width: 50rem;
-  margin: 0.75rem 0 0;
-  font-size: 1rem;
-  line-height: 1.7;
-  color: var(--color-muted);
+  margin: 0.75rem auto 0;
+  font-size: 1.1875rem;
 }
 
-.hero .hero-find {
+.hero-find {
+  display: grid;
+  /* The search input's intrinsic width would otherwise size the column past a 320px screen. */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 1rem;
   margin-top: 1.75rem;
 }
 
-@media (min-width: 72rem) {
-  .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 21rem;
-    grid-template-rows: auto 1fr;
-    column-gap: 3rem;
-  }
+.hero-find .search {
+  width: 100%;
+  max-width: 35rem;
+}
 
-  .hero .headline,
-  .hero .sub-headline {
-    grid-column: 1;
-  }
+.example-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
-  .hero .hero-find {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: start;
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: 0;
+.example-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  background: var(--color-sheet);
+  color: var(--color-body);
+  font-size: 0.90625rem;
+  font-weight: 550;
+}
+
+@media (hover: hover) {
+  .example-chip:hover {
+    color: var(--color-ink);
   }
 }
 
 /*
- * On phones the hero stays compact so the case head and its first-row preview fit in a 390x844
- * first screen. The example brands keep one row that scrolls sideways and runs to the screen edge,
- * so the next brand peeks out as the cue that more follow. The block padding keeps focus rings
- * inside the scroller, and its position contains each link's visually hidden category, which
- * would otherwise widen the page.
+ * On phones the hero is left-aligned and compact so the answer card and the big number fit in a
+ * 390x844 first screen. The example brands keep one row that scrolls sideways to the screen edge;
+ * the block padding keeps focus rings inside the scroller, and its position contains each link's
+ * visually hidden category, which would otherwise widen the page.
  */
-@media (width < 40rem) {
+@media (width < 56rem) {
   .hero {
-    padding-block: 1rem 1.25rem;
+    padding-block: 0.75rem 1rem;
+    text-align: start;
   }
 
-  .hero .headline {
-    font-size: 1.5rem;
+  .headline {
+    font-size: 1.75rem;
   }
 
   .hero .sub-headline {
-    margin-top: 0.5rem;
+    margin: 0.375rem 0 0;
     font-size: 0.9375rem;
-    line-height: 1.6;
+    line-height: 1.5;
   }
 
-  .hero .hero-find {
-    margin-top: 1rem;
+  .hero-find {
+    justify-items: stretch;
+    gap: 0.5rem;
+    margin-top: 0.875rem;
   }
 
-  .hero .chips {
+  .hero-find .search {
+    max-width: none;
+  }
+
+  .example-chips {
+    position: relative;
     flex-wrap: nowrap;
+    justify-content: flex-start;
     overflow-x: auto;
     margin: -0.25rem calc(-1 * var(--wrap-padding));
     padding: 0.25rem var(--wrap-padding);
-    position: relative;
-    scrollbar-width: thin;
+    scrollbar-width: none;
   }
 
-  .hero .chips > li {
+  .example-chips > li {
     flex: none;
   }
-}
 
-/* Example brands read as a row of plain links; each keeps the 44px target it had as a chip. */
-.hero .chips {
-  column-gap: 1.25rem;
-  row-gap: 0;
-}
-
-.hero .chip {
-  align-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  text-decoration: underline;
-  text-decoration-color: var(--color-line);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
-}
-
-@media (hover: hover) {
-  .hero .chip:hover {
-    text-decoration-color: var(--color-ink);
-  }
-}
-
-/* A mouse needs less than the 44px touch target; 32px still clears the 24px minimum. */
-@media (hover: hover) and (pointer: fine) {
-  .hero .chip {
+  .example-chip {
     min-height: 2rem;
+    font-size: 0.875rem;
   }
-}
-
-.chips-title {
-  margin: 0 0 0.35rem;
-  font-size: 0.875rem;
-  color: var(--color-muted);
-  font-weight: 600;
 }
 
 .chips {
@@ -380,249 +419,36 @@ main:has(> .hero) {
 
 .chip {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid var(--color-line);
-  border-radius: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.75rem;
   background: var(--color-sheet);
-  color: var(--color-ink);
+  color: var(--color-body);
   font-weight: 600;
-  text-decoration: none;
 }
 
 @media (hover: hover) {
   .chip:hover {
-    border-color: var(--color-ink);
+    color: var(--color-ink);
   }
 }
 
 .chip-category {
   font-size: 0.8125rem;
   font-weight: 400;
-  color: var(--color-muted);
+  color: var(--color-faint);
 }
 
 @media (width < 40rem) {
-  .chip {
-    min-height: 2.75rem;
-    padding-inline: 0.75rem;
-  }
-
   .chip-category {
     display: none;
   }
 }
 
-.featured {
-  border-top: 1px solid var(--color-ink);
-  padding-top: 1.5rem;
-}
-
-@media (width < 40rem) {
-  .featured {
-    padding-top: 1rem;
-  }
-}
-
-/*
- * The landing keeps the featured case's first grid row inside a 1280x800 first screen, so its
- * blocks sit closer together than on the audit page.
- */
-.featured .block-foot {
-  margin-top: 0.5rem;
-}
-
-.featured > .block {
-  margin-top: 2.25rem;
-}
-
-.featured .block-head {
-  margin-bottom: 0.6rem;
-}
-
-.featured .legend-block {
-  margin-bottom: 0.5rem;
-}
-
-/*
- * At desktop widths the grid's legend shares the heading line and the calculation note shares the
- * explainer line, so the first grid row ends well inside the first screen even with wider Hangul
- * fonts. Line breaks come from wrapping alone: the heading and legend fill the first line, the
- * explainer does not fit beside them, and the table takes a full line.
- */
-@media (min-width: 64rem) {
-  .featured > [data-block='grid'] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 1.5rem;
-  }
-
-  .featured > [data-block='grid'] > .block-head {
-    display: contents;
-  }
-
-  .featured > [data-block='grid'] :is(.block-sub, .derived-note) {
-    order: 1;
-    margin: 0;
-  }
-
-  .featured > [data-block='grid'] .legend-block {
-    margin: 0;
-  }
-
-  .featured > [data-block='grid'] :is(.table-scroll, .block-foot) {
-    flex-basis: 100%;
-    order: 2;
-  }
-
-  /* The grid scroller reaches 0.25rem past the text edge for the focus ring; see .grid-scroll. */
-  .featured > [data-block='grid'] .grid-scroll {
-    flex-basis: calc(100% + 0.25rem);
-  }
-
-  .featured > [data-block='grid'] .table-scroll {
-    margin-top: 0.35rem;
-  }
-}
-
-.checklist-finding {
-  margin-bottom: 1rem;
-}
-
-/* The case's note and source share one line beneath the finding. */
-.featured-head .featured-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1.25rem;
-}
-
-.featured-foot .derived-note {
-  margin: 0;
-}
-
-/* The landing's case name sits a step under the 2.25rem headline; audit and question pages keep 2rem. */
-.featured-brand {
-  margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-}
-
-/* Beside the name rather than above it: a line of its own pushed the first grid row past 800px. */
-.featured-kicker {
-  margin-inline-end: 0.625rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--color-muted);
-}
-
-/* The blank-cell note shares the case name's line where it fits, to keep the grid in the first screen. */
-.featured-title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: last baseline;
-  gap: 0 1.25rem;
-}
-
-.featured-title-row .blank-note {
-  margin: 0;
-  font-size: 0.8125rem;
-}
-
-/*
- * The case head reads in four weights: the name, the stat line, the finding that explains it, and
- * one muted meta line. The stat line is the strongest text after the name, so the finding steps
- * down from the audit page's lead size.
- */
-.featured-stat {
-  margin: 0.35rem 0 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
-}
-
-/* Each part wraps as a unit, so a narrow screen breaks the line at the separator. */
-.stat-part {
-  display: inline-block;
-}
-
-@media (width < 40rem) {
-  .featured-stat {
-    font-size: 1.125rem;
-  }
-}
-
-.featured-head .finding {
-  font-size: 1.0625rem;
-  font-weight: 400;
-}
-
-/* Category, rank and the GenRank link form one muted group; the audit link is the one action. */
-.featured-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1.5rem;
-  margin-top: 0.5rem;
-}
-
-.featured-head .featured-meta {
-  flex: 1 1 auto;
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--color-muted);
-}
-
-.featured-meta-row .audit-link {
-  font-size: 1rem;
-}
-
-.featured-head .featured-foot {
-  margin-top: 0.25rem;
-}
-
-/* The phone preview of the first grid row; see GridRowPreview. */
-.row-preview {
-  display: none;
-}
-
-@media (width < 40rem) {
-  .row-preview {
-    display: block;
-    margin-top: 0.5rem;
-  }
-
-  .row-preview .mention-grid tr {
-    padding-block: 0.5rem 0.75rem;
-    border-block: 1px solid var(--color-rule);
-  }
-
-  .row-preview .mention-grid tbody tr:first-child {
-    border-top-color: var(--color-rule);
-  }
-
-  .preview-question {
-    display: block;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.5;
-  }
-}
-
-.audit-link {
-  font-weight: 700;
-}
-
 /* Standalone links outside a sentence keep a 24px target (WCAG 2.5.8). */
-.audit-link,
-.evidence-link,
-.grid-question .question-link {
+.evidence-link {
   display: inline-block;
   min-height: 1.5rem;
 }
@@ -674,65 +500,8 @@ main:has(> .hero) {
   color: var(--color-line);
 }
 
-.brand-header,
 .question-header {
   padding-bottom: 1rem;
-}
-
-/*
- * From 64rem the rank chart takes a right-hand column beside the facts instead of leaving half the
- * row empty under them. Dense placement lifts the chart up next to the facts while every other
- * child keeps its full-width row and its DOM order.
- */
-@media (min-width: 64rem) {
-  .brand-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    grid-auto-flow: row dense;
-    column-gap: 3rem;
-  }
-
-  .brand-header > * {
-    grid-column: 1 / -1;
-  }
-
-  .brand-header > :is(.facts, .fact-tag) {
-    grid-column: 1;
-  }
-
-  .brand-header > .rank-history {
-    grid-column: 2;
-    grid-row: span 2;
-  }
-}
-
-/* The calculation note and source read as one foot under the header, closer to the grid below. */
-.brand-header > .fact-tag {
-  margin: 0.75rem 0 0;
-}
-
-.brand-header > .block-foot {
-  margin-top: 0.25rem;
-}
-
-.brand-header + .block {
-  margin-top: 3rem;
-}
-
-/* On the audit page the explainer and the calculation note share the line under the heading. */
-:not(.featured) > [data-block='grid'] > .block-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 1.25rem;
-}
-
-:not(.featured) > [data-block='grid'] > .block-head > :is(h2, h3) {
-  flex-basis: 100%;
-}
-
-:not(.featured) > [data-block='grid'] .legend {
-  column-gap: 2rem;
 }
 
 .brand-name,
@@ -777,24 +546,41 @@ main:has(> .hero) {
 
 /* Space alone separates the blocks; a rule would make every block look like the next table row. */
 .block {
-  margin-top: 4.5rem;
+  margin-top: 4rem;
 }
 
 .block-head {
-  margin-bottom: 1rem;
+  margin-bottom: 1.375rem;
 }
 
 .block-head :is(h2, h3) {
   margin: 0;
 }
 
+.block-head h2 {
+  font-size: 1.875rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
 .block-sub {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0.25rem 0 0;
-  color: var(--color-muted);
-  font-size: 0.875rem;
+  margin: 0.375rem 0 0;
+  color: var(--color-body);
+  font-size: 1.0625rem;
+}
+
+@media (width < 56rem) {
+  .block {
+    margin-top: 2.75rem;
+  }
+
+  .block-head h2 {
+    font-size: 1.4375rem;
+  }
+
+  .block-sub {
+    font-size: 0.9375rem;
+  }
 }
 
 .block-foot {
@@ -825,33 +611,27 @@ main:has(> .hero) {
   margin: 0.3rem 0 0;
 }
 
-.fact-tag {
-  margin: 0.4rem 0 0;
-}
-
 /* Standalone small links keep a 24px target (WCAG 2.5.8); they do not sit inside a sentence. */
-.genrank-out,
-.genrank-ref a {
+.genrank-out {
   display: inline-block;
   min-height: 1.5rem;
   line-height: 1.5rem;
 }
 
-/* Many of these sit on one page; a faint underline keeps them links without drawing the eye. */
+/* Without underlines, the accent and weight are what mark these as links beside body text. */
 .genrank-out {
   font-size: 0.8125rem;
-  color: var(--color-muted);
-  text-decoration-color: var(--color-rule);
+  font-weight: 700;
+  color: var(--color-accent-ink);
 }
 
-@media (hover: hover) {
-  .genrank-out:hover {
-    text-decoration-color: var(--color-muted);
-  }
+dd > .genrank-out {
+  margin-inline-start: 0.375rem;
 }
 
-.genrank-ref .genrank-out {
-  margin-inline-start: auto;
+.action a[data-url-shown] {
+  font-weight: 700;
+  color: var(--color-accent-ink);
 }
 
 .compare-note {
@@ -862,19 +642,9 @@ main:has(> .hero) {
 .more-quotes summary {
   min-height: 2.75rem;
   padding-block: 0.6rem;
-  color: var(--color-ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--color-line);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
+  color: var(--color-accent-ink);
+  font-weight: 700;
   cursor: pointer;
-}
-
-@media (hover: hover) {
-  .more-quotes summary:hover {
-    text-decoration-color: var(--color-ink);
-  }
 }
 
 .next-links {
@@ -995,33 +765,16 @@ main:has(> .hero) {
   font-size: 0.875rem;
 }
 
-.genrank-ref {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0.5rem 0 0;
-  font-size: 0.8125rem;
-  color: var(--color-muted);
-}
-
-.gap .quote-wrap {
-  max-width: 44rem;
-  margin-top: 1rem;
-  padding: 1rem 1.25rem;
-  border-radius: 6px;
-  background: var(--color-wash);
-}
-
 /* Quotes on the question page sit in the same wash well as the one under a gap. */
 .quote-list .quote-wrap {
   max-width: 44rem;
   padding: 1rem 1.25rem;
-  border-radius: 6px;
-  background: var(--color-wash);
+  border-radius: 1.125rem;
+  background: var(--color-sheet);
 }
 
 /* The well already sets the quote apart, so the quote loses its side rule here. */
-:is(.gap, .quote-list) .quote blockquote {
+.quote-list .quote blockquote {
   padding-inline-start: 0;
   border-inline-start: 0;
   font-size: 1.0625rem;
@@ -1033,11 +786,6 @@ main:has(> .hero) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 1rem 2rem;
   margin: 0;
-}
-
-/* Room under the calculation note, so the note reads as covering the facts rather than as one of them. */
-.brand-header .facts {
-  margin-top: 1rem;
 }
 
 .facts > div {
@@ -1065,43 +813,6 @@ main:has(> .hero) {
   margin: 0.25rem 0 0.5rem;
 }
 
-.jump-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0 0 1rem;
-}
-
-.jump-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0.4rem 1rem;
-  border: 1px solid var(--color-line);
-  border-radius: 0.5rem;
-  background: var(--color-sheet);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-/* The way down to the gaps is the page's primary action; the to-do list is the second. */
-.jump-links > .jump-link:first-child {
-  border-color: var(--color-ink);
-  background: var(--color-ink);
-  color: var(--color-sheet);
-}
-
-@media (hover: hover) {
-  .jump-links > .jump-link:not(:first-child):hover {
-    border-color: var(--color-ink);
-  }
-}
-
-.blank-note {
-  margin: 0 0 0.25rem;
-  color: var(--color-muted);
-}
-
 .notes-wrap {
   margin-top: 0.5rem;
   font-size: 0.875rem;
@@ -1122,17 +833,6 @@ main:has(> .hero) {
   color: var(--color-muted);
 }
 
-/*
- * The grid: empty boxes are the brand's blanks and ink fills are mentions. Where a question has
- * comparison brands, a grey bar under each box shows their week, so each week reads as a box
- * standing on a bar. In a question with a gap verdict, a blank over a named bar turns red.
- */
-.legend-block {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0 0 0.75rem;
-}
-
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -1145,30 +845,10 @@ main:has(> .hero) {
   color: var(--color-muted);
 }
 
-.legend li,
-.legend-item {
+.legend li {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-}
-
-/* A group wraps as a whole on phones, its swatches level with the first line of text. */
-.legend .legend-group {
-  flex-wrap: wrap;
-  align-items: flex-start;
-  column-gap: 0.6rem;
-}
-
-.legend-group .legend-item {
-  align-items: flex-start;
-}
-
-.legend-group .mark {
-  margin-top: calc((1lh - var(--mark-size)) / 2);
-}
-
-.legend-group .marks-rival .mark {
-  margin-top: calc((1lh - var(--bar-height)) / 2);
 }
 
 /* No box: one ink rule over the header row and hairlines between rows carry the table. */
@@ -1215,280 +895,14 @@ tbody tr:last-child > * {
   border-bottom: 0;
 }
 
-.mention-grid {
-  min-width: 52rem;
-}
-
-.mention-grid :is(th, td) {
-  padding-inline: 0.5rem;
-}
-
-.mention-grid tbody :is(th, td) {
-  padding-block: 1rem;
-}
-
 /*
  * The grid and strip scrollers reach 0.25rem past the text edge and pad it back, so the first
  * column lines up with the text above while a focus ring at that edge stays inside the scroll box,
  * which would clip it.
  */
-.grid-scroll,
 .strip-scroll {
   margin-inline-start: -0.25rem;
   padding-inline-start: 0.25rem;
-}
-
-/* The question column takes what the surface columns leave. */
-.grid-question {
-  min-width: 13rem;
-  font-weight: 600;
-}
-
-.mention-grid .grid-question {
-  padding-inline-start: 0;
-}
-
-.mention-grid tbody .grid-question {
-  position: sticky;
-  inset-inline-start: 0;
-  background: var(--color-paper);
-  box-shadow: 1px 0 0 var(--color-rule);
-}
-
-.grid-question .question-link {
-  color: var(--color-ink);
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.grid-question .verdict {
-  display: block;
-  width: fit-content;
-  margin-bottom: 0.35rem;
-}
-
-.grid-question .genrank-out {
-  display: block;
-  width: fit-content;
-  margin-top: 0.25rem;
-  margin-inline-start: auto;
-  font-weight: 400;
-}
-
-@media (min-width: 64rem) {
-  .mention-grid thead .grid-lead {
-    display: inline;
-    margin-inline-start: 0.75rem;
-  }
-}
-
-/*
- * From 66rem the question column is wide enough to set the GenRank link at the top right, level
- * with the verdict badge, instead of on a line of its own; below that a wider Hangul fallback font
- * runs the link into the badge. The sticky cell is its containing block. Rows without a badge keep
- * the link under the question.
- */
-@media (min-width: 66rem) {
-  .mention-grid tbody .grid-question:has(> .verdict) .genrank-out {
-    position: absolute;
-    inset-block-start: 1rem;
-    inset-inline-end: 0.5rem;
-    margin: 0;
-  }
-}
-
-.cell {
-  width: 7.5rem;
-  white-space: nowrap;
-}
-
-.cell-surface {
-  display: none;
-}
-
-.cell-text {
-  display: block;
-  margin-top: 0.3rem;
-  font-size: 0.8125rem;
-}
-
-.grid-lead {
-  display: block;
-  font-weight: 400;
-}
-
-.cell-row {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8125rem;
-  line-height: 1.25;
-}
-
-.cell-count {
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.cell-row[data-rival-count] {
-  font-size: 0.75rem;
-}
-
-/* Pulls the bar row up so each bar sits a fixed gap under its box, whatever the text height. */
-.cell-row + .cell-row {
-  margin-top: calc(var(--bar-gap) - (1lh - var(--bar-height)) / 2);
-}
-
-.cell-row[data-rival-count] .cell-count {
-  font-weight: 400;
-  color: var(--color-muted);
-}
-
-/*
- * Below 58rem six columns beside the question column cannot fit without cutting one off, so each
- * question becomes one full-width card with the six surfaces' week marks beneath it under their
- * names, and nothing scrolls sideways.
- */
-@media (width < 58rem) {
-  .grid-scroll {
-    overflow: visible;
-    border: 0;
-    background: none;
-  }
-
-  .mention-grid,
-  .mention-grid tbody {
-    display: block;
-    min-width: 0;
-  }
-
-  .mention-grid thead {
-    display: none;
-  }
-
-  /* Only the count lead survives from the header, as one line above the cards. */
-  .mention-grid:has(.grid-lead) thead {
-    display: block;
-  }
-
-  .mention-grid thead tr {
-    display: block;
-    margin: 0 0 0.5rem;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-
-  .mention-grid thead th {
-    display: none;
-  }
-
-  .mention-grid thead .grid-question {
-    display: block;
-    width: auto;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    font-size: 0;
-  }
-
-  .mention-grid thead .grid-lead {
-    font-size: 0.8125rem;
-  }
-
-  /* One hairline under each question instead of a card box. */
-  .mention-grid tr {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem 0.5rem;
-    padding-block: 1.25rem;
-    border-bottom: 1px solid var(--color-rule);
-  }
-
-  .mention-grid tbody tr:first-child {
-    border-top: 1px solid var(--color-ink);
-  }
-
-  /* One hairline per card: the question keeps no rule of its own above its marks. */
-  .mention-grid tbody .grid-question {
-    grid-column: 1 / -1;
-    position: static;
-    width: auto;
-    min-width: 0;
-    padding: 0;
-    border-bottom: 0;
-    box-shadow: none;
-  }
-
-  .mention-grid td,
-  .mention-grid tbody tr:last-child > * {
-    display: block;
-    width: auto;
-    padding: 0;
-    border: 0;
-  }
-
-  /*
-   * A card column is about a third of the phone width: a visible "3주 중" lead or "답변 없음"
-   * beside four marks does not fit, so the count drops under the marks instead of running into
-   * the next column.
-   */
-  .cell-row {
-    flex-wrap: wrap;
-    row-gap: 0.15rem;
-  }
-
-  /* The surface-name line carries this lead on phones; screen readers still read it here. */
-  .cell-lead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .cell-surface {
-    display: block;
-    margin-bottom: 0.2rem;
-    font-size: 0.75rem;
-    color: var(--color-muted);
-    white-space: normal;
-  }
-}
-
-/*
- * From 40rem a card has room for all six surfaces on one line, and the badge line has room for the
- * GenRank link at its right end, so the link no longer takes a right-aligned line of its own. A
- * card without a badge starts with the question, so its link stays under it, at the start.
- */
-@media (40rem <= width < 58rem) {
-  .mention-grid tr {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .mention-grid tbody tr {
-    position: relative;
-  }
-
-  .mention-grid tbody .grid-question .genrank-out {
-    margin-inline-start: 0;
-  }
-
-  .mention-grid tbody .grid-question:has(> .verdict) .genrank-out {
-    position: absolute;
-    inset-block-start: 1.25rem;
-    inset-inline-end: 0;
-    margin: 0;
-  }
-}
-
-/* Under 22.5rem a third of the width cannot hold four marks, so the cards use two columns. */
-@media (width < 22.5rem) {
-  .mention-grid tr {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 :root {
@@ -1501,11 +915,6 @@ tbody tr:last-child > * {
   :root {
     --mark-size: 0.875rem;
   }
-}
-
-.marks {
-  display: inline-flex;
-  gap: 3px;
 }
 
 .mark {
@@ -1603,79 +1012,12 @@ tbody tr:last-child > * {
   white-space: nowrap;
 }
 
-.gap-list,
 .action-list,
 .page-list,
 .quote-list {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.gap {
-  padding-block: 1.5rem;
-  border-bottom: 1px solid var(--color-rule);
-}
-
-.gap:first-child {
-  padding-top: 0;
-}
-
-.gap-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.6rem;
-  margin-bottom: 0.6rem;
-}
-
-.gap-title :is(h3, h4) {
-  margin: 0;
-  flex: 1 1 16rem;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: 0;
-}
-
-.gap-title .question-link {
-  color: var(--color-ink);
-}
-
-/*
- * The question link covers its whole title row, so the way into the detail page is one large
- * target; the badge beside it is not interactive and sits under the link's hit area.
- */
-.gap-title {
-  position: relative;
-}
-
-.gap-title .question-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-@media (width < 40rem) {
-  .gap-title {
-    min-height: 2.75rem;
-    align-items: center;
-  }
-
-  .mention-grid tbody .grid-question .question-link {
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-  }
-
-  /* The badge sits over a full-width question instead of squeezing it to two narrow lines. */
-  .gap-title {
-    align-items: flex-start;
-  }
-
-  .gap-title :is(h3, h4) {
-    flex-basis: 100%;
-  }
 }
 
 .verdict {
@@ -1688,27 +1030,17 @@ tbody tr:last-child > * {
 }
 
 .verdict-clear {
-  background: var(--color-gap);
-  color: var(--color-on-gap);
+  background: var(--color-rule);
+  color: var(--color-ink);
 }
 
 .verdict-possible {
-  border: 1.5px solid var(--color-gap);
-  color: var(--color-gap);
+  background: var(--color-wash);
+  color: var(--color-body);
 }
 
 .verdict-none {
   border: 1px solid var(--color-line);
-  color: var(--color-muted);
-}
-
-.scope-lines {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin: 1rem 0 0;
-  padding: 0;
-  list-style: none;
   color: var(--color-muted);
 }
 
@@ -1754,19 +1086,9 @@ tbody tr:last-child > * {
 .more-out-of-scope summary {
   min-height: 2.75rem;
   padding-block: 0.6rem;
-  color: var(--color-ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--color-line);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
+  color: var(--color-accent-ink);
+  font-weight: 700;
   cursor: pointer;
-}
-
-@media (hover: hover) {
-  .more-out-of-scope summary:hover {
-    text-decoration-color: var(--color-ink);
-  }
 }
 
 .out-of-scope-note {
@@ -1871,17 +1193,6 @@ tbody tr:last-child > * {
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--color-ink);
-}
-
-.source-group {
-  margin-top: 1.25rem;
-}
-
-.source-group > h3 {
-  margin: 0 0 0.25rem;
-  padding-bottom: 0.25rem;
-  border-bottom: 1px solid var(--color-rule);
-  font-size: 0.875rem;
 }
 
 .check {
@@ -2232,70 +1543,49 @@ tbody tr:last-child > * {
   }
 }
 
-/*
- * With main's bottom padding this leaves the same 4.5rem as between blocks. The ink rule is drawn
- * as a background so it ends at the text edge like every other rule, not at the wrap's padding.
- */
 .limits {
-  margin-top: 1.5rem;
-  padding-block: 1.5rem;
-  background: linear-gradient(var(--color-ink) 0 0) top center /
-    calc(100% - 2 * var(--wrap-padding)) 1px no-repeat;
+  max-width: 48rem;
+  margin-block: 0.5rem 0;
+  text-align: center;
+  font-size: 0.90625rem;
+  color: var(--color-faint);
 }
 
 .limits h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.0625rem;
-  line-height: 1.5;
-  letter-spacing: 0;
-}
-
-.limits ul {
+  display: inline;
   margin: 0;
-  padding-inline-start: 1.1rem;
-  max-width: 48rem;
-  list-style: disc;
+  font-size: inherit;
+  font-weight: 700;
+  line-height: inherit;
+  letter-spacing: 0;
+  color: var(--color-body);
 }
 
-@media (min-width: 64rem) {
-  .limits {
-    display: grid;
-    grid-template-columns: 16rem minmax(0, 1fr);
-    column-gap: 3rem;
-  }
-
-  .limits h2 {
-    margin: 0;
-  }
+.limits h2::after {
+  content: '. ';
 }
 
-@media (forced-colors: active) {
-  .limits {
-    border-top: 1px solid CanvasText;
-    background: none;
-  }
+.limits p {
+  display: inline;
+  margin: 0;
 }
 
 .site-footer {
-  margin-top: 1rem;
-  padding-block: 1.5rem 2.5rem;
-  border-top: 1px solid var(--color-rule);
+  margin-top: 3rem;
+  padding-block: 1.75rem 3.5rem;
   font-size: 0.8125rem;
-  color: var(--color-muted);
+  color: var(--color-faint);
 }
 
-.footer-grid {
-  display: grid;
-  gap: 1rem 2.5rem;
+.footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
 }
 
-@media (min-width: 48rem) {
-  .footer-grid {
-    grid-template-columns: 14rem minmax(0, 1fr);
-  }
-}
-
-.footer-grid p {
+.footer-row p {
   margin: 0;
 }
 
@@ -2303,74 +1593,86 @@ tbody tr:last-child > * {
   font-size: 0.75rem;
 }
 
-.footer-attribution {
-  font-weight: 700;
-}
-
 .provenance {
-  display: grid;
-  gap: 0.4rem 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
-@media (min-width: 48rem) {
-  .provenance {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.provenance > div {
+  display: flex;
+  gap: 0.35rem;
 }
 
 .provenance dt {
   font-weight: 600;
-  color: var(--color-ink);
+  color: var(--color-body);
 }
 
 .provenance dd {
   margin: 0;
 }
 
+.footer-routes summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  cursor: pointer;
+  color: var(--color-body);
+  font-weight: 600;
+}
+
 .routes {
-  margin: 0;
+  margin: 0.25rem 0 0;
   padding: 0;
   list-style: none;
 }
 
+.footer-nav,
 .site-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin-inline-end: auto;
-  font-size: 0.875rem;
+  gap: 0.25rem 1.375rem;
 }
 
-.site-nav a {
-  display: inline-block;
+.site-nav {
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+
+.site-nav a,
+.footer-nav a {
+  display: inline-flex;
+  align-items: center;
   min-height: 1.5rem;
-  color: var(--color-ink);
-  text-decoration-color: transparent;
+  color: var(--color-body);
+  font-weight: 600;
 }
 
 @media (hover: hover) {
-  .site-nav a:hover {
-    text-decoration-color: var(--color-ink);
+  .site-nav a:hover,
+  .footer-nav a:hover {
+    color: var(--color-ink);
   }
 }
 
-/*
- * Search sits beside the example brands from tablet widths so the input never stretches across a
- * wide screen; from 72rem both move into the hero's right-hand column, stacked.
- */
-.hero-find {
-  display: grid;
-  /* An auto track would grow to the search row's min-content and push the page wider at 320. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem 2.5rem;
-  align-items: start;
+/* Four state words do not fit beside the AI name on a phone; the glyph stays and the word is read. */
+@media (width < 40rem) {
+  .weeks td span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
-@media (min-width: 48rem) {
-  .hero-find {
-    grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
+@media (width < 56rem) {
+  .site-nav {
+    font-size: 0.875rem;
   }
 }
 
@@ -2379,50 +1681,99 @@ tbody tr:last-child > * {
   margin: 0 0 0.35rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--color-muted);
+  color: var(--color-body);
+}
+
+/* The landing's large search names itself by its placeholder and button; the label is read only. */
+.hero .search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .search-row {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border-radius: 1.25rem;
+  background: var(--color-sheet);
+  box-shadow:
+    0 1px 2px rgb(25 31 40 / 0.04),
+    0 8px 24px -12px rgb(25 31 40 / 0.18);
+}
+
+.search-row:focus-within {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .search-input {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-line);
-  border-radius: 0.5rem;
-  background: var(--color-sheet);
+  min-height: 3.25rem;
+  padding: 0 1.125rem;
+  border: 0;
+  background: transparent;
   color: var(--color-ink);
   font: inherit;
+  font-size: 1.0625rem;
+}
+
+.search-input:focus-visible {
+  outline: 0;
 }
 
 .search-input::placeholder {
-  color: var(--color-muted);
+  color: var(--color-faint);
 }
 
-/* WebKit draws its clear button in system blue; the site has no blue, so it is redrawn in ink. */
 .search-input::-webkit-search-cancel-button {
   appearance: none;
   width: 1rem;
   height: 1rem;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%2314181a' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E")
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%23191f28' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E")
     center / contain no-repeat;
   cursor: pointer;
 }
 
 .search-submit {
-  min-height: 2.75rem;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--color-ink);
-  border-radius: 0.5rem;
-  background: var(--color-ink);
-  color: var(--color-sheet);
+  flex: none;
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: 0.9375rem;
+  background: var(--color-accent);
+  color: #fff;
   font: inherit;
-  font-weight: 600;
+  font-size: 1.03125rem;
+  font-weight: 700;
   cursor: pointer;
+}
+
+@media (width < 56rem) {
+  .search-row {
+    padding: 0.25rem;
+    border-radius: 1rem;
+  }
+
+  .search-input {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    font-size: 0.96875rem;
+  }
+
+  .search-submit {
+    min-height: 2.75rem;
+    padding: 0 1.125rem;
+    border-radius: 0.75rem;
+  }
+}
+
+.hero .search-results {
+  text-align: start;
 }
 
 .search-results:empty {
@@ -2846,6 +2197,1107 @@ tbody tr:last-child > * {
   margin: 16mm 14mm;
 }
 
+/*
+ * Cards, buttons and the AI chips. White rounded cards on the grey page carry the depth; the one
+ * blue means "the main action" or, in the chips, the gap state the site is about.
+ */
+.card {
+  border-radius: 1.75rem;
+  padding: 1.75rem;
+  background: var(--color-sheet);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: 0.9375rem;
+  background: var(--color-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-soft {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+/* White on the grey page, wash inside a white card: the button keeps a visible surface on both. */
+.btn-grey {
+  background: var(--color-sheet);
+  color: var(--color-body);
+}
+
+.card .btn-grey {
+  background: var(--color-wash);
+}
+
+.btn-sm {
+  min-height: 2.625rem;
+  padding: 0 1rem;
+  border-radius: 0.8125rem;
+  font-size: 0.9375rem;
+}
+
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  margin-top: 0.75rem;
+  color: var(--color-accent-ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin: 1.25rem 0 0;
+}
+
+.pill {
+  display: inline-block;
+  flex: none;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5625rem;
+  background: var(--color-wash);
+  color: var(--color-body);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.glyph {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.ai-chips,
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block-head .legend {
+  margin-top: 0.875rem;
+}
+
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0 0.75rem 0 0.625rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ai-chip .glyph {
+  font-size: 0.9375rem;
+}
+
+.chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * The gap state is the strongest chip: an accent tint with the same dashed edge as the empty seat
+ * in the answer card, so a row of gaps reads as a row of empty seats.
+ */
+.ai-chip-rivals {
+  border: 1.5px dashed var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+  font-weight: 700;
+}
+
+.ai-chip-named {
+  background: var(--color-wash);
+  color: var(--color-ink);
+}
+
+.ai-chip-named .glyph {
+  color: var(--color-body);
+}
+
+.ai-chip-neither {
+  box-shadow: inset 0 0 0 1.5px var(--color-rule);
+  color: var(--color-faint);
+  font-weight: 550;
+}
+
+.ai-chip-no_answer,
+.ai-chip-not_measured {
+  border: 1.5px dotted var(--color-rule);
+  color: var(--color-faint);
+  font-weight: 500;
+}
+
+/* The landing's answer card and big number, side by side from 56rem and stacked below. */
+.case {
+  margin-top: 0;
+}
+
+.moment {
+  display: grid;
+  gap: 1rem;
+}
+
+.moment-card {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+
+.ai-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border-radius: 0.5625rem;
+  background: var(--color-wash);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.answer-who {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--color-body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.answer-ask {
+  width: fit-content;
+  max-width: 88%;
+  margin: 0.875rem 0 0 auto;
+  padding: 0.75rem 1.125rem;
+  border-radius: 1.375rem 1.375rem 0.375rem 1.375rem;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.answer-body {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border-radius: 1.375rem 1.375rem 1.375rem 0.375rem;
+  background: var(--color-wash);
+}
+
+.answer-caption {
+  margin: 0;
+  color: var(--color-faint);
+  font-size: 0.84375rem;
+  font-weight: 550;
+}
+
+.listed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.625rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listed li {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-height: 2.5rem;
+  padding: 0 0.875rem 0 0.625rem;
+  border-radius: 0.8125rem;
+  background: var(--color-sheet);
+  font-weight: 650;
+}
+
+.listed .listed-more {
+  padding-inline: 0.875rem;
+  color: var(--color-faint);
+  font-weight: 600;
+}
+
+.listed-n {
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 0.4375rem;
+  background: var(--color-wash);
+  color: var(--color-faint);
+  font-size: 0.78125rem;
+  font-weight: 700;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0 0.875rem;
+  border: 2px dashed var(--color-accent);
+  border-radius: 0.9375rem;
+  background: var(--color-sheet);
+}
+
+.slot strong {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.slot-tag {
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5625rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+  font-size: 0.90625rem;
+  font-weight: 700;
+}
+
+.answer-quote {
+  margin: 1rem 0 0;
+  color: var(--color-body);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.answer-quote p,
+.evidence-quote p,
+.bubble-quote p {
+  margin: 0;
+}
+
+.answer-quote cite,
+.evidence-quote cite,
+.bubble-quote cite {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-faint);
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.big-number {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.big-n {
+  margin: 0 0 0.375rem;
+  font-size: 6.5rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.big-n small {
+  margin-inline-start: 0.125rem;
+  font-size: 0.42em;
+  letter-spacing: -0.02em;
+}
+
+.big-line {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.375rem 0 0;
+}
+
+.unit {
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 0.6875rem;
+  font-size: 1.0625rem;
+}
+
+.unit-blank {
+  border: 2px dashed var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.unit-named {
+  background: var(--color-wash);
+  color: var(--color-body);
+}
+
+.units-line {
+  margin: 0.5rem 0 0;
+  color: var(--color-faint);
+  font-size: 0.84375rem;
+}
+
+/* Question cards: a two-column grid of links on the landing, a stack of <details> on the audit. */
+.q-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.q-grid > li {
+  display: flex;
+}
+
+.q-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.875rem;
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  color: var(--color-ink);
+}
+
+.q-grid .ai-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: auto;
+}
+
+@media (hover: hover) {
+  a.q-card:hover .q-title {
+    color: var(--color-accent-ink);
+  }
+}
+
+.q-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.q-title {
+  font-size: 1.1875rem;
+  font-weight: 750;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+.q-title .pill {
+  margin-inline-start: 0.375rem;
+  vertical-align: 0.125rem;
+}
+
+.q-say {
+  display: block;
+  color: var(--color-body);
+  font-size: 0.96875rem;
+}
+
+.q-say strong {
+  color: var(--color-ink);
+  font-weight: 750;
+}
+
+.q-say small {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--color-faint);
+  font-size: 0.84375rem;
+}
+
+.q-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.q-details {
+  gap: 0;
+}
+
+.q-details summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.875rem 0.75rem;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.q-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.q-details summary > :not(.q-say, .q-toggle) {
+  grid-column: 1 / -1;
+}
+
+.q-toggle {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-accent-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.q-details[open] .q-toggle .glyph {
+  transform: rotate(180deg);
+}
+
+.q-detail {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.125rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--color-rule);
+}
+
+.q-detail .table-scroll {
+  border-top: 0;
+}
+
+.weeks {
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+.weeks :is(th, td) {
+  padding: 0.5625rem 0.5rem;
+  border-bottom: 1px solid var(--color-rule);
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.weeks thead th {
+  border-top: 0;
+  color: var(--color-faint);
+  font-size: 0.8125rem;
+}
+
+.weeks td {
+  color: var(--color-faint);
+  font-weight: 550;
+}
+
+.weeks td .glyph {
+  margin-inline-end: 0.25rem;
+  vertical-align: -0.125rem;
+}
+
+.weeks .week-rivals {
+  color: var(--color-accent-ink);
+  font-weight: 750;
+}
+
+.weeks .week-named {
+  color: var(--color-ink);
+}
+
+.weeks .weeks-sum {
+  color: var(--color-ink);
+  font-weight: 750;
+  text-align: end;
+}
+
+.bubble-quote {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border-radius: 1.125rem 1.125rem 1.125rem 0.375rem;
+  background: var(--color-wash);
+  color: var(--color-body);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.q-side .actions-row {
+  margin-top: 0.75rem;
+}
+
+/* The landing's evidence row: a quote, the most cited pages and the first actions. */
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.evidence-card h3 {
+  margin: 0 0 0.875rem;
+  color: var(--color-body);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.evidence-quote {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.rows li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.rows-title {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo .rows-title {
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.rows-meta {
+  color: var(--color-faint);
+  font-size: 0.84375rem;
+}
+
+.rows-n {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.rows-n small,
+.page-count small {
+  color: var(--color-faint);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.scope {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: center;
+}
+
+.scope-n {
+  display: flex;
+  gap: 1.75rem;
+  margin: 0;
+}
+
+.scope-n span {
+  display: grid;
+  color: var(--color-body);
+  font-size: 0.90625rem;
+  font-weight: 600;
+}
+
+.scope-n strong {
+  color: var(--color-ink);
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cats a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.8125rem;
+  border-radius: 0.6875rem;
+  background: var(--color-wash);
+  color: var(--color-body);
+  font-size: 0.90625rem;
+  font-weight: 600;
+}
+
+/* Audit page: header, then the big number and two small facts beside the answer card. */
+.audit-head {
+  padding: 0.5rem 0 1.25rem;
+}
+
+.audit-head .brand-name {
+  margin: 0.375rem 0 0;
+  font-size: 3.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.audit-meta {
+  margin: 0.25rem 0 0;
+  color: var(--color-body);
+  font-size: 1.0625rem;
+}
+
+.audit-meta strong {
+  color: var(--color-ink);
+}
+
+.audit-head .actions-row {
+  margin-top: 1.125rem;
+}
+
+[data-block='summary'] {
+  margin-top: 0;
+}
+
+.summary-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.summary-grid-card {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+}
+
+.summary-col {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 1rem;
+}
+
+.mini {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.mini-card {
+  border-radius: 1.5rem;
+  padding: 1.375rem;
+}
+
+.mini-card p {
+  margin: 0;
+  color: var(--color-body);
+  font-size: 0.90625rem;
+  line-height: 1.5;
+}
+
+.mini-card .mini-n {
+  margin-bottom: 0.375rem;
+  color: var(--color-ink);
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.mini-n small {
+  color: var(--color-faint);
+  font-size: 0.5em;
+}
+
+.trend-card {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (width < 56rem) {
+  .card {
+    border-radius: 1.375rem;
+    padding: 1rem;
+  }
+
+  .moment,
+  .moment-card,
+  .summary-grid-card,
+  .q-grid,
+  .three,
+  .scope,
+  .q-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .moment,
+  .summary-grid,
+  .summary-col,
+  .mini,
+  .q-grid,
+  .q-list,
+  .three {
+    gap: 0.625rem;
+  }
+
+  .answer-ask {
+    margin-top: 0.5rem;
+    padding: 0.5625rem 0.875rem;
+    font-size: 1rem;
+  }
+
+  .answer-body {
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+  }
+
+  .listed {
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+  }
+
+  .listed li {
+    min-height: 2.125rem;
+    padding: 0 0.6875rem 0 0.4375rem;
+    gap: 0.375rem;
+    border-radius: 0.6875rem;
+    font-size: 0.90625rem;
+  }
+
+  .listed-n {
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 0.75rem;
+  }
+
+  .slot {
+    min-height: 2.75rem;
+    border-radius: 0.8125rem;
+  }
+
+  .answer-quote {
+    display: none;
+  }
+
+  .big-number {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 0.875rem;
+    align-items: center;
+    padding: 0.875rem 1rem;
+  }
+
+  .big-n {
+    grid-row: 1 / 3;
+    margin: 0;
+    font-size: 4.25rem;
+  }
+
+  .big-line {
+    align-self: end;
+    font-size: 0.96875rem;
+  }
+
+  .units {
+    align-self: start;
+    gap: 0.3125rem;
+    margin-top: 0.375rem;
+  }
+
+  .unit {
+    width: 1.375rem;
+    height: 1.375rem;
+    border-width: 1.5px;
+    border-radius: 0.4375rem;
+    font-size: 0.75rem;
+  }
+
+  .units-line {
+    display: none;
+  }
+
+  .q-card {
+    gap: 0.75rem;
+    border-radius: 1.375rem;
+    padding: 1.125rem;
+  }
+
+  .q-title {
+    font-size: 1.0625rem;
+  }
+
+  .ai-chips,
+  .q-grid .ai-chips {
+    display: flex;
+    gap: 0.375rem;
+  }
+
+  .ai-chip {
+    min-height: 2.125rem;
+    gap: 0.25rem;
+    padding: 0 0.5rem 0 0.4375rem;
+    border-radius: 0.6875rem;
+    font-size: 0.78125rem;
+  }
+
+  .q-details summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .q-toggle {
+    justify-self: start;
+  }
+
+  .weeks {
+    font-size: 0.8125rem;
+  }
+
+  .weeks :is(th, td) {
+    padding: 0.5rem 0.25rem;
+  }
+
+  /* Names wrap only between words, so a 320px table scrolls instead of splitting "ChatGPT". */
+  .weeks tbody th {
+    min-width: 4.5em;
+    white-space: normal;
+    overflow-wrap: normal;
+    line-height: 1.35;
+  }
+
+  .scope {
+    gap: 1rem;
+  }
+
+  .audit-head .brand-name {
+    font-size: 2.375rem;
+  }
+
+  .audit-meta {
+    font-size: 0.9375rem;
+  }
+
+  .mini-card {
+    border-radius: 1.25rem;
+    padding: 1rem;
+  }
+
+  .mini-card .mini-n {
+    font-size: 1.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .ai-chip,
+  .unit,
+  .slot {
+    border: 1px solid CanvasText;
+  }
+
+  .ai-chip-rivals,
+  .unit-blank,
+  .slot {
+    border-style: dashed;
+  }
+}
+
+/* Tailwind's preflight makes every svg a block; glyphs sit inline with their words. */
+.glyph {
+  display: inline-block;
+}
+
+/* Inside a white card the scroll cover takes the card's colour, not the page's. */
+.card .table-scroll {
+  background:
+    linear-gradient(to left, var(--color-sheet) 40%, rgb(255 255 255 / 0)) right / 2rem 100%
+      no-repeat local,
+    linear-gradient(to left, var(--color-rule), rgb(255 255 255 / 0)) right / 0.75rem 100% no-repeat
+      scroll;
+}
+
+.label {
+  display: inline-block;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5625rem;
+  background: var(--color-wash);
+  color: var(--color-body);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.card.page-list {
+  padding-block: 0.5rem;
+  border-top: 0;
+}
+
+.card.page-list .page-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem 1rem;
+  align-items: center;
+  padding-block: 1rem;
+}
+
+.card.page-list .page-row:last-child {
+  border-bottom: 0;
+}
+
+.card .page-title {
+  display: grid;
+  gap: 0;
+  font-weight: 700;
+}
+
+.card .page-title > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card .page-meta {
+  justify-content: flex-end;
+  margin-top: 0;
+}
+
+.card .page-count {
+  color: var(--color-faint);
+  font-size: 0.875rem;
+}
+
+.card .page-count [data-derived] {
+  color: var(--color-ink);
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.action-list {
+  display: grid;
+  gap: 0.75rem;
+  border-top: 0;
+}
+
+.checklist-finding {
+  margin-bottom: 1rem;
+}
+
+.action {
+  padding: 1.375rem 1.5rem;
+  border-bottom: 0;
+  border-radius: 1.5rem;
+  background: var(--color-sheet);
+}
+
+.action:has(.tick-box) {
+  padding-inline-start: 3.5rem;
+}
+
+.action .tick-box {
+  inset-inline-start: 1.25rem;
+}
+
+.action-head strong {
+  font-size: 1.125rem;
+  font-weight: 750;
+}
+
+.action p {
+  color: var(--color-body);
+}
+
+.checklist-link {
+  margin-top: 1rem;
+}
+
+.checklist-link a,
+.evidence summary {
+  color: var(--color-accent-ink);
+  font-weight: 700;
+}
+
+.out-of-scope {
+  margin-top: 1rem;
+  padding: 1rem 1.5rem;
+  border-radius: 1.5rem;
+  background: var(--color-sheet);
+}
+
+.legend .ai-chip-named {
+  background: var(--color-rule);
+}
+
+.edition-meta > * + *,
+.footer-row p > * + * {
+  margin-inline-start: 0.25rem;
+}
+
+.todo li {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (width < 56rem) {
+  .card.page-list .page-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card .page-meta {
+    justify-content: flex-start;
+  }
+
+  .action {
+    padding: 1.125rem;
+    border-radius: 1.375rem;
+  }
+
+  .out-of-scope {
+    padding: 1rem;
+    border-radius: 1.375rem;
+  }
+}
+
+/* Last in the file so paper overrides every screen rule above. */
 @media print {
   body {
     font-size: 10.5pt;
@@ -2867,7 +3319,9 @@ tbody tr:last-child > * {
   /* Paper has no hover or wash: wells and banners fall back to plain white with black rules. */
   .banner,
   .quote-wrap,
-  .formula {
+  .formula,
+  .card,
+  .action {
     background: none !important;
   }
 
@@ -2876,8 +3330,9 @@ tbody tr:last-child > * {
   }
 
   .action {
-    padding-block: 10pt;
+    padding: 10pt 0;
     border-bottom: 0.5pt solid #000;
+    border-radius: 0;
   }
 
   .action:has(.tick-box) {
@@ -2889,9 +3344,9 @@ tbody tr:last-child > * {
   .search,
   .print-control,
   .checklist-link,
+  .footer-routes,
   .featured-more,
-  .screen-only,
-  .provenance-routes {
+  .screen-only {
     display: none !important;
   }
 

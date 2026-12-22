@@ -1,0 +1,38 @@
+---
+import ChipGlyph from './ChipGlyph.astro';
+import type { ChipKind } from './chips.ts';
+import { chipLabel } from './copy.ts';
+
+interface Props {
+  brand: string;
+  /** The kinds the page actually shows, in legend order (see chipKindsShown). */
+  kinds: readonly ChipKind[];
+}
+
+const { brand, kinds } = Astro.props;
+// No answer and not measured share the faint dotted chip, so the legend gives them one entry.
+const isFaint = (kind: ChipKind): boolean => kind === 'no_answer' || kind === 'not_measured';
+const faintKinds = kinds.filter(isFaint);
+const entries = [
+  ...kinds
+    .filter((kind) => !isFaint(kind))
+    .map((kind) => ({ kind, label: chipLabel(kind, brand) })),
+  ...(faintKinds[0] === undefined
+    ? []
+    : [
+        {
+          kind: faintKinds[0],
+          label: faintKinds.map((kind) => chipLabel(kind, brand)).join(' · '),
+        },
+      ]),
+];
+---
+
+<ul class="legend" aria-label="칩 읽는 법" data-testid="chip-legend">
+  {entries.map(({ kind, label }) => (
+    <li class={`ai-chip ai-chip-${kind}`}>
+      <ChipGlyph kind={kind} />
+      <span>{label}</span>
+    </li>
+  ))}
+</ul>

@@ -2,7 +2,6 @@
 import type { EvidenceRef, Surface, Worklist } from '@contracts/types.ts';
 import { NOT_RECOMMENDED_PRACTICES_KO } from '../analysis/actions.ts';
 import Derived from './Derived.astro';
-import DerivedNote from './DerivedNote.astro';
 import SourceLine from './SourceLine.astro';
 import {
   CHECKLIST_TITLE,
@@ -82,7 +81,6 @@ function questionText(slug: string): string {
           </Derived>
         </p>
       )}
-      <DerivedNote />
     </div>
     <ol class="action-list">
       {actions.map((action) => {
@@ -186,8 +184,6 @@ function questionText(slug: string): string {
         </a>
       </p>
     )}
-    <div class="block-foot">
-      <SourceLine week={worklist.window.toWeek} />
-    </div>
+    <SourceLine week={worklist.window.toWeek} />
   </section>
 )}

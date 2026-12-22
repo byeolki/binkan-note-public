@@ -10,9 +10,9 @@ import {
   OUT_OF_SCOPE_REASON,
   PAGE_CHECK_SECONDARY_NOTE,
   auditVerdict,
+  bigNumberLine,
   checklistFindingLine,
   editionLabelFor,
-  cappedQuestion,
   graphFallbackTitle,
   listsOutOfScope,
   moreQuotesLine,
@@ -20,22 +20,22 @@ import {
   noGapLine,
   outOfScopeTag,
   rateBaseLine,
-  statLineParts,
-  topGapSentence,
 } from '../../src/components/copy.ts';
-import { outOfScopeId } from '../../src/components/site-data.ts';
+import { blankQuestions, chipKind } from '../../src/components/chips.ts';
+import { outOfScopeId, topCitedPages } from '../../src/components/site-data.ts';
 import type { DerivedSite, Worklist } from '../../src/contracts/types.ts';
 
 const SITE_JSON = 'fixtures/snapshot/site-derived.json';
 const STALE_SITE_JSON = 'fixtures/snapshot/site-stale.json';
 const ATTRIBUTION = '출처: GenRank.com';
 const DERIVED_TAG = '자체 계산 (GenRank.com 집계 기반, GenRank 점수 아님)';
+const SOURCE_DERIVED = '수치는 자체 계산';
 const STALE_TEXT = '빌드 시점에 더 새로운 에디션이 있었지만 아직 반영하지 않았습니다.';
 const SAMPLE_BANNER = '샘플 데이터 (실제 GenRank.com 최신 데이터 아님)';
 const SCREENS_DIR = 'test-results/screens';
 const DESKTOP_FOLD = 800;
-// --color-gap; reserved for verdict badges.
-const GAP_RGB = 'rgb(217, 45, 32)';
+// The red of the previous design; the bright design has no red at all.
+const OLD_RED = 'rgb(217, 45, 32)';
 
 const site = JSON.parse(readFileSync(SITE_JSON, 'utf8')) as DerivedSite;
 const { manifest } = site;
@@ -156,11 +156,10 @@ function expectedBlockWeeks(route: string): Record<string, string[]> {
     const landing = worklistAt(site.featured.entityId, site.featured.categoryKey);
     const week = landing.window.toWeek;
     return {
-      brand: [week],
-      grid: [week],
-      gaps: [week],
-      pages: [landing.gaps[0]?.sources.week ?? week],
-      actions: [week],
+      case: [week],
+      questions: [week],
+      evidence: [landing.gaps[0]?.sources.week ?? week],
+      coverage: [manifest.latestWeek],
     };
   }
   if (route === '/brands/') return { brands: [manifest.latestWeek] };
@@ -171,7 +170,16 @@ function expectedBlockWeeks(route: string): Record<string, string[]> {
   const worklist = worklistAt(entityId, categoryKey);
   const week = worklist.window.toWeek;
   if (actions !== undefined) return { finding: [week], actions: [week] };
-  if (slug === undefined) return { brand: [week], grid: [week], gaps: [week], actions: [week] };
+  if (slug === undefined) {
+    const pagesWeek = worklist.gaps[0]?.sources.week ?? week;
+    return {
+      summary: [week],
+      questions: [week],
+      ...(topCitedPages(worklist, 1).length > 0 ? { pages: [pagesWeek] } : {}),
+      ...(worklist.actions.length > 0 ? { actions: [week] } : {}),
+      trend: [week],
+    };
+  }
   const gap = worklist.gaps.find((g) => g.question.slug === slug);
   const weeks: Record<string, string[]> = { question: [week], strip: [week], quotes: [week] };
   if (gap !== undefined) {
@@ -210,6 +218,26 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/** Each question card's chips carry the latest week's state, in surface order, with a label. */
+async function expectChipsMatch(page: Page, worklist: Worklist, scope: string): Promise<void> {
+  const week = worklist.window.toWeek;
+  for (const row of worklist.grid.slice(0, 6)) {
+    const chips = page.locator(`${scope} [data-question="${row.questionSlug}"] [data-chip-kind]`);
+    const expected = site.surfaces.map((surface) => {
+      const cell = row.bySurface
+        .find((entry) => entry.surfaceId === surface.id)
+        ?.weeks.find((w) => w.week === week);
+      return cell === undefined ? 'not_measured' : chipKind(cell);
+    });
+    expect(
+      await chips.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-chip-kind'))),
+    ).toEqual(expected);
+    // State never by colour alone: every chip draws a glyph and names its state in text.
+    await expect(chips.locator('svg.glyph')).toHaveCount(expected.length);
+    await expect(chips.locator('.sr-only')).toHaveCount(expected.length);
+  }
 }
 
 async function expectHonestyLayer(page: Page): Promise<void> {
@@ -263,81 +291,48 @@ async function expectBlockWeeks(page: Page, route: string): Promise<void> {
 }
 
 test.describe('first visit flow', () => {
-  test('landing, chip, audit grid, question detail, source panel', async ({ page }, info) => {
+  test('landing, chip, audit questions, question detail, source panel', async ({ page }, info) => {
     await page.goto('/');
     await expect(page.locator('h1')).toHaveText(HEADLINE);
-    await expect(page.getByTestId('sub-headline')).toContainText(
-      `AI ${String(site.surfaces.length)}곳의 답변은`,
-    );
-    await expect(page.getByTestId('sub-headline')).toContainText('순위 상승을 약속하지 않습니다.');
-    await expect(page.getByTestId('blank-note')).toBeVisible();
-    await expect(page.getByTestId('featured-stat')).toHaveText(
-      statLineParts({
-        questions: featured.grid.length,
-        clearGaps: featured.gaps.filter((g) => g.verdict === 'clear').length,
-        possibleGaps: featured.gaps.filter((g) => g.verdict === 'possible').length,
-      }).join(' · '),
+    await expect(page.getByTestId('sub-headline')).toHaveText(
+      `AI ${String(site.surfaces.length)}곳의 실제 답변에서 우리 브랜드만 빠진 질문을 찾아 드려요.`,
     );
     // Edition and attribution sit in the first viewport, once, in the site header.
     await expect(page.getByTestId('header-edition')).toBeInViewport();
-    // The stat line already carries the gap counts, so the finding shows only the top gap.
-    await expect(page.getByTestId('finding')).toHaveText(
-      topGapSentence({
-        brand: featured.brand.name,
-        topGap: {
-          verdict: firstGap.verdict,
-          questionText: firstGap.question.text,
-          brandRate: firstGap.brandRate,
-          benchmarkRate: firstGap.benchmark.rate,
-        },
-      }),
+    const tally = blankQuestions(featured, featured.window.toWeek);
+    await expect(page.getByTestId('big-number-line')).toHaveText(
+      bigNumberLine({ blank: tally.blank, total: tally.total, brand: featured.brand.name }),
     );
-    await expect(
-      page.locator('[data-block="brand"] [data-testid="featured-audit-link"]'),
-    ).toHaveAttribute('href', featuredAudit);
-    await expect(page.locator('[data-block="brand"] .notes')).toHaveCount(0);
-    const grid = page.locator('[data-block="grid"]').first();
-    await expect(grid).toBeVisible();
-    // The question the finding names is the top row of the grid right below it.
-    await expect(grid.locator('[data-grid-row]').first()).toHaveAttribute(
-      'data-grid-row',
-      firstGap.question.slug,
-    );
-    await expect(
-      grid.locator(`[data-grid-row="${firstGap.question.slug}"] .question-link`),
-    ).toHaveText(firstGap.question.text);
-    await expect(page.getByTestId('finding')).toContainText(
-      `「${cappedQuestion(firstGap.question.text)}」`,
-    );
+    await expect(page.getByTestId('big-number-line')).toContainText('이번 주');
+    await expect(page.locator('[data-block="case"] .unit')).toHaveCount(tally.total);
+    await expect(page.locator('[data-block="case"] .unit-blank')).toHaveCount(tally.blank);
+    await expect(page.getByTestId('featured-audit-link')).toHaveAttribute('href', featuredAudit);
+    // One card per question, in grid order, each with one chip per AI for the latest week.
+    const cards = page.locator('[data-block="questions"] [data-question]');
+    await expect(cards).toHaveCount(Math.min(6, featured.grid.length));
+    await expect(cards.first()).toHaveAttribute('data-question', firstGap.question.slug);
+    await expectChipsMatch(page, featured, '[data-block="questions"]');
     if (info.project.name === 'desktop-1280') {
       await fontsLoaded(page);
       const headline = await page.locator('h1').evaluate((h) => ({
         height: h.getBoundingClientRect().height,
         lineHeight: Number.parseFloat(getComputedStyle(h).lineHeight),
       }));
-      expect(headline.height).toBeLessThanOrEqual(headline.lineHeight * 2 + 1);
-      const gridTop = await grid.evaluate((g) => g.getBoundingClientRect().top + window.scrollY);
-      expect(gridTop).toBeLessThan(DESKTOP_FOLD);
+      expect(headline.height).toBeLessThanOrEqual(headline.lineHeight + 1);
+      const numberTop = await page
+        .getByTestId('big-number')
+        .evaluate((g) => g.getBoundingClientRect().top + window.scrollY);
+      expect(numberTop).toBeLessThan(DESKTOP_FOLD);
     }
-    await expect(page.locator('[data-block="gaps"] [data-gap]')).toHaveCount(
-      Math.min(3, featured.gaps.length),
-    );
-    // The quote sits under the first listed gap that has one, as its evidence.
-    const quoteGap = featured.gaps.slice(0, 3).find((g) => g.quotes.length > 0);
+    // The evidence row: one quote, the most cited pages, the first actions.
+    const quoteGap = featured.gaps.find((g) => g.quotes.length > 0);
     await expect(page.locator('[data-testid="gap-quote"] blockquote')).toHaveCount(
       quoteGap === undefined ? 0 : 1,
     );
-    if (quoteGap !== undefined) {
-      await expect(
-        page.locator(`[data-gap="${quoteGap.question.slug}"] [data-testid="gap-quote"]`),
-      ).toHaveCount(1);
-    }
-    // Landing page rows keep title, label, check and count; counts merge across gaps and match
-    // the checklist's evidence count for the same page.
+    // Counts merge across gaps and match the checklist's evidence count for the same page.
     const merged = mergedEvidence(featured);
-    const pageRows = page.locator('[data-block="pages"] [data-cited-page]');
+    const pageRows = page.locator('[data-block="evidence"] [data-cited-page]');
     await expect(pageRows.first()).toBeVisible();
-    await expect(page.locator('[data-block="pages"] .page-detail')).toHaveCount(0);
     const rows = await pageRows.evaluateAll((nodes) =>
       nodes.map((n) => ({
         url: n.getAttribute('data-cited-page') ?? '',
@@ -352,7 +347,7 @@ test.describe('first visit flow', () => {
       if (row !== undefined) expect(row.count).toBe(action.evidenceCount);
     }
     expect(rows.map((r) => r.count)).toEqual([...rows.map((r) => r.count)].sort((a, b) => b - a));
-    await expect(page.locator('[data-block="actions"] [data-action]')).toHaveCount(
+    await expect(page.locator('[data-block="evidence"] [data-action]')).toHaveCount(
       Math.min(2, featured.actions.length),
     );
     await expectNoHorizontalOverflow(page);
@@ -361,22 +356,12 @@ test.describe('first visit flow', () => {
     await page.locator(`[data-chip="${featured.brand.id}"]`).click();
     await expect(page).toHaveURL(featuredAudit);
     await expect(page.locator('h1')).toHaveText(featured.brand.name);
-    // The verdict and the two ways down sit right under the name.
-    await expect(page.getByTestId('audit-verdict')).toHaveText(auditVerdict(featured));
-    await expect(page.locator('[data-block="grid"] [data-grid-row]').first()).toHaveAttribute(
-      'data-grid-row',
-      firstGap.question.slug,
-    );
-    await expect(page.getByTestId('jump-gaps')).toHaveText(
-      `격차 질문 ${String(featured.gaps.length)}개 보기`,
-    );
     await expect(page.getByTestId('jump-actions')).toHaveText(
-      `할 일 ${String(featured.actions.length)}개 보기`,
+      `할 수 있는 일 ${String(featured.actions.length)}개 보기`,
     );
-    for (const testId of ['jump-gaps', 'jump-actions']) {
-      const target = ((await page.getByTestId(testId).getAttribute('href')) ?? '').slice(1);
-      await expect(page.locator(`[id="${target}"]`)).toHaveCount(1);
-    }
+    const target = ((await page.getByTestId('jump-actions').getAttribute('href')) ?? '').slice(1);
+    await expect(page.locator(`[id="${target}"]`)).toHaveCount(1);
+    await expect(page.getByTestId('audit-verdict')).toHaveText(auditVerdict(featured));
     await expect(page.getByTestId('rate-base')).toHaveText(
       rateBaseLine(
         featured.brand.name,
@@ -394,26 +379,20 @@ test.describe('first visit flow', () => {
         return dt === undefined || dd === undefined ? Infinity : dd.top - dt.bottom;
       });
     expect(factGap).toBeLessThan(8);
-    await expect(page.locator('table.mention-grid tbody tr')).toHaveCount(featured.grid.length);
-    await expect(page.locator('[data-block="gaps"] [data-gap]')).toHaveCount(featured.gaps.length);
-    // Zero-count scope lines are hidden.
-    await expect(page.getByTestId('out-of-scope')).toHaveCount(
-      featured.outOfScopeQuestions > 0 ? 1 : 0,
-    );
-    await expect(page.getByTestId('no-gap-count')).toHaveCount(
-      featured.questionsWithoutGap > 0 ? 1 : 0,
-    );
-    // Every grid row and gap row links to its question on GenRank.com.
+    const details = page.locator('[data-block="questions"] details[data-question]');
+    await expect(details).toHaveCount(featured.grid.length);
+    await expect(details.first()).toHaveAttribute('open', '');
+    await expect(details.nth(1)).not.toHaveAttribute('open', '');
+    await expectChipsMatch(page, featured, '[data-block="questions"]');
+    // Every question links to its question on GenRank.com in a new tab.
     for (const row of featured.grid) {
-      await expect(
-        page.locator(`[data-grid-row="${row.questionSlug}"] [data-genrank-link]`),
-      ).toHaveAttribute('href', row.genrankUrl);
+      const link = page.locator(`details[data-question="${row.questionSlug}"] [data-genrank-link]`);
+      await expect(link).toHaveAttribute('href', row.genrankUrl);
+      await expect(link).toHaveAttribute('target', '_blank');
     }
-    for (const gap of featured.gaps) {
-      await expect(
-        page.locator(`[data-gap="${gap.question.slug}"] [data-genrank-link]`),
-      ).toHaveAttribute('href', gap.question.genrankUrl);
-    }
+    await expect(page.getByTestId('out-of-scope')).toHaveCount(
+      featured.outOfScopeQuestions > 0 && !listsOutOfScope(featured) ? 1 : 0,
+    );
     // Checklist evidence is grouped by question, each group linking to its own source panel.
     for (const action of featured.actions) {
       const slugs = [...new Set(action.evidence.map((ref) => ref.questionSlug))];
@@ -426,14 +405,13 @@ test.describe('first visit flow', () => {
       }
     }
     await expectNoHorizontalOverflow(page);
-    await expectNoSidewaysScroll(page, '.grid-scroll');
     await screenshot(page, info.project.name, 'audit');
 
     await page
-      .locator(`[data-gap="${firstGap.question.slug}"]`)
-      .getByRole('link', { name: firstGap.question.text, exact: true })
+      .locator(`details[data-question="${firstGap.question.slug}"]`)
+      .getByTestId('question-link')
       .click();
-    await expect(page).toHaveURL(`${featuredAudit}q/${firstGap.question.slug}/`);
+    await expect(page).toHaveURL(`${featuredAudit}q/${firstGap.question.slug}/#sources`);
     await expect(page.locator('h1')).toContainText(firstGap.question.text);
     await expect(page.locator('h1')).toContainText(featured.brand.name);
     await expect(page.locator('table.strip tbody tr')).toHaveCount(site.surfaces.length);
@@ -546,20 +524,15 @@ test.describe('first visit flow', () => {
     test.skip(scoped === undefined, 'fixture has no out-of-scope question');
     if (scoped === undefined) return;
     await page.goto(`/b/${scoped.brand.id}/${scoped.category.key}/`);
-    const scopeLine = page.getByTestId('out-of-scope');
     if (listsOutOfScope(scoped)) {
-      // The grid already gives the count and the reason; the gap list links back to it.
-      await expect(scopeLine).toHaveText(
-        `범위 밖 질문 ${String(scoped.outOfScopeQuestions)}개는 질문 표 아래에 따로 적었습니다.`,
-      );
-      await expect(scopeLine).not.toContainText(OUT_OF_SCOPE_REASON);
-      const href = await scopeLine.locator('a').getAttribute('href');
-      expect(href).toBe(`#${outOfScopeId(scoped)}`);
-      await expect(page.locator(href ?? '')).toHaveText(
+      // The list under the questions gives the count and the reason; no second line repeats it.
+      await expect(page.getByTestId('out-of-scope')).toHaveCount(0);
+      await expect(page.locator(`[id="${outOfScopeId(scoped)}"]`)).toHaveText(
         `범위 밖 질문 ${String(scoped.outOfScopeQuestions)}개`,
       );
+      await expect(page.getByTestId('out-of-scope-rows')).toContainText(OUT_OF_SCOPE_REASON);
     } else {
-      await expect(scopeLine).toContainText(OUT_OF_SCOPE_REASON);
+      await expect(page.getByTestId('out-of-scope')).toContainText(OUT_OF_SCOPE_REASON);
     }
     await expect(page.getByTestId('rate-base')).toHaveText(
       rateBaseLine(
@@ -570,14 +543,14 @@ test.describe('first visit flow', () => {
     );
   });
 
-  test('out-of-scope questions are listed greyed under the grid at every width', async ({
+  test('out-of-scope questions are listed greyed under the questions at every width', async ({
     page,
   }) => {
     const scoped = site.worklists.find((w) => (w.outOfScope?.length ?? 0) > 0);
     test.skip(scoped === undefined, 'fixture names no out-of-scope question');
     if (scoped?.outOfScope === undefined) return;
     await page.goto(`/b/${scoped.brand.id}/${scoped.category.key}/`);
-    const rows = page.locator('[data-block="grid"] [data-out-of-scope]');
+    const rows = page.locator('[data-block="questions"] [data-out-of-scope]');
     await expect(rows).toHaveCount(scoped.outOfScope.length);
     await expect(page.getByTestId('out-of-scope-rows')).toContainText(
       `범위 밖 질문 ${String(scoped.outOfScope.length)}개`,
@@ -587,35 +560,37 @@ test.describe('first visit flow', () => {
       const row = page.locator(`[data-out-of-scope="${question.slug}"]`);
       await expect(row).toBeVisible();
       await expect(row).toContainText(question.text);
-      await expect(row.locator('.tag')).toHaveText(outOfScopeTag(manifest.weeks.length));
+      await expect(row.locator('.pill')).toHaveText(outOfScopeTag(manifest.weeks.length));
       await expect(row.locator('a[data-genrank-link]')).toHaveAttribute(
         'href',
         question.genrankUrl,
       );
-      // Greyed: --color-muted, not the ink of the grid's question links.
-      expect(await row.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(91, 100, 104)');
+      // Greyed: --color-body, not the ink of the question titles.
+      expect(await row.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(78, 89, 104)');
     }
-    // The rows come after the grid, not inside its table.
-    await expect(page.locator('table.mention-grid [data-out-of-scope]')).toHaveCount(0);
+    // The rows come after the question cards, not inside one.
+    await expect(page.locator('details[data-question] [data-out-of-scope]')).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
-    // The landing's condensed case keeps the grid above the fold and leaves the list to the audit.
+    // The landing's condensed case leaves the list to the audit page.
     await page.goto('/');
     await expect(page.locator('[data-out-of-scope]')).toHaveCount(0);
   });
 
-  test('the no-gap line points below the grid only when the rows are there', async ({ page }) => {
+  test('the no-gap line points below the questions only when the rows are there', async ({
+    page,
+  }) => {
     const listed = site.worklists.find(
       (w) => w.gaps.length === 0 && (w.outOfScope?.length ?? 0) > 0,
     );
     test.skip(listed === undefined, 'fixture has no listed no-gap case');
     if (listed === undefined) return;
     await page.goto(`/b/${listed.brand.id}/${listed.category.key}/`);
-    await expect(page.getByTestId('no-gap')).toContainText('표 아래에 따로 적었습니다.');
+    await expect(page.getByTestId('no-gap')).toContainText('질문 목록 아래에 따로 적었습니다.');
     await expect(page.locator('[data-out-of-scope]')).toHaveCount(listed.outOfScopeQuestions);
   });
 
   test('the interval label and its range are separated by a space', async ({ page }) => {
-    await page.goto(featuredAudit);
+    await page.goto(`${featuredAudit}q/${firstGap.question.slug}/`);
     const lines = await page
       .getByTestId('gap-compare')
       .locator('.compare-detail > span:has(a)')
@@ -624,38 +599,55 @@ test.describe('first visit flow', () => {
     for (const line of lines) expect(line).toMatch(/^참고 구간 \d/);
   });
 
-  test('question links lead; GenRank links are small and open a new tab', async ({
-    page,
-  }, info) => {
+  test('question cards are the links; GenRank links open a new tab', async ({ page }, info) => {
+    await page.goto('/');
+    for (const card of await page.locator('[data-block="questions"] a[data-question]').all()) {
+      const slug = (await card.getAttribute('data-question')) ?? '';
+      await expect(card).toHaveAttribute('href', `${featuredAudit}q/${slug}/`);
+    }
     await page.goto(featuredAudit);
-    const ink = 'rgb(20, 24, 26)';
-    for (const link of await page
-      .locator('[data-block="grid"] .question-link, [data-block="gaps"] .question-link')
-      .all()) {
-      expect(await link.evaluate((a) => getComputedStyle(a).color)).toBe(ink);
-    }
-    for (const out of await page
-      .locator('[data-block="grid"] [data-genrank-link], [data-block="gaps"] [data-genrank-link]')
-      .all()) {
+    for (const out of await page.locator('[data-block="questions"] [data-genrank-link]').all()) {
       await expect(out).toHaveAttribute('target', '_blank');
-      expect(await out.evaluate((a) => getComputedStyle(a).color)).not.toBe(ink);
     }
+    // No underlined prose: links read as buttons, cards or bold quiet text.
+    const underlined = await page
+      .locator('main a')
+      .evaluateAll(
+        (links) =>
+          links.filter((a) => getComputedStyle(a).textDecorationLine.includes('underline')).length,
+      );
+    expect(underlined).toBe(0);
     if (info.project.name === 'mobile-390') {
       const heights = await page
-        .locator('[data-block="grid"] .question-link, [data-block="gaps"] .gap-title')
+        .locator('[data-block="questions"] summary, [data-block="questions"] .btn')
         .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().height));
-      for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
+      for (const height of heights) expect(height).toBeGreaterThanOrEqual(24);
     }
-    // Card labels that need a definition link to it on /about.
-    const gap = page.locator('[data-gap]').first();
-    await expect(gap.getByTestId('benchmark-label').locator('a')).toHaveAttribute(
-      'href',
-      '/about/#benchmark',
+  });
+
+  test('the 4-week detail opens with the keyboard and holds a text table', async ({ page }) => {
+    await page.goto(featuredAudit);
+    const second = page.locator('details[data-question]').nth(1);
+    const slug = (await second.getAttribute('data-question')) ?? '';
+    const row = featured.grid.find((r) => r.questionSlug === slug);
+    if (row === undefined) throw new Error('no second question');
+    await expect(second).not.toHaveAttribute('open', '');
+    await second.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(second).toHaveAttribute('open', '');
+    const table = second.locator('table.weeks');
+    await expect(table.locator('tbody tr')).toHaveCount(site.surfaces.length);
+    const weeks = row.bySurface[0]?.weeks.length ?? 0;
+    await expect(table.locator('thead th')).toHaveCount(weeks + 2);
+    await expect(table.locator('tbody td[data-week-kind]')).toHaveCount(
+      weeks * site.surfaces.length,
     );
-    await expect(gap.locator('a[href="/about/#interval"]').first()).toBeVisible();
-    await expect(
-      page.locator('[data-block="grid"] [data-testid="grid-legend-rival"]'),
-    ).toContainText('비교 브랜드 (하나라도 나옴)');
+    const first = row.bySurface[0];
+    if (first !== undefined) {
+      await expect(table.locator('tbody tr').first().locator('.weeks-sum')).toHaveText(
+        `${String(first.count.k)}/${String(first.count.n)}`,
+      );
+    }
   });
 
   test('the checklist opens with the finding and shows its checkboxes on screen', async ({
@@ -683,17 +675,18 @@ test.describe('first visit flow', () => {
     await expect(page.locator('#sources')).not.toContainText('0개 중 0개');
   });
 
-  test('red marks verdict badges only', async ({ page }) => {
+  test('no red anywhere on the redesigned pages', async ({ page }) => {
     for (const route of ['/', featuredAudit, `${featuredAudit}q/${firstGap.question.slug}/`]) {
       await page.goto(route);
       const offenders = await page.locator('body *').evaluateAll(
-        (nodes, gap) =>
+        (nodes, red) =>
           nodes
-            .filter((n) => n.closest('.verdict') === null && n.childElementCount === 0)
-            .filter((n) => (n.textContent ?? '').trim() !== '')
-            .filter((n) => getComputedStyle(n).color === gap)
-            .map((n) => n.textContent),
-        GAP_RGB,
+            .filter((n) => {
+              const style = getComputedStyle(n);
+              return [style.color, style.backgroundColor, style.borderTopColor].includes(red);
+            })
+            .map((n) => n.className),
+        OLD_RED,
       );
       expect(offenders, route).toEqual([]);
     }
@@ -706,7 +699,6 @@ test.describe('first visit flow', () => {
     await page.goto(`/b/${empty.brand.id}/${empty.category.key}/`);
     await expect(page.getByTestId('no-gap')).toHaveText(noGapLine(empty));
     await expect(page.getByTestId('audit-verdict')).toHaveText(auditVerdict(empty));
-    await expect(page.getByTestId('jump-gaps')).toHaveCount(0);
   });
 
   test('keyboard: skip link comes first and focus is visible', async ({ page }) => {
@@ -757,8 +749,10 @@ for (const javaScriptEnabled of [true, false]) {
             }).length,
         );
         expect(unnoted).toBe(0);
+        // The note is either the source line's derived tail or, on pages not yet moved to the
+        // single source line, the older full note.
         for (const note of await page.locator('[data-derived-note]').allInnerTexts()) {
-          expect(note).toBe(DERIVED_TAG);
+          if (note !== DERIVED_TAG) expect(note).toContain(SOURCE_DERIVED);
         }
 
         const text = await page.locator('body').innerText();
@@ -792,6 +786,7 @@ test.describe('built files', () => {
   test('page-check modes: secondary shrinks the badges, off hides them', ({}, info) => {
     test.skip(info.project.name !== 'desktop-1280', 'one build per mode is enough');
     test.setTimeout(180_000);
+    const auditHtml = `b/${featured.brand.id}/${featured.category.key}/index.html`;
     const questionHtml = `b/${featured.brand.id}/${featured.category.key}/q/${firstGap.question.slug}/index.html`;
     for (const mode of ['secondary', 'off'] as const) {
       const dir = mkdtempSync(join(tmpdir(), `bn-${mode}-`));
@@ -803,7 +798,7 @@ test.describe('built files', () => {
           env: { ...process.env, SITE_JSON: siteJson },
           stdio: 'pipe',
         });
-        for (const file of ['index.html', questionHtml]) {
+        for (const file of [auditHtml, questionHtml]) {
           const html = readFileSync(join(outDir, file), 'utf8');
           if (file === questionHtml && firstGap.sources.graphFallback !== null) {
             const fallbackAt = html.indexOf('data-testid="graph-fallback"');

@@ -2,9 +2,11 @@
 import type { GetStaticPaths } from 'astro';
 import type { Worklist } from '@contracts/types.ts';
 import ActionList from '../../../../components/ActionList.astro';
+import AuditSummary from '../../../../components/AuditSummary.astro';
+import AuditTrend from '../../../../components/AuditTrend.astro';
 import BrandHeader from '../../../../components/BrandHeader.astro';
-import GapList from '../../../../components/GapList.astro';
-import MentionGrid from '../../../../components/MentionGrid.astro';
+import CitedPages from '../../../../components/CitedPages.astro';
+import QuestionList from '../../../../components/QuestionList.astro';
 import { getSite } from '../../../../components/site-data.ts';
 import Base from '../../../../layouts/Base.astro';
 
@@ -18,19 +20,20 @@ interface Props {
   worklist: Worklist;
 }
 
+const AUDIT_PAGES = 5;
 const { worklist } = Astro.props;
 const { surfaces } = getSite();
 ---
 
 <Base title={`${worklist.brand.name} ${worklist.category.nameKo} 감사`}>
   <nav class="crumbs" aria-label="현재 위치">
-    <a href="/">처음</a>
-    <span aria-current="page">
-      {worklist.brand.name}, {worklist.category.nameKo}
-    </span>
+    <a href="/">빈칸노트</a>
+    <span aria-current="page">{worklist.category.nameKo}</span>
   </nav>
   <BrandHeader worklist={worklist} />
-  <MentionGrid worklist={worklist} surfaces={surfaces} />
-  <GapList worklist={worklist} surfaces={surfaces} />
+  <AuditSummary worklist={worklist} surfaces={surfaces} />
+  <QuestionList worklist={worklist} surfaces={surfaces} />
+  <CitedPages worklist={worklist} surfaces={surfaces} limit={AUDIT_PAGES} />
   <ActionList worklist={worklist} surfaces={surfaces} />
+  <AuditTrend worklist={worklist} />
 </Base>

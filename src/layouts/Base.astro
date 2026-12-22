@@ -1,7 +1,6 @@
 ---
 import '../styles/global.css';
 import {
-  ATTRIBUTION,
   GENRANK_HOME,
   LIMITS,
   LIMITS_TITLE,
@@ -61,8 +60,9 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
           <a href={ABOUT_PATH}>계산 방법</a>
         </nav>
         <p class="edition-meta" data-testid="header-edition">
+          출처: <a href={GENRANK_HOME}>GenRank.com</a>
+          <span aria-hidden="true">·</span>
           <span>{manifest.editionLabel}</span>
-          <a href={GENRANK_HOME}>{ATTRIBUTION}</a>
         </p>
       </div>
     </header>
@@ -71,25 +71,16 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     </main>
     <aside class="wrap limits" aria-labelledby="limits-title" data-testid="limits">
       <h2 id="limits-title">{LIMITS_TITLE}</h2>
-      <ul>
-        {LIMITS.map((line) => (
-          <li>{line}</li>
-        ))}
-      </ul>
+      <p>{LIMITS.join(' ')}</p>
     </aside>
     <footer class="site-footer" data-testid="provenance">
-      <div class="wrap footer-grid">
-        <div>
-          <p class="footer-attribution">
-            <a href={GENRANK_HOME}>{ATTRIBUTION}</a>
-          </p>
-          <p>{manifest.editionLabel}</p>
-        </div>
+      <div class="wrap footer-row">
+        <p>
+          출처: <a href={GENRANK_HOME}>GenRank.com</a>
+          <span aria-hidden="true">·</span>
+          {manifest.editionLabel}
+        </p>
         <dl class="provenance">
-          <div>
-            <dt>실행 ID</dt>
-            <dd data-testid="run-id">{provenance.runId}</dd>
-          </div>
           <div>
             <dt>수집 시각</dt>
             <dd data-testid="fetched-at">
@@ -100,19 +91,25 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
             <dt>API 요청 수</dt>
             <dd data-testid="request-count">{provenance.requestCount}회</dd>
           </div>
-          <div class="provenance-routes">
-            <dt>사용한 API 경로</dt>
-            <dd>
-              <ul class="routes">
-                {provenance.routes.map((route) => (
-                  <li>
-                    <code>{route.route}</code> {route.count}회
-                  </li>
-                ))}
-              </ul>
-            </dd>
+          <div>
+            <dt>실행 ID</dt>
+            <dd data-testid="run-id">{provenance.runId}</dd>
           </div>
         </dl>
+        <details class="footer-routes">
+          <summary>사용한 API 경로</summary>
+          <ul class="routes">
+            {provenance.routes.map((route) => (
+              <li>
+                <code>{route.route}</code> {route.count}회
+              </li>
+            ))}
+          </ul>
+        </details>
+        <nav class="footer-nav" aria-label="바닥글 메뉴">
+          <a href={BRANDS_PATH}>다루는 브랜드</a>
+          <a href={ABOUT_PATH}>계산 방법</a>
+        </nav>
       </div>
     </footer>
   </body>

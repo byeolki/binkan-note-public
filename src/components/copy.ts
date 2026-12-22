@@ -1,5 +1,6 @@
 import { BENCHMARK_SIZE } from '../analysis/constants.ts';
 import { isRankMoveWithinNoise } from '../analysis/stats.ts';
+import type { ChipKind } from './chips.ts';
 import type {
   ActionabilityClass,
   CellState,
@@ -22,25 +23,16 @@ export const GENRANK_HOME = 'https://www.genrank.com/ko-kr';
 export const DERIVED_TAG = '자체 계산 (GenRank.com 집계 기반, GenRank 점수 아님)';
 export const DERIVED_TAG_SHORT = '자체 계산';
 export const SITE_TAGLINE = 'AI 답변 근거 감사';
-export const HEADLINE =
-  'AI 답변에서 우리 브랜드만 빠진 질문과, 그 답변이 인용한 페이지를 보여 줍니다';
+export const HEADLINE = 'AI는 우리 브랜드를 말할까요?';
 
 /**
- * The landing sub-headline: who measures, how many AIs, the covered scope and no rank promise. The
- * AI count comes from the site's surfaces, so a panel change cannot leave the line stale; the grid
- * header right below and the about page name each AI.
+ * The landing's one line of sub copy. The AI count comes from the site's surfaces, so a panel
+ * change cannot leave the line stale.
  */
-export function subHeadline(input: {
-  surfaceCount: number;
-  categoryCount: number;
-  coveredTopN: number;
-}): string {
-  const { surfaceCount, categoryCount, coveredTopN } = input;
-  return `AI ${String(surfaceCount)}곳의 답변은 GenRank.com이 매주 같은 질문으로 모읍니다. ${String(categoryCount)}개 카테고리마다 GenRank 상위 ${String(coveredTopN)}개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.`;
+export function subHeadline(surfaceCount: number): string {
+  return `AI ${String(surfaceCount)}곳의 실제 답변에서 우리 브랜드만 빠진 질문을 찾아 드려요.`;
 }
 
-/** The one line under the landing case title that ties the name to the grid's blank cells. */
-export const BLANK_CELL_NOTE = '빈칸은 그 주 AI 답변에 브랜드 이름이 없었다는 뜻입니다.';
 export const SAMPLE_BANNER = '샘플 데이터 (실제 GenRank.com 최신 데이터 아님)';
 export const NO_GAP = '이번 4주 표본에서는 격차로 볼 질문이 없습니다.';
 export const NO_ANSWER = '답변 없음';
@@ -218,10 +210,6 @@ export const CELL_STATE: Record<CellState, string> = {
 
 /** The term /about defines in its benchmark section; the grid legend links it there. */
 export const BENCHMARK_TERM = '비교 브랜드';
-/** The grid's bottom row fills when any comparison brand was named, unlike the cards' median. */
-export const GRID_RIVAL_ROW_NOTE = '하나라도 나옴';
-/** Legend label of the red blank, the same words the question strip uses for that week. */
-export const GAP_MARK_LABEL = `격차 질문: ${BENCHMARK_TERM}만 나옴`;
 
 const WEEK_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -292,18 +280,6 @@ export function benchmarkLine(rate: Pick<Rate, 'k' | 'n'>): string {
   return `답변 ${String(rate.n)}개 중 ${String(rate.k)}개`;
 }
 
-/** "격차 질문 5개 중 위 3개": says the list is cut, not that 3 of 5 are gaps. */
-export function gapsShownLine(total: number, shown: number): string {
-  return `격차 질문 ${String(total)}개 중 위 ${String(shown)}개`;
-}
-
-/** "인용된 페이지 9개 중 6개는 대응 방법이 있는 유형". */
-export function actionableShareLine(share: Pick<Count, 'k' | 'n'>): string {
-  return `인용된 페이지 ${String(share.n)}개 중 ${String(share.k)}개는 대응 방법이 있는 유형`;
-}
-
-export const QUESTION_SCORE_SOURCE = '(GenRank.com 값)';
-
 /**
  * The rate label's base: the rate pools only questions where the brand appeared at least once, so
  * the label names that base and the category's full question count.
@@ -325,7 +301,9 @@ export function noGapLine(
   const { brand, grid, outOfScopeQuestions } = worklist;
   const lead = `${withSubject(brand.name)} 나온 질문 ${String(grid.length)}개에서는 격차가 없습니다.`;
   if (outOfScopeQuestions === 0) return lead;
-  const tail = listsOutOfScope(worklist) ? '표 아래에 따로 적었습니다.' : '격차 판정에서 뺐습니다.';
+  const tail = listsOutOfScope(worklist)
+    ? '질문 목록 아래에 따로 적었습니다.'
+    : '격차 판정에서 뺐습니다.';
   return `${lead} 한 번도 나오지 않은 질문 ${String(outOfScopeQuestions)}개는 ${tail}`;
 }
 
@@ -444,24 +422,6 @@ export function findingSentence(input: {
   return `${lead} ${topGapSentence({ brand, topGap })}`;
 }
 
-/**
- * The landing case's stat line in parts: ["질문 6개 중 분명한 격차 4개", "격차 가능성 2개"], read
- * joined by " · ". Same counts as the finding sentence, so the two never disagree.
- */
-export function statLineParts(input: {
-  questions: number;
-  clearGaps: number;
-  possibleGaps: number;
-}): string[] {
-  const { questions, clearGaps, possibleGaps } = input;
-  const parts = [
-    ...(clearGaps > 0 ? [`분명한 격차 ${String(clearGaps)}개`] : []),
-    ...(possibleGaps > 0 ? [`격차 가능성 ${String(possibleGaps)}개`] : []),
-  ];
-  const [first = '격차 없음', ...rest] = parts;
-  return [`질문 ${String(questions)}개 중 ${first}`, ...rest];
-}
-
 /** The question and gap counts for one worklist, shared by its stat line and its finding. */
 export function gapCounts(worklist: Pick<Worklist, 'grid' | 'gaps'>): {
   questions: number;
@@ -473,11 +433,6 @@ export function gapCounts(worklist: Pick<Worklist, 'grid' | 'gaps'>): {
     clearGaps: worklist.gaps.filter((gap) => gap.verdict === 'clear').length,
     possibleGaps: worklist.gaps.filter((gap) => gap.verdict === 'possible').length,
   };
-}
-
-/** The stat line parts for one worklist. */
-export function worklistStatParts(worklist: Pick<Worklist, 'grid' | 'gaps'>): string[] {
-  return statLineParts(gapCounts(worklist));
 }
 
 function worklistTopGap(worklist: Pick<Worklist, 'gaps'>): TopGap | undefined {
@@ -498,15 +453,6 @@ export function worklistFinding(worklist: Pick<Worklist, 'brand' | 'grid' | 'gap
     ...gapCounts(worklist),
     topGap: worklistTopGap(worklist),
   });
-}
-
-/** The landing's top-gap line for one worklist, or undefined when it has no gap. */
-export function worklistTopGapSentence(
-  worklist: Pick<Worklist, 'brand' | 'gaps'>,
-): string | undefined {
-  const topGap = worklistTopGap(worklist);
-  if (topGap === undefined) return undefined;
-  return topGapSentence({ brand: worklist.brand.name, topGap });
 }
 
 /** The audit page's verdict: the finding, or the no-gap line that names its base. */
@@ -551,18 +497,6 @@ export function textMentionsLine(count: number): string {
 
 export function surfacesLine(rivalSurfaces: number, brandSurfaces: number, brand: string): string {
   return `경쟁사를 언급한 AI ${String(rivalSurfaces)}곳 · ${withObject(brand)} 언급한 AI ${String(brandSurfaces)}곳`;
-}
-
-/**
- * Accessible text for one grid mark, e.g. "ChatGPT, 12월 13일 주: 이 브랜드 없음, 비교 브랜드 나옴".
- * Cells without a rival side keep the plain state word.
- */
-export function gridMarkLabel(surface: string, cell: MentionGridCell): string {
-  const where = `${surface}, ${weekOfLabel(cell.week)}`;
-  if (cell.rivalNamed === undefined) return `${where}: ${CELL_STATE[cell.state]}`;
-  const brand = cell.state === 'mentioned' ? '이 브랜드 나옴' : '이 브랜드 없음';
-  const rival = `${BENCHMARK_TERM} ${cell.rivalNamed ? '나옴' : '없음'}`;
-  return `${where}: ${brand}, ${rival}`;
 }
 
 /** The visible count beside one row of grid marks, "n회". */
@@ -717,4 +651,106 @@ const KST_FORMAT = new Intl.DateTimeFormat('ko-KR', {
 
 export function kstDateTime(iso: string): string {
   return `${KST_FORMAT.format(new Date(iso))} (한국 시간)`;
+}
+
+/** The tail every data block's source line carries after the edition. */
+export const SOURCE_DERIVED = '수치는 자체 계산';
+/** The tail of a block that shows only GenRank's own values. */
+export const GENRANK_VALUES = '수치는 GenRank.com 값';
+
+/** A chip's state in words: the visible legend and each chip's screen-reader label. */
+export function chipLabel(kind: ChipKind, brand: string): string {
+  return CHIP_LABEL[kind].replace(BRAND_SLOT, brand);
+}
+
+const BRAND_SLOT = '{brand}';
+const CHIP_LABEL: Record<ChipKind, string> = {
+  named: `${BRAND_SLOT} 언급`,
+  rivals: '경쟁사만 언급',
+  neither: '둘 다 없음',
+  no_answer: NO_ANSWER,
+  not_measured: '측정 전',
+};
+
+/** A week's state in the 4-week table, short enough for four columns. */
+export const WEEK_STATE: Record<ChipKind, string> = {
+  named: '언급',
+  rivals: '경쟁사만',
+  neither: '둘 다 없음',
+  no_answer: NO_ANSWER,
+  not_measured: '측정 전',
+};
+
+/**
+ * The big number's sentence. It names the week so it cannot be read as the 4-week verdicts.
+ * `total` is never zero here: the page shows no big number without an answered question.
+ */
+export function bigNumberLine(input: { blank: number; total: number; brand: string }): string {
+  const { blank, total, brand } = input;
+  if (blank === 0) {
+    return `이번 주 질문 ${String(total)}개 모두 AI 한 곳 이상이 ${withObject(brand)} 말했어요`;
+  }
+  return `이번 주 질문 ${String(total)}개 중 ${String(blank)}개에서 어느 AI도 ${withObject(brand)} 말하지 않았어요`;
+}
+
+/** Caption under the big number's boxes. */
+export function bigNumberUnitsLine(brand: string): string {
+  return `점선 칸은 이번 주 어느 AI도 ${withObject(brand)} 말하지 않은 질문`;
+}
+
+/** One question's latest week in words, split so the count can be set in bold. */
+export function rowWeekLine(input: {
+  answered: number;
+  named: number;
+  surfaceCount: number;
+  brand: string;
+}): { lead: string; strong: string; tail: string } {
+  const { answered, named, surfaceCount, brand } = input;
+  if (answered === 0) return { lead: '이번 주 ', strong: '답변 없음', tail: '' };
+  const who =
+    answered === surfaceCount ? `AI ${String(answered)}곳` : `답한 AI ${String(answered)}곳`;
+  if (named === 0) {
+    return { lead: `${who} `, strong: '모두', tail: ` ${withObject(brand)} 말하지 않았어요` };
+  }
+  return {
+    lead: `${who} 중 `,
+    strong: `${String(named)}곳`,
+    tail: `이 ${withObject(brand)} 말했어요`,
+  };
+}
+
+/** One question's 4-week counts: the brand's answers and, for a gap, the comparison median. */
+export function rowWindowLine(input: {
+  brand: string;
+  brandCount: Pick<Count, 'k' | 'n'>;
+  benchmark?: Pick<Count, 'k'>;
+}): string {
+  const { brand, brandCount, benchmark } = input;
+  const base = `최근 4주 답변 ${String(brandCount.n)}개 중 ${brand} ${String(brandCount.k)}개`;
+  return benchmark === undefined
+    ? base
+    : `${base} · ${BENCHMARK_TERM} 가운데 값 ${String(benchmark.k)}개`;
+}
+
+export const ASKED_TAIL = '에게 물었어요';
+export const LISTED_CAPTION = '이 답변에 나온 브랜드 (GenRank.com 집계)';
+export const BLANK_SLOT = '빈칸';
+
+export function listedMoreLine(more: number): string {
+  return `외 ${String(more)}개`;
+}
+
+/** The answer card's quote caption: which AI said it, about which comparison brand. */
+export function answerQuoteCite(surface: string, rival: string): string {
+  return `${surface} 답변에서 ${withObject(rival)} 다룬 문장`;
+}
+
+/** The audit question list's lead: the verdict counts and how to read the chips. */
+export function questionListLead(worklist: Pick<Worklist, 'grid' | 'gaps'>): string {
+  const { clearGaps, possibleGaps } = gapCounts(worklist);
+  const counts = [
+    ...(clearGaps > 0 ? [`분명한 격차 ${String(clearGaps)}개`] : []),
+    ...(possibleGaps > 0 ? [`격차 가능성 ${String(possibleGaps)}개`] : []),
+  ].join(', ');
+  return `${counts}예요. 칩은 이번 주 답변이고, 눌러서 4주 기록을 볼 수 있어요.`;
 }

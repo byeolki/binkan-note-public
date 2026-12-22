@@ -9,7 +9,7 @@ import { expect, test, type Page } from '@playwright/test';
 const ATTRIBUTION = '출처: GenRank.com';
 const EDITION_PATTERN = /\d{4}년 \d{1,2}월 \d{1,2}일 에디션/;
 const MISSING_PATH = '/no-such-page-for-smoke/';
-const ELLIPSIS = '…';
+const SOURCE_DERIVED = '수치는 자체 계산';
 const PHONE = { width: 390, height: 844 };
 
 /** Records every request the page makes that leaves the preview server's origin. */
@@ -48,8 +48,23 @@ async function expectAuditPage(page: Page, path: string): Promise<void> {
   const response = await page.goto(path);
   expect(response?.status(), path).toBe(200);
   await expectAttributedEdition(page);
-  await expect(page.locator('[data-block="grid"] [data-grid-row]').first()).toBeVisible();
+  await expect(
+    page.locator('[data-block="questions"] details[data-question]').first(),
+  ).toBeVisible();
+  await expectBlockSources(page);
   await expectNoSidewaysScroll(page);
+}
+
+/** Every data block ends with one source line naming the edition and our calculation. */
+async function expectBlockSources(page: Page): Promise<void> {
+  const blocks = page.locator('[data-block]');
+  expect(await blocks.count()).toBeGreaterThan(0);
+  for (const block of await blocks.all()) {
+    const line = block.locator('[data-source-line]');
+    await expect(line).toHaveCount(1);
+    await expect(line).toContainText(ATTRIBUTION);
+    await expect(line).toContainText(EDITION_PATTERN);
+  }
 }
 
 async function featuredAuditPath(page: Page): Promise<string> {
@@ -77,55 +92,55 @@ test.describe('real-data smoke', () => {
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
     await expectAttributedEdition(page);
-    await expect(page.locator('[data-source-line]').first()).toContainText(ATTRIBUTION);
+    await expectBlockSources(page);
+    await expect(page.locator('[data-source-line]').first()).toContainText(SOURCE_DERIVED);
     await expect(page.getByTestId('featured-audit-link')).toBeVisible();
     await expectNoSidewaysScroll(page);
   });
 
-  test('landing finding names the top grid row question @data-smoke', async ({ page }) => {
+  test('landing big number counts the question cards of this week @data-smoke', async ({
+    page,
+  }) => {
     await page.goto('/');
-    const finding = (await page.getByTestId('finding').textContent()) ?? '';
-    const named = /「(.+?)」/.exec(finding)?.[1];
-    if (named === undefined) throw new Error(`finding names no question: ${finding}`);
-    const topQuestion =
-      (await page
-        .locator('[data-block="grid"] [data-grid-row]')
-        .first()
-        .locator('.question-link')
-        .textContent()) ?? '';
-    // A long question is cut with "…" in the finding, so compare the visible prefix.
-    if (named.endsWith(ELLIPSIS)) expect(topQuestion.trim()).toContain(named.slice(0, -1));
-    else expect(topQuestion.trim()).toBe(named);
+    const line = (await page.getByTestId('big-number-line').textContent()) ?? '';
+    expect(line).toContain('이번 주');
+    const units = await page.locator('[data-block="case"] .unit').count();
+    const total = Number(/질문 (\d+)개/.exec(line)?.[1] ?? Number.NaN);
+    expect(units).toBe(total);
+    const cards = await page.locator('[data-block="questions"] [data-question]').count();
+    expect(cards).toBeGreaterThan(0);
   });
 
-  test('a phone first screen reaches the first grid row marks @data-smoke', async ({ page }) => {
+  test('a phone first screen holds the answer card and the big number @data-smoke', async ({
+    page,
+  }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
-    const firstRow = page.locator('[data-block="grid"] tbody tr').first();
-    const preview = page.getByTestId('row-preview');
-    await expect(preview).toHaveAttribute(
-      'data-preview-row',
-      (await firstRow.getAttribute('data-grid-row')) ?? '',
-    );
-    const markBottom = await preview
-      .locator('.mark')
-      .first()
-      .evaluate((mark) => mark.getBoundingClientRect().bottom + window.scrollY);
-    expect(markBottom).toBeLessThanOrEqual(PHONE.height);
+    const bottoms = await page
+      .locator('[data-testid="answer-card"], [data-testid="big-number"]')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().bottom + window.scrollY),
+      );
+    expect(bottoms.length).toBeGreaterThan(0);
+    for (const bottom of bottoms) expect(bottom).toBeLessThanOrEqual(PHONE.height);
   });
 
-  test('featured audit page shows a grid and a gap @data-smoke', async ({ page }) => {
+  test('featured audit page shows question cards and a gap @data-smoke', async ({ page }) => {
     await expectAuditPage(page, await featuredAuditPath(page));
-    expect(await page.locator('[data-block="gaps"] [data-gap]').count()).toBeGreaterThan(0);
+    expect(await page.locator('[data-block="questions"] [data-verdict]').count()).toBeGreaterThan(
+      0,
+    );
   });
 
-  test('example chip opens a second audit page with a grid @data-smoke', async ({ page }) => {
+  test('example chip opens a second audit page with question cards @data-smoke', async ({
+    page,
+  }) => {
     const featured = await featuredAuditPath(page);
     const chipHrefs = await page
-      .locator('a.chip[data-chip]')
+      .locator('a[data-chip]')
       .evaluateAll((chips) => chips.map((chip) => chip.getAttribute('href') ?? ''));
     // Any brand with a worklist yields a chip, so none on real data means the landing broke.
     expect(chipHrefs.length).toBeGreaterThan(0);

@@ -1,0 +1,35 @@
+---
+import type { Worklist } from '@contracts/types.ts';
+import ChipGlyph from './ChipGlyph.astro';
+import { blankQuestions } from './chips.ts';
+import { bigNumberLine, bigNumberUnitsLine } from './copy.ts';
+
+interface Props {
+  worklist: Worklist;
+}
+
+const { worklist } = Astro.props;
+const week = worklist.window.toWeek;
+const tally = blankQuestions(worklist, week);
+const brand = worklist.brand.name;
+---
+
+{tally.total > 0 && (
+  <div class="card big-number" data-testid="big-number">
+    <p class="big-n" aria-hidden="true">
+      <span data-derived>{tally.blank}</span>
+      <small>개</small>
+    </p>
+    <p class="big-line" data-testid="big-number-line">
+      <span data-derived>{bigNumberLine({ blank: tally.blank, total: tally.total, brand })}</span>
+    </p>
+    <p class="units" aria-hidden="true">
+      {tally.rows.map((isBlank) => (
+        <span class:list={['unit', isBlank ? 'unit-blank' : 'unit-named']}>
+          {!isBlank && <ChipGlyph kind="named" />}
+        </span>
+      ))}
+    </p>
+    <p class="units-line">{bigNumberUnitsLine(brand)}</p>
+  </div>
+)}

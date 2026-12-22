@@ -1,0 +1,60 @@
+---
+/*
+ * One real answer as a chat: the question asked, the brands GenRank.com listed for that answer in
+ * its order, and the audited brand as the empty seat. Brands are numbered by position because
+ * GenRank's rank can skip values.
+ */
+import type { Surface, Worklist } from '@contracts/types.ts';
+import type { AnswerCardData } from './chips.ts';
+import { ASKED_TAIL, BLANK_SLOT, LISTED_CAPTION, answerQuoteCite, listedMoreLine } from './copy.ts';
+import { surfaceName } from './site-data.ts';
+
+interface Props {
+  worklist: Worklist;
+  card: AnswerCardData;
+  surfaces: readonly Surface[];
+}
+
+const { worklist, card, surfaces } = Astro.props;
+const question = worklist.grid.find((row) => row.questionSlug === card.questionSlug);
+const surface = surfaceName(surfaces, card.surfaceId);
+const quote = worklist.gaps
+  .find((gap) => gap.question.slug === card.questionSlug)
+  ?.quotes.find((span) => span.surfaceId === card.surfaceId && span.week === card.week);
+---
+
+{question !== undefined && (
+  <article class="card answer-card" aria-label="AI 답변 한 건" data-testid="answer-card">
+    <p class="answer-who">
+      <span class="ai-tag">{surface}</span>
+      {ASKED_TAIL}
+    </p>
+    <p class="answer-ask" data-testid="answer-question">
+      {question.questionText}
+    </p>
+    <div class="answer-body">
+      <p class="answer-caption">{LISTED_CAPTION}</p>
+      <ol class="listed" data-testid="answer-listed">
+        {card.listed.map((entry, index) => (
+          <li>
+            <span class="listed-n" aria-hidden="true">
+              {index + 1}
+            </span>
+            {entry.name}
+          </li>
+        ))}
+        {card.listedMore > 0 && <li class="listed-more">{listedMoreLine(card.listedMore)}</li>}
+      </ol>
+      <p class="slot" data-testid="answer-slot">
+        <strong>{worklist.brand.name}</strong>
+        <span class="slot-tag">{BLANK_SLOT}</span>
+      </p>
+    </div>
+    {quote !== undefined && (
+      <blockquote class="answer-quote" cite={quote.genrankUrl}>
+        <p>“{quote.text}”</p>
+        <cite>{answerQuoteCite(surface, quote.rival.name)}</cite>
+      </blockquote>
+    )}
+  </article>
+)}

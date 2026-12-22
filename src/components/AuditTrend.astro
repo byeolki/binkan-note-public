@@ -1,0 +1,77 @@
+---
+import type { Worklist } from '@contracts/types.ts';
+import RankHistory from './RankHistory.astro';
+import SourceLine from './SourceLine.astro';
+import {
+  CHANGE_VERDICT,
+  CONTINUITY_NOTE,
+  GENRANK_LINK,
+  auditVerdict,
+  changeCountsLine,
+  intervalLine,
+  rateBaseLine,
+} from './copy.ts';
+
+interface Props {
+  worklist: Worklist;
+}
+
+const { worklist } = Astro.props;
+const { brand, category, change } = worklist;
+const notes = [...new Set([...worklist.notes, ...change.notes])];
+const notesId = `notes-${brand.id}-${category.key}`;
+const headingId = `trend-${brand.id}-${category.key}`;
+const NOTES_TITLE = '최근 4주와 그 전 4주를 비교할 때 참고';
+const categoryQuestions = worklist.grid.length + worklist.outOfScopeQuestions;
+---
+
+<section class="block" aria-labelledby={headingId} data-block="trend">
+  <div class="block-head">
+    <h2 id={headingId}>비율과 순위의 흐름</h2>
+    <p class="block-sub" data-testid="audit-verdict">
+      <span data-derived>{auditVerdict(worklist)}</span>
+    </p>
+  </div>
+  <div class="card trend-card">
+    <dl class="facts">
+      <div>
+        <dt>
+          {brand.name} 언급 비율
+          <span class="fact-base" data-testid="rate-base">
+            {rateBaseLine(brand.name, worklist.grid.length, categoryQuestions)}
+          </span>
+        </dt>
+        <dd>
+          <span data-derived>{intervalLine(worklist.categoryRate)}</span>
+          <a class="genrank-out" href={category.genrankUrl} data-genrank-link>
+            {GENRANK_LINK}
+            <span class="sr-only"> ({category.nameKo})</span>
+          </a>
+        </dd>
+      </div>
+      <div>
+        <dt>최근 4주와 그 전 4주 비교</dt>
+        <dd>
+          <span data-derived>{CHANGE_VERDICT[change.verdict]}</span>
+          <span class="change-counts" data-testid="change-counts">
+            <span data-derived>{changeCountsLine(change)}</span>
+          </span>
+          {notes.length > 0 && (
+            <div class="notes-wrap" data-testid="change-notes">
+              <p class="notes-title" id={notesId}>
+                {NOTES_TITLE}
+              </p>
+              <ul class="notes" aria-labelledby={notesId}>
+                {notes.map((note) => (
+                  <li>{CONTINUITY_NOTE[note]}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </dd>
+      </div>
+    </dl>
+    <RankHistory worklist={worklist} />
+  </div>
+  <SourceLine week={worklist.window.toWeek} />
+</section>

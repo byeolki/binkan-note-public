@@ -13,10 +13,8 @@ import {
   NEXT_STEP,
   changeCountsLine,
   FINDING_QUESTION_MAX_CHARS,
-  GAP_MARK_LABEL,
   cappedQuestion,
   findingSentence,
-  gridMarkLabel,
   actionTextBody,
   isWebUrl,
   nextStepFor,
@@ -24,7 +22,6 @@ import {
   rankMoveLine,
   readableUrl,
   rivalCountLine,
-  statLineParts,
   stripStateText,
   stripTotalParts,
   suggestionTail,
@@ -39,24 +36,6 @@ const COUNTS = {
   brandRate: { k: 0, n: 23 },
   benchmarkRate: { k: 17, n: 23 },
 };
-
-describe('landing stat line', () => {
-  it('counts clear and possible gaps out of the questions', () => {
-    expect(statLineParts({ questions: 6, clearGaps: 4, possibleGaps: 2 })).toEqual([
-      '질문 6개 중 분명한 격차 4개',
-      '격차 가능성 2개',
-    ]);
-    expect(statLineParts({ questions: 6, clearGaps: 4, possibleGaps: 0 })).toEqual([
-      '질문 6개 중 분명한 격차 4개',
-    ]);
-    expect(statLineParts({ questions: 5, clearGaps: 0, possibleGaps: 2 })).toEqual([
-      '질문 5개 중 격차 가능성 2개',
-    ]);
-    expect(statLineParts({ questions: 5, clearGaps: 0, possibleGaps: 0 })).toEqual([
-      '질문 5개 중 격차 없음',
-    ]);
-  });
-});
 
 describe('finding sentence (B integration item 12)', () => {
   it('states clear gaps and names possible ones as possibilities', () => {
@@ -257,24 +236,6 @@ describe('checklist print helpers (V7, D2)', () => {
 describe('grid rival side copy', () => {
   const week = '2026-12-13';
 
-  it('reads both sides of an answered week', () => {
-    expect(gridMarkLabel('ChatGPT', { week, state: 'not_mentioned', rivalNamed: true })).toBe(
-      'ChatGPT, 12월 13일 주: 이 브랜드 없음, 비교 브랜드 나옴',
-    );
-    expect(gridMarkLabel('Claude', { week, state: 'mentioned', rivalNamed: false })).toBe(
-      'Claude, 12월 13일 주: 이 브랜드 나옴, 비교 브랜드 없음',
-    );
-  });
-
-  it('keeps the state word when the cell has no rival side', () => {
-    expect(gridMarkLabel('Claude', { week, state: 'mentioned' })).toBe(
-      'Claude, 12월 13일 주: 언급됨',
-    );
-    expect(gridMarkLabel('Claude', { week, state: 'no_answer' })).toBe(
-      'Claude, 12월 13일 주: 답변 없음',
-    );
-  });
-
   it('words the pooled rival count', () => {
     expect(rivalCountLine(3)).toBe('비교 브랜드 3회');
   });
@@ -295,10 +256,6 @@ describe('grid rival side copy', () => {
     expect(isGapMark('clear', { week, state: 'not_mentioned', rivalNamed: false })).toBe(false);
     expect(isGapMark('clear', { week, state: 'not_mentioned' })).toBe(false);
     expect(isGapMark('clear', { week, state: 'mentioned', rivalNamed: true })).toBe(false);
-  });
-
-  it('builds the legend label from the comparison term', () => {
-    expect(GAP_MARK_LABEL).toBe('격차 질문: 비교 브랜드만 나옴');
   });
 
   it('names both sides of a strip week', () => {

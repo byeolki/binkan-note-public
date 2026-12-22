@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  actionableShareLine,
   categoryMatchLead,
   checklistFindingLine,
   gapCounts,
-  gapsShownLine,
   graphFallbackTitle,
   moreOutOfScopeLine,
   noGapLine,
+  questionListLead,
   outOfScopeTag,
   rankLine,
   rateBaseLine,
@@ -15,8 +14,6 @@ import {
   uncoveredLead,
   uncoveredOutLink,
   worklistFinding,
-  worklistStatParts,
-  worklistTopGapSentence,
 } from '../../src/components/copy.ts';
 import {
   actionTarget,
@@ -67,7 +64,7 @@ describe('audit rate base and no-gap state (C1)', () => {
 
   it('points below the grid when the never-named questions are listed there', () => {
     expect(noGapFor('다른제과', 1, named)).toBe(
-      '다른제과가 나온 질문 1개에서는 격차가 없습니다. 한 번도 나오지 않은 질문 5개는 표 아래에 따로 적었습니다.',
+      '다른제과가 나온 질문 1개에서는 격차가 없습니다. 한 번도 나오지 않은 질문 5개는 질문 목록 아래에 따로 적었습니다.',
     );
   });
 
@@ -103,10 +100,8 @@ describe('audit rate base and no-gap state (C1)', () => {
 });
 
 describe('hero (C3)', () => {
-  it('says who measures, which AIs, the scope and no rank promise', () => {
-    expect(subHeadline({ surfaceCount: 6, categoryCount: 12, coveredTopN: 30 })).toBe(
-      'AI 6곳의 답변은 GenRank.com이 매주 같은 질문으로 모읍니다. 12개 카테고리마다 GenRank 상위 30개 브랜드를 다룹니다. 순위 상승을 약속하지 않습니다.',
-    );
+  it('states in one line how many AIs the answers come from', () => {
+    expect(subHeadline(6)).toBe('AI 6곳의 실제 답변에서 우리 브랜드만 빠진 질문을 찾아 드려요.');
   });
 });
 
@@ -118,15 +113,6 @@ describe('search states (C5)', () => {
     expect(uncoveredLead('빽다방', 2, 30).startsWith("'빽다방'은 ")).toBe(true);
     expect(uncoveredOutLink('스타벅스')).toBe("GenRank.com에서 '스타벅스' 찾아보기");
     expect(categoryMatchLead('카페')).toBe("'카페'는 카테고리 이름입니다.");
-  });
-});
-
-describe('gap card wording (C8)', () => {
-  it('says the list is cut and what the share counts', () => {
-    expect(gapsShownLine(5, 3)).toBe('격차 질문 5개 중 위 3개');
-    expect(actionableShareLine({ k: 6, n: 9 })).toBe(
-      '인용된 페이지 9개 중 6개는 대응 방법이 있는 유형',
-    );
   });
 });
 
@@ -179,8 +165,8 @@ describe('question page exits (C4)', () => {
   });
 });
 
-describe('landing finding (landing polish follow-up)', () => {
-  it('counts gaps once for both the stat line and the finding', () => {
+describe('audit finding and question list lead', () => {
+  it('counts gaps once for both the question list lead and the finding', () => {
     const worklist = worklistWith(
       (w) =>
         w.gaps.some((gap) => gap.verdict === 'clear') &&
@@ -189,23 +175,9 @@ describe('landing finding (landing polish follow-up)', () => {
     const counts = gapCounts(worklist);
     expect(counts.questions).toBe(worklist.grid.length);
     expect(counts.clearGaps + counts.possibleGaps).toBe(worklist.gaps.length);
-    expect(worklistStatParts(worklist)[0]).toBe(
-      `질문 ${String(counts.questions)}개 중 분명한 격차 ${String(counts.clearGaps)}개`,
+    expect(questionListLead(worklist)).toContain(
+      `분명한 격차 ${String(counts.clearGaps)}개, 격차 가능성 ${String(counts.possibleGaps)}개예요.`,
     );
     expect(worklistFinding(worklist)).toContain(`${String(counts.clearGaps)}개에서 분명한 격차`);
-  });
-
-  it('keeps the audit finding as the lead plus the landing top-gap line', () => {
-    const worklist = worklistWith((w) => w.gaps.length > 0);
-    const topGap = worklistTopGapSentence(worklist);
-    if (topGap === undefined) throw new Error('expected a top-gap line');
-    const finding = worklistFinding(worklist);
-    expect(finding.endsWith(` ${topGap}`)).toBe(true);
-    expect(topGap).not.toContain('보였습니다');
-  });
-
-  it('shows no top-gap line for a case with no gap', () => {
-    const worklist = worklistWith((w) => w.gaps.length === 0);
-    expect(worklistTopGapSentence(worklist)).toBeUndefined();
   });
 });

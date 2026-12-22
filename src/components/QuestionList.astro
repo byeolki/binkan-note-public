@@ -1,0 +1,210 @@
+---
+/*
+ * The audit page's questions: one card per grid row, chips for the latest week, and a <details>
+ * holding the 4-week table, one quote and two links. Works without JavaScript; the first card
+ * starts open. The out-of-scope questions follow, greyed.
+ */
+import type { Surface, Worklist } from '@contracts/types.ts';
+import ChipGlyph from './ChipGlyph.astro';
+import ChipLegend from './ChipLegend.astro';
+import GenrankOut from './GenrankOut.astro';
+import QuestionFacts from './QuestionFacts.astro';
+import SourceLine from './SourceLine.astro';
+import { chipKind, chipKindsShown } from './chips.ts';
+import {
+  OUT_OF_SCOPE_REASON,
+  WEEK_STATE,
+  answerQuoteCite,
+  listsOutOfScope,
+  moreOutOfScopeLine,
+  noGapLine,
+  outOfScopeTag,
+  outOfScopeTitle,
+  questionListLead,
+  shortWeek,
+  withSubject,
+} from './copy.ts';
+import {
+  OUT_OF_SCOPE_SHOWN,
+  gapsHeadingId,
+  getSite,
+  outOfScopeId,
+  questionPath,
+  scopeWeekCount,
+  surfaceName,
+} from './site-data.ts';
+
+interface Props {
+  worklist: Worklist;
+  surfaces: readonly Surface[];
+}
+
+const { worklist, surfaces } = Astro.props;
+const brand = worklist.brand.name;
+const week = worklist.window.toWeek;
+const headingId = gapsHeadingId(worklist);
+const weeks = worklist.grid[0]?.bySurface[0]?.weeks.map((cell) => cell.week) ?? [];
+const outOfScope = worklist.outOfScope ?? [];
+const outOfScopeHeadingId = outOfScopeId(worklist);
+const outOfScopeShown = outOfScope.slice(0, OUT_OF_SCOPE_SHOWN);
+const outOfScopeRest = outOfScope.slice(OUT_OF_SCOPE_SHOWN);
+const scopeTag = outOfScopeTag(scopeWeekCount(getSite().manifest));
+---
+
+<section class="block" aria-labelledby={headingId} data-block="questions">
+  <div class="block-head">
+    <h2 id={headingId}>
+      질문 {worklist.grid.length}개, AI {surfaces.length}곳의 답변
+    </h2>
+    {worklist.gaps.length > 0 ? (
+      <p class="block-sub">
+        <span data-derived>{questionListLead(worklist)}</span>
+      </p>
+    ) : (
+      <p class="block-sub" data-testid="no-gap">
+        {noGapLine(worklist)}
+      </p>
+    )}
+    {worklist.outOfScopeQuestions > 0 && !listsOutOfScope(worklist) && (
+      <p class="block-sub" data-testid="out-of-scope">
+        <span data-derived>범위 밖 질문 {worklist.outOfScopeQuestions}개</span> (기록된 주에 지금 AI{' '}
+        {surfaces.length}곳의 답변에 {withSubject(brand)} 한 번도 나오지 않은 질문).{' '}
+        {OUT_OF_SCOPE_REASON}
+      </p>
+    )}
+    <ChipLegend brand={brand} kinds={chipKindsShown(worklist.grid, surfaces, weeks)} />
+  </div>
+  <div class="q-list">
+    {worklist.grid.map((row, index) => {
+      const gap = worklist.gaps.find((item) => item.question.slug === row.questionSlug);
+      const quote = gap?.quotes.find((span) => span.week === week) ?? gap?.quotes[0];
+      const path = questionPath(worklist, row.questionSlug);
+      return (
+        <details class="card q-card q-details" open={index === 0} data-question={row.questionSlug}>
+          <summary>
+            <QuestionFacts
+              row={row}
+              gap={gap}
+              surfaces={surfaces}
+              week={week}
+              brand={brand}
+              chipsFirst
+            />
+            <span class="q-toggle">
+              4주 기록
+              <svg class="glyph" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+                <path
+                  d="M4 6.5l4 4 4-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+          </summary>
+          <div class="q-detail">
+            <div
+              class="table-scroll"
+              tabindex="0"
+              role="region"
+              aria-labelledby={`weeks-${row.questionSlug}`}
+            >
+              <table class="weeks">
+                <caption class="sr-only" id={`weeks-${row.questionSlug}`}>
+                  {row.questionText}: AI별 4주 기록
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">AI</th>
+                    {weeks.map((cellWeek) => (
+                      <th scope="col">{shortWeek(cellWeek)}</th>
+                    ))}
+                    <th scope="col" class="weeks-sum">
+                      4주 합계
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {surfaces.map((surface) => {
+                    const entry = row.bySurface.find((item) => item.surfaceId === surface.id);
+                    return (
+                      <tr>
+                        <th scope="row">{surface.name}</th>
+                        {weeks.map((cellWeek) => {
+                          const cell = entry?.weeks.find((item) => item.week === cellWeek);
+                          const kind = cell === undefined ? 'not_measured' : chipKind(cell);
+                          return (
+                            <td class={`week-${kind}`} data-week-kind={kind}>
+                              <ChipGlyph kind={kind} />
+                              <span>{WEEK_STATE[kind]}</span>
+                            </td>
+                          );
+                        })}
+                        <td class="weeks-sum" data-derived>
+                          {entry === undefined
+                            ? '-'
+                            : `${String(entry.count.k)}/${String(entry.count.n)}`}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div class="q-side">
+              {quote !== undefined && (
+                <blockquote class="bubble-quote" cite={quote.genrankUrl}>
+                  <p>“{quote.text}”</p>
+                  <cite>
+                    {shortWeek(quote.week)}{' '}
+                    {answerQuoteCite(surfaceName(surfaces, quote.surfaceId), quote.rival.name)}
+                  </cite>
+                </blockquote>
+              )}
+              <p class="actions-row">
+                <a class="btn btn-grey btn-sm" href={`${path}#sources`} data-testid="question-link">
+                  인용 출처 보기<span class="sr-only"> ({row.questionText})</span>
+                </a>
+                <GenrankOut href={row.genrankUrl} label={row.questionText} variant="button" />
+              </p>
+            </div>
+          </div>
+        </details>
+      );
+    })}
+  </div>
+  {outOfScope.length > 0 && (
+    <div class="out-of-scope" data-testid="out-of-scope-rows">
+      <p class="out-of-scope-title" id={outOfScopeHeadingId}>
+        {outOfScopeTitle(outOfScope.length)}
+      </p>
+      <ul class="out-of-scope-list" aria-labelledby={outOfScopeHeadingId}>
+        {outOfScopeShown.map((question) => (
+          <li class="out-of-scope-row" data-out-of-scope={question.slug}>
+            <span class="out-of-scope-text">{question.text}</span>
+            <span class="pill">{scopeTag}</span>
+            <GenrankOut href={question.genrankUrl} label={question.text} />
+          </li>
+        ))}
+      </ul>
+      {outOfScopeRest.length > 0 && (
+        <details class="more-out-of-scope" data-testid="more-out-of-scope">
+          <summary>{moreOutOfScopeLine(outOfScopeRest.length)}</summary>
+          <ul class="out-of-scope-list" aria-labelledby={outOfScopeHeadingId}>
+            {outOfScopeRest.map((question) => (
+              <li class="out-of-scope-row" data-out-of-scope={question.slug}>
+                <span class="out-of-scope-text">{question.text}</span>
+                <span class="pill">{scopeTag}</span>
+                <GenrankOut href={question.genrankUrl} label={question.text} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <p class="out-of-scope-note">{OUT_OF_SCOPE_REASON}</p>
+    </div>
+  )}
+  <SourceLine week={week} />
+</section>
