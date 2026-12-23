@@ -74,9 +74,14 @@ describe('bareFloorCountsInText', () => {
   });
 
   it('reads the answers of a week record as exact, and only there', () => {
-    const text =
-      '8주 중 6주 · 답변 6개 · 이 분야 질문 5개에서 8주 중 8주, 답변 16개가 인용한 표시 페이지 · 답변 6개';
-    expect(bareFloorCountsInText(text, floors({ answers: [6, 16] }))).toEqual([
+    const text = [
+      '8주 중 6주 인용 · 답변 6개',
+      '8주 중 12월 20일 주에만 인용 · 답변 2개',
+      '8주 중 8주 동안 질문 5개의 답변 16개에 인용됐어요.',
+      '8주 중 12월 20일 주에만 질문 1개의 답변 3개에 인용됐어요.',
+      '답변 6개',
+    ].join(' · ');
+    expect(bareFloorCountsInText(text, floors({ answers: [2, 3, 6, 16] }))).toEqual([
       expect.stringContaining('[6개]'),
     ]);
   });

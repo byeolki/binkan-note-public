@@ -6,7 +6,8 @@
  * blank box. Rows with a visible disclosure are what "협찬 빼고 보기" folds. On phones the list itself
  * is folded under its one-line count, so six answers do not each add a screen of page rows.
  * A disclosed page also shows its week record for this question; the list then ends with the
- * source line those counts need, once per answer rather than once per page.
+ * source line those counts need and the panel's measurement changes, once per answer rather than
+ * once per page.
  */
 import {
   AUDIT_LABEL_TEXT_KO,
@@ -19,7 +20,12 @@ import {
 } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
 import CitedWeeks from './CitedWeeks.astro';
-import { sourceRecord } from './cited-weeks-view.ts';
+import {
+  CITED_WEEKS_LINK,
+  CITED_WEEKS_PATH,
+  listNotesLine,
+  sourceRecord,
+} from './cited-weeks-view.ts';
 import { isWebUrl, readableUrl } from './copy.ts';
 import { bannerLinkText, disclosureView } from './disclosure-view.ts';
 import {
@@ -29,6 +35,7 @@ import {
   koreanDate,
 } from './label-copy.ts';
 import { labelRowName, pageCount } from './label-view.ts';
+import { sourceRowElementId } from './routes.ts';
 
 interface Props {
   label: QuestionLabel;
@@ -45,7 +52,8 @@ const rows = answer.citedUrls.map((url) => {
   const record = source === undefined ? null : sourceRecord(source, label.week, storedWeeks);
   return { url, source, record };
 });
-const hasRecords = rows.some((row) => row.record !== null);
+const records = rows.flatMap((row) => (row.record === null ? [] : [row.record]));
+const panelNotes = listNotesLine(records);
 const disclosedCount = rows.filter((row) => row.source?.labelClass === 'disclosed').length;
 const nameOf = (source: AuditSource): string => labelRowName(source.labelClass);
 ---
@@ -75,7 +83,7 @@ const nameOf = (source: AuditSource): string => labelRowName(source.labelClass);
           return (
             <li
               class="source srow"
-              id={`${answerId}-src-${String(index + 1)}`}
+              id={sourceRowElementId(answerId, index + 1)}
               data-source={source?.labelClass}
               data-source-url={url}
               data-disclosed-group={source?.labelClass === 'disclosed' ? '' : undefined}
@@ -164,12 +172,17 @@ const nameOf = (source: AuditSource): string => labelRowName(source.labelClass);
           );
         })}
       </ol>
-      {hasRecords && (
+      {records.length > 0 && (
         <AuditSourceLine
           week={label.week}
           href={answer.genrankUrl}
           note={CITED_WEEKS_SOURCE_NOTE}
         />
+      )}
+      {panelNotes !== null && (
+        <p class="cw__note" data-cited-weeks-panel>
+          {panelNotes} <a href={CITED_WEEKS_PATH}>{CITED_WEEKS_LINK}</a>
+        </p>
       )}
     </details>
   </section>

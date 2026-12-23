@@ -1,12 +1,16 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { resolveAudit } from '../../src/components/audit-data.ts';
+import { answersByEvidence, resolveAudit } from '../../src/components/audit-data.ts';
 import { loadSite } from '../../src/components/site-data.ts';
 import { editionLabelFor } from '../../src/components/copy.ts';
 import {
+  editionWeekOnlyLine,
+  footprintRecord,
   footprintSentence,
+  readNote,
   recordWindow,
+  sourceRowPath,
   weeksCountLine,
 } from '../../src/components/cited-weeks-view.ts';
 import { landingFinding } from '../../src/components/landing-finding.ts';
@@ -393,7 +397,9 @@ test.describe('real-data smoke', () => {
               filled: [...record.querySelectorAll('[data-cited]')].map(
                 (mark) => mark.getAttribute('data-week') ?? '',
               ),
+              marks: record.querySelectorAll('[data-week]').length,
               count: record.querySelector('[data-cited-weeks-count]')?.textContent?.trim() ?? '',
+              note: record.querySelector('[data-cited-weeks-note]')?.textContent?.trim() ?? null,
             },
           ];
         }),
@@ -407,9 +413,17 @@ test.describe('real-data smoke', () => {
         const weeks = source.citedWeeks.map((entry) => entry.week);
         const answers = source.citedWeeks.reduce((sum, entry) => sum + entry.answers, 0);
         expect(rows.length, `${label.questionSlug} ${source.url}`).toBeGreaterThan(0);
+        const isEditionWeekOnly = weeks.length === 1 && weeks[0] === label.week;
         for (const row of rows) {
+          if (isEditionWeekOnly) {
+            expect(row.marks, source.url).toBe(0);
+            expect(row.note, source.url).toBeNull();
+            expect(row.count, source.url).toBe(editionWeekOnlyLine(span, label.week, answers));
+            continue;
+          }
           expect(row.filled, source.url).toEqual(weeks);
           expect(row.count, source.url).toBe(weeksCountLine(span, weeks.length, answers));
+          expect(row.note, source.url).toContain(readNote(label.week));
         }
       }
     }
@@ -418,7 +432,8 @@ test.describe('real-data smoke', () => {
   test('each category names its longest-running disclosed page as derived @data-smoke', async ({
     page,
   }) => {
-    const audit = resolveAudit(loadSite(process.env), process.env);
+    const site = loadSite(process.env);
+    const audit = resolveAudit(site, process.env);
     test.skip(audit === undefined, 'no audit in this build');
     if (audit === undefined) return;
     for (const category of audit.categories) {
@@ -429,15 +444,20 @@ test.describe('real-data smoke', () => {
         await expect(line).toHaveCount(0);
         continue;
       }
-      const span = recordWindow(category.week).length;
-      const record = { span, weeksCited: footprint.weeks.length, answers: footprint.answers };
+      const record = footprintRecord(footprint, category.week, site.manifest.weeks);
       await expect(line.locator('[data-longest-sentence]')).toHaveText(
         footprintSentence(footprint, record),
       );
-      await expect(line.locator('a')).toHaveAttribute('href', `/q/${footprint.questionSlug}/`);
-      if (footprint.weeks.some((week) => week < category.week)) {
-        await expect(line).toContainText('그 전 주에는 인용만 확인');
-      }
+      const label = audit.questions.find((item) => item.questionSlug === footprint.questionSlug);
+      await expect(line.locator('a')).toHaveAttribute(
+        'href',
+        sourceRowPath(
+          footprint.questionSlug,
+          label === undefined ? [] : answersByEvidence(label),
+          footprint.url,
+        ),
+      );
+      await expect(line.locator('[data-cited-weeks-note]')).toContainText(readNote(category.week));
       await expect(page.locator('[data-block="category-facts"] [data-source-line]')).toContainText(
         editionLabelFor(category.week),
       );

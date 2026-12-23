@@ -5,12 +5,18 @@ import AuditSourceLine from '../../components/AuditSourceLine.astro';
 import LabelTable from '../../components/LabelTable.astro';
 import QuestionIndexTable from '../../components/QuestionIndexTable.astro';
 import {
+  answersByEvidence,
   categoryPath,
   genrankCategoryUrl,
   getAudit,
-  questionLabelPath,
 } from '../../components/audit-data.ts';
-import { footprintRecord, footprintSentence } from '../../components/cited-weeks-view.ts';
+import {
+  footprintRecord,
+  footprintSentence,
+  recordNotesLine,
+  sourceRowPath,
+  titleTopicParticle,
+} from '../../components/cited-weeks-view.ts';
 import { editionLabelFor, readableUrl } from '../../components/copy.ts';
 import {
   IMAGE_LIMIT,
@@ -47,13 +53,21 @@ const longest = (() => {
   const label = audit?.questions.find((item) => item.questionSlug === footprint.questionSlug);
   const source = label?.sources.find((item) => item.url === footprint.url);
   const record = footprintRecord(footprint, category.week, site.manifest.weeks);
+  const title = source?.title ?? readableUrl(footprint.url);
   return {
     footprint,
     record,
     sentence: footprintSentence(footprint, record),
-    title: source?.title ?? readableUrl(footprint.url),
+    title,
+    particle: titleTopicParticle(title),
     domain: source?.domain ?? null,
     questionText: label?.questionText ?? null,
+    href: sourceRowPath(
+      footprint.questionSlug,
+      label === undefined ? [] : answersByEvidence(label),
+      footprint.url,
+    ),
+    notes: recordNotesLine(record),
   };
 })();
 ---
@@ -127,18 +141,19 @@ const longest = (() => {
                   data-weeks={longest.record.weeksCited}
                   data-answers={longest.record.answers}
                 >
-                  <span data-longest-sentence>{longest.sentence}</span>:{' '}
-                  {longest.domain !== null && `${longest.domain}의 `}
-                  <q>{longest.title}</q>.{' '}
-                  <a class="summary__link" href={questionLabelPath(longest.footprint.questionSlug)}>
+                  협찬·제휴 표시가 있는 {longest.domain !== null && `${longest.domain}의 `}
+                  <q>{longest.title}</q>
+                  {longest.particle === null ? ' 페이지는' : `\u2060${longest.particle}`}{' '}
+                  <span data-longest-sentence>{longest.sentence}</span>{' '}
+                  <a class="summary__link" href={longest.href}>
                     {longest.questionText === null
                       ? '주별 기록 보기'
                       : `‘${longest.questionText}’ 질문에서 주별 기록 보기`}
                   </a>
-                  <span class="summary__sub">
-                    {longest.record.readLine}
-                    {longest.record.unmeasuredLine !== null && ` ${longest.record.unmeasuredLine}`}
-                    {longest.record.notesLine !== null && ` ${longest.record.notesLine}`}
+                  <span class="summary__sub" data-cited-weeks-note>
+                    {longest.notes === null
+                      ? longest.record.note
+                      : `${longest.record.note}. ${longest.notes}`}
                   </span>
                 </li>
               )}

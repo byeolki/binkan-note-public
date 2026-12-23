@@ -2176,12 +2176,22 @@ a.srow__title:hover {
 .cw__mark {
   width: 0.75rem;
   height: 0.75rem;
-  border: 1px solid var(--gray-80);
+  /* #919191 is 3.1:1 on the white source box, the only surface a row sits on. */
+  border: 1px solid var(--gray-40);
 }
 
 .cw__mark--on {
   background: var(--gray-90);
   border-color: var(--gray-90);
+}
+
+/* Forced colours drop backgrounds, which would leave every mark an identical outline. */
+@media (forced-colors: active) {
+  .cw__mark--on {
+    forced-color-adjust: none;
+    background: CanvasText;
+    border-color: CanvasText;
+  }
 }
 
 .cw__ends {
@@ -2208,6 +2218,10 @@ a.srow__title:hover {
   font-size: var(--small);
   line-height: 1.44;
   text-wrap: pretty;
+}
+
+.cw__note--only {
+  margin-top: 0;
 }
 
 .sources__fold > .source-line {

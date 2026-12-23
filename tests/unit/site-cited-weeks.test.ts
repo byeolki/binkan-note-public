@@ -3,9 +3,12 @@ import type { AuditSource, DisclosedPageFootprint } from '../../src/contracts/ty
 import {
   footprintRecord,
   footprintSentence,
-  notesLine,
+  listNotesLine,
+  recordNotesLine,
   recordWindow,
   sourceRecord,
+  sourceRowPath,
+  titleTopicParticle,
   weeksCountLine,
 } from '../../src/components/cited-weeks-view.ts';
 
@@ -60,36 +63,51 @@ describe('sourceRecord', () => {
     ]);
     expect(record?.marks.map((mark) => mark.date).at(0)).toBe('11월 1일');
     expect(record?.marks.map((mark) => mark.date).at(-1)).toBe('12월 20일');
-    expect(record?.countLine).toBe('8주 중 6주 · 답변 7개');
+    expect(record?.countLine).toBe('8주 중 6주 인용 · 답변 7개');
     expect(record?.countLine).not.toContain('최소');
   });
 
-  it('says when the label was read and that earlier weeks show the citation only', () => {
+  it('says in which edition the label was seen and that a mark is the citation of its week only', () => {
     const record = sourceRecord(sixWeeks, WEEK, STORED);
-    expect(record?.readLine).toBe(
-      '12월 20일에 읽었을 때 표시가 있던 페이지예요. 그 전 주에는 인용만 확인했어요.',
-    );
+    expect(record?.note).toBe('표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용 여부만 나타내요');
+    expect(record?.isEditionWeekOnly).toBe(false);
   });
 
-  it('leaves the earlier-weeks line out of a record of the read week alone', () => {
+  it('writes a page cited in the edition week alone as one line', () => {
     const record = sourceRecord(
       {
-        citedWeeks: [{ week: WEEK, answers: 1, surfaces: ['gpt-6-luna'] }],
+        citedWeeks: [{ week: WEEK, answers: 2, surfaces: ['gpt-6-luna', 'claude-haiku-5.5'] }],
+        citedWeeksNotes: ['panel_change'],
+      },
+      WEEK,
+      STORED,
+    );
+    expect(record?.isEditionWeekOnly).toBe(true);
+    expect(record?.countLine).toBe('8주 중 12월 20일 주에만 인용 · 답변 2개');
+    expect(record?.countLine).not.toContain('최소');
+  });
+
+  it('keeps the row for a single cited week before the edition', () => {
+    const record = sourceRecord(
+      {
+        citedWeeks: [{ week: '2026-12-13', answers: 1, surfaces: ['gpt-6-luna'] }],
         citedWeeksNotes: [],
       },
       WEEK,
       STORED,
     );
-    expect(record?.readLine).toBe('12월 20일에 읽었을 때 표시가 있던 페이지예요.');
-    expect(record?.countLine).toBe('8주 중 1주 · 답변 1개');
-    expect(record?.notesLine).toBeNull();
+    expect(record?.isEditionWeekOnly).toBe(false);
+    expect(record?.countLine).toBe('8주 중 1주 인용 · 답변 1개');
   });
 
   it('notes a kept week the store has no edition for, and only then', () => {
     const stored = STORED.filter((week) => week !== '2026-11-15');
     const record = sourceRecord(sixWeeks, WEEK, stored);
     expect(record?.marks.find((mark) => mark.week === '2026-11-15')?.isMeasured).toBe(false);
-    expect(record?.unmeasuredLine).toBe('11월 15일에는 측정 기록이 없어요.');
+    expect(record?.unmeasuredLine).toBe('11월 15일에는 측정 기록이 없어요');
+    expect(record?.note).toBe(
+      '표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용 여부만 나타내요 · 11월 15일에는 측정 기록이 없어요',
+    );
     expect(record?.marksText).toContain('11월 15일 측정 없음');
     expect(sourceRecord(sixWeeks, WEEK, STORED)?.unmeasuredLine).toBeNull();
   });
@@ -107,12 +125,16 @@ describe('sourceRecord', () => {
     );
   });
 
-  it('words continuity notes as changes to the AI panel', () => {
-    expect(sourceRecord(sixWeeks, WEEK, STORED)?.notesLine).toBe(
-      '이 기간에 AI 패널이 바뀐 점이 있어요: AI 서비스 구성, 브랜드 이름 묶기.',
+  it('states the panel changes once per list, joined over its records', () => {
+    const first = { continuityNotes: ['entity_merge'] as const };
+    const second = { continuityNotes: ['surface_model_change', 'panel_change'] as const };
+    expect(listNotesLine([first, second, { continuityNotes: [] }])).toBe(
+      '이 기록들의 기간에 측정 조건이 바뀐 점이 있어요: AI 서비스 구성, 브랜드 이름 묶기, AI 서비스 한 곳의 모델.',
     );
-    expect(notesLine(['surface_model_change'])).toBe(
-      '이 기간에 AI 패널이 바뀐 점이 있어요: AI 서비스 한 곳의 모델.',
+    expect(listNotesLine([{ continuityNotes: [] }])).toBeNull();
+    expect(listNotesLine([])).toBeNull();
+    expect(recordNotesLine(first)).toBe(
+      '이 기록의 기간에 측정 조건이 바뀐 점이 있어요: 브랜드 이름 묶기.',
     );
   });
 });
@@ -128,17 +150,59 @@ describe('footprintRecord and footprintSentence', () => {
     notes: ['panel_change'],
   };
 
-  it('names the questions, weeks and answers of the whole category', () => {
+  it('names the questions, weeks and answers it was cited in', () => {
     const record = footprintRecord(footprint, WEEK, STORED);
     expect(footprintSentence(footprint, record)).toBe(
-      '이 분야 질문 5개에서 8주 중 8주, 답변 16개가 인용한 표시 페이지',
+      '8주 중 8주 동안 질문 5개의 답변 16개에 인용됐어요.',
     );
-    expect(record.readLine).toContain('그 전 주에는 인용만 확인했어요.');
+    expect(footprintSentence(footprint, record)).not.toContain('이 분야');
+    expect(record.note).toBe('표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용 여부만 나타내요');
+  });
+
+  it('names the edition week of a page cited in that week alone', () => {
+    const single = { ...footprint, weeks: [WEEK], questions: 1, answers: 3 };
+    expect(footprintSentence(single, footprintRecord(single, WEEK, STORED))).toBe(
+      '8주 중 12월 20일 주에만 질문 1개의 답변 3개에 인용됐어요.',
+    );
+  });
+});
+
+describe('titleTopicParticle', () => {
+  it('follows the last Hangul syllable of the title', () => {
+    expect(titleTopicParticle('매트리스 추천')).toBe('은');
+    expect(titleTopicParticle('침대 고르기 ')).toBe('는');
+  });
+
+  it('gives no particle after Latin letters, digits or symbols', () => {
+    expect(titleTopicParticle('Best mattress')).toBeNull();
+    expect(titleTopicParticle('TOP 7')).toBeNull();
+    expect(titleTopicParticle('매트리스 추천…')).toBeNull();
+  });
+});
+
+describe('sourceRowPath', () => {
+  const url = 'https://reviewpro.example/best-bed-mattress/';
+
+  it('points at the first answer list holding the page, in the shown order', () => {
+    const answers = [
+      { citedUrls: ['https://a.example/'] },
+      { citedUrls: ['https://b.example/', url] },
+      { citedUrls: [url] },
+    ];
+    expect(sourceRowPath('home-mattresses-best-spring', answers, url)).toBe(
+      '/q/home-mattresses-best-spring/#answer-2-src-2',
+    );
+  });
+
+  it('falls back to the question page when no list holds the page', () => {
+    expect(sourceRowPath('home-mattresses-best-spring', [{ citedUrls: [] }], url)).toBe(
+      '/q/home-mattresses-best-spring/',
+    );
   });
 });
 
 describe('weeksCountLine', () => {
   it('writes exact counts', () => {
-    expect(weeksCountLine(8, 3, 4)).toBe('8주 중 3주 · 답변 4개');
+    expect(weeksCountLine(8, 3, 4)).toBe('8주 중 3주 인용 · 답변 4개');
   });
 });

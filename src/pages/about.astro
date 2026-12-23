@@ -90,11 +90,9 @@ const pairSurfaces = (() => {
 
 const silentBySurface = audit?.headline.answersSilentOnDisclosureBySurface ?? [];
 
-const recordSpan = recordWindow(audit?.week ?? manifest.latestWeek).length;
-// Labels are read only in audited editions: this one and, when it has audits, the one before.
-const readEditions = [audit?.headline.previous?.week, audit?.week]
-  .flatMap((week) => (week === undefined ? [] : [shortDate(week)]))
-  .join('과 ');
+const recordWeek = audit?.week ?? manifest.latestWeek;
+const recordSpan = recordWindow(recordWeek).length;
+const recordDate = shortDate(recordWeek);
 
 const sections = [
   { id: 'sources', title: '두 가지 데이터' },
@@ -405,19 +403,23 @@ const sections = [
                 채워 보여 줘요. 칸은 오래된 주부터 놓아요.
               </li>
               <li>
-                '{recordSpan}주 중 N주 · 답변 M개'의 답변 수는 그 주들에 그 페이지를 인용한 답변을
-                더한 수예요. 한 주에 AI 서비스 한 곳의 답변은 하나로 세고, 한 답변이 같은 주소를 두
-                번 인용해도 한 번으로 세요. 지금 패널에 있는 AI 서비스의 답변만 세고, 패널에서 빠진
-                서비스의 답변은 넣지 않으며, 모델 이름이 바뀐 서비스는 지금 이름으로 묶어요.
+                '{recordSpan}주 중 N주 인용 · 답변 M개'의 답변 수는 그 주들에 그 페이지를 인용한
+                답변을 더한 수예요. 한 주에 AI 서비스 한 곳의 답변은 하나로 세고, 한 답변이 같은
+                주소를 두 번 인용해도 한 번으로 세요. 지금 패널에 있는 AI 서비스의 답변만 세고,
+                패널에서 빠진 서비스의 답변은 넣지 않으며, 모델 이름이 바뀐 서비스는 지금 이름으로
+                묶어요.
+              </li>
+              <li>
+                {`${recordDate} 주에만 인용된 페이지는 칸 없이 '${String(recordSpan)}주 중 ${recordDate} 주에만 인용 · 답변 M개'로 한 줄만 적어요.`}
               </li>
               <li>
                 저장한 답변의 인용을 그대로 센 수라서 '최소'를 붙이지 않아요. 그 주의 에디션이
                 저장되어 있지 않으면 빈칸으로 두고 측정 기록이 없다고 적어요.
               </li>
               <li>
-                {`협찬·제휴 표시는 페이지를 읽은 에디션${readEditions === '' ? '' : `(${readEditions})`}에서만 확인했어요.`}{' '}
-                그 전 주의 칸은 그 페이지가 인용됐다는 것만 알려 주고, 그때도 표시가 있었는지는 알려
-                주지 않아요.
+                {`협찬·제휴 표시는 ${recordDate} 에디션에서 페이지를 읽어 확인했어요.`} 칸은 그 주에
+                같은 질문의 답변이 그 페이지를 인용했는지만 나타내고, 그 주에도 표시가 있었는지는
+                알려 주지 않아요.
               </li>
               <li>
                 주마다 표시 페이지를 세어 비율로 그리지 않아요. 표시를 읽은 에디션이 최근뿐이라,
@@ -425,13 +427,14 @@ const sections = [
               </li>
               <li>
                 기록의 기간에 GenRank의 AI 패널이 바뀐 점(AI 서비스 구성, 브랜드 이름 묶기, AI
-                서비스 한 곳의 모델)이 있으면 기록 옆에 적어요. 패널 전체의 변화이고, 그 페이지를
-                인용한 서비스가 바뀌었다는 뜻은 아니에요.
+                서비스 한 곳의 모델)이 있으면 인용 페이지 목록 끝에 한 번 적어요. 패널 전체의
+                변화이고, 그 페이지를 인용한 서비스가 바뀌었다는 뜻은 아니에요.
               </li>
               <li>
-                카테고리 화면은 그 분야 질문 전체에서 가장 많은 주에 인용된 표시 페이지 하나를
-                적어요. 주 수가 같으면 답변이 많은 페이지를 골라요. 질문 수, 주 수, 답변 수는 그
-                분야 모든 질문의 답변을 합친 수이고, 질문 화면의 기록은 그 질문 하나의 답변만 세요.
+                분야 화면은 그 분야 질문에 인용된 표시 페이지 가운데 가장 많은 주에 인용된 페이지
+                하나를 적어요. 주 수가 같으면 답변이 많은 페이지를 골라요. 그 줄의 질문 수, 주 수,
+                답변 수는 이 사이트가 모으는 모든 질문의 답변을 합친 수이고, 질문 화면의 기록은 그
+                질문 하나의 답변만 세요.
               </li>
             </ul>
             {audit !== undefined && <AuditSourceLine week={audit.week} />}

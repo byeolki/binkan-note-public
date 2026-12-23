@@ -38,6 +38,7 @@ import {
   reAskHomeText,
   reAskText,
 } from './label-copy.ts';
+import { answerElementId } from './routes.ts';
 
 interface Props {
   label: QuestionLabel;
@@ -51,7 +52,7 @@ interface Props {
 
 const { label, answer, surfaces, position, storedWeeks } = Astro.props;
 const name = surfaceLabel(surfaces, answer.surfaceId);
-const id = `answer-${String(position)}`;
+const id = answerElementId(position);
 const margin = answerMargin(label, answer);
 const findings = answerFindings(label, answer);
 const groups = groupBlocks(sentenceBlocks(answer.sentences));

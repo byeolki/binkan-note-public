@@ -225,8 +225,10 @@ const EXACT_BEFORE: readonly RegExp[] = [
   /빼면 $/u,
   /(질문|AI|AI 답변|분야|브랜드|이름이 나온 질문) $/u,
   /질문 \d+개 중 $/u,
-  // A week record counts stored citations ("8주 중 6주 · 답변 6개"), which nothing unread can raise.
-  /\d+주 중 \d+주(?: ·|,) 답변 $/u,
+  // A week record counts stored citations, which nothing unread can raise: "8주 중 6주 인용 · 답변
+  // 6개", "8주 중 12월 20일 주에만 인용 · 답변 1개" and the category's "… 질문 5개의 답변 16개에".
+  /\d+주 중 (?:\d+주|\d+월 \d+일 주에만) 인용 · 답변 $/u,
+  /\d+주 중 (?:\d+주 동안|\d+월 \d+일 주에만) 질문 \d+개의 답변 $/u,
   /가려지는 것: (문장 \d+개, )?(문장|답변) $/u,
   /(따로 손으로 열어 보니|틀린|고른|글자|가운데|\(위) $/u,
 ];
