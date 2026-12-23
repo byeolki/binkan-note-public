@@ -1,6 +1,8 @@
 /**
  * The count line of each brand an answer names, and the "결제 전에 할 일" list built from the
- * question's result (prelim-3 plan, review M1, M2, M4 and S2 with Revision 1). Brand mentions come
+ * question's result. Counts stay lower bounds and claim only that a cited page names the brand,
+ * since citations are per answer and the matcher can miss a spelling; a page's disclosure ties to
+ * a brand only when its own sponsorship line names it. Brand mentions come
  * from the stored audits (`brandMentions`, the site's alias matcher at fetch time); a null list
  * means the mentions were not captured, which is "not read", never "no mention".
  */
