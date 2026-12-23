@@ -2,6 +2,10 @@
 // three questions, and page audits for the latest edition and the one before it. It covers every
 // label class, both toggle strikes (a pair on a disclosed page, an answer citing only disclosed
 // pages), a question where the toggle hides nothing, a stale page and previous-edition counts.
+// Brand count lines: 슬립랩 is flagged (two surfaces, disclosed pages and its own page, one
+// disclosure line naming it, a rival page for it), 포근침대 has another brand's page and pages
+// without a label on one question, and a disclosed page and one without a label on another. The edition
+// before is a converted one (no brand mentions captured), so its brand count is null.
 // Every page, name and sentence here is made up.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -101,13 +105,13 @@ function latestAnswers(slug: string): AnswerSpec[] | null {
     return [
       {
         model: GPT,
-        entities: [],
+        entities: [SLEEPLAB.id],
         text: VALUE_TEXT.gpt,
         citations: cite(PAGE.sponsored, PAGE.banner),
       },
       {
         model: GEMINI,
-        entities: [SLEEPLAB.id],
+        entities: [SLEEPLAB.id, CLOUDBED.id],
         text: VALUE_TEXT.gemini,
         citations: cite(PAGE.sponsored, PAGE.brand, PAGE.noLabel),
       },
@@ -191,7 +195,7 @@ const NAVER_CONNECT: DisclosureItem = {
 const BANNER: DisclosureItem = {
   rule: 'platform_revu',
   class: 'banner',
-  quote: '레뷰를 통해 제품을 제공받았습니다',
+  quote: `레뷰를 통해 ${SLEEPLAB.name} 제품을 제공받았습니다`,
 };
 const LINK: DisclosureItem = {
   rule: 'affiliate_link',
@@ -319,7 +323,7 @@ function latestAudits(week: string): PageAudit[] {
       pageType: 'official',
       title: `${SLEEPLAB.name} 하이브리드 매트리스`,
       sellerOwned: [{ entityId: SLEEPLAB.id, name: SLEEPLAB.name, signal: 'website' }],
-      brandMentions: [SLEEPLAB.id],
+      brandMentions: [SLEEPLAB.id, CLOUDBED.id],
     }),
     fetched(week, {
       url: PAGE.linkOnly,
@@ -333,6 +337,7 @@ function latestAudits(week: string): PageAudit[] {
       pageType: 'blog',
       title: '자취방 매트리스 바꾼 후기',
       publishDate: '2026-09-14',
+      brandMentions: [CLOUDBED.id],
       bannerImageCandidate: true,
       pairs: [
         storedPair({
@@ -372,6 +377,7 @@ function latestAudits(week: string): PageAudit[] {
       title: '허리 디스크 3년 차의 매트리스 고르기',
       publishDate: '2026-12-08',
       disclosures: [NAVER_CONNECT],
+      brandMentions: [CLOUDBED.id],
       pairs: [
         storedPair({
           slug: Q_BACK.slug,
@@ -387,6 +393,7 @@ function latestAudits(week: string): PageAudit[] {
       pageType: 'blog',
       title: '바른 자세로 자는 법',
       publishDate: '2026-06-20',
+      brandMentions: [CLOUDBED.id],
     }),
     fetched(week, {
       url: PAGE.sizeGuide,
@@ -433,11 +440,13 @@ function cafeAudits(week: string): PageAudit[] {
   ];
 }
 
+/** The edition before, as converted from the kill test: brand mentions were not captured. */
 function previousAudits(week: string): PageAudit[] {
   return [
     fetched(week, {
       url: PAGE.sponsored,
       pageType: 'blog',
+      brandMentions: null,
       title: '하이브리드 매트리스 한 달 사용기',
       publishDate: '2026-11-30',
       disclosures: [SPONSORED],
@@ -454,12 +463,14 @@ function previousAudits(week: string): PageAudit[] {
     fetched(week, {
       url: PAGE.brand,
       pageType: 'official',
+      brandMentions: null,
       title: `${SLEEPLAB.name} 하이브리드 매트리스`,
       sellerOwned: [{ entityId: SLEEPLAB.id, name: SLEEPLAB.name, signal: 'website' }],
     }),
     fetched(week, {
       url: PAGE.noLabel,
       pageType: 'blog',
+      brandMentions: null,
       title: '자취방 매트리스 바꾼 후기',
       publishDate: '2026-09-14',
     }),

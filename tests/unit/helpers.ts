@@ -61,3 +61,9 @@ export function question(
 export function uniformQuestion(bySurface: Record<string, string[] | null>): QuestionWeeks {
   return question(Object.fromEntries(WINDOW.map((week) => [week, bySurface])));
 }
+
+/**
+ * Text written to an AI service ("…빼고 답해 줘"), which no derived string or page may carry
+ * (project rule; prelim-3 plan Revision 1).
+ */
+export const AI_ADDRESSED = /답해\s*줘|대답해|빼고\s*답/u;

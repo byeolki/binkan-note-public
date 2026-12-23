@@ -1,9 +1,11 @@
 /**
  * A small synthetic source audit for building and testing the site before real audits exist:
  * two questions that together cover every label class, both strike cases of the toggle, and one
- * question where the toggle hides nothing. The first question also has a brand resting only on
- * disclosed or brand-side pages (with its before-paying list) and one that does not. All page
- * texts and names are made up.
+ * question where the toggle hides nothing. The first question names three brands: one whose naming
+ * pages are all disclosed or its own (flagged, one disclosure line naming it), one with another
+ * brand's page and a page without a label, and one whose pages were not read. Its before-paying
+ * list carries a rival page, the toggle, a disclosed pair and the closing items; the second
+ * question's list carries the most-cited pages. All page texts and names are made up.
  */
 import type { AuditSource, LabelRow, PageAudit, SiteAudit } from '../types.ts';
 
@@ -19,6 +21,7 @@ const Q_MATTRESS = 'mattress-best-value';
 const Q_CAFE = 'cafe-study-quiet';
 const SLEEPLAB = 'e-sleeplab';
 const DREAMFOAM = 'e-dreamfoam';
+const CLOUDBED = 'e-cloudbed';
 
 const URL_SPONSORED = 'https://blog.naver.com/sample-sleeper/224000000001';
 const URL_BANNER = 'https://sample-bed.tistory.com/12';
@@ -97,7 +100,7 @@ const DISCLOSURE_SPONSORED = {
 const DISCLOSURE_BANNER = {
   rule: 'platform_revu',
   class: 'banner',
-  quote: '레뷰를 통해 제품을 제공받았습니다',
+  quote: '레뷰를 통해 슬립랩 제품을 제공받았습니다',
 } as const;
 const DISCLOSURE_LINK = {
   rule: 'affiliate_link',
@@ -155,7 +158,7 @@ export const PAGE_AUDITS_FIXTURE: readonly PageAudit[] = [
     contentHash: 'c3'.repeat(20),
     publishDate: null,
     sellerOwned: [{ entityId: SLEEPLAB, name: '슬립랩', signal: 'website' }],
-    brandMentions: [SLEEPLAB],
+    brandMentions: [SLEEPLAB, DREAMFOAM],
   },
   {
     ...FETCHED_BASE,
@@ -287,13 +290,30 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       week: AUDIT_FIXTURE_PREVIOUS_WEEK,
       answersCitingDisclosed: { k: 1, n: 4 },
       copiedPairs: 2,
-      brandsRestingOnly: null,
+      brandsAllNamingPagesDisclosed: null,
       pairsOnDisclosedPages: { k: 1, n: 2 },
     },
     newDisclosedPages: 1,
-    brandsRestingOnly: { k: 1, n: 2 },
+    brandsAllNamingPagesDisclosed: { k: 1, n: 3 },
     pairsOnDisclosedPages: { k: 2, n: 4 },
     nextEditionDate: '2026-12-27',
+    leadPair: {
+      questionSlug: Q_MATTRESS,
+      questionText: '가성비 좋은 매트리스 추천해줘',
+      categoryKey: MATTRESS,
+      purchase: true,
+      onDisclosedPage: true,
+      pair: {
+        id: 'p1',
+        surfaceId: GPT,
+        url: URL_SPONSORED,
+        answerSentence: SENTENCE_SPRING,
+        pageSentence: PAGE_SPRING,
+        jaccard: 0.71,
+        pageDisclosed: true,
+      },
+      disclosures: [DISCLOSURE_SPONSORED],
+    },
   },
   categories: [
     {
@@ -314,7 +334,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       answersCitingDisclosed: { k: 2, n: 3 },
       blogCommunityDisclosed: { k: 2, n: 4 },
       copiedPairs: 3,
-      brandsRestingOnly: { k: 1, n: 2 },
+      brandsAllNamingPagesDisclosed: { k: 1, n: 3 },
     },
     {
       categoryKey: CAFES,
@@ -327,7 +347,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       answersCitingDisclosed: { k: 0, n: 1 },
       blogCommunityDisclosed: { k: 0, n: 1 },
       copiedPairs: 1,
-      brandsRestingOnly: { k: 0, n: 0 },
+      brandsAllNamingPagesDisclosed: { k: 0, n: 0 },
     },
   ],
   questions: [
@@ -349,10 +369,18 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       stalePages: 1,
       copiedPairs: 3,
       toggleEffect: { sentences: 1, answers: 1, pages: 2 },
+      counts: {
+        answersCitingDisclosed: { k: 2, n: 3 },
+        pairs: { k: 2, n: 3 },
+        disclosedPages: { k: 2, n: 8 },
+      },
       previous: {
         week: AUDIT_FIXTURE_PREVIOUS_WEEK,
         pagesCited: 7,
         rows: rows({ disclosed: 1, brand_side: 1, no_text_label: 3, not_checked: 2 }),
+        answersCitingDisclosed: { k: 1, n: 3 },
+        pairs: { k: 1, n: 2 },
+        disclosedPages: { k: 1, n: 7 },
       },
       answers: [
         {
@@ -482,41 +510,63 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           entityId: SLEEPLAB,
           nameKo: '슬립랩',
           genrankUrl: genrankBrandUrl('sleeplab'),
-          recommendedBy: [GPT, GEMINI],
-          pages: { disclosed: 1, brandSide: 1, noTextLabel: 0, notRead: 0 },
-          restsOnlyOnDisclosedOrBrandSide: true,
+          namedBy: [GPT, GEMINI],
+          counts: { named: 3, disclosed: 2, own: 1, otherBrand: 0, noTextLabel: 0, notRead: 0 },
+          pages: [
+            { url: URL_SPONSORED, pageClass: 'disclosed', namedInDisclosure: null },
+            {
+              url: URL_BANNER,
+              pageClass: 'disclosed',
+              namedInDisclosure: { rule: 'platform_revu', quote: DISCLOSURE_BANNER.quote },
+            },
+            { url: URL_BRAND, pageClass: 'own', namedInDisclosure: null },
+          ],
+          allNamingPagesDisclosedOrOwn: true,
         },
         {
           entityId: DREAMFOAM,
           nameKo: '드림폼',
           genrankUrl: genrankBrandUrl('dreamfoam'),
-          recommendedBy: [GEMINI],
-          pages: { disclosed: 0, brandSide: 0, noTextLabel: 1, notRead: 0 },
-          restsOnlyOnDisclosedOrBrandSide: false,
+          namedBy: [GEMINI],
+          counts: { named: 2, disclosed: 0, own: 0, otherBrand: 1, noTextLabel: 1, notRead: 0 },
+          pages: [
+            { url: URL_NO_LABEL, pageClass: 'no_text_label', namedInDisclosure: null },
+            { url: URL_BRAND, pageClass: 'other_brand', namedInDisclosure: null },
+          ],
+          allNamingPagesDisclosedOrOwn: false,
+        },
+        {
+          entityId: CLOUDBED,
+          nameKo: '클라우드베드',
+          genrankUrl: genrankBrandUrl('cloudbed'),
+          namedBy: [NAVER],
+          counts: { named: 0, disclosed: 0, own: 0, otherBrand: 0, noTextLabel: 0, notRead: 3 },
+          pages: [
+            { url: URL_GONE, pageClass: 'not_read', namedInDisclosure: null },
+            { url: URL_SCRIPT, pageClass: 'not_read', namedInDisclosure: null },
+            { url: URL_ENGLISH, pageClass: 'not_read', namedInDisclosure: null },
+          ],
+          allNamingPagesDisclosedOrOwn: false,
         },
       ],
       beforePaying: [
         {
           kind: 'rival_page',
-          label: '자취방 매트리스 바꾼 후기',
           url: URL_NO_LABEL,
+          label: '자취방 매트리스 바꾼 후기',
           entityIds: [DREAMFOAM],
-          surfaceId: null,
+          forEntityIds: [SLEEPLAB],
         },
-        {
-          kind: 'genrank_brand_page',
-          label: '슬립랩',
-          url: genrankBrandUrl('sleeplab'),
-          entityIds: [SLEEPLAB],
-          surfaceId: null,
-        },
+        { kind: 'toggle', effect: { sentences: 1, answers: 1, pages: 2 } },
+        { kind: 'disclosed_pair', pairId: 'p1', url: URL_SPONSORED },
+        { kind: 'copy_question', text: '가성비 좋은 매트리스 추천해줘' },
         {
           kind: 're_ask',
+          surfaceId: NAVER,
           label: 'Naver AI',
           url: 'https://search.naver.com/search.naver?query=%EA%B0%80%EC%84%B1%EB%B9%84',
-          entityIds: [],
-          surfaceId: NAVER,
         },
+        { kind: 'no_disclosure_sources', urls: [URL_NO_LABEL, URL_LINK_ONLY] },
       ],
     },
     {
@@ -530,6 +580,11 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       stalePages: 0,
       copiedPairs: 1,
       toggleEffect: { sentences: 0, answers: 0, pages: 0 },
+      counts: {
+        answersCitingDisclosed: { k: 0, n: 1 },
+        pairs: { k: 0, n: 1 },
+        disclosedPages: { k: 0, n: 2 },
+      },
       previous: null,
       answers: [
         {
@@ -568,7 +623,18 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
         },
       ],
       brandSupport: [],
-      beforePaying: [],
+      beforePaying: [
+        { kind: 'most_cited_pages', urls: [URL_CAFE_BLOG], notRead: 1 },
+        { kind: 'copy_question', text: '공부하기 좋은 조용한 카페 알려줘' },
+        { kind: 'no_disclosure_sources', urls: [URL_CAFE_BLOG] },
+      ],
+    },
+  ],
+  changedQuestions: [
+    {
+      questionSlug: Q_MATTRESS,
+      categoryKey: MATTRESS,
+      deltas: { answersCitingDisclosed: 1, pairs: 1, disclosedPages: 1 },
     },
   ],
 };

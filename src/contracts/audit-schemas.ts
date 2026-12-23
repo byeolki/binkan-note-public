@@ -6,21 +6,29 @@
 import { z } from 'zod';
 import {
   COPIED_PAIR_MIN_JACCARD,
+  AFFILIATE_PROGRAMME_RULES,
   DISCLOSURE_QUOTE_MAX_CHARS,
+  LEAD_PAIR_MIN_ANSWER_CHARS,
   MAX_PAIRS_PER_PAGE_ANSWER,
   PAIR_SENTENCE_MAX_CHARS,
   SCHEMA_VERSION,
+  SPONSORSHIP_RULES,
   type AuditLabelClass,
   type AuditPageType,
+  type BeforePayingItem,
   type BeforePayingKind,
+  type BrandPageClass,
+  type BrandSupport,
   type DisclosureClass,
-  type LabelCounts,
   type LabelRow,
   type NotCheckedReason,
   type PageAudit,
   type PageAuditOutcome,
   type PageAuditReason,
   type PageLanguage,
+  type CopiedPair,
+  type QuestionCounts,
+  type QuestionDeltas,
   type QuestionLabel,
   type SellerSignal,
   type SiteAudit,
@@ -73,11 +81,25 @@ export const AUDIT_LABEL_CLASSES = [
   'unreachable',
   'not_checked',
 ] as const satisfies readonly AuditLabelClass[];
+/** The fixed order of the before-paying list; items appear in this order of kinds. */
 export const BEFORE_PAYING_KINDS = [
   'rival_page',
-  'genrank_brand_page',
+  'toggle',
+  'disclosed_pair',
+  'most_cited_pages',
+  'copy_question',
   're_ask',
+  'no_disclosure_sources',
 ] as const satisfies readonly BeforePayingKind[];
+export const BRAND_PAGE_CLASSES = [
+  'disclosed',
+  'own',
+  'other_brand',
+  'no_text_label',
+  'not_read',
+] as const satisfies readonly BrandPageClass[];
+/** Most most-cited pages a `most_cited_pages` item lists. */
+export const MOST_CITED_PAGES = 2;
 /** The brand page form GenRank.com uses; `genrankUrl` and the brand items link only this form. */
 export const GENRANK_BRAND_URL_PATTERN = /^https:\/\/www\.genrank\.com\/ko-kr\/e\/[^/?#]+$/;
 export const NOT_CHECKED_REASONS = [
@@ -95,6 +117,31 @@ export function disclosureClassOfRule(rule: string): DisclosureClass {
   if (rule === 'affiliate_link') return 'affiliate_link_only';
   if (rule.startsWith('platform_')) return 'banner';
   return 'label_text';
+}
+
+/** Whether a disclosure line names an affiliate programme (plan review M2). */
+export function isAffiliateProgrammeRule(rule: string): boolean {
+  return AFFILIATE_PROGRAMME_RULES.includes(rule);
+}
+
+/** Whether a disclosure line states a sponsorship (plan review S2). */
+export function isSponsorshipRule(rule: string): boolean {
+  return SPONSORSHIP_RULES.includes(rule) || rule.startsWith('platform_');
+}
+
+/** The flag of the brand count line (plan review M1): N >= 2, K >= 1, M = 0 and O = 0. */
+export function allNamingPagesDisclosedOrOwn(counts: {
+  named: number;
+  disclosed: number;
+  otherBrand: number;
+  noTextLabel: number;
+}): boolean {
+  return (
+    counts.named >= 2 &&
+    counts.disclosed >= 1 &&
+    counts.noTextLabel === 0 &&
+    counts.otherBrand === 0
+  );
 }
 
 const EMAIL_SOURCE = String.raw`[\w.+-]+@[\w-]+(?:\.[\w-]+)+`;
@@ -255,10 +302,6 @@ export const PageAuditSchema = z
     { error: 'stale must be true exactly when publishDate is more than two years before week' },
   );
 
-const CountSchema = z
-  .strictObject({ k: NonNegativeInt, n: NonNegativeInt })
-  .refine((count) => count.k <= count.n, { error: 'k must not exceed n' });
-
 const LabelRowSchema = z.strictObject({
   labelClass: z.enum(AUDIT_LABEL_CLASSES),
   pages: NonNegativeInt,
@@ -277,16 +320,6 @@ const ROWS_MESSAGE = 'rows must list all six classes in display order and sum to
 function rowPages(rows: readonly LabelRow[], labelClass: AuditLabelClass): number {
   return rows.find((row) => row.labelClass === labelClass)?.pages ?? 0;
 }
-
-const LabelCountsSchema = z
-  .strictObject({
-    week: WeekStartSchema,
-    pagesCited: NonNegativeInt,
-    rows: z.array(LabelRowSchema),
-  })
-  .refine((counts: LabelCounts) => rowsAreComplete(counts.rows, counts.pagesCited), {
-    error: ROWS_MESSAGE,
-  });
 
 const AuditSourceSchema = z
   .strictObject({
@@ -392,69 +425,273 @@ function sourcesMatchRows(label: QuestionLabel) {
   );
 }
 
+const BrandSupportPageSchema = z
+  .strictObject({
+    url: z.string().min(1),
+    pageClass: z.enum(BRAND_PAGE_CLASSES),
+    namedInDisclosure: z
+      .strictObject({
+        rule: z.string().min(1),
+        quote: z.string().min(1).max(DISCLOSURE_QUOTE_MAX_CHARS),
+      })
+      .nullable(),
+  })
+  .refine(
+    (page) =>
+      page.namedInDisclosure === null ||
+      (page.pageClass === 'disclosed' && isSponsorshipRule(page.namedInDisclosure.rule)),
+    { error: 'namedInDisclosure is a sponsorship line on a disclosed page' },
+  );
+
+const BRAND_COUNT_FIELD: Readonly<Record<BrandPageClass, keyof BrandSupport['counts']>> = {
+  disclosed: 'disclosed',
+  own: 'own',
+  other_brand: 'otherBrand',
+  no_text_label: 'noTextLabel',
+  not_read: 'notRead',
+};
+
+function brandCountsMatchPages(brand: BrandSupport) {
+  const { counts } = brand;
+  const byClass = BRAND_PAGE_CLASSES.every(
+    (pageClass) =>
+      brand.pages.filter((page) => page.pageClass === pageClass).length ===
+      counts[BRAND_COUNT_FIELD[pageClass]],
+  );
+  return (
+    byClass &&
+    counts.named === counts.disclosed + counts.own + counts.otherBrand + counts.noTextLabel &&
+    new Set(brand.pages.map((page) => page.url)).size === brand.pages.length
+  );
+}
+
 const BrandSupportSchema = z
   .strictObject({
     entityId: z.string().min(1),
     nameKo: z.string().min(1),
     genrankUrl: z.string().regex(GENRANK_BRAND_URL_PATTERN, 'genrankUrl must be /ko-kr/e/{slug}'),
-    recommendedBy: z.array(z.string().min(1)).min(1),
-    pages: z.strictObject({
+    namedBy: z.array(z.string().min(1)).min(1),
+    counts: z.strictObject({
+      named: NonNegativeInt,
       disclosed: NonNegativeInt,
-      brandSide: NonNegativeInt,
+      own: NonNegativeInt,
+      otherBrand: NonNegativeInt,
       noTextLabel: NonNegativeInt,
       notRead: NonNegativeInt,
     }),
-    restsOnlyOnDisclosedOrBrandSide: z.boolean(),
+    pages: z.array(BrandSupportPageSchema),
+    allNamingPagesDisclosedOrOwn: z.boolean(),
+  })
+  .refine(brandCountsMatchPages, {
+    error: 'brand counts must count its pages by class, with N = K + J + O + M',
   })
   .refine(
-    ({ pages, restsOnlyOnDisclosedOrBrandSide }) =>
-      restsOnlyOnDisclosedOrBrandSide ===
-      (pages.disclosed + pages.brandSide > 0 && pages.noTextLabel === 0 && pages.notRead === 0),
+    (brand) => brand.allNamingPagesDisclosedOrOwn === allNamingPagesDisclosedOrOwn(brand.counts),
     {
-      error:
-        'restsOnlyOnDisclosedOrBrandSide is true exactly when only disclosed or brand-side pages support the brand',
+      error: 'allNamingPagesDisclosedOrOwn is true exactly when N >= 2, K >= 1, M = 0 and O = 0',
     },
   );
 
-const BeforePayingItemSchema = z
-  .strictObject({
-    kind: z.enum(BEFORE_PAYING_KINDS),
+const CountSchema = z
+  .strictObject({ k: NonNegativeInt, n: NonNegativeInt })
+  .refine((count) => count.k <= count.n, { error: 'k must not exceed n' });
+
+const ToggleEffectSchema = z.strictObject({
+  sentences: NonNegativeInt,
+  answers: NonNegativeInt,
+  pages: NonNegativeInt,
+});
+
+const HttpUrlSchema = z.url({ protocol: /^https?$/ });
+
+const BeforePayingItemSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('rival_page'),
+    url: z.string().min(1),
     label: z.string().min(1),
-    url: z.url({ protocol: /^https?$/ }),
-    entityIds: z.array(z.string().min(1)),
-    surfaceId: z.string().min(1).nullable(),
-  })
-  .refine((item) => (item.surfaceId !== null) === (item.kind === 're_ask'), {
-    error: 'surfaceId is set exactly for re_ask items',
-  })
-  .refine((item) => (item.kind === 're_ask') === (item.entityIds.length === 0), {
-    error: 'brand and rival items name their brands; re_ask items name none',
-  })
-  .refine(
-    (item) => item.kind !== 'genrank_brand_page' || GENRANK_BRAND_URL_PATTERN.test(item.url),
-    {
-      error: 'a GenRank brand item links /ko-kr/e/{slug}',
-    },
-  );
+    entityIds: z.array(z.string().min(1)).min(1),
+    forEntityIds: z.array(z.string().min(1)).min(1),
+  }),
+  z.strictObject({ kind: z.literal('toggle'), effect: ToggleEffectSchema }),
+  z.strictObject({
+    kind: z.literal('disclosed_pair'),
+    pairId: z.string().min(1),
+    url: z.string().min(1),
+  }),
+  z.strictObject({
+    kind: z.literal('most_cited_pages'),
+    urls: z.array(z.string().min(1)).max(MOST_CITED_PAGES),
+    notRead: NonNegativeInt,
+  }),
+  z.strictObject({ kind: z.literal('copy_question'), text: z.string().min(1) }),
+  z.strictObject({
+    kind: z.literal('re_ask'),
+    surfaceId: z.string().min(1),
+    label: z.string().min(1),
+    url: HttpUrlSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('no_disclosure_sources'),
+    urls: z.array(z.string().min(1)).min(1),
+  }),
+]);
 
-/**
- * The before-paying list exists exactly when a brand rests only on disclosed or brand-side pages;
- * its rival pages are `no_text_label` sources and its brand pages belong to such brands.
- */
-function beforePayingHolds(label: QuestionLabel) {
-  const resting = new Set(
+/** Read pages with no visible disclosure found: the source list filter of `no_disclosure_sources`. */
+export const NO_DISCLOSURE_FOUND_CLASSES: readonly AuditLabelClass[] = [
+  'affiliate_link_only',
+  'no_text_label',
+];
+
+function itemsOf<K extends BeforePayingKind>(
+  label: QuestionLabel,
+  kind: K,
+): Extract<BeforePayingItem, { kind: K }>[] {
+  return label.beforePaying.filter(
+    (item): item is Extract<BeforePayingItem, { kind: K }> => item.kind === kind,
+  );
+}
+
+function beforePayingInOrder(label: QuestionLabel) {
+  const ranks = label.beforePaying.map((item) => BEFORE_PAYING_KINDS.indexOf(item.kind));
+  return ranks.every((rank, i) => i === 0 || (ranks[i - 1] ?? 0) <= rank);
+}
+
+function rivalPagesHold(label: QuestionLabel) {
+  const flagged = new Set(
     label.brandSupport
-      .filter((brand) => brand.restsOnlyOnDisclosedOrBrandSide)
+      .filter((brand) => brand.allNamingPagesDisclosedOrOwn)
       .map((brand) => brand.entityId),
   );
-  if ((resting.size === 0) !== (label.beforePaying.length === 0)) return false;
   const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
-  return label.beforePaying.every((item) => {
-    if (item.kind === 'rival_page') return classOf.get(item.url) === 'no_text_label';
-    if (item.kind === 'genrank_brand_page') return item.entityIds.every((id) => resting.has(id));
-    return true;
-  });
+  return itemsOf(label, 'rival_page').every(
+    (item) =>
+      classOf.get(item.url) === 'no_text_label' &&
+      item.forEntityIds.every((id) => flagged.has(id)) &&
+      item.entityIds.every((id) => !item.forEntityIds.includes(id)),
+  );
 }
+
+function sameEffect(a: QuestionLabel['toggleEffect'], b: QuestionLabel['toggleEffect']) {
+  return a.sentences === b.sentences && a.answers === b.answers && a.pages === b.pages;
+}
+
+function conditionalItemsHold(label: QuestionLabel) {
+  const effect = label.toggleEffect;
+  const toggles = itemsOf(label, 'toggle');
+  const hidesSomething = effect.sentences + effect.answers + effect.pages > 0;
+  const togglesHold =
+    toggles.length === (hidesSomething ? 1 : 0) &&
+    toggles.every((item) => sameEffect(item.effect, effect));
+  const pairs = new Map(label.pairs.map((pair) => [pair.id, pair]));
+  const pairItems = itemsOf(label, 'disclosed_pair');
+  const anyDisclosedPair = label.pairs.some((pair) => pair.pageDisclosed);
+  const pairsHold =
+    pairItems.length === (anyDisclosedPair ? 1 : 0) &&
+    pairItems.every((item) => {
+      const pair = pairs.get(item.pairId);
+      return pair?.pageDisclosed === true && pair.url === item.url;
+    });
+  const sourceUrls = new Set(label.sources.map((source) => source.url));
+  const mostCited = itemsOf(label, 'most_cited_pages');
+  const noneDisclosed = rowPages(label.rows, 'disclosed') === 0;
+  const notRead = rowPages(label.rows, 'unreachable') + rowPages(label.rows, 'not_checked');
+  const mostCitedHold =
+    mostCited.length === (noneDisclosed ? 1 : 0) &&
+    mostCited.every(
+      (item) => item.notRead === notRead && item.urls.every((url) => sourceUrls.has(url)),
+    );
+  return togglesHold && pairsHold && mostCitedHold;
+}
+
+function closingItemsHold(label: QuestionLabel) {
+  const copies = itemsOf(label, 'copy_question');
+  const reAsks = new Map(
+    label.answers.flatMap((answer) =>
+      answer.reAskUrl === null ? [] : [[answer.reAskUrl, answer.surfaceId] as const],
+    ),
+  );
+  const reAskItems = itemsOf(label, 're_ask');
+  const reAsksHold =
+    reAskItems.length === reAsks.size &&
+    reAskItems.every((item) => reAsks.get(item.url) === item.surfaceId);
+  const unfound = label.sources
+    .filter((source) => NO_DISCLOSURE_FOUND_CLASSES.includes(source.labelClass))
+    .map((source) => source.url);
+  const filters = itemsOf(label, 'no_disclosure_sources');
+  const filtersHold =
+    filters.length === (unfound.length > 0 ? 1 : 0) &&
+    filters.every((item) => item.urls.join('\n') === unfound.join('\n'));
+  return copies.length === 1 && copies[0]?.text === label.questionText && reAsksHold && filtersHold;
+}
+
+/** Brands named by two or more surfaces first, then by N descending, then by name. */
+export function compareBrandSupport(
+  a: Pick<BrandSupport, 'namedBy' | 'counts' | 'nameKo' | 'entityId'>,
+  b: Pick<BrandSupport, 'namedBy' | 'counts' | 'nameKo' | 'entityId'>,
+): number {
+  const multi = (brand: typeof a) => (brand.namedBy.length >= 2 ? 0 : 1);
+  return (
+    multi(a) - multi(b) ||
+    b.counts.named - a.counts.named ||
+    a.nameKo.localeCompare(b.nameKo, 'ko') ||
+    (a.entityId < b.entityId ? -1 : a.entityId > b.entityId ? 1 : 0)
+  );
+}
+
+function brandPagesAreSources(label: QuestionLabel) {
+  const sourceUrls = new Set(label.sources.map((source) => source.url));
+  return label.brandSupport.every((brand) => brand.pages.every((page) => sourceUrls.has(page.url)));
+}
+
+function brandSupportSorted(label: QuestionLabel) {
+  return label.brandSupport.every(
+    (brand, i) => i === 0 || compareBrandSupport(label.brandSupport[i - 1] ?? brand, brand) <= 0,
+  );
+}
+
+/** The question's own counts, from its answers, sources, pairs and label rows. */
+export function questionCountsOf(
+  label: Pick<QuestionLabel, 'answers' | 'sources' | 'pairs' | 'rows' | 'pagesCited'>,
+): QuestionCounts {
+  const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
+  const citing = label.answers.filter((answer) => answer.citedUrls.length > 0);
+  return {
+    answersCitingDisclosed: {
+      k: citing.filter((answer) => answer.citedUrls.some((url) => classOf.get(url) === 'disclosed'))
+        .length,
+      n: citing.length,
+    },
+    pairs: { k: label.pairs.filter((pair) => pair.pageDisclosed).length, n: label.pairs.length },
+    disclosedPages: { k: rowPages(label.rows, 'disclosed'), n: label.pagesCited },
+  };
+}
+
+function sameCounts(a: QuestionCounts, b: QuestionCounts) {
+  return (['answersCitingDisclosed', 'pairs', 'disclosedPages'] as const).every(
+    (key) => a[key].k === b[key].k && a[key].n === b[key].n,
+  );
+}
+
+const QuestionCountsShape = {
+  answersCitingDisclosed: CountSchema,
+  pairs: CountSchema,
+  disclosedPages: CountSchema,
+};
+
+const QuestionPreviousSchema = z
+  .strictObject({
+    week: WeekStartSchema,
+    pagesCited: NonNegativeInt,
+    rows: z.array(LabelRowSchema),
+    ...QuestionCountsShape,
+  })
+  .refine((counts) => rowsAreComplete(counts.rows, counts.pagesCited), { error: ROWS_MESSAGE })
+  .refine(
+    (counts) =>
+      counts.disclosedPages.k === rowPages(counts.rows, 'disclosed') &&
+      counts.disclosedPages.n === counts.pagesCited,
+    { error: 'previous disclosedPages must match its rows' },
+  );
 
 const QuestionLabelSchema = z
   .strictObject({
@@ -467,12 +704,9 @@ const QuestionLabelSchema = z
     rows: z.array(LabelRowSchema),
     stalePages: NonNegativeInt,
     copiedPairs: NonNegativeInt,
-    toggleEffect: z.strictObject({
-      sentences: NonNegativeInt,
-      answers: NonNegativeInt,
-      pages: NonNegativeInt,
-    }),
-    previous: LabelCountsSchema.nullable(),
+    toggleEffect: ToggleEffectSchema,
+    counts: z.strictObject(QuestionCountsShape),
+    previous: QuestionPreviousSchema.nullable(),
     answers: z.array(AnswerViewSchema),
     sources: z.array(AuditSourceSchema),
     pairs: z.array(CopiedPairSchema),
@@ -503,14 +737,29 @@ const QuestionLabelSchema = z
     error:
       'toggleEffect must count struck answers, struck sentences outside them, and disclosed pages',
   })
+  .refine((label) => sameCounts(label.counts, questionCountsOf(label)), {
+    error: 'counts must match the answers, pairs and label rows',
+  })
   .refine(
     (label) =>
       new Set(label.brandSupport.map((brand) => brand.entityId)).size === label.brandSupport.length,
     { error: 'brandSupport lists each brand once' },
   )
-  .refine(beforePayingHolds, {
+  .refine(brandPagesAreSources, { error: 'brand pages must be sources of the question' })
+  .refine(brandSupportSorted, {
+    error: 'brandSupport lists brands named by two or more surfaces first, then by N, then by name',
+  })
+  .refine(beforePayingInOrder, { error: 'beforePaying items must follow BEFORE_PAYING_KINDS' })
+  .refine(rivalPagesHold, {
+    error: 'rival pages are no_text_label sources picked for flagged brands, naming other brands',
+  })
+  .refine(conditionalItemsHold, {
     error:
-      'beforePaying is set exactly when a brand rests only on disclosed or brand-side pages, with no_text_label rival pages',
+      'toggle, disclosed_pair and most_cited_pages items appear exactly when the result calls for them',
+  })
+  .refine(closingItemsHold, {
+    error:
+      'beforePaying ends with copy_question, one re_ask per re-ask link and the no-disclosure filter',
   });
 
 const CategoryAuditSchema = z
@@ -525,7 +774,7 @@ const CategoryAuditSchema = z
     answersCitingDisclosed: CountSchema,
     blogCommunityDisclosed: CountSchema,
     copiedPairs: NonNegativeInt,
-    brandsRestingOnly: CountSchema,
+    brandsAllNamingPagesDisclosed: CountSchema,
   })
   .refine((category) => rowsAreComplete(category.rows, category.pagesCited), {
     error: ROWS_MESSAGE,
@@ -552,7 +801,7 @@ const HeadlineSchema = z
         week: WeekStartSchema,
         answersCitingDisclosed: CountSchema,
         copiedPairs: NonNegativeInt,
-        brandsRestingOnly: CountSchema.nullable(),
+        brandsAllNamingPagesDisclosed: CountSchema.nullable(),
         pairsOnDisclosedPages: CountSchema,
       })
       .refine((previous) => previous.pairsOnDisclosedPages.n === previous.copiedPairs, {
@@ -560,9 +809,31 @@ const HeadlineSchema = z
       })
       .nullable(),
     newDisclosedPages: NonNegativeInt.nullable(),
-    brandsRestingOnly: CountSchema,
+    brandsAllNamingPagesDisclosed: CountSchema,
     pairsOnDisclosedPages: CountSchema,
     nextEditionDate: DateSchema,
+    leadPair: z
+      .strictObject({
+        questionSlug: z.string().min(1),
+        questionText: z.string().min(1),
+        categoryKey: z.string().min(1),
+        purchase: z.boolean(),
+        onDisclosedPage: z.boolean(),
+        pair: CopiedPairSchema,
+        disclosures: z.array(DisclosureItemSchema),
+      })
+      .refine(
+        (lead) =>
+          lead.onDisclosedPage === lead.pair.pageDisclosed &&
+          (lead.onDisclosedPage || lead.disclosures.length === 0) &&
+          lead.disclosures.every((item) => item.class !== 'affiliate_link_only') &&
+          isLeadCandidate(lead.pair),
+        {
+          error:
+            'leadPair is a pair with a long enough answer sentence, flagged by its page, with visible disclosure lines only',
+        },
+      )
+      .nullable(),
   })
   .refine((headline) => headline.pairsOnDisclosedPages.n === headline.copiedPairs.total, {
     error: 'pairsOnDisclosedPages.n must equal copiedPairs.total',
@@ -590,12 +861,94 @@ const HeadlineSchema = z
     { error: 'previous is an earlier edition, and newDisclosedPages is set exactly with it' },
   );
 
+/** Whether a pair may lead the landing: its answer sentence is long enough to read on its own. */
+export function isLeadCandidate(pair: Pick<CopiedPair, 'answerSentence'>): boolean {
+  return pair.answerSentence.trim().length >= LEAD_PAIR_MIN_ANSWER_CHARS;
+}
+
+function leadPairHolds(audit: SiteAudit) {
+  const lead = audit.headline.leadPair;
+  const candidates = audit.questions.flatMap((question) => question.pairs.filter(isLeadCandidate));
+  if (lead === null) return candidates.length === 0;
+  const question = audit.questions.find((label) => label.questionSlug === lead.questionSlug);
+  const pair = question?.pairs.find((item) => item.id === lead.pair.id);
+  if (question === undefined || pair === undefined) return false;
+  const disclosedExists = candidates.some((item) => item.pageDisclosed);
+  return (
+    (Object.keys(pair) as (keyof CopiedPair)[]).every((key) => pair[key] === lead.pair[key]) &&
+    question.questionText === lead.questionText &&
+    question.categoryKey === lead.categoryKey &&
+    lead.onDisclosedPage === disclosedExists
+  );
+}
+
+/** Current k minus previous k per count; null when the question has no previous counts. */
+export function questionDeltas(label: QuestionLabel): QuestionDeltas | null {
+  if (label.previous === null) return null;
+  const { counts, previous } = label;
+  return {
+    answersCitingDisclosed: counts.answersCitingDisclosed.k - previous.answersCitingDisclosed.k,
+    pairs: counts.pairs.k - previous.pairs.k,
+    disclosedPages: counts.disclosedPages.k - previous.disclosedPages.k,
+  };
+}
+
+/** The summed absolute change that orders `changedQuestions`. */
+export function deltaSize(deltas: QuestionDeltas): number {
+  return (
+    Math.abs(deltas.answersCitingDisclosed) +
+    Math.abs(deltas.pairs) +
+    Math.abs(deltas.disclosedPages)
+  );
+}
+
+function changedQuestionsHold(audit: SiteAudit) {
+  const changed = audit.changedQuestions;
+  if (audit.headline.previous === null) return changed.length === 0;
+  const expected = audit.questions.flatMap((label) => {
+    const deltas = questionDeltas(label);
+    return deltas === null || deltaSize(deltas) === 0
+      ? []
+      : [{ questionSlug: label.questionSlug, categoryKey: label.categoryKey, deltas }];
+  });
+  expected.sort(
+    (a, b) =>
+      deltaSize(b.deltas) - deltaSize(a.deltas) ||
+      (a.questionSlug < b.questionSlug ? -1 : a.questionSlug > b.questionSlug ? 1 : 0),
+  );
+  return (
+    expected.length === changed.length &&
+    expected.every((item, i) => {
+      const listed = changed[i];
+      return (
+        listed !== undefined &&
+        listed.questionSlug === item.questionSlug &&
+        listed.categoryKey === item.categoryKey &&
+        listed.deltas.answersCitingDisclosed === item.deltas.answersCitingDisclosed &&
+        listed.deltas.pairs === item.deltas.pairs &&
+        listed.deltas.disclosedPages === item.deltas.disclosedPages
+      );
+    })
+  );
+}
+
 export const SiteAuditSchema = z
   .strictObject({
     week: WeekStartSchema,
     headline: HeadlineSchema,
     categories: z.array(CategoryAuditSchema),
     questions: z.array(QuestionLabelSchema),
+    changedQuestions: z.array(
+      z.strictObject({
+        questionSlug: z.string().min(1),
+        categoryKey: z.string().min(1),
+        deltas: z.strictObject({
+          answersCitingDisclosed: z.number().int(),
+          pairs: z.number().int(),
+          disclosedPages: z.number().int(),
+        }),
+      }),
+    ),
   })
   .refine(
     (audit) =>
@@ -607,24 +960,35 @@ export const SiteAuditSchema = z
   .refine(
     (audit) => {
       const entries = audit.questions.flatMap((question) => question.brandSupport);
-      const k = entries.filter((brand) => brand.restsOnlyOnDisclosedOrBrandSide).length;
+      const k = entries.filter((brand) => brand.allNamingPagesDisclosedOrOwn).length;
       const byCategory = audit.categories.reduce(
         (sum, category) => ({
-          k: sum.k + category.brandsRestingOnly.k,
-          n: sum.n + category.brandsRestingOnly.n,
+          k: sum.k + category.brandsAllNamingPagesDisclosed.k,
+          n: sum.n + category.brandsAllNamingPagesDisclosed.n,
         }),
         { k: 0, n: 0 },
       );
-      const { brandsRestingOnly } = audit.headline;
+      const { brandsAllNamingPagesDisclosed: overall } = audit.headline;
       return (
-        brandsRestingOnly.k === k &&
-        brandsRestingOnly.n === entries.length &&
+        overall.k === k &&
+        overall.n === entries.length &&
         byCategory.k === k &&
         byCategory.n === entries.length
       );
     },
-    { error: 'brandsRestingOnly must count the brandSupport entries, overall and per category' },
+    {
+      error:
+        'brandsAllNamingPagesDisclosed must count the brandSupport entries, overall and per category',
+    },
   )
+  .refine(leadPairHolds, {
+    error:
+      'leadPair is a pair of its question, on a disclosed page whenever a candidate there exists',
+  })
+  .refine(changedQuestionsHold, {
+    error:
+      'changedQuestions lists every question whose counts changed, largest change first, and is empty without a previous edition',
+  })
   .refine(
     (audit) =>
       audit.headline.pairsOnDisclosedPages.k ===

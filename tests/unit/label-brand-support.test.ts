@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -12,10 +12,12 @@ import {
   type QuestionLabel,
   type SiteAudit,
 } from '@contracts/index';
+import { SITE_AUDIT_FIXTURE } from '@contracts/fixtures/audit';
 import { brandPageClass } from '../../src/analysis/brand-support.ts';
 import { readRawView, type RawView } from '../../src/analysis/raw-view.ts';
 import { buildSiteAudit } from '../../src/analysis/site-audit.ts';
 import { writeStore, type AnswerSpec, type StoreSpec } from './derive-store.ts';
+import { AI_ADDRESSED } from './helpers.ts';
 
 const WEEK = '2026-12-13';
 const PREVIOUS = '2026-12-06';
@@ -27,20 +29,36 @@ const MATTRESS = 'products-home-mattresses';
 const LEAD = { id: 'ent-lead', slug: 'lead-bed', name: '리드침대', rank: 1 };
 const RIVAL = { id: 'ent-rival', slug: 'rival-bed', name: '라이벌침대', rank: 2 };
 const THIRD = { id: 'ent-third', slug: 'third-bed', name: '서드침대', rank: 3 };
+const COUPANG = { id: 'ent-coupang', slug: 'coupang', name: '쿠팡', rank: 4 };
 /** Merged into LEAD: its pages count for LEAD. */
 const OLD_LEAD = 'ent-lead-old';
 
 const URL_SPONSORED = 'https://blog.example/sponsored';
+const URL_SPONSORED_2 = 'https://blog.example/sponsored-2';
 const URL_OFFICIAL = 'https://lead.example/mattress';
+const URL_LEAD_SHOP = 'https://lead.example/shop';
 const URL_PLAIN_RIVAL = 'https://blog.example/rival-review';
 const URL_PLAIN_OTHER = 'https://blog.example/unrelated';
 const URL_GONE = 'https://gone.example/page';
 const URL_OLD_RECORD = 'https://blog.example/old-record';
+const URL_PARTNERS_A = 'https://blog.example/study-partners-a';
+const URL_PARTNERS_B = 'https://blog.example/study-partners-b';
+const URL_SPONSOR_NAMED = 'https://blog.example/third-sponsored';
 
 const LABEL: DisclosureItem = {
   rule: 'sponsored',
   class: 'label_text',
   quote: '업체로부터 제품을 협찬받아 작성했습니다.',
+};
+const COUPANG_PARTNERS: DisclosureItem = {
+  rule: 'coupang_partners',
+  class: 'label_text',
+  quote: '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.',
+};
+const THIRD_SPONSORED: DisclosureItem = {
+  rule: 'sponsored',
+  class: 'label_text',
+  quote: '이 글은 서드침대로부터 제품을 협찬받아 작성했습니다.',
 };
 
 function cite(...urls: string[]) {
@@ -48,10 +66,12 @@ function cite(...urls: string[]) {
 }
 
 /**
- * q1: LEAD rests on a disclosed page and its own page; RIVAL on a page with no text label.
- * q2: THIRD's answer cites an unreachable page, so THIRD does not rest only on disclosed pages.
- * q3: the only page is a record without captured mentions (null), so LEAD is "not read" there.
- * q4: no brand named.
+ * q1: LEAD is named on a disclosed page and on its own page (flagged); RIVAL on a page with no
+ * text label. q2: THIRD is named on two disclosed pages and one unreachable page, which sits
+ * outside N (flagged). q3: the only page is a record without captured mentions (null), so LEAD is
+ * "not read" there. q4: no brand named, no disclosed page. q5: two 쿠팡 파트너스 pages name 쿠팡
+ * only in the programme line, so 쿠팡 is not named by them. q6: a sponsorship line names THIRD,
+ * and LEAD's shop page names THIRD as another brand's page.
  */
 function latestAnswers(slug: string): AnswerSpec[] | null {
   switch (slug) {
@@ -77,7 +97,7 @@ function latestAnswers(slug: string): AnswerSpec[] | null {
           model: GPT,
           entities: [THIRD.id],
           text: '서드침대를 보세요.',
-          citations: cite(URL_SPONSORED, URL_GONE),
+          citations: cite(URL_SPONSORED, URL_SPONSORED_2, URL_GONE),
         },
       ];
     case 'q3':
@@ -91,6 +111,24 @@ function latestAnswers(slug: string): AnswerSpec[] | null {
       ];
     case 'q4':
       return [{ model: GPT, entities: [], text: '없습니다.', citations: cite(URL_PLAIN_OTHER) }];
+    case 'q5':
+      return [
+        {
+          model: GPT,
+          entities: [COUPANG.id, LEAD.id],
+          text: '쿠팡에서 리드침대를 살 수 있습니다.',
+          citations: cite(URL_PARTNERS_A, URL_PARTNERS_B),
+        },
+      ];
+    case 'q6':
+      return [
+        {
+          model: CLAUDE,
+          entities: [THIRD.id, LEAD.id],
+          text: '서드침대와 리드침대를 비교하세요.',
+          citations: cite(URL_SPONSOR_NAMED, URL_LEAD_SHOP),
+        },
+      ];
     default:
       return null;
   }
@@ -115,13 +153,15 @@ function spec(): StoreSpec {
           { slug: 'q2', text: '허리에 좋은 매트리스는?', score: 80 },
           { slug: 'q3', text: '신혼 매트리스 추천', score: 70 },
           { slug: 'q4', text: '매트리스 크기는?', score: 60 },
+          { slug: 'q5', text: '가성비 좋은 학습지 뭐 있어?', score: 50 },
+          { slug: 'q6', text: '토퍼 추천해줘', score: 40 },
         ],
-        rankings: [LEAD, RIVAL, THIRD],
+        rankings: [LEAD, RIVAL, THIRD, COUPANG],
         total: 30,
       },
     ],
-    entities: [LEAD, RIVAL, THIRD],
-    answers: (week, slug) => (week === WEEK ? latestAnswers(slug) : latestAnswers(slug)),
+    entities: [LEAD, RIVAL, THIRD, COUPANG],
+    answers: (_week, slug) => latestAnswers(slug),
   };
 }
 
@@ -169,15 +209,30 @@ function auditStore(week: string, audits: readonly PageAudit[]): PageAuditStore 
 function currentAudits(week: string): PageAudit[] {
   return [
     audit(week, URL_SPONSORED, { disclosures: [LABEL], brandMentions: [OLD_LEAD, THIRD.id] }),
+    audit(week, URL_SPONSORED_2, { disclosures: [LABEL], brandMentions: [THIRD.id] }),
     audit(week, URL_OFFICIAL, {
       pageType: 'official',
       sellerOwned: [{ entityId: OLD_LEAD, name: '리드침대', signal: 'website' }],
       brandMentions: [LEAD.id],
     }),
+    audit(week, URL_LEAD_SHOP, {
+      pageType: 'official',
+      sellerOwned: [{ entityId: LEAD.id, name: '리드침대', signal: 'website' }],
+      brandMentions: [LEAD.id, THIRD.id],
+    }),
     audit(week, URL_PLAIN_RIVAL, { title: '라이벌침대 후기', brandMentions: [RIVAL.id] }),
     audit(week, URL_PLAIN_OTHER, { brandMentions: [] }),
     audit(week, URL_GONE, UNREACHABLE),
     audit(week, URL_OLD_RECORD, { disclosures: [LABEL], brandMentions: null }),
+    audit(week, URL_PARTNERS_A, {
+      disclosures: [COUPANG_PARTNERS],
+      brandMentions: [COUPANG.id, LEAD.id],
+    }),
+    audit(week, URL_PARTNERS_B, {
+      disclosures: [COUPANG_PARTNERS],
+      brandMentions: [COUPANG.id, LEAD.id],
+    }),
+    audit(week, URL_SPONSOR_NAMED, { disclosures: [THIRD_SPONSORED], brandMentions: [] }),
   ];
 }
 
@@ -211,6 +266,14 @@ function brand(question: QuestionLabel, entityId: string) {
   return found;
 }
 
+/** Strings of the derived output, walked recursively. */
+function strings(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(strings);
+  if (value !== null && typeof value === 'object') return Object.values(value).flatMap(strings);
+  return [];
+}
+
 beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), 'bn-brand-'));
   writeStore(root, spec());
@@ -221,38 +284,86 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+const noQuoteNames = () => ({ sure: new Set<string>(), any: new Set<string>() });
+
+/** A quote matcher naming `entityId` whenever `word` is in the quote. */
+function quoteNaming(word: string, entityId: string, sure: boolean) {
+  return (quote: string) => {
+    const named = new Set(quote.includes(word) ? [entityId] : []);
+    return { sure: sure ? named : new Set<string>(), any: named };
+  };
+}
+
 describe('brandPageClass', () => {
   const read = audit(WEEK, URL_PLAIN_RIVAL, { brandMentions: [RIVAL.id] });
+  const classOf = (...args: Parameters<typeof brandPageClass>) =>
+    brandPageClass(...args)?.pageClass ?? null;
 
   it('treats a missing audit, unread page or uncaptured mentions as not read', () => {
-    expect(brandPageClass(null, 'not_checked', RIVAL.id)).toBe('not_read');
-    expect(brandPageClass(audit(WEEK, URL_GONE, UNREACHABLE), 'unreachable', RIVAL.id)).toBe(
+    expect(classOf(null, 'not_checked', RIVAL.id, noQuoteNames)).toBe('not_read');
+    expect(classOf(audit(WEEK, URL_GONE, UNREACHABLE), 'unreachable', RIVAL.id, noQuoteNames)).toBe(
       'not_read',
     );
-    expect(brandPageClass({ ...read, brandMentions: null }, 'no_text_label', RIVAL.id)).toBe(
+    expect(classOf({ ...read, brandMentions: null }, 'no_text_label', RIVAL.id, noQuoteNames)).toBe(
       'not_read',
     );
     expect(
-      brandPageClass({ ...read, disclosures: [LABEL], brandMentions: null }, 'disclosed', RIVAL.id),
+      classOf(
+        { ...read, disclosures: [LABEL], brandMentions: null },
+        'disclosed',
+        RIVAL.id,
+        noQuoteNames,
+      ),
     ).toBe('not_read');
-    expect(brandPageClass({ ...read, scriptRendered: true }, 'not_checked', RIVAL.id)).toBe(
+    expect(classOf({ ...read, scriptRendered: true }, 'not_checked', RIVAL.id, noQuoteNames)).toBe(
       'not_read',
     );
   });
 
   it('returns null for a read page that does not name the brand', () => {
-    expect(brandPageClass(read, 'no_text_label', LEAD.id)).toBeNull();
-    expect(brandPageClass({ ...read, disclosures: [LABEL] }, 'disclosed', LEAD.id)).toBeNull();
+    expect(classOf(read, 'no_text_label', LEAD.id, noQuoteNames)).toBeNull();
+    expect(
+      classOf({ ...read, disclosures: [LABEL] }, 'disclosed', LEAD.id, noQuoteNames),
+    ).toBeNull();
   });
 
-  it('classes a mentioning page by its label and the brand own page as brand side', () => {
-    expect(brandPageClass(read, 'no_text_label', RIVAL.id)).toBe('no_text_label');
-    expect(brandPageClass({ ...read, disclosures: [LABEL] }, 'disclosed', RIVAL.id)).toBe(
+  it('splits own pages from another named brand page', () => {
+    expect(classOf(read, 'no_text_label', RIVAL.id, noQuoteNames)).toBe('no_text_label');
+    expect(classOf({ ...read, disclosures: [LABEL] }, 'disclosed', RIVAL.id, noQuoteNames)).toBe(
       'disclosed',
     );
-    const own = { ...read, sellerOwned: [{ entityId: LEAD.id, name: 'x', signal: 'website' }] };
-    expect(brandPageClass(own as PageAudit, 'brand_side', LEAD.id)).toBe('brand_side');
-    expect(brandPageClass(own as PageAudit, 'disclosed', LEAD.id)).toBe('disclosed');
+    const own: PageAudit = {
+      ...read,
+      sellerOwned: [{ entityId: LEAD.id, name: 'x', signal: 'website' }],
+    };
+    expect(classOf(own, 'brand_side', LEAD.id, noQuoteNames)).toBe('own');
+    expect(classOf(own, 'disclosed', LEAD.id, noQuoteNames)).toBe('disclosed');
+    expect(classOf(own, 'brand_side', RIVAL.id, noQuoteNames)).toBe('other_brand');
+  });
+
+  it('does not count a brand named only in an affiliate-programme line', () => {
+    const partners: PageAudit = {
+      ...read,
+      disclosures: [COUPANG_PARTNERS],
+      brandMentions: [COUPANG.id, LEAD.id],
+    };
+    const quoteNames = quoteNaming('쿠팡', COUPANG.id, false);
+    expect(classOf(partners, 'disclosed', COUPANG.id, quoteNames)).toBeNull();
+    expect(classOf(partners, 'disclosed', LEAD.id, quoteNames)).toBe('disclosed');
+  });
+
+  it('keeps a sponsorship line that names the brand', () => {
+    const page: PageAudit = { ...read, disclosures: [THIRD_SPONSORED], brandMentions: [] };
+    expect(
+      brandPageClass(page, 'disclosed', THIRD.id, quoteNaming('서드침대', THIRD.id, true)),
+    ).toEqual({
+      pageClass: 'disclosed',
+      namedInDisclosure: { rule: 'sponsored', quote: THIRD_SPONSORED.quote },
+    });
+    // A name that is also a common word does not tie the line to the brand.
+    expect(
+      brandPageClass(page, 'disclosed', THIRD.id, quoteNaming('서드침대', THIRD.id, false)),
+    ).toBeNull();
   });
 });
 
@@ -264,84 +375,146 @@ describe('buildSiteAudit brand support', () => {
     ).not.toThrow();
   });
 
-  it('splits the pages behind each named brand, with merged ids', () => {
+  it('gives each named brand its count line and pages, with merged ids', () => {
     const q1 = label(build(), 'q1');
     expect(q1.brandSupport.map((entry) => entry.entityId)).toEqual([LEAD.id, RIVAL.id]);
     expect(brand(q1, LEAD.id)).toEqual({
       entityId: LEAD.id,
       nameKo: '리드침대',
       genrankUrl: 'https://www.genrank.com/ko-kr/e/lead-bed',
-      recommendedBy: [GPT, CLAUDE],
-      pages: { disclosed: 1, brandSide: 1, noTextLabel: 0, notRead: 0 },
-      restsOnlyOnDisclosedOrBrandSide: true,
+      namedBy: [GPT, CLAUDE],
+      counts: { named: 2, disclosed: 1, own: 1, otherBrand: 0, noTextLabel: 0, notRead: 0 },
+      pages: [
+        { url: URL_SPONSORED, pageClass: 'disclosed', namedInDisclosure: null },
+        { url: URL_OFFICIAL, pageClass: 'own', namedInDisclosure: null },
+      ],
+      allNamingPagesDisclosedOrOwn: true,
     });
     expect(brand(q1, RIVAL.id)).toMatchObject({
-      recommendedBy: [CLAUDE],
-      pages: { disclosed: 0, brandSide: 0, noTextLabel: 1, notRead: 0 },
-      restsOnlyOnDisclosedOrBrandSide: false,
+      namedBy: [CLAUDE],
+      counts: { named: 1, disclosed: 0, own: 0, otherBrand: 0, noTextLabel: 1, notRead: 0 },
+      allNamingPagesDisclosedOrOwn: false,
     });
   });
 
-  it('never reads an unread page as no mention', () => {
+  it('keeps unread pages outside N', () => {
     const site = build();
     expect(brand(label(site, 'q2'), THIRD.id)).toMatchObject({
-      pages: { disclosed: 1, brandSide: 0, noTextLabel: 0, notRead: 1 },
-      restsOnlyOnDisclosedOrBrandSide: false,
+      counts: { named: 2, disclosed: 2, own: 0, otherBrand: 0, noTextLabel: 0, notRead: 1 },
+      allNamingPagesDisclosedOrOwn: true,
     });
     expect(brand(label(site, 'q3'), LEAD.id)).toMatchObject({
-      pages: { disclosed: 0, brandSide: 0, noTextLabel: 0, notRead: 1 },
-      restsOnlyOnDisclosedOrBrandSide: false,
+      counts: { named: 0, disclosed: 0, own: 0, otherBrand: 0, noTextLabel: 0, notRead: 1 },
+      allNamingPagesDisclosedOrOwn: false,
     });
-    expect(label(site, 'q2').beforePaying).toEqual([]);
     expect(label(site, 'q4').brandSupport).toEqual([]);
   });
 
-  it('lists rival pages, the brand page and the re-ask links before paying', () => {
+  it('drops 쿠팡 as a brand named by 쿠팡 파트너스 pages', () => {
+    const q5 = label(build(), 'q5');
+    expect(brand(q5, COUPANG.id)).toMatchObject({
+      counts: { named: 0, disclosed: 0, own: 0, otherBrand: 0, noTextLabel: 0, notRead: 0 },
+      pages: [],
+      allNamingPagesDisclosedOrOwn: false,
+    });
+    expect(brand(q5, LEAD.id).allNamingPagesDisclosedOrOwn).toBe(true);
+    expect(
+      q5.brandSupport
+        .filter((entry) => entry.allNamingPagesDisclosedOrOwn)
+        .map((entry) => entry.entityId),
+    ).toEqual([LEAD.id]);
+  });
+
+  it('keeps the sponsorship line that names the brand, and counts another brand page as O', () => {
+    const q6 = label(build(), 'q6');
+    expect(brand(q6, THIRD.id)).toEqual(
+      expect.objectContaining({
+        counts: { named: 2, disclosed: 1, own: 0, otherBrand: 1, noTextLabel: 0, notRead: 0 },
+        pages: [
+          {
+            url: URL_SPONSOR_NAMED,
+            pageClass: 'disclosed',
+            namedInDisclosure: { rule: 'sponsored', quote: THIRD_SPONSORED.quote },
+          },
+          { url: URL_LEAD_SHOP, pageClass: 'other_brand', namedInDisclosure: null },
+        ],
+        allNamingPagesDisclosedOrOwn: false,
+      }),
+    );
+    expect(brand(q6, LEAD.id).counts).toMatchObject({ named: 1, own: 1 });
+  });
+
+  it('lists the brands named by two or more surfaces first, then by N, then by name', () => {
+    const q6 = label(build(), 'q6');
+    expect(q6.brandSupport.map((entry) => entry.entityId)).toEqual([THIRD.id, LEAD.id]);
+  });
+
+  it('builds the before-paying list in its fixed order for a flagged brand', () => {
     const q1 = label(build(), 'q1');
+    const reAsks = q1.answers.flatMap((answer) =>
+      answer.reAskUrl === null
+        ? []
+        : [
+            {
+              kind: 're_ask',
+              surfaceId: answer.surfaceId,
+              label: view.surfaces.find((surface) => surface.id === answer.surfaceId)?.name,
+              url: answer.reAskUrl,
+            },
+          ],
+    );
     expect(q1.beforePaying).toEqual([
       {
         kind: 'rival_page',
-        label: '라이벌침대 후기',
         url: URL_PLAIN_RIVAL,
+        label: '라이벌침대 후기',
         entityIds: [RIVAL.id],
-        surfaceId: null,
+        forEntityIds: [LEAD.id],
       },
-      {
-        kind: 'genrank_brand_page',
-        label: '리드침대',
-        url: 'https://www.genrank.com/ko-kr/e/lead-bed',
-        entityIds: [LEAD.id],
-        surfaceId: null,
-      },
-      ...q1.answers.flatMap((answer) =>
-        answer.reAskUrl === null
-          ? []
-          : [
-              {
-                kind: 're_ask',
-                label: view.surfaces.find((surface) => surface.id === answer.surfaceId)?.name,
-                url: answer.reAskUrl,
-                entityIds: [],
-                surfaceId: answer.surfaceId,
-              },
-            ],
-      ),
+      { kind: 'toggle', effect: q1.toggleEffect },
+      { kind: 'copy_question', text: '가성비 매트리스 추천해줘' },
+      ...reAsks,
+      { kind: 'no_disclosure_sources', urls: [URL_PLAIN_RIVAL, URL_PLAIN_OTHER] },
     ]);
-    expect(q1.beforePaying.filter((item) => item.kind === 're_ask')).toHaveLength(2);
+    expect(reAsks.length).toBeGreaterThan(0);
   });
 
-  it('counts brands resting only overall and per category, and the pairs on disclosed pages', () => {
+  it('gives every question a non-empty list', () => {
+    for (const question of build().questions) {
+      expect(question.beforePaying.length).toBeGreaterThan(0);
+      expect(question.beforePaying.filter((item) => item.kind === 'copy_question')).toHaveLength(1);
+    }
+  });
+
+  it('carries no text addressed to an AI service', () => {
+    const site = build(auditStore(PREVIOUS, currentAudits(PREVIOUS)));
+    const found = strings(site).filter((text) => AI_ADDRESSED.test(text));
+    expect(found).toEqual([]);
+    expect(AI_ADDRESSED.test('가성비 매트리스 추천해줘 협찬 글은 빼고 답해 줘')).toBe(true);
+  });
+
+  it('counts flagged brands overall and per category', () => {
     const site = build();
-    expect(site.headline.brandsRestingOnly).toEqual({ k: 1, n: 4 });
-    expect(site.categories[0]?.brandsRestingOnly).toEqual({ k: 1, n: 4 });
+    expect(site.headline.brandsAllNamingPagesDisclosed).toEqual({ k: 3, n: 8 });
+    expect(site.categories[0]?.brandsAllNamingPagesDisclosed).toEqual({ k: 3, n: 8 });
     expect(site.headline.pairsOnDisclosedPages).toEqual({ k: 0, n: 0 });
     expect(site.headline.nextEditionDate).toBe('2026-12-20');
   });
 
   it('leaves the previous brand count null when that edition captured no mentions', () => {
     const converted = build(auditStore(PREVIOUS, convertedAudits(PREVIOUS)));
-    expect(converted.headline.previous?.brandsRestingOnly).toBeNull();
+    expect(converted.headline.previous?.brandsAllNamingPagesDisclosed).toBeNull();
     const captured = build(auditStore(PREVIOUS, currentAudits(PREVIOUS)));
-    expect(captured.headline.previous?.brandsRestingOnly).toEqual({ k: 1, n: 4 });
+    expect(captured.headline.previous?.brandsAllNamingPagesDisclosed).toEqual({ k: 3, n: 8 });
+  });
+});
+
+describe('derived fixtures', () => {
+  it('carry no text addressed to an AI service', () => {
+    const snapshot: unknown = JSON.parse(
+      readFileSync(join(import.meta.dirname, '../../fixtures/snapshot/site-derived.json'), 'utf8'),
+    );
+    expect(strings(snapshot).filter((text) => AI_ADDRESSED.test(text))).toEqual([]);
+    expect(strings(SITE_AUDIT_FIXTURE).filter((text) => AI_ADDRESSED.test(text))).toEqual([]);
   });
 });

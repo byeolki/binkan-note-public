@@ -623,6 +623,7 @@ export function assembleSite(inputs: DeriveInputs, options: DeriveOptions = {}):
       current: audits.current,
       previous: audits.previous,
       keeperOf: site.keeperOf,
+      aliasesOf: (id) => entityAliases(inputs.raw, id),
     },
     options.onUnplacedPair === undefined ? {} : { onUnplacedPair: options.onUnplacedPair },
   );
