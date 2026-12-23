@@ -693,6 +693,54 @@ export interface ToggleEffect {
   pages: number;
 }
 /**
+ * How a cited page bears on one recommended brand: `disclosed` (the page's label class is
+ * `disclosed`), `brand_side` (a seller match with this brand), `no_text_label` (read, mentions the
+ * brand, no text disclosure found; affiliate-link-only pages and other brands' pages land here),
+ * `not_read` (not read by the Korean text rules, or its brand mentions were not captured, so
+ * whether it mentions the brand is unknown).
+ */
+export type BrandSupportClass = 'disclosed' | 'brand_side' | 'no_text_label' | 'not_read';
+/** Pages cited by the answers that name the brand, per `BrandSupportClass`. */
+export interface BrandSupportPages {
+  disclosed: number;
+  brandSide: number;
+  noTextLabel: number;
+  notRead: number;
+}
+/**
+ * What one brand an answer names rests on: the pages cited by the answers naming it that mention
+ * it (or are its own pages), by class, plus the cited pages whose mentions are unknown.
+ * `restsOnlyOnDisclosedOrBrandSide` is true exactly when `disclosed + brandSide > 0` and
+ * `noTextLabel` and `notRead` are both 0: an unread page might mention the brand without a
+ * disclosure, so it never counts as "no mention".
+ */
+export interface BrandSupport {
+  entityId: EntityId;
+  nameKo: string;
+  /** The brand's GenRank.com page, `https://www.genrank.com/ko-kr/e/{slug}`. */
+  genrankUrl: string;
+  /** Surfaces whose answer names the brand, in panel order. */
+  recommendedBy: SurfaceId[];
+  pages: BrandSupportPages;
+  restsOnlyOnDisclosedOrBrandSide: boolean;
+}
+/**
+ * One thing to open before paying, built from the result for a brand that rests only on
+ * disclosed or brand-side pages: `rival_page` (a cited `no_text_label` page that mentions another
+ * brand named in the question), `genrank_brand_page` (that brand's GenRank.com page), `re_ask`
+ * (a surface's re-ask link). `label` is the page title or domain, the brand name, or the surface
+ * name; `entityIds` are the rivals the page mentions, or the brand of a brand page; empty for
+ * `re_ask`. `surfaceId` is set exactly for `re_ask`.
+ */
+export type BeforePayingKind = 'rival_page' | 'genrank_brand_page' | 're_ask';
+export interface BeforePayingItem {
+  kind: BeforePayingKind;
+  label: string;
+  url: string;
+  entityIds: EntityId[];
+  surfaceId: SurfaceId | null;
+}
+/**
  * The ingredient label of one question for one week. `rows` lists all six classes in
  * `AuditLabelClass` order and sums to `pagesCited`; `sources` arrive in display order;
  * `copiedPairs` equals `pairs.length`. `previous` holds the previous edition's counts, or null
@@ -713,6 +761,10 @@ export interface QuestionLabel {
   answers: AnswerView[];
   sources: AuditSource[];
   pairs: CopiedPair[];
+  /** Every brand an answer names, in first-named order. */
+  brandSupport: BrandSupport[];
+  /** Empty when no brand rests only on disclosed or brand-side pages. */
+  beforePaying: BeforePayingItem[];
 }
 /**
  * One category's audit. `answersCitingDisclosed`: k = answers citing at least one `disclosed`
@@ -730,12 +782,17 @@ export interface CategoryAudit {
   answersCitingDisclosed: Count;
   blogCommunityDisclosed: Count;
   copiedPairs: number;
+  /** k = brand entries resting only on disclosed or brand-side pages, n = brand entries (per question). */
+  brandsRestingOnly: Count;
 }
 /** The headline numbers of an earlier edition, for the change line. */
 export interface HeadlinePrevious {
   week: WeekStart;
   answersCitingDisclosed: Count;
   copiedPairs: number;
+  /** Null when that edition captured no brand mentions (records converted from the kill test). */
+  brandsRestingOnly: Count | null;
+  pairsOnDisclosedPages: Count;
 }
 /**
  * The two landing numbers (design Amendment 5). Categories arrive purchase categories first.
@@ -749,6 +806,12 @@ export interface Headline {
   copiedPairs: { total: number; bySurface: { surfaceId: SurfaceId; pairs: number }[] };
   previous: HeadlinePrevious | null;
   newDisclosedPages: number | null;
+  /** Over every question's `brandSupport`: k resting only on disclosed or brand-side pages, n entries. */
+  brandsRestingOnly: Count;
+  /** k = copied pairs whose page is `disclosed`, n = all copied pairs. */
+  pairsOnDisclosedPages: Count;
+  /** The Sunday after the edition week (`week` + 7 days), when the next sealed edition starts. */
+  nextEditionDate: string;
 }
 export interface SiteAudit {
   week: WeekStart;

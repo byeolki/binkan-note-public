@@ -3,7 +3,7 @@
  * category and the two headline numbers, from the raw answers and the stored page audits. Reads
  * only the audit records (flags, short quotes and paired sentences); page text never exists here.
  */
-import { AUDIT_LABEL_CLASSES } from '@contracts/audit-schemas.ts';
+import { AUDIT_LABEL_CLASSES, weekAfter } from '@contracts/audit-schemas.ts';
 import type {
   AnswerView,
   AuditSource,
@@ -23,6 +23,7 @@ import type {
   WeekStart,
 } from '@contracts/types.ts';
 import { findPairedSentence, answerSentences } from './answer-sentences.ts';
+import { buildBeforePaying, buildBrandSupport } from './brand-support.ts';
 import { PURCHASE_CATEGORY_KEYS } from './data/purchase-categories.ts';
 import { genrankUrl } from './genrank-url.ts';
 import { pageLabel, type PageLabel } from './audit/label-class.ts';
@@ -64,6 +65,7 @@ interface CitingAnswer {
 interface EditionContext {
   week: WeekStart;
   store: PageAuditStore;
+  view: RawView;
   surfaces: readonly Surface[];
   keeperOf: (id: EntityId) => EntityId;
   options: SiteAuditOptions;
@@ -85,6 +87,7 @@ interface Edition {
   week: WeekStart;
   categories: CategoryEdition[];
   citedUrls: ReadonlySet<string>;
+  hasBrandMentions: boolean;
 }
 
 function citedUrlsOf(response: AnsweredResponse): string[] {
@@ -145,6 +148,28 @@ function labelOf(context: EditionContext, url: string, named: ReadonlySet<Entity
     entityId: context.keeperOf(match.entityId),
   }));
   return pageLabel({ ...audit, sellerOwned }, named);
+}
+
+/** The audit with seller matches and brand mentions merged to keeper ids, as answers name them. */
+function keeperAuditOf(context: EditionContext, url: string): PageAudit | null {
+  const audit = auditOf(context, url);
+  if (audit === null) return null;
+  return {
+    ...audit,
+    sellerOwned: audit.sellerOwned.map((match) => ({
+      ...match,
+      entityId: context.keeperOf(match.entityId),
+    })),
+    brandMentions:
+      audit.brandMentions === null
+        ? null
+        : [...new Set(audit.brandMentions.map((id) => context.keeperOf(id)))],
+  };
+}
+
+function brandRef(context: EditionContext, id: EntityId) {
+  const known = context.view.entityNames.get(id);
+  return { nameKo: known?.name ?? id, genrankUrl: genrankUrl('e', known?.slug ?? id) };
 }
 
 function classify(
@@ -319,6 +344,15 @@ function buildQuestion(
   const views = marked.map((answer) => answer.view);
   const pairs = marked.flatMap((answer) => answer.pairs);
   const rows = labelRows([...classes.values()].map((pageClass) => pageClass.labelClass));
+  const brandInputs = {
+    answers,
+    sources,
+    auditOf: (url: string) => keeperAuditOf(context, url),
+    brandRef: (id: EntityId) => brandRef(context, id),
+    surfaceName: (id: SurfaceId) =>
+      context.surfaces.find((surface) => surface.id === id)?.name ?? id,
+  };
+  const brandSupport = buildBrandSupport(brandInputs);
   const label: QuestionLabel = {
     questionSlug: question.slug,
     questionText: text,
@@ -340,6 +374,8 @@ function buildQuestion(
     answers: [...views].sort(byEvidence),
     sources,
     pairs,
+    brandSupport,
+    beforePaying: buildBeforePaying(brandInputs, brandSupport, views),
   };
   const audited = [...classes.keys()].some((url) => auditOf(context, url) !== null);
   return { label, answers, audited };
@@ -406,9 +442,34 @@ function buildCategory(
       answersCitingDisclosed: answersCitingDisclosed(questions),
       blogCommunityDisclosed: blogCommunityDisclosed(context, classes),
       copiedPairs: questions.reduce((sum, question) => sum + question.label.copiedPairs, 0),
+      brandsRestingOnly: brandsRestingOnly(questions.map((question) => question.label)),
     },
     questions,
   };
+}
+
+function brandsRestingOnly(labels: readonly QuestionLabel[]): Count {
+  const entries = labels.flatMap((label) => label.brandSupport);
+  return {
+    k: entries.filter((brand) => brand.restsOnlyOnDisclosedOrBrandSide).length,
+    n: entries.length,
+  };
+}
+
+function editionLabels(edition: Edition): QuestionLabel[] {
+  return edition.categories.flatMap((category) =>
+    category.questions.map((question) => question.label),
+  );
+}
+
+function pairsOnDisclosedPages(edition: Edition): Count {
+  const pairs = editionLabels(edition).flatMap((label) => label.pairs);
+  return { k: pairs.filter((pair) => pair.pageDisclosed).length, n: pairs.length };
+}
+
+/** Whether any audit of the store captured brand mentions; converted kill-test records did not. */
+function hasBrandMentions(store: PageAuditStore): boolean {
+  return store.all().some((audit) => audit.brandMentions !== null);
 }
 
 function share(count: Count): number {
@@ -431,6 +492,7 @@ function buildEdition(
   const context: EditionContext = {
     week,
     store,
+    view: inputs.view,
     surfaces: inputs.view.surfaces,
     keeperOf: inputs.keeperOf,
     options,
@@ -450,7 +512,7 @@ function buildEdition(
       category.questions.flatMap((question) => question.answers.flatMap((a) => a.citedUrls)),
     ),
   );
-  return { week, categories, citedUrls };
+  return { week, categories, citedUrls, hasBrandMentions: hasBrandMentions(store) };
 }
 
 function sumCounts(counts: readonly Count[]): Count {
@@ -514,8 +576,15 @@ function buildHeadline(
               previous.categories.map((category) => category.audit.answersCitingDisclosed),
             ),
             copiedPairs: totalPairs(previous),
+            brandsRestingOnly: previous.hasBrandMentions
+              ? brandsRestingOnly(editionLabels(previous))
+              : null,
+            pairsOnDisclosedPages: pairsOnDisclosedPages(previous),
           },
     newDisclosedPages: newDisclosed,
+    brandsRestingOnly: brandsRestingOnly(editionLabels(current)),
+    pairsOnDisclosedPages: pairsOnDisclosedPages(current),
+    nextEditionDate: weekAfter(current.week),
   };
 }
 

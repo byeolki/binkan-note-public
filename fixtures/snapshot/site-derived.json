@@ -11072,9 +11072,26 @@
           "k": 1,
           "n": 20
         },
-        "copiedPairs": 1
+        "copiedPairs": 1,
+        "brandsRestingOnly": {
+          "k": 1,
+          "n": 19
+        },
+        "pairsOnDisclosedPages": {
+          "k": 1,
+          "n": 1
+        }
       },
-      "newDisclosedPages": 2
+      "newDisclosedPages": 2,
+      "brandsRestingOnly": {
+        "k": 1,
+        "n": 20
+      },
+      "pairsOnDisclosedPages": {
+        "k": 3,
+        "n": 5
+      },
+      "nextEditionDate": "2026-12-20"
     },
     "categories": [
       {
@@ -11118,7 +11135,11 @@
           "k": 3,
           "n": 7
         },
-        "copiedPairs": 5
+        "copiedPairs": 5,
+        "brandsRestingOnly": {
+          "k": 1,
+          "n": 2
+        }
       },
       {
         "categoryKey": "test-cafes",
@@ -11161,7 +11182,11 @@
           "k": 0,
           "n": 1
         },
-        "copiedPairs": 0
+        "copiedPairs": 0,
+        "brandsRestingOnly": {
+          "k": 0,
+          "n": 14
+        }
       },
       {
         "categoryKey": "test-desserts",
@@ -11204,7 +11229,11 @@
           "k": 0,
           "n": 0
         },
-        "copiedPairs": 0
+        "copiedPairs": 0,
+        "brandsRestingOnly": {
+          "k": 0,
+          "n": 4
+        }
       }
     ],
     "questions": [
@@ -11531,6 +11560,51 @@
             "jaccard": 0.82,
             "pageDisclosed": false
           }
+        ],
+        "brandSupport": [
+          {
+            "entityId": "ent-sleeplab",
+            "nameKo": "슬립랩",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/sleeplab",
+            "recommendedBy": ["google/gemini-new"],
+            "pages": {
+              "disclosed": 1,
+              "brandSide": 1,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": true
+          }
+        ],
+        "beforePaying": [
+          {
+            "kind": "genrank_brand_page",
+            "label": "슬립랩",
+            "url": "https://www.genrank.com/ko-kr/e/sleeplab",
+            "entityIds": ["ent-sleeplab"],
+            "surfaceId": null
+          },
+          {
+            "kind": "re_ask",
+            "label": "ChatGPT",
+            "url": "https://chatgpt.com/?q=%EA%B0%80%EC%84%B1%EB%B9%84+%EC%A2%8B%EC%9D%80+%EB%A7%A4%ED%8A%B8%EB%A6%AC%EC%8A%A4+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "entityIds": [],
+            "surfaceId": "openai/gpt"
+          },
+          {
+            "kind": "re_ask",
+            "label": "네이버 AI 브리핑",
+            "url": "https://search.naver.com/search.naver?query=%EA%B0%80%EC%84%B1%EB%B9%84+%EC%A2%8B%EC%9D%80+%EB%A7%A4%ED%8A%B8%EB%A6%AC%EC%8A%A4+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "entityIds": [],
+            "surfaceId": "serpapi/naver-ai-overview"
+          },
+          {
+            "kind": "re_ask",
+            "label": "Claude",
+            "url": "https://claude.ai/new?q=%EA%B0%80%EC%84%B1%EB%B9%84+%EC%A2%8B%EC%9D%80+%EB%A7%A4%ED%8A%B8%EB%A6%AC%EC%8A%A4+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "entityIds": [],
+            "surfaceId": "anthropic/claude"
+          }
         ]
       },
       {
@@ -11658,7 +11732,23 @@
             "jaccard": 0.72,
             "pageDisclosed": true
           }
-        ]
+        ],
+        "brandSupport": [
+          {
+            "entityId": "ent-cloudbed",
+            "nameKo": "포근침대",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/cloudbed",
+            "recommendedBy": ["openai/gpt"],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          }
+        ],
+        "beforePaying": []
       },
       {
         "questionSlug": "mattress-queen-size",
@@ -11748,7 +11838,9 @@
             "jaccard": 0.82,
             "pageDisclosed": false
           }
-        ]
+        ],
+        "brandSupport": [],
+        "beforePaying": []
       },
       {
         "questionSlug": "q-best",
@@ -12064,7 +12156,50 @@
             "citedBy": ["serpapi/google-ai-overview"]
           }
         ],
-        "pairs": []
+        "pairs": [],
+        "brandSupport": [
+          {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 1,
+              "noTextLabel": 0,
+              "notRead": 7
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          },
+          {
+            "entityId": "ent-rival",
+            "nameKo": "라이벌커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/rival-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 7
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          }
+        ],
+        "beforePaying": []
       },
       {
         "questionSlug": "q-premium",
@@ -12385,7 +12520,50 @@
             "citedBy": ["serpapi/google-ai-overview"]
           }
         ],
-        "pairs": []
+        "pairs": [],
+        "brandSupport": [
+          {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 1,
+              "noTextLabel": 0,
+              "notRead": 7
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          },
+          {
+            "entityId": "ent-rival",
+            "nameKo": "라이벌커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/rival-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 7
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          }
+        ],
+        "beforePaying": []
       },
       {
         "questionSlug": "q-dessert",
@@ -12701,7 +12879,70 @@
             "citedBy": ["serpapi/google-ai-overview"]
           }
         ],
-        "pairs": []
+        "pairs": [],
+        "brandSupport": [
+          {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 1,
+              "noTextLabel": 0,
+              "notRead": 7
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          },
+          {
+            "entityId": "ent-rival",
+            "nameKo": "라이벌커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/rival-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 7
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          },
+          {
+            "entityId": "ent-small",
+            "nameKo": "작은가게",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/small-shop",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 7
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          }
+        ],
+        "beforePaying": []
       },
       {
         "questionSlug": "q-study",
@@ -12943,7 +13184,63 @@
             "citedBy": ["serpapi/google-ai-overview"]
           }
         ],
-        "pairs": []
+        "pairs": [],
+        "brandSupport": [
+          {
+            "entityId": "ent-brand",
+            "nameKo": "구름다방",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/gureum",
+            "recommendedBy": ["openai/gpt", "anthropic/claude"],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          },
+          {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 1,
+              "noTextLabel": 0,
+              "notRead": 3
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          },
+          {
+            "entityId": "ent-rival",
+            "nameKo": "라이벌커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/rival-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 3
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          }
+        ],
+        "beforePaying": []
       },
       {
         "questionSlug": "q-out",
@@ -13037,7 +13334,50 @@
           }
         ],
         "sources": [],
-        "pairs": []
+        "pairs": [],
+        "brandSupport": [
+          {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          },
+          {
+            "entityId": "ent-other",
+            "nameKo": "다른제과",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          }
+        ],
+        "beforePaying": []
       },
       {
         "questionSlug": "q-quiet",
@@ -13167,7 +13507,50 @@
           }
         ],
         "sources": [],
-        "pairs": []
+        "pairs": [],
+        "brandSupport": [
+          {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          },
+          {
+            "entityId": "ent-rival",
+            "nameKo": "라이벌커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/rival-coffee",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          }
+        ],
+        "beforePaying": []
       },
       {
         "questionSlug": "q-gelato",
@@ -13297,7 +13680,50 @@
           }
         ],
         "sources": [],
-        "pairs": []
+        "pairs": [],
+        "brandSupport": [
+          {
+            "entityId": "ent-other",
+            "nameKo": "다른제과",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          },
+          {
+            "entityId": "ent-brand",
+            "nameKo": "구름다방",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/gureum",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          }
+        ],
+        "beforePaying": []
       },
       {
         "questionSlug": "q-cake",
@@ -13427,7 +13853,50 @@
           }
         ],
         "sources": [],
-        "pairs": []
+        "pairs": [],
+        "brandSupport": [
+          {
+            "entityId": "ent-other",
+            "nameKo": "다른제과",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          },
+          {
+            "entityId": "ent-brand",
+            "nameKo": "구름다방",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/gureum",
+            "recommendedBy": [
+              "openai/gpt",
+              "serpapi/naver-ai-overview",
+              "anthropic/claude",
+              "google/gemini-new",
+              "serpapi/google-ai-overview",
+              "serpapi/naver-ai-mode"
+            ],
+            "pages": {
+              "disclosed": 0,
+              "brandSide": 0,
+              "noTextLabel": 0,
+              "notRead": 0
+            },
+            "restsOnlyOnDisclosedOrBrandSide": false
+          }
+        ],
+        "beforePaying": []
       }
     ]
   }
