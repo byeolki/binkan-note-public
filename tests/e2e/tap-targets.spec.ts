@@ -1,18 +1,11 @@
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import type { DerivedSite, QuestionLabel } from '../../src/contracts/types.ts';
 import { landingChips } from '../../src/components/landing-result.ts';
 import { buildSite } from './astro-build.ts';
+import { serveFrom } from './serve-dir.ts';
 
 /*
  * Every standalone link or control on a phone has a tap area at least 44px high. A link inside a
@@ -269,14 +262,6 @@ const LONG_TITLES = [
   '자취방매트리스바꾼후기슈퍼싱글퀸사이즈비교하이브리드스프링매트리스구매가이드',
 ];
 const LONG_TEXT_WIDTHS = [320, 360, 390];
-const CONTENT_TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.woff2': 'font/woff2',
-};
 
 function withLongText(
   site: DerivedSite,
@@ -312,23 +297,6 @@ function withLongText(
     slug: target.questionSlug,
     isOnLanding: target === landingQuestion,
   };
-}
-
-async function serveFrom(page: Page, outDir: string): Promise<void> {
-  await page.route('**/*', async (route) => {
-    const decoded = decodeURIComponent(new URL(route.request().url()).pathname);
-    const path = join(outDir, decoded.endsWith('/') ? `${decoded}index.html` : decoded);
-    const file = existsSync(path) && statSync(path).isFile() ? path : join(path, 'index.html');
-    if (!existsSync(file)) {
-      await route.fulfill({ status: 404, body: '' });
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
-      body: readFileSync(file),
-    });
-  });
 }
 
 /** Every fold open, then the targets under 44px and any sideways scroll, each as a problem line. */
