@@ -6,6 +6,8 @@ import {
   SiteAuditSchema,
   loadRaw,
   normalizeAuditUrl,
+  type AuditLabelClass,
+  type AuditSource,
   type DisclosureItem,
   type PageAudit,
   type PageAuditStore,
@@ -13,7 +15,13 @@ import {
   type SiteAudit,
 } from '@contracts/index';
 import { SITE_AUDIT_FIXTURE } from '@contracts/fixtures/audit';
-import { brandPageClass } from '../../src/analysis/brand-support.ts';
+import {
+  MAX_RIVAL_PAGES,
+  brandPageClass,
+  buildBeforePaying,
+  buildBrandSupport,
+  type BrandAnswer,
+} from '../../src/analysis/brand-support.ts';
 import { readRawView, type RawView } from '../../src/analysis/raw-view.ts';
 import { buildSiteAudit } from '../../src/analysis/site-audit.ts';
 import { writeStore, type AnswerSpec, type StoreSpec } from './derive-store.ts';
@@ -341,6 +349,19 @@ describe('brandPageClass', () => {
     expect(classOf(own, 'brand_side', RIVAL.id, noQuoteNames)).toBe('other_brand');
   });
 
+  it('counts an own page that was not read as not read, not as own', () => {
+    const seller = [{ entityId: LEAD.id, name: 'x', signal: 'website' as const }];
+    const scriptRendered: PageAudit = {
+      ...read,
+      sellerOwned: seller,
+      scriptRendered: true,
+      textChars: 122,
+    };
+    const unreachable: PageAudit = { ...audit(WEEK, URL_GONE, UNREACHABLE), sellerOwned: seller };
+    expect(classOf(scriptRendered, 'brand_side', LEAD.id, noQuoteNames)).toBe('not_read');
+    expect(classOf(unreachable, 'brand_side', LEAD.id, noQuoteNames)).toBe('not_read');
+  });
+
   it('does not count a brand named only in an affiliate-programme line', () => {
     const partners: PageAudit = {
       ...read,
@@ -506,6 +527,164 @@ describe('buildSiteAudit brand support', () => {
     expect(converted.headline.previous?.brandsAllNamingPagesDisclosed).toBeNull();
     const captured = build(auditStore(PREVIOUS, currentAudits(PREVIOUS)));
     expect(captured.headline.previous?.brandsAllNamingPagesDisclosed).toEqual({ k: 3, n: 8 });
+  });
+});
+
+const URL_DIRECT_DISCLOSED = 'https://blog.example/direct-disclosed';
+const URL_DIRECT_OWN_LEAD = 'https://lead.example/direct';
+const URL_DIRECT_OWN_THIRD = 'https://third.example/direct';
+const URL_DIRECT_RIVAL = 'https://blog.example/direct-rival';
+const URL_DIRECT_THIRD = 'https://blog.example/direct-third';
+
+function directSource(url: string, labelClass: AuditLabelClass): AuditSource {
+  return {
+    url,
+    domain: new URL(url).hostname,
+    title: null,
+    labelClass,
+    notCheckedReason: labelClass === 'not_checked' ? 'script_rendered' : null,
+    pageType: 'blog',
+    publishDate: null,
+    stale: false,
+    disclosures: labelClass === 'disclosed' ? [LABEL] : [],
+    brandNames: [],
+    bannerImageCandidate: false,
+    citedBy: [GPT],
+  };
+}
+
+interface DirectPage {
+  url: string;
+  labelClass: AuditLabelClass;
+  audit: PageAudit;
+}
+
+function directPage(
+  url: string,
+  labelClass: AuditLabelClass,
+  fields: Partial<PageAudit> = {},
+): DirectPage {
+  const disclosures = labelClass === 'disclosed' ? [LABEL] : [];
+  return { url, labelClass, audit: audit(WEEK, url, { disclosures, ...fields }) };
+}
+
+function ownPage(url: string, entityId: string, fields: Partial<PageAudit> = {}): DirectPage {
+  return directPage(url, 'brand_side', {
+    pageType: 'official',
+    sellerOwned: [{ entityId, name: entityId, signal: 'website' }],
+    brandMentions: [entityId],
+    ...fields,
+  });
+}
+
+function directInputs(answers: readonly BrandAnswer[], pages: readonly DirectPage[]) {
+  const audits = new Map(pages.map((page) => [page.url, page.audit]));
+  return {
+    answers,
+    sources: pages.map((page) => directSource(page.url, page.labelClass)),
+    auditOf: (url: string) => audits.get(url) ?? null,
+    brandRef: (id: string) => ({ nameKo: id, genrankUrl: `https://www.genrank.com/ko-kr/e/${id}` }),
+    quoteNames: noQuoteNames,
+  };
+}
+
+function rivalItems(answers: readonly BrandAnswer[], pages: readonly DirectPage[]) {
+  const inputs = directInputs(answers, pages);
+  const brands = buildBrandSupport(inputs);
+  const items = buildBeforePaying(
+    {
+      ...inputs,
+      questionText: '가성비 매트리스 추천해줘',
+      rows: [],
+      toggleEffect: { sentences: 0, answers: 0, pages: 0 },
+      pairs: [],
+      views: [],
+      surfaceName: (id) => id,
+    },
+    brands,
+  );
+  return { brands, rivals: items.filter((item) => item.kind === 'rival_page') };
+}
+
+function answerOf(surfaceId: string, entityIds: readonly string[], pages: readonly DirectPage[]) {
+  return { surfaceId, entityIds: new Set(entityIds), citedUrls: pages.map((page) => page.url) };
+}
+
+describe('buildBrandSupport on direct inputs', () => {
+  it('keeps an unread own page in U, outside N, so the brand is not flagged', () => {
+    const pages = [
+      directPage(URL_DIRECT_DISCLOSED, 'disclosed', { brandMentions: [LEAD.id] }),
+      ownPage(URL_DIRECT_OWN_LEAD, LEAD.id, { scriptRendered: true, textChars: 122 }),
+    ];
+    const [lead] = buildBrandSupport(directInputs([answerOf(GPT, [LEAD.id], pages)], pages));
+    expect(lead).toMatchObject({
+      counts: { named: 1, disclosed: 1, own: 0, otherBrand: 0, noTextLabel: 0, notRead: 1 },
+      pages: [
+        { url: URL_DIRECT_DISCLOSED, pageClass: 'disclosed' },
+        { url: URL_DIRECT_OWN_LEAD, pageClass: 'not_read' },
+      ],
+      allNamingPagesDisclosedOrOwn: false,
+    });
+  });
+});
+
+describe('rival pages in the before-paying list', () => {
+  const flaggedLead = [
+    directPage(URL_DIRECT_DISCLOSED, 'disclosed', { brandMentions: [LEAD.id] }),
+    ownPage(URL_DIRECT_OWN_LEAD, LEAD.id),
+  ];
+
+  it(`stops at ${String(MAX_RIVAL_PAGES)} pages, in source order`, () => {
+    const rivalUrls = [1, 2, 3, 4, 5].map((n) => `https://blog.example/rival-${String(n)}`);
+    const pages = [
+      ...flaggedLead,
+      ...rivalUrls.map((url) => directPage(url, 'no_text_label', { brandMentions: [RIVAL.id] })),
+    ];
+    const { brands, rivals } = rivalItems([answerOf(GPT, [LEAD.id, RIVAL.id], pages)], pages);
+    expect(brands.find((entry) => entry.entityId === LEAD.id)?.allNamingPagesDisclosedOrOwn).toBe(
+      true,
+    );
+    expect(MAX_RIVAL_PAGES).toBe(3);
+    expect(rivals.map((item) => item.url)).toEqual(rivalUrls.slice(0, MAX_RIVAL_PAGES));
+  });
+
+  it('lists one page for two flagged brands, and drops a page naming only those brands', () => {
+    const pages = [
+      directPage(URL_DIRECT_DISCLOSED, 'disclosed', { brandMentions: [LEAD.id, THIRD.id] }),
+      ownPage(URL_DIRECT_OWN_LEAD, LEAD.id),
+      ownPage(URL_DIRECT_OWN_THIRD, THIRD.id),
+      directPage(URL_DIRECT_RIVAL, 'no_text_label', { brandMentions: [RIVAL.id] }),
+      directPage(URL_DIRECT_THIRD, 'no_text_label', { brandMentions: [LEAD.id, THIRD.id] }),
+    ];
+    const [disclosed, ownLead, ownThird, rival, both] = pages;
+    if (
+      disclosed === undefined ||
+      ownLead === undefined ||
+      ownThird === undefined ||
+      rival === undefined ||
+      both === undefined
+    ) {
+      throw new Error('scenario pages missing');
+    }
+    // The page naming LEAD and THIRD is cited only by an answer that names neither, so both stay
+    // flagged; it names nothing but the two flagged brands, so it is no cross-check for them.
+    const answers = [
+      answerOf(GPT, [LEAD.id, THIRD.id, RIVAL.id], [disclosed, ownLead, ownThird, rival]),
+      answerOf(CLAUDE, [RIVAL.id], [both]),
+    ];
+    const { brands, rivals } = rivalItems(answers, pages);
+    expect(
+      brands.filter((entry) => entry.allNamingPagesDisclosedOrOwn).map((entry) => entry.entityId),
+    ).toEqual([LEAD.id, THIRD.id]);
+    expect(rivals).toEqual([
+      {
+        kind: 'rival_page',
+        url: URL_DIRECT_RIVAL,
+        label: 'blog.example',
+        entityIds: [RIVAL.id],
+        forEntityIds: [LEAD.id, THIRD.id],
+      },
+    ]);
   });
 });
 

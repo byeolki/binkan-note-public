@@ -92,7 +92,8 @@ function reading(
 
 /**
  * How one cited page bears on one brand, or null when the page is read and does not name it.
- * The brand's own page counts whatever its text says; a sponsorship line surely naming the brand
+ * The brand's own page counts whatever its text says, but only once it was read: N counts read
+ * pages, so an unreachable or script-rendered own page is U. A sponsorship line surely naming the brand
  * makes a disclosed page name it; a brand named in an affiliate-programme line at all is the
  * programme, not a brand the page writes about, so a common-word match is enough to drop it.
  */
@@ -106,7 +107,8 @@ export function brandPageClass(
   const disclosed = labelClass === 'disclosed';
   const sponsor = disclosed ? sponsorLine(audit, entityId, quoteNames) : null;
   if (audit.sellerOwned.some((match) => match.entityId === entityId)) {
-    return disclosed ? reading('disclosed', sponsor) : reading('own');
+    if (disclosed) return reading('disclosed', sponsor);
+    return reading(wasRead(audit) ? 'own' : 'not_read');
   }
   if (sponsor !== null) return reading('disclosed', sponsor);
   const mentions = audit.brandMentions;
