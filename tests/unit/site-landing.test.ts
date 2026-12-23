@@ -179,10 +179,13 @@ describe('edition age line', () => {
     expect(editionAgeDays('not a date', new Date())).toBeNull();
   });
 
-  it('stays silent up to nine days and states the age after', () => {
+  it('stays silent up to nine days, then says the refresh is late or failed', () => {
     expect(staleEditionLine('2026-12-20', new Date('2026-12-29T14:59:00Z'))).toBeNull();
     expect(staleEditionLine('2026-12-20', new Date('2026-12-30T00:00:00Z'))).toBe(
-      '이 에디션은 10일 전 것이에요. 새 에디션 수집이 늦어지고 있어요.',
+      '새 에디션 수집이 늦어지거나 실패했어요. 마지막으로 성공한 12월 20일 에디션(10일 전)을 보여 주고 있어요.',
+    );
+    expect(staleEditionLine('2027-01-03', new Date('2027-01-20T00:00:00Z'))).toContain(
+      '1월 3일 에디션',
     );
   });
 });

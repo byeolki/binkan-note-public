@@ -1,12 +1,15 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { STALE_AFTER_DAYS } from '../../src/components/edition-age.ts';
 
 /*
- * Two result states that depend on the data rather than on the network: a landing result whose
- * answers hold no sentence close to a page with a visible disclosure, and the pages a question's
- * label could not read. Routes come from dist/, so the checks run on the fixture and real builds.
+ * Result states that depend on the data rather than on the network: a landing result whose
+ * answers hold no sentence close to a page with a visible disclosure, the pages a question's
+ * label could not read, and a weekly GenRank collection that failed, which leaves the last good
+ * edition on screen. Routes come from dist/, so the checks run on the fixture and real builds.
  */
+const DAY_MS = 86_400_000;
 
 const PROJECT = 'mobile-390';
 const DIST = 'dist';
@@ -57,5 +60,28 @@ test.describe('result states', () => {
     for (const line of await page.locator('.brand__unread').allTextContents()) {
       expect(line).toMatch(/읽지 못해 세지 못한 페이지 \d+곳/);
     }
+  });
+
+  test('a failed GenRank collection keeps the last good edition and says so in the band', async ({
+    page,
+  }) => {
+    const band = page.locator('[data-edition-age]');
+    await page.goto('/');
+    const week = String(await band.getAttribute('data-week'));
+    const editionDay = new Date(`${week}T12:00:00+09:00`);
+    const [, month, day] = week.split('-').map(Number);
+    await page.clock.setFixedTime(new Date(editionDay.getTime() + (STALE_AFTER_DAYS + 1) * DAY_MS));
+    await page.reload();
+    await expect(band).toBeVisible();
+    await expect(band).toContainText('새 에디션 수집이 늦어지거나 실패했어요');
+    await expect(band).toContainText(
+      `마지막으로 성공한 ${String(month)}월 ${String(day)}일 에디션`,
+    );
+    await expect(page.locator('[data-source-line] [data-edition]').first()).toBeVisible();
+  });
+
+  test('/status prints the same day count the band waits for', async ({ page }) => {
+    await page.goto('/status/');
+    await expect(page.getByTestId('status-stale-days')).toHaveText(`${String(STALE_AFTER_DAYS)}일`);
   });
 });

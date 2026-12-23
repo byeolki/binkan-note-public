@@ -118,7 +118,7 @@ test.describe('edition age line', () => {
     await page.clock.setFixedTime(new Date(editionDay.getTime() + 12 * 86_400_000));
     await page.goto('/about/');
     await expect(line).toBeVisible();
-    await expect(line).toContainText('늦어지고 있어요');
+    await expect(line).toContainText('늦어지거나 실패했어요');
   });
 });
 

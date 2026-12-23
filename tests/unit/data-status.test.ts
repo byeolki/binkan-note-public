@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EDITION_OVERDUE_DAYS,
   editionAgeDays,
   isEditionOverdue,
   missingWeeks,
   parseLedger,
   summarizeLedger,
 } from '../../src/components/data-status.ts';
+import { STALE_AFTER_DAYS } from '../../src/components/edition-age.ts';
 
 function line(status: number, time: string, stale = false): string {
   return JSON.stringify({
@@ -61,11 +61,12 @@ describe('weeks and edition age', () => {
     expect(missingWeeks([])).toEqual([]);
   });
 
-  it('calls an edition overdue only past the threshold', () => {
+  it('calls an edition overdue only past the threshold the browser band uses', () => {
     const week = '2026-12-06';
-    const atLimit = new Date(`2026-12-${String(6 + EDITION_OVERDUE_DAYS)}T12:00:00Z`);
-    expect(editionAgeDays(week, atLimit)).toBe(EDITION_OVERDUE_DAYS);
+    const atLimit = new Date(`2026-12-${String(6 + STALE_AFTER_DAYS)}T12:00:00Z`);
+    const pastLimit = new Date(`2026-12-${String(7 + STALE_AFTER_DAYS)}T00:00:00Z`);
+    expect(editionAgeDays(week, atLimit)).toBe(STALE_AFTER_DAYS);
     expect(isEditionOverdue(week, atLimit)).toBe(false);
-    expect(isEditionOverdue(week, new Date('2026-12-21T00:00:00Z'))).toBe(true);
+    expect(isEditionOverdue(week, pastLimit)).toBe(true);
   });
 });
