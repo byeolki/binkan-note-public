@@ -94,7 +94,7 @@ export function editionStateLine(
     case 'stale':
       return `수집 지연: 빌드 때 GenRank.com에는 더 새로운 에디션이 있었지만 다 받지 못해, 이 사이트의 숫자는 모두 ${editionLabel}에서 나와요.`;
     case 'overdue':
-      return `수집 지연: 이 사이트의 숫자는 모두 사이트를 만들 때 이미 ${String(ageDays)}일 지난 ${editionLabel}에서 나와요.`;
+      return `수집 지연: 이 사이트의 숫자는 모두 사이트 데이터를 만들 때 이미 ${String(ageDays)}일 지난 ${editionLabel}에서 나와요.`;
     case 'current':
       return `최신: ${editionLabel}이 사이트 데이터를 만든 시점의 가장 새로운 확정 에디션이에요.`;
   }
