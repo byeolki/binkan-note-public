@@ -21,19 +21,14 @@ interface Props {
 }
 
 const { week, href, label, note = AUDIT_DERIVED_NOTE } = Astro.props;
+// Spread so the element fits one line: a wrapped link would carry line breaks into its text.
+const link = href === undefined ? undefined : { href, label };
 ---
 
 <p class="source-line" data-source-line data-derived-note data-week={week}>
   <span class="src__in">
     <span>
-      출처:{' '}
-      {href === undefined ? (
-        'GenRank.com'
-      ) : (
-        <GenrankLink href={href} label={label}>
-          GenRank.com
-        </GenrankLink>
-      )}
+      출처: {link === undefined ? 'GenRank.com' : <GenrankLink {...link}>GenRank.com</GenrankLink>}
     </span>
     <span data-edition>{editionLabelFor(week)}</span>
     <span>{note}</span>
