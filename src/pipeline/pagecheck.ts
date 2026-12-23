@@ -39,8 +39,11 @@ const MAX_REDIRECTS = 5;
 const ROBOTS_MAX_CHARS = 500_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HTTP_TOO_MANY_REQUESTS = 429;
-/** Skipped as the host itself or any subdomain: cafe requires login, Instagram is a login wall. */
-const POLICY_HOST_SUFFIXES = ['cafe.naver.com', 'instagram.com'];
+/**
+ * Skipped as the host itself or any subdomain: cafe requires login, Instagram is a login wall,
+ * and GenRank's terms rule out fetching its own pages that answers cite.
+ */
+const POLICY_HOST_SUFFIXES = ['cafe.naver.com', 'instagram.com', 'genrank.com'];
 /** Only web pages are fetched; `file:`, `data:`, `ftp:` and the like are left alone. */
 const WEB_PROTOCOLS = ['http:', 'https:'];
 const NAVER_BLOG_HOST = 'blog.naver.com';
@@ -173,7 +176,7 @@ export function robotsAllows(rules: RobotsRules, path: string): boolean {
   return longest(rules.allow) >= longest(rules.disallow);
 }
 
-function isWebUrl(url: URL): boolean {
+export function isWebUrl(url: URL): boolean {
   return WEB_PROTOCOLS.includes(url.protocol);
 }
 
@@ -260,7 +263,8 @@ function isRedirect(status: number): boolean {
   return status >= 300 && status < 400;
 }
 
-async function readCapped(response: Response): Promise<Uint8Array | null> {
+/** The body, or null once it passes `PAGE_MAX_BYTES`; the rest is not read. */
+export async function readCapped(response: Response): Promise<Uint8Array | null> {
   const reader = response.body?.getReader();
   if (reader === undefined) return new Uint8Array();
   const chunks: Uint8Array[] = [];
