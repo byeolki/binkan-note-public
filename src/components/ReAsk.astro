@@ -29,7 +29,8 @@ const needsCopy = links.some((link) => link.kind === 'home');
 
 <p class="q-links" data-block="reask">
   <a class="q-links__gr" href={genrankUrl} target="_blank" rel="noopener" data-genrank-link>
-    GenRank.com 질문 페이지<span class="sr"> ({questionText}, 새 탭)</span>
+    원 질문<span aria-hidden="true"> ↗</span>
+    <span class="sr"> (GenRank.com의 {questionText}, 새 탭)</span>
   </a>
   {links.length > 0 && (
     <span class="q-links__re">

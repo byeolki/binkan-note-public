@@ -154,6 +154,7 @@ button {
 }
 
 .sr,
+.sr-only,
 .sr-head {
   position: absolute;
   width: 1px;
@@ -1003,6 +1004,16 @@ button {
 @media (width < 80em) {
   .purchase .track {
     display: none;
+  }
+
+  /* The bar cell holds only its value here, so the count columns take the room the track gave up. */
+  .purchase th:nth-child(1) {
+    width: 34%;
+  }
+
+  .purchase th:nth-child(2),
+  .purchase th:nth-child(3) {
+    width: 22%;
   }
 
   .purchase .barcell__v {

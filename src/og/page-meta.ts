@@ -74,7 +74,7 @@ export interface PageMeta {
   card: OgCard;
 }
 
-const DERIVED_SUFFIX = '수치는 GenRank.com 답변과 인용 페이지로 한 자체 계산이에요.';
+const DERIVED_SUFFIX = '수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.';
 const ABOUT_TITLE = '계산 방법과 데이터 출처';
 const NOT_FOUND_ROUTE = '/404/';
 const LANDING_KICKER = 'AI 답변이 인용한 페이지의 협찬·제휴 표시';

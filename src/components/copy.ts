@@ -32,7 +32,7 @@ export function subHeadline(surfaceCount: number): string {
   return `AI ${String(surfaceCount)}곳의 실제 답변에서 우리 브랜드만 빠진 질문을 찾아 드려요.`;
 }
 
-export const SAMPLE_BANNER = '샘플 데이터 (실제 GenRank.com 최신 데이터 아님)';
+export const SAMPLE_BANNER = '샘플 데이터 (실제 최신 데이터 아님)';
 export const NO_ANSWER = '답변 없음';
 export const NEW_QUESTION = '새 질문';
 export const UNCITED = '출처 미표시';

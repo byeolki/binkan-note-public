@@ -44,7 +44,7 @@ const editionState: EditionState = isSample
       ? 'overdue'
       : 'current';
 const EDITION_STATE_TEXT: Record<EditionState, string> = {
-  sample: '샘플 데이터: 실제 GenRank.com 최신 데이터가 아닌 시험용 데이터로 만든 화면입니다.',
+  sample: '샘플 데이터: 실제 최신 데이터가 아닌 시험용 데이터로 만든 화면입니다.',
   stale: staleBanner(manifest.editionLabel),
   overdue: overdueBanner(manifest.editionLabel, ageDays),
   current: `최신: ${manifest.editionLabel}이 사이트 데이터를 만든 시점의 가장 새로운 확정 에디션입니다.`,
@@ -67,7 +67,7 @@ const PAGE_CHECK_TEXT = {
       <header class="q-head q-head--wide">
         <h1 class="masthead__hed">{STATUS_TITLE}</h1>
         <p class="lede">
-          이 사이트는 화면을 열 때 GenRank API를 부르지 않고, 미리 받아 둔 응답으로 만든 정적
+          이 사이트는 화면을 열 때 외부 API를 부르지 않고, 미리 받아 둔 응답으로 만든 정적
           페이지입니다. 그래서 요청 오류나 느린 응답은 데이터를 받을 때 생기고, 그 결과가 아래
           기록에 남습니다. 각 상태가 화면의 숫자에 무엇을 뜻하는지도 함께 적었습니다.
         </p>
@@ -119,7 +119,7 @@ const PAGE_CHECK_TEXT = {
               </div>
             </dl>
             <p>
-              GenRank.com은 매주 새로 측정합니다. 에디션이 주 시작일로부터 {EDITION_OVERDUE_DAYS}
+              원 데이터는 매주 새로 측정됩니다. 에디션이 주 시작일로부터 {EDITION_OVERDUE_DAYS}
               일을 넘기면 갱신이 한 번 이상 밀린 것으로 보고, 모든 화면 위에 알림을 띄웁니다. 갱신이
               실패하면 새 주를 확정하지 않고 직전 에디션을 그대로 보여 주므로, 화면의 숫자는 늘 위
               에디션 하나에서 나옵니다.
@@ -167,9 +167,7 @@ const PAGE_CHECK_TEXT = {
                       <tr data-ledger="rate-limited">
                         <th scope="row">요청 한도 초과 (429)</th>
                         <td>{ledger.rateLimited}회</td>
-                        <td>
-                          GenRank.com이 알려 준 시간만큼 기다린 뒤 다시 요청합니다. 영향 없음.
-                        </td>
+                        <td>서버가 알려 준 시간만큼 기다린 뒤 다시 요청합니다. 영향 없음.</td>
                       </tr>
                       <tr data-ledger="unavailable">
                         <th scope="row">일시적 서버 오류 (503)</th>

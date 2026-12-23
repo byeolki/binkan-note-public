@@ -16,8 +16,8 @@ export const HEADLINE_LEDE =
 export const DERIVED_SOURCE = '자체 계산 · 출처: GenRank.com 답변과 인용 페이지';
 // A no-break space keeps "자체 계산" on one line when a source line wraps.
 export const AUDIT_DERIVED_NOTE = '수치는 자체\u00a0계산';
-export const ANSWER_SOURCE_NOTE = '답변은 GenRank.com 수집, 밑줄과 줄긋기는 자체\u00a0계산';
-export const PAIR_SOURCE_NOTE = '답변은 GenRank.com 수집, 비교는 자체\u00a0계산';
+export const ANSWER_SOURCE_NOTE = '밑줄과 줄긋기는 자체\u00a0계산';
+export const PAIR_SOURCE_NOTE = '비교는 자체\u00a0계산';
 export const TOGGLE_LABEL = '협찬 빼고 보기';
 export const SELF_MARK = '자체 표시';
 export const MINIMUM = '최소';
@@ -47,7 +47,7 @@ export const LIMITS_TITLE = '이 성분표가 알려 주지 못하는 것';
 export const LIMITS = [
   '이미지로 넣은 협찬·제휴 표시는 읽지 않아서, 표시가 있는 페이지 수는 최소입니다.',
   '표시를 찾지 못했다고 협찬이 없었다는 뜻은 아닙니다.',
-  'GenRank.com은 답변마다 인용 페이지를 알려 주지만 문장마다 알려 주지는 않아서, 문장의 근거는 거의 같은 문장으로만 보여 줍니다.',
+  '원 데이터는 답변마다 인용 페이지를 알려 주지만 문장마다 알려 주지는 않아서, 문장의 근거는 거의 같은 문장으로만 보여 줍니다.',
   'AI가 답변에 놓은 순서는 품질 순서가 아닙니다.',
 ] as const;
 

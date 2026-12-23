@@ -8,7 +8,6 @@
 import type { AnswerView, QuestionLabel, Surface } from '@contracts/types.ts';
 import AnswerSources from './AnswerSources.astro';
 import AuditSourceLine from './AuditSourceLine.astro';
-import GenrankOut from './GenrankOut.astro';
 import { answerEvidence, pairAnchor, reAskLink, surfaceLabel } from './audit-data.ts';
 import { answerFindings, answerMargin, sentenceBlocks } from './answer-view.ts';
 import {
@@ -69,8 +68,6 @@ const reAsk = reAskLink(answer);
       {margin.kind === 'no_citations' && <p class="answer__of">인용 페이지 없음</p>}
       <p class="answer__who">
         <b id={`${id}-name`}>{name}</b>
-        <br />
-        <span class="nowrap">GenRank.com 표기</span>
       </p>
     </div>
     <div class="col-main">
@@ -143,7 +140,16 @@ const reAsk = reAskLink(answer);
                 <span class="sr"> (새 탭, 답변이 이 페이지와 다를 수 있음)</span>
               </a>
             )}
-            <GenrankOut href={answer.genrankUrl} label={`${name} 답변`} />
+            <a
+              class="genrank-out"
+              href={answer.genrankUrl}
+              target="_blank"
+              rel="noopener"
+              data-genrank-link
+            >
+              원 답변<span aria-hidden="true"> ↗</span>
+              <span class="sr"> (GenRank.com의 {name} 답변, 새 탭)</span>
+            </a>
           </p>
           <AuditSourceLine week={label.week} href={answer.genrankUrl} note={ANSWER_SOURCE_NOTE} />
         </div>
