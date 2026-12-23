@@ -98,22 +98,9 @@ export function headlineFact(count: Count): string {
   return `${answersLine(count)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`;
 }
 
-export function pairsFact(total: number): string {
-  return `답변 문장이 그 답변이 인용한 페이지의 문장과 거의 같은 경우는 ${String(total)}쌍이에요.`;
-}
-
 /** Pair counts are lower bounds: unread pages and images can hide more pairs. */
 export function pairsCount(pairs: number): string {
   return pairs === 0 ? '0쌍' : `${MINIMUM} ${String(pairs)}쌍`;
-}
-
-export function previousHeadlineLine(input: {
-  week: WeekStart;
-  count: Count;
-  pairs: number;
-  newDisclosedPages: number;
-}): string {
-  return `지난 에디션(${shortDate(input.week)})에는 답변 ${String(input.count.n)}개 중 ${String(input.count.k)}개, 거의 같은 문장 ${String(input.pairs)}쌍이었어요. 이번에 새로 인용된 협찬·제휴 표시 페이지는 ${String(input.newDisclosedPages)}곳이에요.`;
 }
 
 export function nextEditionLine(week: WeekStart): string {
@@ -182,10 +169,6 @@ export function foldedPagesLine(pages: number): string {
 
 export function similarityLine(jaccard: number): string {
   return `유사도 ${jaccard.toFixed(2)}`;
-}
-
-export function pairMarkLabel(count: number): string {
-  return count === 1 ? '거의 같은 문장' : `거의 같은 문장 ${String(count)}곳`;
 }
 
 export function reAskText(destination: string): string {
