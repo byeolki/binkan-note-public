@@ -53,6 +53,7 @@ const NAVER_BLOG_HOST = 'blog.naver.com';
 const NAVER_MOBILE_BLOG_HOST = 'm.blog.naver.com';
 const HTML_CONTENT_TYPE = /text\/html|application\/xhtml\+xml/i;
 const PAGE_ACCEPT = 'text/html,application/xhtml+xml';
+const NO_CONTENT_STATUSES: readonly number[] = [204, 205];
 const ROBOTS_ACCEPT = 'text/plain';
 /** Hosts are crawled in parallel up to this many at once; each host still sees one request at a time. */
 export const DEFAULT_HOST_WORKERS = 8;
@@ -225,12 +226,30 @@ export type PageFetchResult =
   /** robots.txt for a hop could not be read, so the page was not requested. */
   | { kind: 'robots_unreachable' };
 
+/** The enum has no reason of its own for an empty body; the server did not serve the page, as with an HTTP error. */
+function emptyBodyResult(httpStatus: number): Extract<PageFetchResult, { kind: 'unreachable' }> {
+  return { kind: 'unreachable', reason: 'http_error', httpStatus };
+}
+
 type RequestErrorReason = 'timeout' | 'network_error';
 
 function requestErrorReason(error: unknown): RequestErrorReason {
   return error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
     ? 'timeout'
     : 'network_error';
+}
+
+/**
+ * A 2xx that declares no body. Some sites (news.jkn.co.kr in the 2026-12-20 run) answer a crawler
+ * with an empty 202 instead of the page; reading that as a fetched page with no text would file
+ * it as script-rendered, so it is stored as unreachable and asked again at the end of the run.
+ */
+function declaresNoBody(response: Response): boolean {
+  return (
+    NO_CONTENT_STATUSES.includes(response.status) ||
+    response.body === null ||
+    response.headers.get('content-length')?.trim() === '0'
+  );
 }
 
 function isRedirect(status: number): boolean {
@@ -393,6 +412,10 @@ export class PageAuditFetcher {
           await response.body?.cancel();
           return { kind: 'unreachable', reason: 'http_error', httpStatus };
         }
+        if (declaresNoBody(response)) {
+          await response.body?.cancel();
+          return emptyBodyResult(httpStatus);
+        }
         const contentType = response.headers.get('content-type') ?? '';
         if (!HTML_CONTENT_TYPE.test(contentType)) {
           await response.body?.cancel();
@@ -402,6 +425,7 @@ export class PageAuditFetcher {
         if (bytes === null) return { kind: 'not_checked', reason: 'too_large', httpStatus };
         const html = decodeHtml(bytes, contentType);
         if (html === null) return { kind: 'not_checked', reason: 'not_html', httpStatus };
+        if (html.trim() === '') return emptyBodyResult(httpStatus);
         return { kind: 'fetched', finalUrl: url.href, html, httpStatus };
       });
     } catch (error) {
