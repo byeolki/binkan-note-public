@@ -21,6 +21,7 @@ import {
   recommendedQuestions,
 } from '../components/audit-data.ts';
 import {
+  MINIMUM,
   SITE_NAME,
   answersLine,
   brandPageTitle,
@@ -145,8 +146,13 @@ function questionFacts(label: QuestionLabel): OgFacts {
   });
 }
 
+// Only the "N개 중 적어도 K개" sentence keeps "적어도"; every other lower bound reads "최소".
 function atLeast(count: number): string {
   return count === 0 ? '0개가' : `적어도 ${String(count)}개가`;
+}
+
+function minimumCount(count: number): string {
+  return count === 0 ? '0개' : `${MINIMUM} ${String(count)}개`;
 }
 
 function disclosedPages(rows: readonly LabelRow[]): number {
@@ -213,7 +219,7 @@ export function questionLabelMeta(
         `AI 답변 ${String(count.n)}개 중 ${atLeast(count.k)} 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
         pairedSentences === 0
           ? '인용 페이지 문장과 거의 같은 답변 문장은 찾지 못했어요.'
-          : `답변 문장 ${atLeast(pairedSentences)} 인용\u00a0페이지 문장과 거의 같아요.`,
+          : `답변 문장 ${minimumCount(pairedSentences)}가 인용\u00a0페이지 문장과 거의 같아요.`,
       ],
       isDerived: true,
       editionLabel: editionLabelFor(label.week),
@@ -263,7 +269,7 @@ export function brandMeta(worklist: Worklist, audit: SiteAudit | undefined): Pag
       title: brandPageTitle(worklist.brand.name),
       leads: [
         `${fact}.`,
-        `협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 ${citing === 0 ? '0개' : `적어도 ${String(citing)}개`}.`,
+        `협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 ${minimumCount(citing)}.`,
       ],
       isDerived: true,
       editionLabel: editionLabelFor(worklist.window.toWeek),

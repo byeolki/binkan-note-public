@@ -22,6 +22,7 @@ import {
 import AnswerText from './AnswerText.astro';
 import {
   ANSWER_SOURCE_NOTE,
+  MINIMUM,
   SELF_MARK,
   answerEvidenceLine,
   answerStrikeLine,
@@ -116,7 +117,8 @@ const reAsk = reAskLink(answer);
               <summary>
                 <span class="rest__closed">
                   {`답변 나머지 펼치기 · 문장 ${String(foldedSentences)}개 더`}
-                  {foldedPairs > 0 && ` · 거의 같은 문장 ${String(foldedPairs)}개가 들어 있어요`}
+                  {foldedPairs > 0 &&
+                    ` · 거의 같은 문장 ${MINIMUM} ${String(foldedPairs)}개가 들어 있어요`}
                 </span>
                 <span class="rest__open">답변 나머지 접기</span>
               </summary>
