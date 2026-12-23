@@ -116,11 +116,6 @@ export function withSubject(word: string): string {
   return `${word}${endsWithConsonant(word) ? '이' : '가'}`;
 }
 
-/** "'협찬'이라는" / "'광고'라는": the word in quotes with the quotative particle it takes. */
-export function quotedWord(word: string): string {
-  return `'${word}'${endsWithConsonant(word) ? '이라는' : '라는'}`;
-}
-
 /** "구름다방을" / "모퉁이커피를". */
 export function withObject(word: string): string {
   return `${word}${endsWithConsonant(word) ? '을' : '를'}`;

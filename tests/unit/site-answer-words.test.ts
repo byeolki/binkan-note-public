@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { DISCLOSURE_WORDS } from '../../src/analysis/answer-disclosure.ts';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DisclosureWordMention } from '../../src/contracts/types.ts';
 import {
   ANSWER_WORDS_TERM,
   answerWords,
+  SCENE_SILENT_NOTE,
   answerWordsLine,
-  answerWordsNote,
+  quotedWithSubject,
   silentAfterLine,
   silentAllLine,
+  silentSurfaceCell,
   splitAtWord,
 } from '../../src/components/answer-words.ts';
-import { quotedWord } from '../../src/components/copy.ts';
 
 const mention = (word: string, quote: string): DisclosureWordMention => ({
   sentenceIndex: 2,
@@ -31,7 +33,7 @@ describe('answerWords', () => {
     expect(words).toEqual({ kind: 'silent' });
     if (words === null) return;
     expect(answerWordsLine(words)).toBe(`답변에 ${ANSWER_WORDS_TERM} 같은 말이 없어요`);
-    expect(answerWordsNote(words)).toBe(`답변에 ${ANSWER_WORDS_TERM} 같은 말 없음`);
+    expect(SCENE_SILENT_NOTE).toBe(`${ANSWER_WORDS_TERM} 같은 말 없음`);
   });
 
   it('names the first mention and quotes its sentence as written', () => {
@@ -39,16 +41,55 @@ describe('answerWords', () => {
     const words = answerWords({
       disclosureWordMentions: [first, mention('파트너스', '쿠팡 파트너스 링크예요.')],
     });
-    expect(words).toEqual({ kind: 'mention', mention: first, word: "'광고'라는" });
+    expect(words).toEqual({ kind: 'mention', mention: first, word: "'광고'가" });
     if (words === null) return;
-    expect(answerWordsLine(words)).toBe("답변에 '광고'라는 말이 있어요");
-    expect(answerWordsNote(words)).toBe("답변에 '광고'라는 말 있음");
+    expect(answerWordsLine(words)).toBe("답변에 '광고'가 들어간 문장이 있어요");
   });
 
-  it('picks the quotative particle from the last syllable', () => {
-    expect(quotedWord('협찬')).toBe("'협찬'이라는");
-    expect(quotedWord('제휴')).toBe("'제휴'라는");
-    expect(quotedWord('밀기 위한')).toBe("'밀기 위한'이라는");
+  // A Korean word is matched as letters ('대가' in '가격대가'), so the line claims a sentence the
+  // letters stand in, never that the answer used the word.
+  it('says only that the letters stand in a sentence', () => {
+    const words = answerWords({
+      disclosureWordMentions: [mention('대가', '생각하시는 가격대가 있으신가요?')],
+    });
+    if (words === null) throw new Error('a mention is not null');
+    expect(answerWordsLine(words)).toBe("답변에 '대가'가 들어간 문장이 있어요");
+    expect(answerWordsLine(words)).not.toMatch(/라는 말/u);
+  });
+
+  it('picks the subject particle from the last Hangul syllable', () => {
+    expect(quotedWithSubject('협찬')).toBe("'협찬'이");
+    expect(quotedWithSubject('제휴')).toBe("'제휴'가");
+    expect(quotedWithSubject('밀기 위한')).toBe("'밀기 위한'이");
+    expect(quotedWithSubject('지원을 받')).toBe("'지원을 받'이");
+  });
+
+  it('picks the particle of a Latin word from its Korean reading', () => {
+    expect(quotedWithSubject('PPL')).toBe("'PPL'이");
+    expect(quotedWithSubject('ad')).toBe("'ad'가");
+    const expected: Record<string, string> = {
+      PPL: '이',
+      affiliate: '가',
+      affiliates: '가',
+      affiliated: '가',
+      sponsor: '가',
+      sponsors: '가',
+      sponsored: '가',
+      sponsorship: '이',
+      ad: '가',
+      ads: '가',
+      advertisement: '가',
+      advertising: '이',
+    };
+    const latin = DISCLOSURE_WORDS.filter((word) => /^[A-Za-z]+$/u.test(word));
+    expect(latin).toEqual(Object.keys(expected));
+    for (const word of latin) {
+      expect(quotedWithSubject(word), word).toBe(`'${word}'${expected[word] ?? ''}`);
+    }
+  });
+
+  it('refuses a Latin word it has no reading for', () => {
+    expect(() => quotedWithSubject('promo')).toThrow(/promo/u);
   });
 
   it('reads the fixture answers as the contract sets them', () => {
@@ -63,7 +104,7 @@ describe('answerWords', () => {
   it('never says what an answer did, only what its text holds', () => {
     const texts = [
       answerWordsLine({ kind: 'silent' }),
-      answerWordsNote({ kind: 'silent' }),
+      SCENE_SILENT_NOTE,
       silentAfterLine({ k: 3, n: 4 }),
       silentAllLine({ k: 59, n: 94 }),
     ];
@@ -77,13 +118,24 @@ describe('silent count lines', () => {
       `그중 최소 18개는 답변 어디에도 ${ANSWER_WORDS_TERM} 같은 말이 없었어요.`,
     );
     expect(silentAllLine({ k: 59, n: 94 })).toBe(
-      `협찬·제휴 표시가 있는 페이지를 인용한 AI 답변 94개 중 최소 59개는 답변 어디에도 ${ANSWER_WORDS_TERM} 같은 말이 없었어요.`,
+      `전체 분야에서 협찬·제휴 표시가 있는 페이지를 인용한 답변 94개 중 최소 59개는 답변 어디에도 ${ANSWER_WORDS_TERM} 같은 말이 없었어요.`,
     );
   });
 
   it('is null at zero, which would be a zero of a lower bound', () => {
     expect(silentAfterLine({ k: 0, n: 5 })).toBeNull();
     expect(silentAllLine({ k: 0, n: 5 })).toBeNull();
+  });
+});
+
+describe('silentSurfaceCell', () => {
+  it('writes the silent count with 최소 after its total', () => {
+    expect(silentSurfaceCell({ k: 17, n: 21 })).toBe('21개 중 최소 17개');
+  });
+
+  // A surface can cite many pages and still have no answer citing one where the site found a mark.
+  it('names the condition when no answer of the surface cites a page with a found mark', () => {
+    expect(silentSurfaceCell({ k: 0, n: 0 })).toBe('표시를 찾은 페이지를 인용한 답변 없음');
   });
 });
 
@@ -110,6 +162,11 @@ describe('splitAtWord', () => {
       word: 'ＰＰＬ',
       after: ' 제품이에요',
     });
+  });
+
+  it('is null when equal lengths hide a shifted index', () => {
+    // 'ﬁ' expands to two letters and 'e' with a combining accent composes to one.
+    expect(splitAtWord('ﬁ광고e\u0301', '광고')).toBeNull();
   });
 
   it('is null when the word is not in the sentence', () => {

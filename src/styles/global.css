@@ -3835,6 +3835,11 @@ a.srow__title:hover {
   font-weight: 600;
 }
 
+/* The note is a caption to the speaker, so only the speaker stays bold. */
+.scene__words {
+  font-weight: 400;
+}
+
 .scene__s s {
   color: var(--text-meta);
   text-decoration-color: var(--gray-90);

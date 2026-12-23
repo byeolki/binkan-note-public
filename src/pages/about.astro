@@ -9,10 +9,10 @@ import {
 import { AUDIT_LABEL_CLASSES, NOT_CHECKED_REASONS } from '@contracts/audit-schemas.ts';
 import { DISCLOSURE_WORDS } from '../analysis/answer-disclosure.ts';
 import AuditSourceLine from '../components/AuditSourceLine.astro';
-import { ANSWER_WORDS_TERM } from '../components/answer-words.ts';
+import { ANSWER_WORDS_TERM, silentSurfaceCell } from '../components/answer-words.ts';
 import { getAudit, surfaceLabel } from '../components/audit-data.ts';
 import { STATUS_TITLE, kstDateTime } from '../components/copy.ts';
-import { SITE_NAME, TOGGLE_LABEL, floorCount, pairsCount } from '../components/label-copy.ts';
+import { SITE_NAME, TOGGLE_LABEL, pairsCount } from '../components/label-copy.ts';
 import { labelRowName } from '../components/label-view.ts';
 import { ABOUT_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
@@ -88,8 +88,6 @@ const pairSurfaces = (() => {
 })();
 
 const silentBySurface = audit?.headline.answersSilentOnDisclosureBySurface ?? [];
-const silentCell = ({ k, n }: { k: number; n: number }): string =>
-  n === 0 ? '인용한 답변 없음' : `${String(n)}개 중 ${floorCount(k, '개')}`;
 
 const sections = [
   { id: 'sources', title: '두 가지 데이터' },
@@ -291,8 +289,9 @@ const sections = [
                   </table>
                 </div>
                 <p>
-                  서비스마다 답변 길이와 인용 수가 달라서, 이 숫자로 서비스의 좋고 나쁨을 말할 수
-                  없어요.
+                  표시가 있는 페이지를 인용한 답변 중에서 센 수를 측정한 그대로 적었고, 서비스
+                  순서는 고정이에요. 서비스마다 답변 길이와 인용 수가 달라서, 이 숫자로 서비스의
+                  좋고 나쁨을 말할 수 없어요.
                 </p>
                 <AuditSourceLine week={audit.week} />
               </>
@@ -308,8 +307,10 @@ const sections = [
                 없어요'라고 적고, 있으면 처음 나온 낱말과 그 문장을 그대로 옮겨요.
               </li>
               <li data-testid="disclosure-words">
-                낱말 목록: {DISCLOSURE_WORDS.join(', ')}. 한글 낱말은 더 긴 말 안에 있어도(광고형,
-                제휴카드) 세고, 영어 낱말은 대소문자를 가리지 않고 낱말 전체가 맞을 때만 세요.
+                낱말 목록: {DISCLOSURE_WORDS.join(', ')}. 한글 낱말은 글자가 그대로 나오면 어디서든
+                세요. 더 긴 말 안에 있어도(광고형, 제휴카드), 한 말과 뒤에 붙은 조사에 걸쳐 있어도
+                ('가격대가'의 '대가') 세요. 영어 낱말은 대소문자를 가리지 않고 낱말 전체가 맞을 때만
+                세요.
               </li>
               <li>
                 어떤 뜻으로 쓰였든 낱말이 한 번이라도 나오면 말이 있다고 세요. '광고 없는 요금제'나
@@ -336,8 +337,7 @@ const sections = [
                 >
                   <table class="about-table" data-testid="silent-by-surface">
                     <caption>
-                      AI 서비스별, 표시가 있는 페이지를 인용한 답변 중 답변 글에 {ANSWER_WORDS_TERM}{' '}
-                      같은 말이 없는 답변 (자체 계산, 측정한 그대로, 순서는 고정)
+                      AI 서비스별, {ANSWER_WORDS_TERM} 같은 말이 없는 답변 (자체 계산)
                     </caption>
                     <thead>
                       <tr>
@@ -349,15 +349,16 @@ const sections = [
                       {silentBySurface.map((entry) => (
                         <tr>
                           <th scope="row">{surfaceLabel(site.surfaces, entry.surfaceId)}</th>
-                          <td>{silentCell(entry.count)}</td>
+                          <td>{silentSurfaceCell(entry.count)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
                 <p>
-                  서비스마다 답변 길이와 인용 수가 달라서, 이 숫자로 서비스의 좋고 나쁨을 말할 수
-                  없어요.
+                  표시가 있는 페이지를 인용한 답변 중에서 센 수를 측정한 그대로 적었고, 서비스
+                  순서는 고정이에요. 서비스마다 답변 길이와 인용 수가 달라서, 이 숫자로 서비스의
+                  좋고 나쁨을 말할 수 없어요.
                 </p>
                 <AuditSourceLine week={audit.week} />
               </>

@@ -50,6 +50,9 @@ describe('landingFinding', () => {
     if (finding.part.kind !== 'disclosed_sentences') return;
     expect(finding.part.sentences).toBeGreaterThan(0);
     expect(finding.partSentence).toBe(
+      `${finding.nameKo} 답변 전체에서는 그런 문장이 최소 ${String(finding.part.sentences)}개예요.`,
+    );
+    expect(finding.partLead).toBe(
       `${finding.nameKo} 답변 전체로 보면 문장 최소 ${String(finding.part.sentences)}개가 협찬·제휴 표시가 있는 페이지의 문장과 거의 같아요.`,
     );
   });
@@ -87,6 +90,7 @@ describe('landingFinding', () => {
       pages: brandSide,
       pagesCited: category?.pagesCited,
     });
+    expect(finding.partLead).toBe(finding.partSentence);
     expect(finding.partSentence).toBe(
       brandSide === 0
         ? null
@@ -105,6 +109,7 @@ describe('landingFinding', () => {
     if (finding === undefined) throw new Error('the edge case still has a category to name');
     expect(finding.part).toMatchObject({ kind: 'brand_side', pages: 0 });
     expect(finding.partSentence).toBeNull();
+    expect(finding.partLead).toBeNull();
     expect(finding.sentence).toContain('최소');
   });
 

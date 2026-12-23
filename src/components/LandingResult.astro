@@ -3,8 +3,8 @@
  * One finished result for a chip's question on the landing. The first screen holds the question,
  * the one-line label count with its deep link, the two default brands with their pages that carry
  * no text label and the caution under them, the struck answer sentence after its speaker with its
- * page's disclosure line in compact form and whether the answer's text holds a disclosure word,
- * and the row with the primary action and the watch button,
+ * page's disclosure line in compact form and, when the answer's text holds no disclosure word, a
+ * note saying so, and the row with the primary action and the watch button,
  * the reason to come back on one line under it. Below it sit the change from the previous edition
  * (folded), then the full comparison: the paired sentence inside its answer beside the page's
  * sentence, with the switch that strikes it in place, and the category's own count when the
@@ -37,7 +37,7 @@ import { PAIR_SOURCE_NOTE, floorCount, shortDate } from './label-copy.ts';
 import { watchReason } from './watch.ts';
 import { diffParts } from './pair-diff.ts';
 import { leadBrands } from './landing-brands.ts';
-import { ANSWER_WORDS_TERM, answerWords, answerWordsNote } from './answer-words.ts';
+import { ANSWER_WORDS_TERM, SCENE_SILENT_NOTE, answerWords } from './answer-words.ts';
 
 interface Props {
   chip: LandingChip;
@@ -154,21 +154,11 @@ const firstQuote = (url: string): string | undefined => {
         <p class="scene__s">
           <span class="scene__who">
             {surfaceLabel(surfaces, excerpt.answer.surfaceId)} 답변
-            {sceneWords !== null && (
-              <span data-scene-words>
+            {sceneWords?.kind === 'silent' && (
+              <span class="scene__words" data-scene-words>
                 {' · '}
-                {answerWordsNote(sceneWords)
-                  .split(ANSWER_WORDS_TERM)
-                  .map((piece, index) =>
-                    index === 0 ? (
-                      piece
-                    ) : (
-                      <>
-                        <span class="nowrap">{ANSWER_WORDS_TERM}</span>
-                        {piece}
-                      </>
-                    ),
-                  )}
+                <span class="nowrap">{ANSWER_WORDS_TERM}</span>
+                {SCENE_SILENT_NOTE.slice(ANSWER_WORDS_TERM.length)}
               </span>
             )}
           </span>{' '}

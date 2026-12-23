@@ -113,11 +113,13 @@ describe('page meta', () => {
     expect(card.leads).toEqual([finding.sentence, silentAll]);
     expect(fitsLead(silentAll)).toBe(true);
     expect(silentAll).toContain(`${String(audit.headline.answersSilentOnDisclosure.n)}개 중 최소`);
+    expect(silentAll.startsWith('전체 분야에서 ')).toBe(true);
     expect(card.isDerived).toBe(true);
     expect(card.editionLabel).toBe(editionLabelFor(audit.week));
     expect(card.facts).toBeUndefined();
     expect(title).toBe(LANDING_TITLE);
     expect(description).toContain(finding.sentence);
+    expect(description).toContain(silentAll);
     expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
     expect(card.leads.join(' ')).not.toMatch(/Gemini|ChatGPT/);
   });

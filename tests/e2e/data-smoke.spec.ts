@@ -5,7 +5,11 @@ import { resolveAudit } from '../../src/components/audit-data.ts';
 import { loadSite } from '../../src/components/site-data.ts';
 import { editionLabelFor } from '../../src/components/copy.ts';
 import { landingFinding } from '../../src/components/landing-finding.ts';
-import { answerWords, answerWordsLine } from '../../src/components/answer-words.ts';
+import {
+  ANSWER_WORDS_MEANING_NOTE,
+  answerWords,
+  answerWordsLine,
+} from '../../src/components/answer-words.ts';
 import { allPageMeta } from '../../src/og/page-meta.ts';
 import {
   bareFloorCounts,
@@ -351,7 +355,8 @@ test.describe('real-data smoke', () => {
           await expect(line).toHaveCount(0);
           continue;
         }
-        const quote = words.kind === 'mention' ? `: ${words.mention.quote}` : '';
+        const quote =
+          words.kind === 'mention' ? `: ${words.mention.quote} ${ANSWER_WORDS_MEANING_NOTE}` : '';
         await expect(line).toHaveText(`${answerWordsLine(words)}${quote}`);
         await expect(line.locator('s, [data-struck]')).toHaveCount(0);
       }

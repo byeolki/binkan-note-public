@@ -43,10 +43,12 @@ export interface LandingFinding {
   /** The silent count after the finding, one sentence; null when it is zero. */
   silentSentence: string | null;
   /**
-   * The category's part, one sentence that names the category, for its result block; null when it
-   * would be a zero of a lower bound.
+   * The category's part for its result block, one sentence read under the block's heading; null
+   * when it would be a zero of a lower bound.
    */
   partSentence: string | null;
+  /** The same part as a sentence that stands on its own, for the landing card; null as above. */
+  partLead: string | null;
 }
 
 function findingPart(
@@ -65,13 +67,25 @@ function findingPart(
   };
 }
 
-function partSentence(nameKo: string, part: FindingPart): string | null {
-  if (part.kind === 'disclosed_sentences') {
-    return `${nameKo} 답변 전체로 보면 문장 ${floorCount(part.sentences, '개')}가 협찬·제휴 표시가 있는 페이지의 문장과 거의 같아요.`;
-  }
+function brandSideSentence(
+  nameKo: string,
+  part: FindingPart & { kind: 'brand_side' },
+): string | null {
   // Brand-side pages are a lower bound, so "0곳" would state an absence the matcher cannot know.
   if (part.pages === 0) return null;
   return `${nameKo} 답변들이 인용한 페이지 ${String(part.pagesCited)}곳 중 ${floorCount(part.pages, '곳')}은 추천된 브랜드 쪽 페이지예요.`;
+}
+
+// The block's heading already names sentences almost the same as a disclosed page's, so the part
+// only adds the category's total; restating the heading read as a repeat with another number.
+function partSentence(nameKo: string, part: FindingPart): string | null {
+  if (part.kind === 'brand_side') return brandSideSentence(nameKo, part);
+  return `${nameKo} 답변 전체에서는 그런 문장이 ${floorCount(part.sentences, '개')}예요.`;
+}
+
+function partLead(nameKo: string, part: FindingPart): string | null {
+  if (part.kind === 'brand_side') return brandSideSentence(nameKo, part);
+  return `${nameKo} 답변 전체로 보면 문장 ${floorCount(part.sentences, '개')}가 협찬·제휴 표시가 있는 페이지의 문장과 거의 같아요.`;
 }
 
 /**
@@ -102,5 +116,6 @@ export function landingFinding(
     sentence: `인용이 있는 ${top.nameKo} 답변 ${String(top.count.n)}개 중 ${floorCount(top.count.k, '개')}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
     silentSentence: silentAfterLine(silent),
     partSentence: partSentence(top.nameKo, part),
+    partLead: partLead(top.nameKo, part),
   };
 }

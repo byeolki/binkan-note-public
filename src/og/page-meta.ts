@@ -196,10 +196,10 @@ function landingDescription(leads: readonly string[]): string {
  * The landing card's second fact: the edition-wide count of answers whose text holds no disclosure
  * word, else the finding's category count.
  */
-function landingSecondLead(headline: SiteAudit['headline'], partSentence: string | null): string[] {
+function landingSecondLead(headline: SiteAudit['headline'], partLead: string | null): string[] {
   const silent = silentAllLine(headline.answersSilentOnDisclosure);
   if (silent !== null && fitsLead(silent)) return [silent];
-  return partSentence === null ? [] : [partSentence];
+  return partLead === null ? [] : [partLead];
 }
 
 export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
@@ -224,7 +224,7 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
           `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
           `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`,
         ]
-      : [finding.sentence, ...landingSecondLead(audit.headline, finding.partSentence)];
+      : [finding.sentence, ...landingSecondLead(audit.headline, finding.partLead)];
   return {
     ...meta('/', landingDescription(leads), {
       kicker: LANDING_KICKER,

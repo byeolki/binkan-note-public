@@ -39,10 +39,15 @@ import {
   LANDING_SUB,
   landingFinding,
 } from '../components/landing-finding.ts';
-import { ANSWER_WORDS_TERM } from '../components/answer-words.ts';
+import {
+  ANSWER_WORDS_LINK_TEXT,
+  ANSWER_WORDS_PATH,
+  ANSWER_WORDS_TERM,
+} from '../components/answer-words.ts';
 
 const site = getSite();
 const audit = getAudit();
+const SILENT_LINKED_TERM = `${ANSWER_WORDS_TERM} ${ANSWER_WORDS_LINK_TEXT}`;
 const purchase = audit === undefined ? [] : byShare(audit.categories.filter((c) => c.purchase));
 const others = audit === undefined ? [] : byShare(audit.categories.filter((c) => !c.purchase));
 const headline = audit?.headline;
@@ -141,12 +146,13 @@ const watchJson =
                   {finding.silentSentence !== null && (
                     <>
                       <span data-finding-silent>
-                        {finding.silentSentence.split(ANSWER_WORDS_TERM).map((part, index) =>
+                        {finding.silentSentence.split(SILENT_LINKED_TERM).map((part, index) =>
                           index === 0 ? (
                             part
                           ) : (
                             <>
-                              <span class="nowrap">{ANSWER_WORDS_TERM}</span>
+                              <span class="nowrap">{ANSWER_WORDS_TERM}</span>{' '}
+                              <a href={ANSWER_WORDS_PATH}>{ANSWER_WORDS_LINK_TEXT}</a>
                               {part}
                             </>
                           ),
