@@ -7,7 +7,7 @@ import {
   rowChips,
   rowWeekTally,
   rowWindowCount,
-} from '../../src/components/chips.ts';
+} from '../../src/components/mention-cell-kind.ts';
 import {
   bigNumberLine,
   chipLabel,

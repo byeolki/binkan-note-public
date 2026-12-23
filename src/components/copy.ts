@@ -1,6 +1,6 @@
 import { BENCHMARK_SIZE } from '../analysis/constants.ts';
 import { isRankMoveWithinNoise } from '../analysis/stats.ts';
-import type { ChipKind } from './chips.ts';
+import type { ChipKind } from './mention-cell-kind.ts';
 import type {
   ActionabilityClass,
   CellState,
