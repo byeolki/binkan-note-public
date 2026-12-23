@@ -358,7 +358,11 @@ describe('buildSiteAudit', () => {
       week: PREVIOUS,
       answersCitingDisclosed: { k: 0, n: 3 },
       copiedPairs: 1,
+      brandsRestingOnly: { k: 0, n: 0 },
+      pairsOnDisclosedPages: { k: 0, n: 1 },
     });
+    expect(site.headline.pairsOnDisclosedPages).toEqual({ k: 2, n: 4 });
+    expect(site.headline.nextEditionDate).toBe('2026-12-20');
     // URL_LABEL was cited the week before (without an audit); URL_BANNER was not cited then.
     expect(site.headline.newDisclosedPages).toBe(1);
     expect(label(site, 'qa').previous).toEqual({
