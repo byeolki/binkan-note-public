@@ -9,7 +9,9 @@ import type {
 import {
   bareFloorCounts,
   bareFloorCountsInText,
+  distFileOf,
   pageFloors,
+  routeOf,
   type PageFloors,
 } from '../e2e/lower-bounds.ts';
 import { landingFinding } from '../../src/components/landing-finding.ts';
@@ -120,6 +122,27 @@ describe('bareFloorCounts on answer text', () => {
   it('accepts a fold summary that says "최소"', () => {
     const html = answer('답변 나머지 펼치기 · 문장 5개 더 · 거의 같은 문장 최소 3개가 들어 있어요');
     expect(bareFloorCounts(html, floors({ answers: [3, 5] }))).toEqual([]);
+  });
+});
+
+describe('routeOf and distFileOf', () => {
+  const pairs = [
+    ['/', 'index.html'],
+    ['/about/', 'about/index.html'],
+    ['/q/some-question/', 'q/some-question/index.html'],
+    ['/b/brand/category/', 'b/brand/category/index.html'],
+    ['/404/', '404.html'],
+  ] as const;
+
+  it('maps each page route to the file the build writes, and back', () => {
+    for (const [route, file] of pairs) {
+      expect(distFileOf(route)).toBe(file);
+      expect(routeOf(file)).toBe(route);
+    }
+  });
+
+  it('keeps a non-page file such as the feed at its own path', () => {
+    expect(routeOf('rss.xml')).toBe('/rss.xml');
   });
 });
 

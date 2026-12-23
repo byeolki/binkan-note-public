@@ -7,7 +7,6 @@ import {
   leadBrands,
 } from '../../src/components/landing-brands.ts';
 import {
-  LANDING_DEFINITION,
   LANDING_HED,
   LANDING_HED_TERM,
   LANDING_SUB,
@@ -116,12 +115,11 @@ describe('landingFinding', () => {
 
 describe('landing copy', () => {
   it('states the per-brand result, not only whether a cited page carries a label', () => {
-    for (const text of [LANDING_HED, LANDING_SUB, LANDING_TITLE, LANDING_DEFINITION]) {
+    for (const text of [LANDING_HED, LANDING_SUB, LANDING_TITLE]) {
       expect(text).toMatch(/브랜드/);
       expect(text).not.toMatch(/참가작|심사|채점/);
     }
     expect(LANDING_HED).toContain('자기 페이지');
-    expect(LANDING_DEFINITION).toContain('몇 곳이고 어디인지');
     expect(LANDING_SUB).toMatch(/^내일 매트리스를 결제할 사람이 오늘 밤/);
   });
 

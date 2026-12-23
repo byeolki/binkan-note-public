@@ -414,11 +414,23 @@ export function bareFloorCounts(html: string, floors: PageFloors): string[] {
   return [...hits, ...bareFloorCountsInText(pageText(rest), floors)];
 }
 
-/** The route a built file under dist/ serves: `q/x/index.html` → `/q/x/`. */
+// Astro writes the 404 page to dist/404.html, not 404/index.html, so hosts serve it for any
+// unknown address; its page meta still names it by the directory-style route.
+const NOT_FOUND_ROUTE = '/404/';
+const NOT_FOUND_FILE = '404.html';
+
+/** The route a built file under dist/ serves: `q/x/index.html` → `/q/x/`, `404.html` → `/404/`. */
 export function routeOf(file: string): string {
+  if (file === NOT_FOUND_FILE) return NOT_FOUND_ROUTE;
   if (file === 'index.html') return '/';
   if (file.endsWith('/index.html')) return `/${file.slice(0, -'index.html'.length)}`;
   return `/${file}`;
+}
+
+/** The built file under dist/ for a page route, the inverse of `routeOf` for page routes. */
+export function distFileOf(route: string): string {
+  if (route === NOT_FOUND_ROUTE) return NOT_FOUND_FILE;
+  return `${route.slice(1)}index.html`;
 }
 
 /** The words a share card draws, in reading order. */
