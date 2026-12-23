@@ -1,4 +1,4 @@
-// Pre-submission checks for the public repository and the built site.
+// Release checks for the public repository and the built site.
 //
 // Usage: tsx scripts/check-submission.ts [--tree-only] [--no-dist] [--dist <dir>] [--root <dir>]
 //        tsx scripts/check-submission.ts --print-filter-paths
@@ -119,8 +119,8 @@ export const TOP_LEVEL_ALLOW_LIST: ReadonlySet<string> = new Set([
 ]);
 
 export const ATTRIBUTION = '출처: GenRank.com';
-/** The site header renders the edition label inside this element on every page. */
-export const EDITION_MARKER = 'data-testid="header-edition"';
+/** The footer's source line, with the edition label, sits inside this element on every page. */
+export const EDITION_MARKER = 'data-testid="footer-source"';
 export const EDITION_LABEL_PATTERN = /\d{4}년 \d{1,2}월 \d{1,2}일 에디션/;
 export const API_KEY_PATTERN = /grk_[A-Za-z0-9_-]{8,}/;
 const API_KEY_PATTERN_ALL = new RegExp(API_KEY_PATTERN.source, 'g');

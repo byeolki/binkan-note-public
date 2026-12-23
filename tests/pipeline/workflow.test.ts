@@ -26,7 +26,7 @@ function stepNames(): string[] {
 }
 
 describe('refresh workflow', () => {
-  it('commits raw data right after prefetch, even when prefetch failed (item 1)', () => {
+  it('commits raw data right after prefetch, even when prefetch failed', () => {
     const names = stepNames();
     expect(names.indexOf('Commit raw data')).toBe(names.indexOf('Prefetch') + 1);
     expect(step('Prefetch')).toContain('continue-on-error: true');
@@ -38,14 +38,14 @@ describe('refresh workflow', () => {
     expect(commit).toContain('ledger.jsonl');
   });
 
-  it('commits page checks after the page check (item 1)', () => {
+  it('commits page checks after the page check', () => {
     const names = stepNames();
     expect(names.indexOf('Commit page checks')).toBe(names.indexOf('Page check') + 1);
     expect(step('Commit page checks')).toContain('git add -A pagecheck');
     expect(step('Commit derived data')).toContain('git add -A derived');
   });
 
-  it('audits pages behind PAGECHECK_ENABLED before the derive and commits them (pivot slice)', () => {
+  it('audits pages behind PAGECHECK_ENABLED before the derive and commits them', () => {
     const names = stepNames();
     expect(names.indexOf('Commit page audits')).toBe(names.indexOf('Page audit') + 1);
     expect(names.indexOf('Page audit')).toBeLessThan(names.indexOf('Derive (stored page checks)'));
@@ -60,7 +60,7 @@ describe('refresh workflow', () => {
     expect(step('Commit page audits')).toContain('git add -A pageaudit');
   });
 
-  it('runs the key-leak grep over the data before every commit and before deploy (item 1)', () => {
+  it('runs the key-leak grep over the data before every commit and before deploy', () => {
     for (const name of [
       'Commit raw data',
       'Commit page audits',
@@ -121,7 +121,7 @@ describe('refresh workflow', () => {
     });
   });
 
-  it('skips publishing without a manifest or on a scheduled run without new raw data (item 1)', () => {
+  it('skips publishing without a manifest or on a scheduled run without new raw data', () => {
     const gate = step('Decide whether to publish');
     expect(gate).toContain('manifest.json');
     expect(gate).toContain('schedule');
@@ -129,14 +129,14 @@ describe('refresh workflow', () => {
     expect(step('Derive (stored page checks)')).toContain("steps.gate.outputs.publish == 'true'");
   });
 
-  it('gates the page check, gives it a timeout and lets it fail softly (item 7)', () => {
+  it('gates the page check, gives it a timeout and lets it fail softly', () => {
     const pageCheck = step('Page check');
     expect(pageCheck).toContain("vars.PAGECHECK_ENABLED == 'true'");
     expect(pageCheck).toContain('continue-on-error: true');
     expect(pageCheck).toMatch(/timeout-minutes: \d+/);
   });
 
-  it('fails the job last when prefetch reported a problem (item 3)', () => {
+  it('fails the job last when prefetch reported a problem', () => {
     const names = stepNames();
     expect(names.at(-1)).toBe('Fail when prefetch needs attention');
     expect(step('Fail when prefetch needs attention')).toContain(
@@ -144,7 +144,7 @@ describe('refresh workflow', () => {
     );
   });
 
-  it('offers a deploy-only path and deploys to the production branch (item 11)', () => {
+  it('offers a deploy-only path and deploys to the production branch', () => {
     expect(WORKFLOW).toMatch(/inputs:\n\s+data_ref:/);
     expect(WORKFLOW).toContain('skip_prefetch:');
     expect(step('Check out the data')).toContain('ref: ${{ env.DATA_REF }}');
@@ -155,13 +155,13 @@ describe('refresh workflow', () => {
     expect(deploy).not.toContain('skipping');
   });
 
-  it('drops the backfill flag and keeps neutral wording (items 4 and D16)', () => {
+  it('drops the backfill flag and keeps neutral wording', () => {
     expect(WORKFLOW).not.toContain('--backfill');
     expect(WORKFLOW.toLowerCase()).not.toMatch(/judg|grader|review/);
     expect(WORKFLOW).toContain('Single writer');
   });
 
-  describe('round 2', () => {
+  describe('data commits and run gating', () => {
     const COMMIT_STEPS = [
       'Commit raw data',
       'Commit page audits',
@@ -171,20 +171,20 @@ describe('refresh workflow', () => {
     const TEMP_CLEANUP =
       "find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +";
 
-    it('decides on new data from raw reads alone (item 1)', () => {
+    it('decides on new data from raw reads alone', () => {
       const commit = step('Commit raw data');
       expect(commit).toContain('git diff --cached --quiet -- raw;');
       expect(commit).not.toContain('-- raw manifest.json');
     });
 
-    it('runs on a manual dispatch even with the schedule switched off (item 2)', () => {
+    it('runs on a manual dispatch even with the schedule switched off', () => {
       expect(WORKFLOW).toContain(
         "if: github.event_name == 'workflow_dispatch' || vars.REFRESH_ENABLED == 'true'",
       );
       expect(WORKFLOW).toContain('a manual dispatch always runs');
     });
 
-    it('reads the API and pages only for the data branch and fails fast otherwise (item 3)', () => {
+    it('reads the API and pages only for the data branch and fails fast otherwise', () => {
       const names = stepNames();
       expect(names[0]).toBe('Check the data ref');
       expect(step('Check the data ref')).toContain(
@@ -195,7 +195,7 @@ describe('refresh workflow', () => {
       expect(step('Page check')).toContain("env.DATA_REF == 'data'");
     });
 
-    it('checks pages whenever a manifest exists, publishing or not (item 4)', () => {
+    it('checks pages whenever a manifest exists, publishing or not', () => {
       expect(step('Decide whether to publish')).toContain('manifest=true');
       const derive = step('Derive (stored page checks)');
       expect(derive).toContain("steps.gate.outputs.manifest == 'true'");
@@ -207,7 +207,7 @@ describe('refresh workflow', () => {
       }
     });
 
-    it('drops temp files and guards each git add on its folder (item 5)', () => {
+    it('drops temp files and guards each git add on its folder', () => {
       for (const name of COMMIT_STEPS) {
         const text = step(name);
         expect(text.indexOf(TEMP_CLEANUP)).toBeGreaterThan(-1);
@@ -222,7 +222,7 @@ describe('refresh workflow', () => {
       );
     });
 
-    it('the temp-file cleanup removes temp files only and leaves .git alone (item 5)', () => {
+    it('the temp-file cleanup removes temp files only and leaves .git alone', () => {
       const dir = tempDir('bn-cleanup-');
       mkdirSync(join(dir, 'raw', '2026-12-13'), { recursive: true });
       mkdirSync(join(dir, '.git'), { recursive: true });
@@ -236,7 +236,7 @@ describe('refresh workflow', () => {
       expect(existsSync(gitFile)).toBe(true);
     });
 
-    it('checks every deploy setting first and names the timeout on failure (item 9)', () => {
+    it('checks every deploy setting first and names the timeout on failure', () => {
       const deploy = step('Deploy');
       expect(deploy.indexOf('-z "$PAGES_PROJECT"')).toBeGreaterThan(-1);
       expect(deploy.indexOf('-z "$PAGES_PROJECT"')).toBeLessThan(
@@ -246,35 +246,35 @@ describe('refresh workflow', () => {
     });
   });
 
-  describe('first deploy', () => {
-    it('passes the site address to the build from a repository variable (item 1)', () => {
+  describe('build and deploy settings', () => {
+    it('passes the site address to the build from a repository variable', () => {
       expect(step('Build')).toContain('SITE_URL: ${{ vars.SITE_URL }}');
       expect(WORKFLOW).not.toMatch(/https?:\/\/[^\s'"]*pages\.dev/);
     });
 
-    it('smokes the real-data build with the tagged specs only (item 2)', () => {
+    it('smokes the real-data build with the tagged specs only', () => {
       const smoke = step('E2E smoke against dist');
       expect(smoke).toContain('npx playwright test --grep @data-smoke');
       expect(smoke).not.toContain('npm run test:e2e');
       expect(smoke).not.toContain('npm run build');
     });
 
-    it('stores the derived site on a build-only dispatch of the data branch tip (follow-up 5)', () => {
+    it('stores the derived site on a build-only dispatch of the data branch tip', () => {
       const commit = step('Commit derived data');
       expect(commit).toContain("env.DATA_REF == 'data'");
       expect(commit).not.toContain('SKIP_PREFETCH');
       expect(commit).toContain('push origin HEAD:data');
     });
 
-    it('serves the built dist/ in the e2e server instead of rebuilding it (item 2)', () => {
+    it('serves the built dist/ in the e2e server instead of rebuilding it', () => {
       const config = readFileSync('playwright.config.ts', 'utf8');
       expect(config).toContain('command: `astro preview');
       expect(config).not.toContain('astro build');
     });
   });
 
-  describe('deploy path fixes', () => {
-    it('stores the derived site only after a successful deploy (C1)', () => {
+  describe('storing the derived site', () => {
+    it('stores the derived site only after a successful deploy', () => {
       const names = stepNames();
       expect(step('Deploy')).toContain('id: deploy');
       expect(names.indexOf('Commit derived data')).toBe(names.indexOf('Deploy') + 1);
@@ -286,7 +286,7 @@ describe('refresh workflow', () => {
       );
     });
 
-    it('fails visibly on a rejected derived push without touching the deploy (C1)', () => {
+    it('fails visibly on a rejected derived push without touching the deploy', () => {
       const commit = step('Commit derived data');
       expect(commit).toContain(`if ! ${AUTH_PUSH}; then`);
       expect(commit).toMatch(/push origin HEAD:data; then\n\s+echo "[^"]+" >&2\n\s+exit 1/);
@@ -295,7 +295,7 @@ describe('refresh workflow', () => {
     });
   });
 
-  describe('deploy path fixes 2', () => {
+  describe('push credentials', () => {
     const COMMIT_STEPS = [
       'Commit raw data',
       'Commit page audits',
@@ -303,13 +303,13 @@ describe('refresh workflow', () => {
       'Commit derived data',
     ];
 
-    it('stores the job token in neither checkout (C1)', () => {
+    it('stores the job token in neither checkout', () => {
       for (const name of ['Check out code', 'Check out the data']) {
         expect(step(name)).toContain('persist-credentials: false');
       }
     });
 
-    it('hands the token to the four commit steps only and pushes with a one-off header (C1)', () => {
+    it('hands the token to the four commit steps only and pushes with a one-off header', () => {
       for (const name of stepNames()) {
         const text = step(name);
         if (COMMIT_STEPS.includes(name)) {
@@ -327,7 +327,7 @@ describe('refresh workflow', () => {
       expect(WORKFLOW).not.toMatch(/echo[^\n]*GITHUB_TOKEN/);
     });
 
-    it('builds a basic auth header that decodes to the token (C1)', () => {
+    it('builds a basic auth header that decodes to the token', () => {
       const header = execFileSync(
         'bash',
         ['-ec', `printf '%s' "$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"`],
@@ -339,7 +339,7 @@ describe('refresh workflow', () => {
       );
     });
 
-    it('does not claim the data branch moved on every rejected push (C2)', () => {
+    it('does not claim the data branch moved on every rejected push', () => {
       const commit = step('Commit derived data');
       expect(commit).toContain('the push to the data branch failed (it may have moved)');
       expect(commit).not.toContain('the data branch moved during this run');

@@ -43,10 +43,10 @@ const FAKE_JWT = [
 ].join('.');
 const SHARE_URL = `https://cafe.naver.com/x/1?art=${FAKE_JWT}`;
 
-const EDITION = 'data-testid="header-edition"';
+const EDITION = 'data-testid="footer-source"';
 
-const PAGE_OK = `<html><body><header><p class="edition-meta" data-testid="header-edition" data-astro-cid-x>
-<span>2026년 12월 13일 에디션</span><a href="https://www.genrank.com">출처: GenRank.com</a></p></header></body></html>`;
+const PAGE_OK = `<html><body><footer><p class="site-footer__source" data-testid="footer-source" data-astro-cid-x>
+<a href="https://www.genrank.com">출처: GenRank.com</a> · <span>2026년 12월 13일 에디션</span></p></footer></body></html>`;
 
 function file(path: string, content: string): TextFile {
   return { path, content };
@@ -327,11 +327,11 @@ describe('attribution and edition label', () => {
     expect(findPagesWithoutAttribution([page])).toEqual([]);
   });
 
-  it('requires the label inside the header edition element', () => {
+  it('requires the label inside the footer source element', () => {
     expect(hasEditionLabel('<p>2026년 12월 13일 에디션</p>')).toBe(false);
     expect(
       hasEditionLabel(
-        '<p data-testid="header-edition"><span></span></p><p>2026년 12월 13일 에디션</p>',
+        '<p data-testid="footer-source"><span></span></p><p>2026년 12월 13일 에디션</p>',
       ),
     ).toBe(false);
     expect(hasEditionLabel(PAGE_OK)).toBe(true);
@@ -339,7 +339,7 @@ describe('attribution and edition label', () => {
 
   it('reads the whole marked element, not up to the first closing paragraph', () => {
     const page =
-      '<div data-testid="header-edition"><p>GenRank</p><div><p>2026년 12월 13일 에디션</p></div></div>';
+      '<div data-testid="footer-source"><p>GenRank</p><div><p>2026년 12월 13일 에디션</p></div></div>';
     expect(hasEditionLabel(page)).toBe(true);
     expect(
       hasEditionLabel(
@@ -350,7 +350,7 @@ describe('attribution and edition label', () => {
 
   it('fails closed on an unclosed marked element', () => {
     expect(
-      markedElementText('<p data-testid="header-edition">2026년 12월 13일 에디션', EDITION),
+      markedElementText('<p data-testid="footer-source">2026년 12월 13일 에디션', EDITION),
     ).toBe(null);
   });
 });
