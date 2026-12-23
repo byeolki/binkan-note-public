@@ -77,6 +77,38 @@ function trackForeignRequests(page: Page, baseURL: string | undefined): string[]
   return foreign;
 }
 
+/**
+ * How far the page scrolls sideways and, when it does, the innermost elements that stick out
+ * past the viewport, so a failure on a runner with other font metrics names its cause in the log.
+ */
+async function sidewaysOverflow(page: Page): Promise<string | undefined> {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const overflow = root.scrollWidth - root.clientWidth;
+    if (overflow <= 0) return undefined;
+    const viewport = root.clientWidth;
+    const sticksOut = (element: Element): boolean =>
+      element.getBoundingClientRect().right > viewport + 0.5;
+    const describe = (element: Element): string => {
+      const path: string[] = [];
+      for (let node: Element | null = element; node && node !== root; node = node.parentElement) {
+        const classes = [...node.classList]
+          .slice(0, 2)
+          .map((name) => `.${name}`)
+          .join('');
+        path.unshift(`${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ''}${classes}`);
+      }
+      const right = element.getBoundingClientRect().right.toFixed(1);
+      return `${path.slice(-4).join(' > ')} right ${right}px`;
+    };
+    const culprits = [...document.body.querySelectorAll('*')]
+      .filter((element) => sticksOut(element) && ![...element.children].some(sticksOut))
+      .slice(0, 3)
+      .map(describe);
+    return `+${String(overflow)}px at viewport ${String(viewport)}px: ${culprits.join('; ')}`;
+  });
+}
+
 async function expectSourcedPage(page: Page, path: string): Promise<void> {
   const response = await page.goto(path);
   expect(response?.status(), path).toBe(200);
@@ -173,10 +205,8 @@ test.describe('real-data smoke', () => {
     const overflowing: string[] = [];
     for (const route of routes) {
       await page.goto(route, { waitUntil: 'load' });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      if (overflow > 0) overflowing.push(`${route} +${String(overflow)}px`);
+      const overflow = await sidewaysOverflow(page);
+      if (overflow !== undefined) overflowing.push(`${route} ${overflow}`);
     }
     await context.close();
     expect(overflowing).toEqual([]);
@@ -198,10 +228,8 @@ test.describe('real-data smoke', () => {
       for (const route of routes) {
         await page.goto(route, { waitUntil: 'load' });
         await openEveryFold(page);
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        );
-        if (overflow > 0) overflowing.push(`${route} at ${String(width)} +${String(overflow)}px`);
+        const overflow = await sidewaysOverflow(page);
+        if (overflow !== undefined) overflowing.push(`${route} ${overflow}`);
       }
       await context.close();
     }

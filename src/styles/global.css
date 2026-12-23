@@ -1879,13 +1879,17 @@ button {
   margin-left: -1.6em;
 }
 
+/* Each item keeps to one line while it fits; an evidence line longer than a phone column wraps
+   inside its item, aligned after the dot, instead of being cut off by the clipping above. */
 .ledger__line li {
-  white-space: nowrap;
+  display: flex;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ledger__line li::before {
   content: '·';
-  display: inline-block;
+  flex: none;
   width: 1.6em;
   color: var(--gray-40);
   text-align: center;
@@ -4047,6 +4051,23 @@ html.js [data-noscript-only] {
 @media (width < 22.5em) {
   .site-nav .site-nav__wide {
     display: none;
+  }
+}
+
+/* From 360px to 400px the three links fit only with tighter padding: at the default padding the
+   row needs about 330px, which Linux text rendering overshoots at 360px and fills exactly at 390px.
+   The links stay 44px tall. */
+@media (width < 25em) {
+  .site-header__in {
+    gap: var(--spacing-1);
+  }
+
+  .site-nav {
+    margin-right: calc(-1 * var(--spacing-2));
+  }
+
+  .site-nav a {
+    padding: 0 var(--spacing-2);
   }
 }
 
