@@ -16,6 +16,7 @@ import type {
   Manifest,
   MentionGridCell,
   MentionGridRow,
+  PageAuditStore,
   QuoteSpan,
   RawStore,
   Surface,
@@ -29,6 +30,7 @@ import { jwtLikePaths } from './cited-url.ts';
 import { WINDOW_WEEKS } from './constants.ts';
 import { continuityNotes } from './continuity.ts';
 import { pickFeatured, type FeaturedSkipLog } from './featured.ts';
+import { genrankUrl } from './genrank-url.ts';
 import {
   assessGap,
   rivalNamed,
@@ -49,13 +51,12 @@ import { sitePageCheck } from './page-checks.ts';
 import { attributeTags, findQuote } from './quotes.ts';
 import { readRawView, type CategoryView, type RawView } from './raw-view.ts';
 import { partitionScope } from './scope.ts';
+import { buildSiteAudit } from './site-audit.ts';
 import { buildSourcePanel, resolvePageMeta, type PageMetaMap } from './source-panel.ts';
 import { changeTest, rankNoiseBand, wilson } from './stats.ts';
 import { textMentionsNotCounted, textNamesBrand } from './text-mentions.ts';
 
 type QuestionResponse = QuestionResult['responses'][number];
-
-const GENRANK_BASE = 'https://www.genrank.com/ko-kr';
 
 export interface DeriveOptions {
   /** ISO time written to `manifest.generatedAt`; defaults to the raw manifest's value. */
@@ -64,6 +65,13 @@ export interface DeriveOptions {
   onFeaturedSkip?: FeaturedSkipLog;
   /** Called once per cited URL `new URL` cannot parse, with JWT-like strings masked. */
   onUnparsableUrl?: (maskedUrl: string) => void;
+  /**
+   * Page audits of the latest edition and the one before it. The site gets its source audit only
+   * when the latest edition has at least one audit record.
+   */
+  pageAudits?: { current: PageAuditStore; previous: PageAuditStore | null };
+  /** Called for a stored copied pair that matches no sentence of its answer. */
+  onUnplacedPair?: (message: string) => void;
 }
 
 /** Thrown when the derived site holds a JWT-like string; the message names paths, never values. */
@@ -72,10 +80,6 @@ export class TokenInSiteError extends Error {
     super(`derived site holds a JWT-like string at ${paths.join(', ')}`);
     this.name = 'TokenInSiteError';
   }
-}
-
-function genrankUrl(kind: 'c' | 'q' | 'e', slug: string): string {
-  return `${GENRANK_BASE}/${kind}/${encodeURIComponent(slug)}`;
 }
 
 /** "2026년 12월 13일 에디션" from a YYYY-MM-DD week start. */
@@ -603,13 +607,26 @@ export function assembleSite(inputs: DeriveInputs, options: DeriveOptions = {}):
   const panelPages = worklists.flatMap((worklist) =>
     worklist.gaps.flatMap((gap) => gap.sources.groups.flatMap((group) => group.pages)),
   );
-  return {
+  const assembled: UngatedSite = {
     manifest: siteManifest(inputs.raw, options),
     pageCheck: sitePageCheck(panelPages, inputs.curated.pageCheck.reachThreshold),
     surfaces: currentSurfaces(view),
     brands: brandIndex(categories, inputs.brandHosts),
     worklists,
   };
+  const audits = options.pageAudits;
+  if (audits === undefined || audits.current.all().length === 0) return assembled;
+  const audit = buildSiteAudit(
+    {
+      view,
+      categories: inputs.curated.categories,
+      current: audits.current,
+      previous: audits.previous,
+      keeperOf: site.keeperOf,
+    },
+    options.onUnplacedPair === undefined ? {} : { onUnplacedPair: options.onUnplacedPair },
+  );
+  return { ...assembled, audit };
 }
 
 /**
@@ -633,6 +650,7 @@ export function deriveSite(inputs: DeriveInputs, options: DeriveOptions = {}): D
     brands: site.brands,
     featured,
     worklists: site.worklists,
+    ...(site.audit === undefined ? {} : { audit: site.audit }),
   };
   const leaks = jwtLikePaths(derived);
   if (leaks.length > 0) throw new TokenInSiteError(leaks);

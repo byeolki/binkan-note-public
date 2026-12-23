@@ -119,6 +119,16 @@ function fitLength(source: string, piece: TextSpan): TextSpan[] {
   );
 }
 
+/** Whether a line holds only links or a bare URL, such as a reference list entry. */
+export function isLinkOnlyLine(text: string): boolean {
+  return LINK_ONLY.test(text.trim().replace(LIST_MARKER, ''));
+}
+
+/** Removes scraper tokens (Google AI Overview highlight markers and ids), which carry no text. */
+export function stripScraperTokens(text: string): string {
+  return text.replace(ARTEFACTS, ' ');
+}
+
 function lineKind(text: string): LineKind {
   if (HEADING.test(text)) return 'heading';
   if (TABLE_ROW.test(text)) return 'table';
@@ -168,6 +178,14 @@ export function segmentAnswer(source: string): TextSpan[] {
     start,
     end,
   }));
+}
+
+/**
+ * Like `segmentAnswer` without the length limit: list items, headings, table rows and sentences
+ * whole, for showing an answer sentence by sentence.
+ */
+export function segmentAnswerWhole(source: string): TextSpan[] {
+  return splitLines(source).flatMap((line) => (line === null ? [] : lineSegments(source, line)));
 }
 
 /**

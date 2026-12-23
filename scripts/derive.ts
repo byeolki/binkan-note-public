@@ -2,7 +2,8 @@
 // [--curated config/curated.json] [--brand-hosts config/brand-hosts.json] [--now <iso>]
 // --out defaults to <store>/derived/<latestWeek>/site.json and --now to the raw manifest's
 // generatedAt, so two runs on one store write the same bytes. Makes no API calls; it reads the
-// store, validates the result and writes one file.
+// store (raw answers, page checks and the page audits under <store>/pageaudit/ for the latest
+// edition and the one before it), validates the result and writes one file.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,20 +14,25 @@ import {
   CuratedConfigSchema,
   DerivedSiteSchema,
   SCHEMA_VERSION,
+  loadPageAudits,
   loadPageChecks,
   loadRaw,
   type BrandHostMap,
   type CuratedConfig,
   type DeriveInputs,
   type DerivedSite,
+  type PageAuditStore,
+  type RawStore,
 } from '@contracts/index.ts';
 import { readVersionedJson } from '@contracts/read-json.ts';
 import { deriveSite, type DeriveOptions } from '../src/analysis/derive.ts';
 import { FeaturedGateError, type FeaturedSkipLog } from '../src/analysis/featured.ts';
+import { consecutiveWeeks } from '../src/analysis/raw-view.ts';
 
 const DEFAULT_CURATED = 'config/curated.json';
 const DEFAULT_BRAND_HOSTS = 'config/brand-hosts.json';
 const PAGE_CHECK_DIR = 'pagecheck';
+const PAGE_AUDIT_DIR = 'pageaudit';
 const DERIVED_DIR = 'derived';
 const SITE_FILE = 'site.json';
 
@@ -104,9 +110,13 @@ export interface DeriveRun {
 function deriveWithSkipLog(
   inputs: DeriveInputs,
   options: DeriveOptions,
-): { site: DerivedSite; skipped: string[]; unparsable: string[] } {
+): { site: DerivedSite; skipped: string[]; unparsable: string[]; unplaced: string[] } {
   const skipped: string[] = [];
   const unparsable: string[] = [];
+  const unplaced: string[] = [];
+  const onUnplacedPair = (message: string): void => {
+    unplaced.push(message);
+  };
   const onUnparsableUrl = (maskedUrl: string): void => {
     unparsable.push(
       `cited URL could not be parsed; only JWT-like parameters were dropped: ${maskedUrl}`,
@@ -119,9 +129,10 @@ function deriveWithSkipLog(
   };
   try {
     return {
-      site: deriveSite(inputs, { ...options, onFeaturedSkip, onUnparsableUrl }),
+      site: deriveSite(inputs, { ...options, onFeaturedSkip, onUnparsableUrl, onUnplacedPair }),
       skipped,
       unparsable,
+      unplaced,
     };
   } catch (error) {
     if (!(error instanceof FeaturedGateError) || skipped.length === 0) throw error;
@@ -129,22 +140,36 @@ function deriveWithSkipLog(
   }
 }
 
+/** Page audits of the raw store's latest edition and of the week before it. */
+function readPageAudits(
+  dataDir: string,
+  raw: RawStore,
+): { current: PageAuditStore; previous: PageAuditStore } {
+  const dir = join(dataDir, PAGE_AUDIT_DIR);
+  const [previousWeek, latestWeek] = consecutiveWeeks(raw.manifest().latestWeek, 2);
+  if (previousWeek === undefined || latestWeek === undefined) {
+    throw new Error('could not compute the previous edition week');
+  }
+  return { current: loadPageAudits(dir, latestWeek), previous: loadPageAudits(dir, previousWeek) };
+}
+
 /** Derives, validates and writes the site; returns it with the warnings for the caller to print. */
 export function runDerive(argv: readonly string[]): DeriveRun {
   const options = parseCli(argv);
   const raw = loadRaw(options.dataDir);
   const brandHosts = readBrandHosts(options.brandHosts);
-  const { site, skipped, unparsable } = deriveWithSkipLog(
+  const pageAudits = readPageAudits(options.dataDir, raw);
+  const { site, skipped, unparsable, unplaced } = deriveWithSkipLog(
     {
       raw,
       pageChecks: loadPageChecks(join(options.dataDir, PAGE_CHECK_DIR)),
       curated: readCurated(options.curated),
       brandHosts,
     },
-    options.now === undefined ? {} : { generatedAt: options.now },
+    options.now === undefined ? { pageAudits } : { generatedAt: options.now, pageAudits },
   );
   const valid = DerivedSiteSchema.parse(site);
-  const warnings = [...unparsable, ...skipped];
+  const warnings = [...unparsable, ...skipped, ...unplaced];
   if (valid.featured.gate === 'possible') {
     warnings.push(
       `featured case ${valid.featured.entityId} passed only the possible tier (no shortlist entry has three clear gaps)`,
@@ -161,6 +186,13 @@ export function runDerive(argv: readonly string[]): DeriveRun {
   return { site: valid, out, warnings };
 }
 
+function auditSummary(site: DerivedSite): string {
+  if (site.audit === undefined) return 'no page audits';
+  const { headline, questions } = site.audit;
+  const { k, n } = headline.answersCitingDisclosed;
+  return `audit ${String(questions.length)} questions, ${String(k)}/${String(n)} answers citing a disclosed page, ${String(headline.copiedPairs.total)} pairs`;
+}
+
 function isMain(): boolean {
   const entry = process.argv[1];
   return entry !== undefined && pathToFileURL(entry).href === import.meta.url;
@@ -171,7 +203,7 @@ if (isMain()) {
     const { site, out, warnings } = runDerive(process.argv.slice(2));
     for (const warning of warnings) console.warn(`warning: ${warning}`);
     console.log(
-      `derive: ${String(site.worklists.length)} worklists, featured ${site.featured.entityId} (${site.featured.gate}), page checks ${site.pageCheck.mode}, wrote ${out}`,
+      `derive: ${String(site.worklists.length)} worklists, featured ${site.featured.entityId} (${site.featured.gate}), page checks ${site.pageCheck.mode}, ${auditSummary(site)}, wrote ${out}`,
     );
   } catch (error) {
     console.error(`derive failed: ${error instanceof Error ? error.message : String(error)}`);
