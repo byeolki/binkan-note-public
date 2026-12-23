@@ -3,7 +3,7 @@
  * category and the two headline numbers, from the raw answers and the stored page audits. Reads
  * only the audit records (flags, short quotes and paired sentences); page text never exists here.
  */
-import { AUDIT_LABEL_CLASSES } from '@contracts/audit-schemas.ts';
+import { AUDIT_LABEL_CLASSES, weekAfter } from '@contracts/audit-schemas.ts';
 import type {
   AnswerView,
   AuditSource,
@@ -340,6 +340,8 @@ function buildQuestion(
     answers: [...views].sort(byEvidence),
     sources,
     pairs,
+    brandSupport: [],
+    beforePaying: [],
   };
   const audited = [...classes.keys()].some((url) => auditOf(context, url) !== null);
   return { label, answers, audited };
@@ -406,6 +408,7 @@ function buildCategory(
       answersCitingDisclosed: answersCitingDisclosed(questions),
       blogCommunityDisclosed: blogCommunityDisclosed(context, classes),
       copiedPairs: questions.reduce((sum, question) => sum + question.label.copiedPairs, 0),
+      brandsRestingOnly: { k: 0, n: 0 },
     },
     questions,
   };
@@ -514,8 +517,13 @@ function buildHeadline(
               previous.categories.map((category) => category.audit.answersCitingDisclosed),
             ),
             copiedPairs: totalPairs(previous),
+            brandsRestingOnly: null,
+            pairsOnDisclosedPages: { k: 0, n: totalPairs(previous) },
           },
     newDisclosedPages: newDisclosed,
+    brandsRestingOnly: { k: 0, n: 0 },
+    pairsOnDisclosedPages: { k: 0, n: pairs.length },
+    nextEditionDate: weekAfter(current.week),
   };
 }
 

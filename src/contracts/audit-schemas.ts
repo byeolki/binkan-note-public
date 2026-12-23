@@ -12,6 +12,7 @@ import {
   SCHEMA_VERSION,
   type AuditLabelClass,
   type AuditPageType,
+  type BeforePayingKind,
   type DisclosureClass,
   type LabelCounts,
   type LabelRow,
@@ -72,6 +73,13 @@ export const AUDIT_LABEL_CLASSES = [
   'unreachable',
   'not_checked',
 ] as const satisfies readonly AuditLabelClass[];
+export const BEFORE_PAYING_KINDS = [
+  'rival_page',
+  'genrank_brand_page',
+  're_ask',
+] as const satisfies readonly BeforePayingKind[];
+/** The brand page form GenRank.com uses; `genrankUrl` and the brand items link only this form. */
+export const GENRANK_BRAND_URL_PATTERN = /^https:\/\/www\.genrank\.com\/ko-kr\/e\/[^/?#]+$/;
 export const NOT_CHECKED_REASONS = [
   'robots',
   'policy',
@@ -156,6 +164,15 @@ const STALE_YEARS = 2;
 export function staleBefore(week: WeekStart): string {
   const year = Number(week.slice(0, 4)) - STALE_YEARS;
   return `${String(year).padStart(4, '0')}${week.slice(4)}`;
+}
+
+const DAYS_PER_WEEK = 7;
+
+/** The Sunday after the week that starts on `week`: when the next edition's week starts. */
+export function weekAfter(week: WeekStart): string {
+  const next = new Date(`${week}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + DAYS_PER_WEEK);
+  return next.toISOString().slice(0, 10);
 }
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -375,6 +392,70 @@ function sourcesMatchRows(label: QuestionLabel) {
   );
 }
 
+const BrandSupportSchema = z
+  .strictObject({
+    entityId: z.string().min(1),
+    nameKo: z.string().min(1),
+    genrankUrl: z.string().regex(GENRANK_BRAND_URL_PATTERN, 'genrankUrl must be /ko-kr/e/{slug}'),
+    recommendedBy: z.array(z.string().min(1)).min(1),
+    pages: z.strictObject({
+      disclosed: NonNegativeInt,
+      brandSide: NonNegativeInt,
+      noTextLabel: NonNegativeInt,
+      notRead: NonNegativeInt,
+    }),
+    restsOnlyOnDisclosedOrBrandSide: z.boolean(),
+  })
+  .refine(
+    ({ pages, restsOnlyOnDisclosedOrBrandSide }) =>
+      restsOnlyOnDisclosedOrBrandSide ===
+      (pages.disclosed + pages.brandSide > 0 && pages.noTextLabel === 0 && pages.notRead === 0),
+    {
+      error:
+        'restsOnlyOnDisclosedOrBrandSide is true exactly when only disclosed or brand-side pages support the brand',
+    },
+  );
+
+const BeforePayingItemSchema = z
+  .strictObject({
+    kind: z.enum(BEFORE_PAYING_KINDS),
+    label: z.string().min(1),
+    url: z.url({ protocol: /^https?$/ }),
+    entityIds: z.array(z.string().min(1)),
+    surfaceId: z.string().min(1).nullable(),
+  })
+  .refine((item) => (item.surfaceId !== null) === (item.kind === 're_ask'), {
+    error: 'surfaceId is set exactly for re_ask items',
+  })
+  .refine((item) => (item.kind === 're_ask') === (item.entityIds.length === 0), {
+    error: 'brand and rival items name their brands; re_ask items name none',
+  })
+  .refine(
+    (item) => item.kind !== 'genrank_brand_page' || GENRANK_BRAND_URL_PATTERN.test(item.url),
+    {
+      error: 'a GenRank brand item links /ko-kr/e/{slug}',
+    },
+  );
+
+/**
+ * The before-paying list exists exactly when a brand rests only on disclosed or brand-side pages;
+ * its rival pages are `no_text_label` sources and its brand pages belong to such brands.
+ */
+function beforePayingHolds(label: QuestionLabel) {
+  const resting = new Set(
+    label.brandSupport
+      .filter((brand) => brand.restsOnlyOnDisclosedOrBrandSide)
+      .map((brand) => brand.entityId),
+  );
+  if ((resting.size === 0) !== (label.beforePaying.length === 0)) return false;
+  const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
+  return label.beforePaying.every((item) => {
+    if (item.kind === 'rival_page') return classOf.get(item.url) === 'no_text_label';
+    if (item.kind === 'genrank_brand_page') return item.entityIds.every((id) => resting.has(id));
+    return true;
+  });
+}
+
 const QuestionLabelSchema = z
   .strictObject({
     questionSlug: z.string().min(1),
@@ -395,6 +476,8 @@ const QuestionLabelSchema = z
     answers: z.array(AnswerViewSchema),
     sources: z.array(AuditSourceSchema),
     pairs: z.array(CopiedPairSchema),
+    brandSupport: z.array(BrandSupportSchema),
+    beforePaying: z.array(BeforePayingItemSchema),
   })
   .refine((label) => rowsAreComplete(label.rows, label.pagesCited), { error: ROWS_MESSAGE })
   .refine(sourcesMatchRows, {
@@ -419,6 +502,15 @@ const QuestionLabelSchema = z
   .refine(toggleEffectMatches, {
     error:
       'toggleEffect must count struck answers, struck sentences outside them, and disclosed pages',
+  })
+  .refine(
+    (label) =>
+      new Set(label.brandSupport.map((brand) => brand.entityId)).size === label.brandSupport.length,
+    { error: 'brandSupport lists each brand once' },
+  )
+  .refine(beforePayingHolds, {
+    error:
+      'beforePaying is set exactly when a brand rests only on disclosed or brand-side pages, with no_text_label rival pages',
   });
 
 const CategoryAuditSchema = z
@@ -433,6 +525,7 @@ const CategoryAuditSchema = z
     answersCitingDisclosed: CountSchema,
     blogCommunityDisclosed: CountSchema,
     copiedPairs: NonNegativeInt,
+    brandsRestingOnly: CountSchema,
   })
   .refine((category) => rowsAreComplete(category.rows, category.pagesCited), {
     error: ROWS_MESSAGE,
@@ -459,9 +552,23 @@ const HeadlineSchema = z
         week: WeekStartSchema,
         answersCitingDisclosed: CountSchema,
         copiedPairs: NonNegativeInt,
+        brandsRestingOnly: CountSchema.nullable(),
+        pairsOnDisclosedPages: CountSchema,
+      })
+      .refine((previous) => previous.pairsOnDisclosedPages.n === previous.copiedPairs, {
+        error: 'previous pairsOnDisclosedPages.n must equal previous copiedPairs',
       })
       .nullable(),
     newDisclosedPages: NonNegativeInt.nullable(),
+    brandsRestingOnly: CountSchema,
+    pairsOnDisclosedPages: CountSchema,
+    nextEditionDate: DateSchema,
+  })
+  .refine((headline) => headline.pairsOnDisclosedPages.n === headline.copiedPairs.total, {
+    error: 'pairsOnDisclosedPages.n must equal copiedPairs.total',
+  })
+  .refine((headline) => headline.nextEditionDate === weekAfter(headline.week), {
+    error: 'nextEditionDate is the Sunday after the edition week',
   })
   .refine(
     (headline) => {
@@ -496,6 +603,34 @@ export const SiteAuditSchema = z
       audit.categories.every((category) => category.week === audit.week) &&
       audit.questions.every((question) => question.week === audit.week),
     { error: 'every part of the audit must carry the audit week' },
+  )
+  .refine(
+    (audit) => {
+      const entries = audit.questions.flatMap((question) => question.brandSupport);
+      const k = entries.filter((brand) => brand.restsOnlyOnDisclosedOrBrandSide).length;
+      const byCategory = audit.categories.reduce(
+        (sum, category) => ({
+          k: sum.k + category.brandsRestingOnly.k,
+          n: sum.n + category.brandsRestingOnly.n,
+        }),
+        { k: 0, n: 0 },
+      );
+      const { brandsRestingOnly } = audit.headline;
+      return (
+        brandsRestingOnly.k === k &&
+        brandsRestingOnly.n === entries.length &&
+        byCategory.k === k &&
+        byCategory.n === entries.length
+      );
+    },
+    { error: 'brandsRestingOnly must count the brandSupport entries, overall and per category' },
+  )
+  .refine(
+    (audit) =>
+      audit.headline.pairsOnDisclosedPages.k ===
+      audit.questions.flatMap((question) => question.pairs).filter((pair) => pair.pageDisclosed)
+        .length,
+    { error: 'pairsOnDisclosedPages.k must count the pairs on disclosed pages' },
   );
 
 type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;

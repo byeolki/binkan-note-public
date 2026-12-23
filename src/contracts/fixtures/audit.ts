@@ -1,7 +1,9 @@
 /**
  * A small synthetic source audit for building and testing the site before real audits exist:
  * two questions that together cover every label class, both strike cases of the toggle, and one
- * question where the toggle hides nothing. All page texts and names are made up.
+ * question where the toggle hides nothing. The first question also has a brand resting only on
+ * disclosed or brand-side pages (with its before-paying list) and one that does not. All page
+ * texts and names are made up.
  */
 import type { AuditSource, LabelRow, PageAudit, SiteAudit } from '../types.ts';
 
@@ -15,6 +17,8 @@ const GEMINI = 'google/gemini-3-flash';
 const NAVER = 'serpapi/naver-ai-mode';
 const Q_MATTRESS = 'mattress-best-value';
 const Q_CAFE = 'cafe-study-quiet';
+const SLEEPLAB = 'e-sleeplab';
+const DREAMFOAM = 'e-dreamfoam';
 
 const URL_SPONSORED = 'https://blog.naver.com/sample-sleeper/224000000001';
 const URL_BANNER = 'https://sample-bed.tistory.com/12';
@@ -38,6 +42,10 @@ const PAGE_CAFE = '콘센트가 자리마다 있고 오후 시간에도 비교�
 
 function genrankQuestionUrl(slug: string): string {
   return `https://genrank.com/questions/${slug}`;
+}
+
+function genrankBrandUrl(slug: string): string {
+  return `https://www.genrank.com/ko-kr/e/${slug}`;
 }
 
 function rows(counts: Partial<Record<LabelRow['labelClass'], number>>): LabelRow[] {
@@ -108,7 +116,7 @@ export const PAGE_AUDITS_FIXTURE: readonly PageAudit[] = [
     contentHash: 'a1'.repeat(20),
     publishDate: '2026-11-30',
     disclosures: [DISCLOSURE_SPONSORED],
-    brandMentions: ['e-sleeplab'],
+    brandMentions: [SLEEPLAB],
     pairs: [
       {
         questionSlug: Q_MATTRESS,
@@ -146,8 +154,8 @@ export const PAGE_AUDITS_FIXTURE: readonly PageAudit[] = [
     title: '슬립랩 하이브리드 매트리스',
     contentHash: 'c3'.repeat(20),
     publishDate: null,
-    sellerOwned: [{ entityId: 'e-sleeplab', name: '슬립랩', signal: 'website' }],
-    brandMentions: ['e-sleeplab'],
+    sellerOwned: [{ entityId: SLEEPLAB, name: '슬립랩', signal: 'website' }],
+    brandMentions: [SLEEPLAB],
   },
   {
     ...FETCHED_BASE,
@@ -167,6 +175,7 @@ export const PAGE_AUDITS_FIXTURE: readonly PageAudit[] = [
     title: '자취방 매트리스 바꾼 후기',
     contentHash: 'e5'.repeat(20),
     publishDate: '2026-09-14',
+    brandMentions: [DREAMFOAM],
     bannerImageCandidate: true,
     pairs: [
       {
@@ -278,8 +287,13 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       week: AUDIT_FIXTURE_PREVIOUS_WEEK,
       answersCitingDisclosed: { k: 1, n: 4 },
       copiedPairs: 2,
+      brandsRestingOnly: null,
+      pairsOnDisclosedPages: { k: 1, n: 2 },
     },
     newDisclosedPages: 1,
+    brandsRestingOnly: { k: 1, n: 2 },
+    pairsOnDisclosedPages: { k: 2, n: 4 },
+    nextEditionDate: '2026-12-27',
   },
   categories: [
     {
@@ -300,6 +314,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       answersCitingDisclosed: { k: 2, n: 3 },
       blogCommunityDisclosed: { k: 2, n: 4 },
       copiedPairs: 3,
+      brandsRestingOnly: { k: 1, n: 2 },
     },
     {
       categoryKey: CAFES,
@@ -312,6 +327,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       answersCitingDisclosed: { k: 0, n: 1 },
       blogCommunityDisclosed: { k: 0, n: 1 },
       copiedPairs: 1,
+      brandsRestingOnly: { k: 0, n: 0 },
     },
   ],
   questions: [
@@ -461,6 +477,47 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           pageDisclosed: false,
         },
       ],
+      brandSupport: [
+        {
+          entityId: SLEEPLAB,
+          nameKo: '슬립랩',
+          genrankUrl: genrankBrandUrl('sleeplab'),
+          recommendedBy: [GPT, GEMINI],
+          pages: { disclosed: 1, brandSide: 1, noTextLabel: 0, notRead: 0 },
+          restsOnlyOnDisclosedOrBrandSide: true,
+        },
+        {
+          entityId: DREAMFOAM,
+          nameKo: '드림폼',
+          genrankUrl: genrankBrandUrl('dreamfoam'),
+          recommendedBy: [GEMINI],
+          pages: { disclosed: 0, brandSide: 0, noTextLabel: 1, notRead: 0 },
+          restsOnlyOnDisclosedOrBrandSide: false,
+        },
+      ],
+      beforePaying: [
+        {
+          kind: 'rival_page',
+          label: '자취방 매트리스 바꾼 후기',
+          url: URL_NO_LABEL,
+          entityIds: [DREAMFOAM],
+          surfaceId: null,
+        },
+        {
+          kind: 'genrank_brand_page',
+          label: '슬립랩',
+          url: genrankBrandUrl('sleeplab'),
+          entityIds: [SLEEPLAB],
+          surfaceId: null,
+        },
+        {
+          kind: 're_ask',
+          label: 'Naver AI',
+          url: 'https://search.naver.com/search.naver?query=%EA%B0%80%EC%84%B1%EB%B9%84',
+          entityIds: [],
+          surfaceId: NAVER,
+        },
+      ],
     },
     {
       questionSlug: Q_CAFE,
@@ -510,6 +567,8 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           pageDisclosed: false,
         },
       ],
+      brandSupport: [],
+      beforePaying: [],
     },
   ],
 };
