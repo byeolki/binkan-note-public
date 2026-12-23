@@ -1,12 +1,24 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { resolveAudit } from '../../src/components/audit-data.ts';
+import { loadSite } from '../../src/components/site-data.ts';
+import { allPageMeta } from '../../src/og/page-meta.ts';
+import {
+  bareFloorCounts,
+  bareFloorCountsInText,
+  cardText,
+  pageFloors,
+  questionRowSlugs,
+  routeOf,
+} from './lower-bounds.ts';
 
 /*
  * Data-agnostic smoke checks: they run against any build, fixture or real store, so they read
  * routes and labels from the served pages (or the built dist/ they are served from) instead of
- * from a site.json or hard-coded slugs. The refresh workflow selects them with
- * `--grep @data-smoke` before each deploy.
+ * hard-coded slugs. The lower-bound check reads the derived site the build read, from the same
+ * DATA_DIR or SITE_JSON environment. The refresh workflow selects them with `--grep @data-smoke`
+ * before each deploy.
  */
 
 const ATTRIBUTION = '출처: GenRank.com';
@@ -16,23 +28,10 @@ const MISSING_PATH = '/no-such-page-for-smoke/';
 const PHONE = { width: 390, height: 844 };
 const NARROW = { width: 320, height: 720 };
 const DIST = 'dist';
+const FEED = 'rss.xml';
 const SWEEP_TIMEOUT_MS = 600_000;
 const PHONE_WIDTHS = [320, 360, 390] as const;
 const SWEEP_PROJECT = 'desktop-1280';
-
-/*
- * Counts that can only be undercounts (images and unread pages are not read), each as it is
- * written on the pages: the name, an optional "최소", the number and its unit.
- */
-const LOWER_BOUND_COUNTS: readonly { name: string; pattern: RegExp }[] = [
-  { name: '협찬·제휴 표시', pattern: /협찬·제휴 표시 (최소 )?(\d+)곳/gu },
-  { name: '추천된 브랜드 쪽', pattern: /추천된 브랜드 쪽(?: 페이지)? (최소 )?(\d+)곳/gu },
-  { name: '제휴 링크만', pattern: /제휴 링크만(?: 있음)? (최소 )?(\d+)곳/gu },
-  { name: '오래된 글', pattern: /오래된 글 (최소 )?(\d+)곳/gu },
-  { name: '거의 같은 문장', pattern: /거의 같은 문장 (최소 )?(\d+)쌍/gu },
-  { name: '거의 같음', pattern: /거의 같음 (최소 )?(\d+)쌍/gu },
-  { name: '표시가 있는 페이지', pattern: /표시가 있는 페이지 (최소 )?(\d+)곳/gu },
-];
 
 /** Every built HTML file under dist/, as a path relative to it. */
 function builtHtmlFiles(dir = ''): string[] {
@@ -43,27 +42,9 @@ function builtHtmlFiles(dir = ''): string[] {
   });
 }
 
-/** The page's visible body text, one space between elements, without scripts or quoted data. */
-function bodyText(html: string): string {
-  return (/<body\b[\s\S]*<\/body>/.exec(html)?.[0] ?? '')
-    .replace(/<(script|style|blockquote|q)\b[\s\S]*?<\/\1>/g, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;|&#160;/g, ' ')
-    .replace(/\s+/g, ' ');
-}
-
-/**
- * Lower-bound counts a page writes without "최소": any non-zero one, and a zero the same page also
- * writes as "최소 0", so each count has one wording across a page.
- */
-function bareLowerBounds(text: string): string[] {
-  return LOWER_BOUND_COUNTS.flatMap(({ name, pattern }) => {
-    const matches = [...text.matchAll(pattern)];
-    const floored = new Set(matches.filter((m) => m[1] !== undefined).map((m) => m[2]));
-    return matches
-      .filter((m) => m[1] === undefined && (m[2] !== '0' || floored.has(m[2])))
-      .map((m) => `${name}: ${m[0]}`);
-  });
+/** The built pages and the feed, the files a visitor or a feed reader reads counts from. */
+function builtFeedAndPages(): string[] {
+  return [...builtHtmlFiles(), ...(existsSync(join(DIST, FEED)) ? [FEED] : [])];
 }
 
 async function openEveryFold(page: Page): Promise<void> {
@@ -227,14 +208,32 @@ test.describe('real-data smoke', () => {
     expect(overflowing).toEqual([]);
   });
 
-  test('every lower-bound count says "최소" with one wording per page @data-smoke', () => {
-    const files = builtHtmlFiles();
+  test('every lower-bound count of the derived data says "최소" where it is written @data-smoke', () => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    test.skip(audit === undefined, 'this build has no audit, so it writes no lower-bound count');
+    if (audit === undefined) return;
+    const files = builtFeedAndPages();
     expect(files.length).toBeGreaterThan(0);
-    const bare = files.flatMap((file) =>
-      bareLowerBounds(bodyText(readFileSync(join(DIST, file), 'utf8'))).map(
-        (hit) => `${file}: ${hit}`,
-      ),
-    );
+    const bare = files.flatMap((file) => {
+      const html = readFileSync(join(DIST, file), 'utf8');
+      const floors = pageFloors(audit, routeOf(file), questionRowSlugs(html));
+      return bareFloorCounts(html, floors).map((hit) => `${file}: ${hit}`);
+    });
+    expect(bare).toEqual([]);
+  });
+
+  test('every share card writes the lower-bound counts of its page with "최소" @data-smoke', () => {
+    const site = loadSite(process.env);
+    const audit = resolveAudit(site, process.env);
+    test.skip(audit === undefined, 'this build has no audit, so its cards carry no lower bound');
+    if (audit === undefined) return;
+    const bare = allPageMeta(site, audit).flatMap((meta) => {
+      const html = readFileSync(join(DIST, meta.route.slice(1), 'index.html'), 'utf8');
+      const floors = pageFloors(audit, meta.route, questionRowSlugs(html));
+      return bareFloorCountsInText(cardText(meta.card), floors).map(
+        (hit) => `${meta.imagePath}: ${hit}`,
+      );
+    });
     expect(bare).toEqual([]);
   });
 

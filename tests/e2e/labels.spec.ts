@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { buildSite } from './astro-build.ts';
+import { bareFloorCounts, pageFloors, questionRowSlugs, routeOf } from './lower-bounds.ts';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DerivedSite, SiteAudit } from '../../src/contracts/types.ts';
 
@@ -401,6 +402,39 @@ test.describe('copy rules in the built HTML', () => {
     for (const { name, html } of pages.filter((page) => page.html.includes('data-label'))) {
       expect(html, name).toContain('이미지는 읽지 않아서, 표시 수는 최소예요.');
     }
+  });
+
+  test('every lower-bound count of the fixture audit says "최소" where it is written', () => {
+    const feed = { name: 'rss.xml', html: readFileSync(join(DIST, 'rss.xml'), 'utf8') };
+    const bare = [...pages, feed].flatMap(({ name, html }) =>
+      bareFloorCounts(html, pageFloors(audit, routeOf(name), questionRowSlugs(html))).map(
+        (hit) => `${name}: ${hit}`,
+      ),
+    );
+    expect(bare).toEqual([]);
+  });
+
+  test('the lower-bound check flags counts written without "최소"', () => {
+    const category = audit.categories.find((item) => item.copiedPairs > 0);
+    const row = audit.questions.find(
+      (label) =>
+        label.categoryKey === category?.categoryKey &&
+        label.copiedPairs > 0 &&
+        label.counts.answersCitingDisclosed.k > 0,
+    );
+    expect(category).toBeDefined();
+    expect(row).toBeDefined();
+    if (category === undefined || row === undefined) return;
+    const route = `/c/${category.categoryKey}/`;
+    const html = readFileSync(join(DIST, 'c', category.categoryKey, 'index.html'), 'utf8');
+    const floors = pageFloors(audit, route, questionRowSlugs(html));
+    expect(bareFloorCounts(html, floors)).toEqual([]);
+    const bareHtml = html
+      .replaceAll(`최소 ${String(category.copiedPairs)}쌍`, `${String(category.copiedPairs)}쌍`)
+      .replaceAll('(최소)', '');
+    const hits = bareFloorCounts(bareHtml, floors);
+    expect(hits).toContainEqual(expect.stringContaining(`[${String(category.copiedPairs)}쌍]`));
+    expect(hits).toContainEqual(expect.stringContaining(`${row.questionSlug}: 답변 cell`));
   });
 
   test('no old brand-audit route or copy is built', () => {
