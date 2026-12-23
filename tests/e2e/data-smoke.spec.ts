@@ -4,6 +4,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { resolveAudit } from '../../src/components/audit-data.ts';
 import { loadSite } from '../../src/components/site-data.ts';
 import { editionLabelFor } from '../../src/components/copy.ts';
+import {
+  footprintSentence,
+  recordWindow,
+  weeksCountLine,
+} from '../../src/components/cited-weeks-view.ts';
 import { landingFinding } from '../../src/components/landing-finding.ts';
 import {
   ANSWER_WORDS_MEANING_NOTE,
@@ -42,6 +47,7 @@ const SWEEP_TIMEOUT_MS = 600_000;
 const PHONE_WIDTHS = [320, 360, 390] as const;
 const SWEEP_PROJECT = 'desktop-1280';
 const ANSWER_WORDS_SAMPLE = 6;
+const CITED_WEEKS_SAMPLE = 8;
 
 /** Every built HTML file under dist/, as a path relative to it. */
 function builtHtmlFiles(dir = ''): string[] {
@@ -360,6 +366,81 @@ test.describe('real-data smoke', () => {
         await expect(line).toHaveText(`${answerWordsLine(words)}${quote}`);
         await expect(line.locator('s, [data-struck]')).toHaveCount(0);
       }
+    }
+  });
+
+  // The marks and counts restate stored citations, so each must equal the derived record.
+  test('disclosed sources show their week record as the derived data counts it @data-smoke', async ({
+    page,
+  }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    const labels = audit.questions
+      .filter((label) => label.sources.some((source) => source.citedWeeks !== null))
+      .slice(0, CITED_WEEKS_SAMPLE);
+    test.skip(labels.length === 0, 'no question of this build cites a disclosed page');
+    const span = recordWindow(audit.week).length;
+    for (const label of labels) {
+      await page.goto(`/q/${label.questionSlug}/`);
+      const shown = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-source-url]')].flatMap((row) => {
+          const record = row.querySelector('[data-cited-weeks]');
+          if (record === null) return [];
+          return [
+            {
+              url: row.getAttribute('data-source-url') ?? '',
+              filled: [...record.querySelectorAll('[data-cited]')].map(
+                (mark) => mark.getAttribute('data-week') ?? '',
+              ),
+              count: record.querySelector('[data-cited-weeks-count]')?.textContent?.trim() ?? '',
+            },
+          ];
+        }),
+      );
+      for (const source of label.sources) {
+        const rows = shown.filter((row) => row.url === source.url);
+        if (source.citedWeeks === null) {
+          expect(rows, `${label.questionSlug} ${source.url}`).toEqual([]);
+          continue;
+        }
+        const weeks = source.citedWeeks.map((entry) => entry.week);
+        const answers = source.citedWeeks.reduce((sum, entry) => sum + entry.answers, 0);
+        expect(rows.length, `${label.questionSlug} ${source.url}`).toBeGreaterThan(0);
+        for (const row of rows) {
+          expect(row.filled, source.url).toEqual(weeks);
+          expect(row.count, source.url).toBe(weeksCountLine(span, weeks.length, answers));
+        }
+      }
+    }
+  });
+
+  test('each category names its longest-running disclosed page as derived @data-smoke', async ({
+    page,
+  }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    for (const category of audit.categories) {
+      await page.goto(`/c/${category.categoryKey}/`);
+      const line = page.locator('[data-longest-disclosed]');
+      const footprint = category.longestRunningDisclosed;
+      if (footprint === null) {
+        await expect(line).toHaveCount(0);
+        continue;
+      }
+      const span = recordWindow(category.week).length;
+      const record = { span, weeksCited: footprint.weeks.length, answers: footprint.answers };
+      await expect(line.locator('[data-longest-sentence]')).toHaveText(
+        footprintSentence(footprint, record),
+      );
+      await expect(line.locator('a')).toHaveAttribute('href', `/q/${footprint.questionSlug}/`);
+      if (footprint.weeks.some((week) => week < category.week)) {
+        await expect(line).toContainText('그 전 주에는 인용만 확인');
+      }
+      await expect(page.locator('[data-block="category-facts"] [data-source-line]')).toContainText(
+        editionLabelFor(category.week),
+      );
     }
   });
 

@@ -73,6 +73,14 @@ describe('bareFloorCountsInText', () => {
     ]);
   });
 
+  it('reads the answers of a week record as exact, and only there', () => {
+    const text =
+      '8주 중 6주 · 답변 6개 · 이 분야 질문 5개에서 8주 중 8주, 답변 16개가 인용한 표시 페이지 · 답변 6개';
+    expect(bareFloorCountsInText(text, floors({ answers: [6, 16] }))).toEqual([
+      expect.stringContaining('[6개]'),
+    ]);
+  });
+
   it("leaves numbers that are not this page's lower bounds alone", () => {
     expect(bareFloorCountsInText('거의 같은 문장 4쌍', floors({ pairs: [5] }))).toEqual([]);
   });

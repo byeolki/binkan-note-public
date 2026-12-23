@@ -210,7 +210,8 @@ export function pageFloors(
 /*
  * Counts the site states as exact even when the number equals a lower bound on the same page:
  * totals (pages cited, answers, questions, categories), unread pages, the rows of classes that
- * are not lower bounds, what the toggle hides, and pages where a disclosure "was found". Each is
+ * are not lower bounds, what the toggle hides, pages where a disclosure "was found" and the answers
+ * of a week record. Each is
  * matched on the words right before the number.
  */
 const EXACT_BEFORE: readonly RegExp[] = [
@@ -224,6 +225,8 @@ const EXACT_BEFORE: readonly RegExp[] = [
   /빼면 $/u,
   /(질문|AI|AI 답변|분야|브랜드|이름이 나온 질문) $/u,
   /질문 \d+개 중 $/u,
+  // A week record counts stored citations ("8주 중 6주 · 답변 6개"), which nothing unread can raise.
+  /\d+주 중 \d+주(?: ·|,) 답변 $/u,
   /가려지는 것: (문장 \d+개, )?(문장|답변) $/u,
   /(따로 손으로 열어 보니|틀린|고른|글자|가운데|\(위) $/u,
 ];

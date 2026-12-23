@@ -12,6 +12,7 @@ export const SITE_NAME = '협찬 성분표';
 export const AUDIT_DERIVED_NOTE = '수치는 자체\u00a0계산';
 export const ANSWER_SOURCE_NOTE = '밑줄과 줄긋기는 자체\u00a0계산';
 export const PAIR_SOURCE_NOTE = '비교는 자체\u00a0계산';
+export const CITED_WEEKS_SOURCE_NOTE = '주별 기록은 자체\u00a0계산';
 export const TOGGLE_LABEL = '협찬 빼고 보기';
 export const SELF_MARK = '자체 표시';
 export const MINIMUM = '최소';

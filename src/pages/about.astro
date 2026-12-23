@@ -11,8 +11,9 @@ import { DISCLOSURE_WORDS } from '../analysis/answer-disclosure.ts';
 import AuditSourceLine from '../components/AuditSourceLine.astro';
 import { ANSWER_WORDS_TERM, silentSurfaceCell } from '../components/answer-words.ts';
 import { getAudit, surfaceLabel } from '../components/audit-data.ts';
+import { recordWindow } from '../components/cited-weeks-view.ts';
 import { STATUS_TITLE, kstDateTime } from '../components/copy.ts';
-import { SITE_NAME, TOGGLE_LABEL, pairsCount } from '../components/label-copy.ts';
+import { SITE_NAME, TOGGLE_LABEL, pairsCount, shortDate } from '../components/label-copy.ts';
 import { labelRowName } from '../components/label-view.ts';
 import { ABOUT_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
@@ -89,6 +90,12 @@ const pairSurfaces = (() => {
 
 const silentBySurface = audit?.headline.answersSilentOnDisclosureBySurface ?? [];
 
+const recordSpan = recordWindow(audit?.week ?? manifest.latestWeek).length;
+// Labels are read only in audited editions: this one and, when it has audits, the one before.
+const readEditions = [audit?.headline.previous?.week, audit?.week]
+  .flatMap((week) => (week === undefined ? [] : [shortDate(week)]))
+  .join('과 ');
+
 const sections = [
   { id: 'sources', title: '두 가지 데이터' },
   { id: 'label', title: '성분표의 줄' },
@@ -97,6 +104,7 @@ const sections = [
   { id: 'pairs', title: '거의 같은 문장 찾기' },
   { id: 'answer-words', title: `답변 속 ${ANSWER_WORDS_TERM} 같은 말` },
   { id: 'toggle', title: TOGGLE_LABEL },
+  { id: 'cited-weeks', title: `${String(recordSpan)}주 인용 기록` },
   { id: 'precision', title: '손으로 확인한 결과' },
   { id: 'provenance', title: '데이터 출처와 수집 기록' },
   { id: 'license', title: '데이터 이용 범위' },
@@ -386,6 +394,47 @@ const sections = [
               페이지를 접어요. 가린 문장은 지우지 않고 이유와 함께 보여 주며, 이 표시는 이 사이트가
               붙인 자체 표시예요. 가릴 것이 없는 질문에는 버튼이 없어요.
             </p>
+          </section>
+
+          <section id="cited-weeks" aria-labelledby="cited-weeks-title" data-block="cited-weeks">
+            <h2 id="cited-weeks-title">{recordSpan}주 인용 기록</h2>
+            <ul>
+              <li>
+                질문 화면의 인용 페이지 목록에서 협찬·제휴 표시가 있는 페이지마다, 그 에디션까지의
+                최근 {recordSpan}주 가운데 같은 질문의 AI 답변이 그 페이지를 인용한 주를 칸 하나씩
+                채워 보여 줘요. 칸은 오래된 주부터 놓아요.
+              </li>
+              <li>
+                '{recordSpan}주 중 N주 · 답변 M개'의 답변 수는 그 주들에 그 페이지를 인용한 답변을
+                더한 수예요. 한 주에 AI 서비스 한 곳의 답변은 하나로 세고, 한 답변이 같은 주소를 두
+                번 인용해도 한 번으로 세요. 지금 패널에 있는 AI 서비스의 답변만 세고, 패널에서 빠진
+                서비스의 답변은 넣지 않으며, 모델 이름이 바뀐 서비스는 지금 이름으로 묶어요.
+              </li>
+              <li>
+                저장한 답변의 인용을 그대로 센 수라서 '최소'를 붙이지 않아요. 그 주의 에디션이
+                저장되어 있지 않으면 빈칸으로 두고 측정 기록이 없다고 적어요.
+              </li>
+              <li>
+                {`협찬·제휴 표시는 페이지를 읽은 에디션${readEditions === '' ? '' : `(${readEditions})`}에서만 확인했어요.`}{' '}
+                그 전 주의 칸은 그 페이지가 인용됐다는 것만 알려 주고, 그때도 표시가 있었는지는 알려
+                주지 않아요.
+              </li>
+              <li>
+                주마다 표시 페이지를 세어 비율로 그리지 않아요. 표시를 읽은 에디션이 최근뿐이라,
+                오래된 주일수록 표시 페이지가 적게 잡히기 때문이에요.
+              </li>
+              <li>
+                기록의 기간에 GenRank의 AI 패널이 바뀐 점(AI 서비스 구성, 브랜드 이름 묶기, AI
+                서비스 한 곳의 모델)이 있으면 기록 옆에 적어요. 패널 전체의 변화이고, 그 페이지를
+                인용한 서비스가 바뀌었다는 뜻은 아니에요.
+              </li>
+              <li>
+                카테고리 화면은 그 분야 질문 전체에서 가장 많은 주에 인용된 표시 페이지 하나를
+                적어요. 주 수가 같으면 답변이 많은 페이지를 골라요. 질문 수, 주 수, 답변 수는 그
+                분야 모든 질문의 답변을 합친 수이고, 질문 화면의 기록은 그 질문 하나의 답변만 세요.
+              </li>
+            </ul>
+            {audit !== undefined && <AuditSourceLine week={audit.week} />}
           </section>
 
           <section id="precision" aria-labelledby="precision-title">

@@ -2150,6 +2150,70 @@ a.srow__title:hover {
   quotes: '“' '”';
 }
 
+/* ---- week record of a disclosed page: one row of marks, no colour states ---- */
+
+.cw {
+  margin-top: var(--spacing-1);
+}
+
+.cw__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-2) var(--spacing-1);
+}
+
+.cw__fig {
+  display: inline-grid;
+  gap: 2px;
+}
+
+.cw__marks {
+  display: flex;
+  gap: 3px;
+}
+
+.cw__mark {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--gray-80);
+}
+
+.cw__mark--on {
+  background: var(--gray-90);
+  border-color: var(--gray-90);
+}
+
+.cw__ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-1);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cw__count {
+  color: var(--gray-90);
+  font-size: var(--small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.cw__note {
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.sources__fold > .source-line {
+  margin-top: var(--spacing-2);
+}
+
 /* ---- copied pairs ---- */
 
 .pairs {
@@ -2458,6 +2522,21 @@ a.srow__title:hover {
 
 .summary__list {
   margin-top: var(--spacing-1);
+}
+
+.summary__sub {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+@media (width < 60em) {
+  .summary__link {
+    display: inline-block;
+    padding-block: 12px;
+  }
 }
 
 .summary__prev-wrap {
