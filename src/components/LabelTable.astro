@@ -2,13 +2,14 @@
 /*
  * The ingredient label, drawn on the proportions of the Korean 영양정보 form: black band with the
  * title and totals, a two-line column head, one row per page class (first match wins) with its
- * count and share of the pages cited, the stale and pairs lines, and a footnote. A real table so
+ * count and share of the pages cited, the stale and pairs lines, and a two-line footnote; what the
+ * short row names leave out goes in the caption under the frame. A real table so
  * the counts read as rows; the share column alone uses tabular figures.
  */
 import type { AuditSource, LabelRow, WeekStart } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
 import { SITE_NAME } from './label-copy.ts';
-import { factsLines, factsNoteLead, factsNoteRest } from './label-view.ts';
+import { FACTS_FRAME_NOTE, factsCaption, factsLines, factsNoteLead } from './label-view.ts';
 
 interface Props {
   id: string;
@@ -91,10 +92,13 @@ const lines = factsLines({ week, pagesCited, rows, copiedPairs, stalePages, sour
       </tbody>
     </table>
     <p class="facts__note">
-      <b>{factsNoteLead(pagesCited)}</b> {factsNoteRest(lines, week)}
+      <b>{factsNoteLead(pagesCited)}</b> {FACTS_FRAME_NOTE}
     </p>
   </div>
   <figcaption>
+    <p class="facts__caption" data-label-caption>
+      {factsCaption(lines, week)}
+    </p>
     <AuditSourceLine week={week} href={genrankUrl} />
   </figcaption>
 </figure>

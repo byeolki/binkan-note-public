@@ -13,6 +13,8 @@ import {
   statusMeta,
 } from '../../src/og/page-meta.ts';
 import { cardTree } from '../../src/og/render.ts';
+import { landingChips } from '../../src/components/landing-result.ts';
+import { IMAGE_LIMIT } from '../../src/components/label-copy.ts';
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
 const audit = SITE_AUDIT_FIXTURE;
@@ -66,11 +68,19 @@ describe('share card paths', () => {
 describe('page meta', () => {
   const metas = allPageMeta(site, audit);
 
-  it('covers the landing, about, status and every category, question and brand page once', () => {
+  it('covers the landing, about, status, changes and every category, question and brand page once', () => {
     expect(metas).toHaveLength(
-      3 + audit.categories.length + audit.questions.length + site.worklists.length,
+      4 + audit.categories.length + audit.questions.length + site.worklists.length,
     );
     expect(new Set(metas.map((meta) => meta.imagePath)).size).toBe(metas.length);
+  });
+
+  it('gives every page its own title and description', () => {
+    // A brand named in two categories shares its card title; the kicker names the category.
+    const headings = metas.map((meta) => `${meta.card.kicker} ${meta.card.title}`);
+    expect(new Set(headings).size).toBe(metas.length);
+    expect(new Set(metas.map((meta) => meta.description)).size).toBe(metas.length);
+    expect(metas.map((meta) => meta.route)).toContain('/changes/');
   });
 
   it('labels every card with the edition and keeps banned title words out', () => {
@@ -83,13 +93,30 @@ describe('page meta', () => {
     }
   });
 
-  it('puts the headline answer count and the total pairs on the landing card', () => {
-    const { card } = landingMeta(site, audit);
+  it('puts the headline answer count and the featured question label on the landing card', () => {
+    const { card, description } = landingMeta(site, audit);
     expect(card.title).toBe('협찬 성분표');
     const leads = card.leads.join(' ');
     expect(leads).toContain('인용이 있는 AI 답변 4개 중 적어도 2개');
-    expect(leads).toContain('4쌍');
+    expect(description).toContain('4쌍');
     expect(leads).not.toMatch(/Gemini|ChatGPT/);
+    const featured = landingChips(audit)[0]?.question;
+    expect(featured).toBeDefined();
+    expect(leads).toContain(featured?.questionText ?? '');
+    expect(card.facts?.pagesCited).toBe(featured?.pagesCited);
+  });
+
+  it('keeps the label footnote the page shows: the lead line and the image limit', () => {
+    const { card } = landingMeta(site, audit);
+    const text = treeText(cardTree(card));
+    expect(text).toContain(card.facts?.noteLead ?? 'missing');
+    expect(text).toContain(IMAGE_LIMIT);
+  });
+
+  it('gives every card without a label a second fact', () => {
+    for (const meta of metas.filter((item) => item.card.facts === undefined)) {
+      expect(meta.card.leads.length, meta.route).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it('draws the label on a question card and never an answer sentence', () => {
@@ -125,7 +152,7 @@ describe('page meta', () => {
 
   it('falls back to a plain landing card without an audit', () => {
     expect(landingMeta(site, undefined).card.isDerived).toBe(false);
-    expect(allPageMeta(site, undefined)).toHaveLength(3 + site.worklists.length);
+    expect(allPageMeta(site, undefined)).toHaveLength(4 + site.worklists.length);
   });
 
   it('words the status card request count as the page does', () => {

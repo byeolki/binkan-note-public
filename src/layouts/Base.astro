@@ -20,6 +20,7 @@ import {
   SITE_NAME,
 } from '../components/label-copy.ts';
 import { ABOUT_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
+import { CHANGES_PATH, CHANGES_TITLE, RSS_PATH, RSS_TITLE } from '../components/changes-view.ts';
 import { OG_HEIGHT, OG_WIDTH, type PageMeta } from '../og/page-meta.ts';
 
 /** One step of the breadcrumb under the header; the last one is the current page. */
@@ -92,6 +93,12 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     <meta name="twitter:description" content={meta.description} />
     <meta name="twitter:image" content={imageUrl} />
     <meta name="twitter:image:alt" content={meta.imageAlt} />
+    <link rel="alternate" type="application/rss+xml" title={RSS_TITLE} href={RSS_PATH} />
+    <script is:inline>
+      // Set before the first paint, so controls that need a script take their place at once and
+      // lines meant for a browser without scripts never show and then vanish.
+      document.documentElement.classList.add('js');
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">
@@ -122,6 +129,13 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
         <a class="wordmark" href="/">
           {SITE_NAME}
         </a>
+        <nav class="site-nav" aria-label="주요 메뉴">
+          <a href={INDEX_PATH}>질문 찾기</a>
+          <a href={CHANGES_PATH}>바뀐 질문</a>
+          <a class="site-nav__wide" href={ABOUT_PATH}>
+            {ABOUT_LINK}
+          </a>
+        </nav>
       </div>
     </header>
     {crumbs !== undefined && crumbs.length > 0 && (
@@ -175,7 +189,13 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
                 <a href={INDEX_PATH}>{INDEX_LINK}</a>
               </li>
               <li>
+                <a href={CHANGES_PATH}>{CHANGES_TITLE}</a>
+              </li>
+              <li>
                 <a href={ABOUT_PATH}>{ABOUT_LINK}</a>
+              </li>
+              <li>
+                <a href={RSS_PATH}>RSS</a>
               </li>
               <li>
                 <a href={STATUS_PATH}>{STATUS_TITLE}</a>

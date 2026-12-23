@@ -106,12 +106,12 @@ describe('disclosure lines of one cited page', () => {
 describe('at-least counts', () => {
   it('drops 최소 when nothing was found and keeps it otherwise', () => {
     expect(questionRowCounts({ pagesCited: 5, disclosed: 0, pairs: 0 })).toContain(
-      '협찬·제휴 표시 0개',
+      '협찬·제휴 표시 0곳',
     );
     expect(questionRowCounts({ pagesCited: 5, disclosed: 2, pairs: 0 })).toContain(
-      '협찬·제휴 표시 최소 2개',
+      '협찬·제휴 표시 최소 2곳',
     );
-    expect(pageShareLine({ k: 0, n: 7 })).toBe('7개 중 0개');
-    expect(pageShareLine({ k: 3, n: 7 })).toBe('7개 중 최소 3개');
+    expect(pageShareLine({ k: 0, n: 7 })).toBe('7곳 중 0곳');
+    expect(pageShareLine({ k: 3, n: 7 })).toBe('7곳 중 최소 3곳');
   });
 });

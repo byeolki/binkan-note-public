@@ -12,7 +12,8 @@ import {
   getAudit,
   questionLabelPath,
 } from '../components/audit-data.ts';
-import { editionLabelFor } from '../components/copy.ts';
+import type { Count } from '@contracts/types.ts';
+import { editionLabelFor, withSubject } from '../components/copy.ts';
 import { ABOUT_LINK, koreanDate, shortDate } from '../components/label-copy.ts';
 import { categorySpread, landingChips, watchChangeText } from '../components/landing-result.ts';
 import { byShare, percentText, questionsByShare } from '../components/landing-view.ts';
@@ -32,6 +33,10 @@ const questionTotal = audit?.questions.length ?? 0;
 const otherQuestions = others.reduce((sum, category) => sum + category.questions, 0);
 const periodId = (key: string): string => `cat-${key}`;
 const atLeast = (k: number): string => `최소 ${String(k)}개`;
+// Each number phrase is one string, so no line break in the template lands inside it as a space.
+const countOf = (count: Count): string => `${String(count.n)}개 중 ${atLeast(count.k)}`;
+const subjectParticle = (word: string): string => withSubject(word).slice(word.length);
+const shareOf = (count: Count): string => `${countOf(count)} (${percentText(count)})`;
 const watchData: WatchData | undefined =
   audit === undefined
     ? undefined
@@ -130,41 +135,44 @@ const watchJson =
               {editionLabelFor(audit.week)} · 질문 {questionTotal}개 전체
             </span>
             <p class="fact__line" data-testid="headline-fact">
-              인용이 있는 AI 답변{' '}
-              <a class="n" href={`${ABOUT_PATH}#rules`}>
-                <b>
-                  {headline.answersCitingDisclosed.n}개 중{' '}
-                  {atLeast(headline.answersCitingDisclosed.k)}
-                </b>{' '}
-                ({percentText(headline.answersCitingDisclosed)})
-              </a>
-              가 협찬·제휴 표시가 있는 페이지를 하나 이상 인용했어요.
+              {[
+                '인용이 있는 AI 답변 ',
+                <a class="n" href={`${ABOUT_PATH}#rules`}>
+                  <b>{countOf(headline.answersCitingDisclosed)}</b>
+                  {` (${percentText(headline.answersCitingDisclosed)})`}
+                </a>,
+                '가 협찬·제휴 표시가 있는 페이지를 하나 이상 인용했어요.',
+              ]}
             </p>
             {spread !== undefined && (
               <p class="fact__spread" data-testid="category-spread">
-                카테고리별로는{' '}
-                <a href={categoryPath(spread.highest.categoryKey)}>{spread.highest.nameKo}</a>
-                <GenrankDeepLink
-                  href={genrankCategoryUrl(site, spread.highest.categoryKey)}
-                  kind="category"
-                />
-                가{' '}
-                <a class="n" href={`${ABOUT_PATH}#rules`}>
-                  {spread.highest.count.n}개 중 {atLeast(spread.highest.count.k)} (
-                  {percentText(spread.highest.count)})
-                </a>
-                로 가장 높고,{' '}
-                <a href={categoryPath(spread.lowest.categoryKey)}>{spread.lowest.nameKo}</a>
-                <GenrankDeepLink
-                  href={genrankCategoryUrl(site, spread.lowest.categoryKey)}
-                  kind="category"
-                />
-                가{' '}
-                <a class="n" href={`${ABOUT_PATH}#rules`}>
-                  {spread.lowest.count.n}개 중 {atLeast(spread.lowest.count.k)} (
-                  {percentText(spread.lowest.count)})
-                </a>
-                로 가장 낮아요.
+                {[
+                  '카테고리별로는 ',
+                  <a href={categoryPath(spread.highest.categoryKey)}>{spread.highest.nameKo}</a>,
+                  `${subjectParticle(spread.highest.nameKo)} `,
+                  <a class="n" href={`${ABOUT_PATH}#rules`}>
+                    {shareOf(spread.highest.count)}
+                  </a>,
+                  '로 가장 높고, ',
+                  <a href={categoryPath(spread.lowest.categoryKey)}>{spread.lowest.nameKo}</a>,
+                  `${subjectParticle(spread.lowest.nameKo)} `,
+                  <a class="n" href={`${ABOUT_PATH}#rules`}>
+                    {shareOf(spread.lowest.count)}
+                  </a>,
+                  '로 가장 낮아요.',
+                ]}
+                <span class="fact__links">
+                  {spread.highest.nameKo}
+                  <GenrankDeepLink
+                    href={genrankCategoryUrl(site, spread.highest.categoryKey)}
+                    kind="category"
+                  />
+                  {spread.lowest.nameKo}
+                  <GenrankDeepLink
+                    href={genrankCategoryUrl(site, spread.lowest.categoryKey)}
+                    kind="category"
+                  />
+                </span>
               </p>
             )}
             {headline.previous !== null && (
@@ -173,7 +181,7 @@ const watchJson =
                 {headline.previous.answersCitingDisclosed.n}개 중{' '}
                 {atLeast(headline.previous.answersCitingDisclosed.k)}였어요.
                 {headline.newDisclosedPages !== null &&
-                  ` 이번에 새로 인용된 표시 페이지는 ${atLeast(headline.newDisclosedPages)}예요.`}{' '}
+                  ` 이번에 새로 인용된 표시 페이지는 최소 ${String(headline.newDisclosedPages)}곳이에요.`}{' '}
                 거의 같은 문장은 최소 {headline.copiedPairs.total}쌍이에요.
               </p>
             )}

@@ -6,16 +6,23 @@
  * the first HTML; the toggle only shows the strike reasons and draws the strike. A reason sits after
  * its sentence, outside the struck span, so the one line that says why stays readable.
  */
-import OutArrow from './OutArrow.astro';
 import type { AnswerView, QuestionLabel, Surface } from '@contracts/types.ts';
+import OutArrow from './OutArrow.astro';
 import AnswerSources from './AnswerSources.astro';
 import AuditSourceLine from './AuditSourceLine.astro';
-import { answerEvidence, pairAnchor, reAskLink, surfaceLabel } from './audit-data.ts';
-import { answerFindings, answerMargin, sentenceBlocks } from './answer-view.ts';
+import { answerEvidence, reAskLink, surfaceLabel } from './audit-data.ts';
+import {
+  answerFindings,
+  answerMargin,
+  groupBlocks,
+  openGroupCount,
+  sentenceBlocks,
+  type BlockGroup,
+} from './answer-view.ts';
+import AnswerText from './AnswerText.astro';
 import {
   ANSWER_SOURCE_NOTE,
   SELF_MARK,
-  SENTENCE_STRIKE_REASON,
   answerEvidenceLine,
   answerStrikeLine,
   reAskHomeText,
@@ -35,9 +42,20 @@ const name = surfaceLabel(surfaces, answer.surfaceId);
 const id = `answer-${String(position)}`;
 const margin = answerMargin(label, answer);
 const findings = answerFindings(label, answer);
-const blocks = sentenceBlocks(answer.sentences);
-const pairNumber = (pairId: string): number =>
-  label.pairs.findIndex((pair) => pair.id === pairId) + 1;
+const groups = groupBlocks(sentenceBlocks(answer.sentences));
+const openCount = openGroupCount(groups);
+const openGroups = groups.slice(0, openCount);
+const foldedGroups = groups.slice(openCount);
+const indexesOf = (group: BlockGroup): number[] =>
+  group.kind === 'list' ? group.blocks.flatMap((block) => block.sentences) : group.block.sentences;
+const foldedIndexes = foldedGroups.flatMap(indexesOf);
+const foldedSentences = foldedIndexes.length;
+const foldedPairs = foldedIndexes.filter(
+  (index) => (answer.sentences[index]?.pairIds.length ?? 0) > 0,
+).length;
+const foldHoldsStrike =
+  answer.strike !== null ||
+  foldedIndexes.some((index) => (answer.sentences[index]?.strike ?? null) !== null);
 const reAsk = reAskLink(answer);
 ---
 
@@ -88,43 +106,23 @@ const reAsk = reAskLink(answer);
           </p>
         )}
         <blockquote class="doc" cite={answer.genrankUrl}>
-          {blocks.map((block) => {
-            const sentences = block.sentences.map((index) => answer.sentences[index]);
-            const body = sentences.map((sentence) =>
-              sentence === undefined ? null : (
-                <>
-                  <span
-                    class="s"
-                    data-sentence
-                    data-strike={sentence.strike === null ? undefined : ''}
-                    data-paired={sentence.pairIds.length > 0 ? '' : undefined}
-                  >
-                    {sentence.pairIds.length > 0 ? (
-                      <span class="pm">{sentence.text}</span>
-                    ) : (
-                      sentence.text
-                    )}
-                    {sentence.pairIds.map((pairId) => (
-                      <a
-                        class="pm__ref"
-                        href={`#${pairAnchor(pairId)}`}
-                        data-pair-mark={pairId}
-                        aria-label={`거의 같은 문장 ${String(pairNumber(pairId))}번으로`}
-                      >
-                        ≈{pairNumber(pairId)}
-                      </a>
-                    ))}
-                  </span>
-                  {sentence.strike !== null && (
-                    <span class="strike-reason" data-strike-reason hidden>
-                      ({SENTENCE_STRIKE_REASON}, {SELF_MARK})
-                    </span>
-                  )}{' '}
-                </>
-              ),
-            );
-            return block.kind === 'heading' ? <p class="doc__h">{body}</p> : <p>{body}</p>;
-          })}
+          <AnswerText label={label} answer={answer} groups={openGroups} />
+          {foldedGroups.length > 0 && (
+            <details
+              class="rest"
+              data-open-wide
+              data-fold-strike={foldHoldsStrike ? '' : undefined}
+            >
+              <summary>
+                <span class="rest__closed">
+                  {`답변 나머지 펼치기 · 문장 ${String(foldedSentences)}개 더`}
+                  {foldedPairs > 0 && ` · 거의 같은 문장 ${String(foldedPairs)}개가 들어 있어요`}
+                </span>
+                <span class="rest__open">답변 나머지 접기</span>
+              </summary>
+              <AnswerText label={label} answer={answer} groups={foldedGroups} />
+            </details>
+          )}
         </blockquote>
         <div class="ledger__foot">
           <p class="ledger__links">

@@ -150,7 +150,10 @@ export function factsNoteLead(pagesCited: number): string {
   return `비율(%)은 인용 페이지 ${String(pagesCited)}곳에 대한 자체 계산이에요.`;
 }
 
-const FLOOR_NOTE = `${IMAGE_LIMIT} 읽지 못한 페이지도 세지 않아서, '최소'가 붙은 수는 실제보다 적을 수 있어요.`;
+const UNREAD_NOTE = "읽지 못한 페이지도 세지 않아서, '최소'가 붙은 수는 실제보다 적을 수 있어요.";
+
+/** The second line inside the label frame, the same on the page and on every share card. */
+export const FACTS_FRAME_NOTE = IMAGE_LIMIT;
 
 /** What a row name leaves out of the contract wording, said once in the footnote. */
 const ROW_NOTES: readonly { key: string; note: (week: WeekStart) => string }[] = [
@@ -167,9 +170,12 @@ const ROW_NOTES: readonly { key: string; note: (week: WeekStart) => string }[] =
   { key: 'not_checked:not_korean', note: () => '표시는 한국어로만 찾아요.' },
 ];
 
-/** The rest of the footnote: the floor rule, then the notes of the rows the label shows. */
-export function factsNoteRest(lines: readonly Pick<FactsLine, 'key'>[], week: WeekStart): string {
+/**
+ * What the label leaves to its caption, outside the frame: the unread rule, then the notes of the
+ * rows the label shows. Inside the frame only two lines stay, so the label keeps the form's shape.
+ */
+export function factsCaption(lines: readonly Pick<FactsLine, 'key'>[], week: WeekStart): string {
   const keys = new Set(lines.map((line) => line.key));
   const notes = ROW_NOTES.filter(({ key }) => keys.has(key)).map(({ note }) => note(week));
-  return [FLOOR_NOTE, ...notes].join(' ');
+  return [UNREAD_NOTE, ...notes].join(' ');
 }

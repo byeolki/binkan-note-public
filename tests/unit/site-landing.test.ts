@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { AuditSource, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
+import { shortDate } from '../../src/components/label-copy.ts';
 import { staleEditionLine, editionAgeDays } from '../../src/components/edition-age.ts';
 import {
   bestDisclosedPair,
@@ -11,7 +12,10 @@ import {
   fallbackPages,
   landingChips,
   pairExcerpt,
-  struckAnswers,
+  SWITCH_OFF_LINE,
+  SWITCH_ON_LINE,
+  questionPageEffectNote,
+  questionPageStrikeLine,
   toDoSteps,
   watchChangeText,
 } from '../../src/components/landing-result.ts';
@@ -204,6 +208,15 @@ describe('watched questions in storage', () => {
         data,
       ).map((row) => row.status),
     ).toEqual(['changed', 'same']);
+    expect(
+      watchRows(
+        [
+          { slug: 'still', week: '2026-12-13' },
+          { slug: 'moved', week: '2026-12-13' },
+        ],
+        data,
+      ).map((row) => row.slug),
+    ).toEqual(['moved', 'still']);
     expect(watchRows([{ slug: 'still', week: '2026-12-20' }], data)[0]?.status).toBe('watching');
   });
 });
@@ -211,15 +224,57 @@ describe('watched questions in storage', () => {
 describe('landing result', () => {
   const first = audit.questions[0] as QuestionLabel;
 
-  it('picks the question with the most disclosed pages per purchase category, ties by slug', () => {
+  it('picks the question with the closest pair on a disclosed page, ties by slug', () => {
+    const pairOf = (jaccard: number, pageDisclosed: boolean) => ({
+      id: 'p1',
+      surfaceId: 's',
+      url: 'https://example.com/',
+      answerSentence: 'a',
+      pageSentence: 'b',
+      jaccard,
+      pageDisclosed,
+    });
+    const candidates = [
+      {
+        ...first,
+        questionSlug: 'many',
+        pairs: [],
+        counts: { ...first.counts, disclosedPages: { k: 9, n: 9 } },
+      },
+      { ...first, questionSlug: 'loose', pairs: [pairOf(0.55, true)] },
+      { ...first, questionSlug: 'close-b', pairs: [pairOf(0.9, true), pairOf(0.95, false)] },
+      { ...first, questionSlug: 'close-a', pairs: [pairOf(0.9, true)] },
+      { ...first, questionSlug: 'undisclosed', pairs: [pairOf(0.99, false)] },
+    ];
+    expect(defaultQuestion({ questions: candidates }, first.categoryKey)?.questionSlug).toBe(
+      'close-a',
+    );
+  });
+
+  it('without a disclosed pair picks the most disclosed pages per purchase category, ties by slug', () => {
     const chips = landingChips(audit);
     expect(chips.map((chip) => chip.categoryKey)).toEqual(
       audit.categories.filter((c) => c.purchase).map((c) => c.categoryKey),
     );
     const tied = [
-      { ...first, questionSlug: 'b', counts: { ...first.counts, disclosedPages: { k: 3, n: 9 } } },
-      { ...first, questionSlug: 'a', counts: { ...first.counts, disclosedPages: { k: 3, n: 9 } } },
-      { ...first, questionSlug: 'c', counts: { ...first.counts, disclosedPages: { k: 1, n: 9 } } },
+      {
+        ...first,
+        questionSlug: 'b',
+        pairs: [],
+        counts: { ...first.counts, disclosedPages: { k: 3, n: 9 } },
+      },
+      {
+        ...first,
+        questionSlug: 'a',
+        pairs: [],
+        counts: { ...first.counts, disclosedPages: { k: 3, n: 9 } },
+      },
+      {
+        ...first,
+        questionSlug: 'c',
+        pairs: [],
+        counts: { ...first.counts, disclosedPages: { k: 1, n: 9 } },
+      },
     ];
     expect(defaultQuestion({ questions: tied }, first.categoryKey)?.questionSlug).toBe('a');
   });
@@ -311,10 +366,32 @@ describe('landing result', () => {
     expect(toDoSteps({ beforePaying: [{ kind: 'copy_question', text: 'q' }] })).toBe(1);
   });
 
-  it('counts answers the switch acts on', () => {
-    expect(struckAnswers(first)).toBe(
-      first.answers.filter((a) => a.strike !== null || a.sentences.some((s) => s.strike !== null))
-        .length,
+  it('says the landing switch strikes the one sentence it shows', () => {
+    expect(SWITCH_OFF_LINE).toContain('이 문장에 줄을 그어요');
+    expect(SWITCH_ON_LINE).toContain('이 문장에 줄을 그었어요');
+  });
+
+  it('states the question-page strike on one basis when a lead pair sits in an answer struck whole', () => {
+    // One answer cites only disclosed pages and holds the pair; one sentence elsewhere is struck.
+    const effect = { answers: 1, sentences: 1, pages: 2 };
+    expect(questionPageStrikeLine(effect)).toBe(
+      '질문 페이지에서는 답변 1개 전체와 다른 답변의 문장 1개에 줄을 그어요.',
+    );
+    expect(questionPageStrikeLine({ answers: 1, sentences: 0, pages: 0 })).toBe(
+      '질문 페이지에서는 답변 1개 전체에 줄을 그어요.',
+    );
+    expect(questionPageStrikeLine({ answers: 0, sentences: 3, pages: 0 })).toBe(
+      '질문 페이지에서는 답변 문장 3개에 줄을 그어요.',
+    );
+    expect(questionPageStrikeLine({ answers: 0, sentences: 0, pages: 4 })).toBeNull();
+    expect(questionPageEffectNote(effect)).toBe(
+      "질문 페이지에서 '협찬 빼고 보기'를 켜면 답변 1개 전체와 다른 답변의 문장 1개에 줄을 긋고 인용 페이지 2곳을 접어요.",
+    );
+    expect(questionPageEffectNote({ answers: 2, sentences: 0, pages: 0 })).toBe(
+      "질문 페이지에서 '협찬 빼고 보기'를 켜면 답변 2개 전체에 줄을 그어요.",
+    );
+    expect(questionPageEffectNote({ answers: 0, sentences: 0, pages: 0 })).toContain(
+      '가릴 것이 없어요',
     );
   });
 
@@ -340,7 +417,12 @@ describe('landing result', () => {
     const changed = audit.changedQuestions[0];
     const label = audit.questions.find((q) => q.questionSlug === changed?.questionSlug);
     if (label === undefined) throw new Error('fixture has no changed question');
-    expect(watchChangeText(audit, label)).toMatch(/최소 \d+개/);
+    const text = watchChangeText(audit, label) ?? '';
+    expect(text).toMatch(/최소 \d+(곳|개|쌍)/);
+    if (audit.headline.previous !== null) {
+      expect(text).toContain(shortDate(audit.headline.previous.week));
+      expect(text).toContain(shortDate(audit.week));
+    }
     const unchanged = audit.questions.find(
       (q) => !audit.changedQuestions.some((c) => c.questionSlug === q.questionSlug),
     );

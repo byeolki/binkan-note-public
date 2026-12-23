@@ -29,10 +29,10 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
 
 {isUseful ? (
   <>
-    <p class="filter-lead" data-filter-lead data-filter-effect hidden>
+    <p class="filter-lead" data-filter-lead data-filter-effect data-script-only>
       {toggleEffectLine(effect)}
     </p>
-    <div class="toolbar" data-filter-control hidden>
+    <div class="toolbar" data-filter-control data-script-only>
       <button
         type="button"
         class="toggle"
@@ -48,7 +48,7 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
           꺼짐
         </span>
         <span class="toolbar__effect" data-filter-effect>
-          · {toggleEffectLine(effect)}
+          {` · ${toggleEffectLine(effect)}`}
         </span>
       </p>
       <nav class="toolbar__jump" aria-label="답변으로 바로 가기">
@@ -79,8 +79,12 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
 )}
 
 <script>
-  function setFilter(button: HTMLButtonElement, isOn: boolean): void {
-    button.setAttribute('aria-pressed', String(isOn));
+  const STEP_ON = '켜짐 · 아래 답변에 줄을 그었어요';
+
+  function setFilter(isOn: boolean): void {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-filter-toggle]')) {
+      button.setAttribute('aria-pressed', String(isOn));
+    }
     const root = document.querySelector<HTMLElement>('[data-filter-root]');
     if (isOn) root?.setAttribute('data-filter', 'on');
     else root?.removeAttribute('data-filter');
@@ -93,21 +97,26 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
     for (const note of document.querySelectorAll<HTMLElement>('[data-folded-note]')) {
       note.hidden = !isOn;
     }
-    const state = document.querySelector<HTMLElement>('[data-filter-state]');
-    if (state !== null) {
+    // A strike inside a folded part of an answer has to be seen to be read.
+    if (isOn) {
+      for (const fold of document.querySelectorAll<HTMLDetailsElement>(
+        'details[data-fold-strike]',
+      )) {
+        fold.open = true;
+      }
+    }
+    for (const state of document.querySelectorAll<HTMLElement>(
+      '[data-filter-state], [data-filter-step-state]',
+    )) {
       state.dataset['off'] ??= state.textContent.trim();
-      state.textContent = (isOn ? state.dataset['on'] : state.dataset['off']) ?? '';
+      const onText = state.dataset['on'] ?? STEP_ON;
+      state.textContent = isOn ? onText : state.dataset['off'];
     }
   }
 
-  for (const control of document.querySelectorAll<HTMLElement>(
-    '[data-filter-control], [data-filter-lead]',
-  )) {
-    control.hidden = false;
-  }
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-filter-toggle]')) {
     button.addEventListener('click', () => {
-      setFilter(button, button.getAttribute('aria-pressed') !== 'true');
+      setFilter(button.getAttribute('aria-pressed') !== 'true');
     });
   }
 </script>

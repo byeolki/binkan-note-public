@@ -2,9 +2,10 @@
 /*
  * The question search with every state it can show written into the first HTML: loading, slow
  * after three seconds, results, empty and failed with a retry, plus the line shown when scripts
- * are off, which the script removes (a plain element, since a noscript element is not rendered
- * when scripts are switched off after parsing). The script only switches which block shows (search-client.ts). Without scripts the form
- * jumps to the question list, which holds every question.
+ * are off. That line is hidden by the class the head script sets before paint, so nothing below
+ * it moves when the module script runs. Only a one-line status is live, so a screen reader hears
+ * the count, not every hit. The script only switches which block shows (search-client.ts).
+ * Without scripts the form jumps to the question list, which holds every question.
  */
 import type { WeekStart } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
@@ -38,7 +39,8 @@ const { indexPath, listHref, questionCount, week, id } = Astro.props;
       data-search-input
     />
   </form>
-  <div class="find__state" aria-live="polite" data-search-states>
+  <p class="sr" role="status" data-search-said></p>
+  <div class="find__state" data-search-states>
     <p class="state" data-search-state="loading" hidden>
       <span class="dots" aria-hidden="true">
         <i></i>
@@ -89,7 +91,7 @@ const { indexPath, listHref, questionCount, week, id } = Astro.props;
         </button>
       </p>
     </div>
-    <p class="state" data-search-noscript>
+    <p class="state" data-search-noscript data-noscript-only>
       스크립트가 꺼져 있어 검색을 쓸 수 없어요. 아래 질문 목록에서 골라 주세요.
     </p>
   </div>

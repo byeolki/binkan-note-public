@@ -28,11 +28,17 @@ const FONT_DIR = 'src/og/fonts';
 const SITE_NAME = '협찬 성분표';
 const DERIVED_LABEL = '수치는 자체\u00a0계산';
 const TITLE_MAX_CHARS = 48;
+/** The page's smallest text; a card shown at half size must not go below it. */
+const FOOTNOTE_MIN_PX = 13.33;
+/** Cards without a label give the title the room the label would take. */
+const TITLE_SIZE_ALONE = 47.78;
 const LEAD_MAX_CHARS = 80;
 
 interface Layout {
   width: number;
   height: number;
+  /** How the text and the label sit in the card's body: centred, or from the top. */
+  align: 'center' | 'flex-start';
   /** Label width; the form's portrait shape at the card's height. */
   labelWidth: number;
   titleSize: number;
@@ -45,21 +51,25 @@ const LAYOUTS: Readonly<Record<CardShape, Layout>> = {
   wide: {
     width: OG_WIDTH,
     height: OG_HEIGHT,
+    align: 'center',
     labelWidth: 356,
     titleSize: 27.65,
     leadSize: 39.81,
     // Shown about 600px wide in a feed, so rows stay near the form's portrait shape and readable.
     rowSize: 17,
-    rowPad: 6,
+    // Eleven rows plus two footnote lines must fit the 630px card's body.
+    rowPad: 4,
   },
   square: {
     width: OG_SQUARE,
     height: OG_SQUARE,
+    // The square label is near the form's 0.69, so it starts at the top instead of floating.
+    align: 'flex-start',
     labelWidth: 600,
     titleSize: 33.18,
     leadSize: 39.81,
     rowSize: 26,
-    rowPad: 8,
+    rowPad: 9,
   },
 };
 
@@ -148,6 +158,8 @@ function factsTree(facts: OgFacts, layout: Layout): Node {
     {
       flexDirection: 'column',
       width: layout.labelWidth,
+      flex: 'none',
+      boxSizing: 'border-box',
       border: `${String(2.2 * unit)}px solid #000`,
       backgroundColor: '#fff',
       fontFamily: SANS,
@@ -197,7 +209,7 @@ function factsTree(facts: OgFacts, layout: Layout): Node {
           flexDirection: 'column',
           padding: `${String(1.4 * unit)}px ${String(pad)}px`,
           borderTop: `${String(1.76 * unit)}px solid #000`,
-          fontSize: 3.2 * unit,
+          fontSize: Math.max(3.2 * unit, FOOTNOTE_MIN_PX),
           lineHeight: 1.4,
           color: CELL,
         },
@@ -223,7 +235,7 @@ export function cardTree(card: OgCard, shape: CardShape = 'wide'): Node {
         color: INK,
       },
       clip(card.title, TITLE_MAX_CHARS),
-      layout.titleSize,
+      card.facts === undefined ? TITLE_SIZE_ALONE : layout.titleSize,
     ),
     box(
       { flexDirection: 'column', marginTop: 19.2, borderTop: `1px solid ${RULE}` },
@@ -278,10 +290,15 @@ export function cardTree(card: OgCard, shape: CardShape = 'wide'): Node {
           box({ fontSize: shape === 'wide' ? 19.2 : 19.44, color: CELL }, source),
         ],
       ),
-      box({ flex: 1, alignItems: 'center', gap: 40, paddingTop: 19.2 }, [
-        text,
-        ...(card.facts === undefined ? [] : [factsTree(card.facts, layout)]),
-      ]),
+      box(
+        {
+          flex: 1,
+          alignItems: layout.align,
+          gap: 40,
+          paddingTop: layout.align === 'center' ? 19.2 : 36,
+        },
+        [text, ...(card.facts === undefined ? [] : [factsTree(card.facts, layout)])],
+      ),
     ],
   );
 }

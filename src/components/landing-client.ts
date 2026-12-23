@@ -100,7 +100,6 @@ function mountToggles(): void {
   for (const exhibit of document.querySelectorAll<HTMLElement>('[data-exhibit]')) {
     const toggle = exhibit.querySelector<HTMLButtonElement>('[data-exhibit-toggle]');
     if (toggle == null) continue;
-    toggle.hidden = false;
     exhibit.dataset['filter'] = 'off';
     toggle.addEventListener('click', () => {
       const isOn = toggle.getAttribute('aria-pressed') !== 'true';
@@ -116,15 +115,14 @@ function said(button: HTMLElement, text: string): void {
 }
 
 function showWatchState(button: HTMLButtonElement, isOn: boolean): void {
+  // aria-pressed alone carries the state; changing the text too would announce it twice.
   button.setAttribute('aria-pressed', String(isOn));
-  button.textContent = isOn ? '지켜보는 중' : '이 질문 지켜보기';
 }
 
 function mountWatch(data: WatchData): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-watch-button]')) {
     const slug = button.dataset['slug'];
     if (slug === undefined) continue;
-    button.hidden = false;
     showWatchState(button, isWatching(storage(), slug));
     button.addEventListener('click', () => {
       const wasOn = button.getAttribute('aria-pressed') === 'true';
@@ -151,7 +149,6 @@ function mountCopy(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-link]')) {
     const path = button.dataset['copyLink'];
     if (path === undefined) continue;
-    button.hidden = false;
     button.addEventListener('click', () => {
       const url = new URL(path, window.location.origin).href;
       const failed = (): void => {

@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
+import {
+  changeEntries,
+  changesLede,
+  changesSummary,
+  escapeXml,
+  rssDate,
+  rssItems,
+  rssXml,
+} from '../../src/components/changes-view.ts';
+
+const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
+const audit = site.audit;
+if (audit === undefined) throw new Error('fixture has no audit');
+
+describe('/changes/', () => {
+  it('keeps the order of changedQuestions', () => {
+    expect(changeEntries(audit).map((entry) => entry.slug)).toEqual(
+      audit.changedQuestions.map((entry) => entry.questionSlug),
+    );
+  });
+
+  it('never writes a difference of two lower bounds as an exact number', () => {
+    const lede = changesLede(changesSummary(audit));
+    expect(lede).toMatch(/^질문 \d+개 중 \d+개에서/);
+    for (const entry of changeEntries(audit)) {
+      for (const row of entry.change.rows) {
+        expect(`${row.before} ${row.after}`).not.toMatch(/[+-]\d/);
+      }
+    }
+  });
+});
+
+describe('the feed', () => {
+  it('escapes markup and dates an edition at KST midnight', () => {
+    expect(escapeXml(`<a href="x">&'</a>`)).toBe(
+      '&lt;a href=&quot;x&quot;&gt;&amp;&apos;&lt;/a&gt;',
+    );
+    expect(rssDate('2026-12-13')).toBe('Sat, 12 Dec 2026 15:00:00 GMT');
+  });
+
+  it('holds an item per edition and per changed question, each with a unique guid', () => {
+    const items = rssItems(audit);
+    const editions = audit.headline.previous === null ? 1 : 2;
+    expect(items).toHaveLength(editions + audit.changedQuestions.length);
+    expect(new Set(items.map((item) => item.guid)).size).toBe(items.length);
+    for (const item of items) expect(item.description).toContain('출처: GenRank.com');
+  });
+
+  it('writes absolute links and a self link when the site address is known', () => {
+    const xml = rssXml({
+      audit,
+      absolute: (path) => new URL(path, 'https://example.org').href,
+      selfUrl: 'https://example.org/rss.xml',
+    });
+    expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
+    expect(xml).toContain('<rss version="2.0"');
+    expect(xml).toContain('<atom:link href="https://example.org/rss.xml"');
+    expect(xml).toContain('<link>https://example.org/changes/</link>');
+    expect(xml).not.toMatch(/<link>\//);
+  });
+
+  it('keeps the channel and no items before the first audited edition', () => {
+    const xml = rssXml({ audit: undefined, absolute: (path) => path, selfUrl: null });
+    expect(xml).toContain('<channel>');
+    expect(xml).not.toContain('<item>');
+    expect(xml).not.toContain('atom:link');
+  });
+});

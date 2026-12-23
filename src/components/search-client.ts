@@ -8,7 +8,13 @@ import {
   searchQuestions,
   type QuestionSearchIndex,
 } from './question-search.ts';
-import { SLOW_AFTER_MS, fetchIndexJson, visibleBlock, type SearchPhase } from './search-state.ts';
+import {
+  SLOW_AFTER_MS,
+  fetchIndexJson,
+  visibleBlock,
+  type SearchBlock,
+  type SearchPhase,
+} from './search-state.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -54,7 +60,12 @@ function hitRow(text: string, path: string, extra: Node[]): HTMLLIElement {
   return item;
 }
 
-function renderHits(list: HTMLElement, index: QuestionSearchIndex, query: string): number {
+/** Renders the hit rows and returns how many rows there are and how many are questions. */
+function renderHits(
+  list: HTMLElement,
+  index: QuestionSearchIndex,
+  query: string,
+): { rows: number; questions: number } {
   const found = searchQuestions(index, query);
   const rows = [
     ...found.categories.map((entry) =>
@@ -70,8 +81,15 @@ function renderHits(list: HTMLElement, index: QuestionSearchIndex, query: string
     ),
   ];
   list.replaceChildren(...rows);
-  return rows.length;
+  return { rows: rows.length, questions: found.questions.length };
 }
+
+const SAID: Readonly<Record<Exclude<SearchBlock, 'results' | 'none'>, string>> = {
+  loading: '질문 목록을 불러오고 있어요.',
+  slow: '오래 걸리고 있어요. 아래 질문 목록에서 고를 수 있어요.',
+  empty: '낱말이 들어간 질문이 없어요.',
+  failed: '질문 목록을 불러오지 못했어요.',
+};
 
 export function mountQuestionSearch(root: HTMLElement): void {
   const input = root.querySelector<HTMLInputElement>('[data-search-input]');
@@ -81,22 +99,29 @@ export function mountQuestionSearch(root: HTMLElement): void {
   const blocks = [...root.querySelectorAll<HTMLElement>('[data-search-state]')];
   const path = root.dataset['index'];
   if (input == null || form == null || list == null || path === undefined) return;
-  root.querySelector('[data-search-noscript]')?.remove();
+  const said = root.querySelector('[data-search-said]');
 
   let phase: SearchPhase = 'idle';
   let index: QuestionSearchIndex | null = null;
-  let hits = 0;
+  let hits = { rows: 0, questions: 0 };
 
   const render = (): void => {
     const query = input.value;
     if (phase === 'ready' && index !== null) hits = renderHits(list, index, query);
-    const shown = visibleBlock(phase, query, hits);
+    const shown = visibleBlock(phase, query, hits.rows);
     for (const block of blocks) block.hidden = block.dataset['searchState'] !== shown;
     for (const word of root.querySelectorAll<HTMLElement>('[data-search-word]')) {
       word.textContent = query.trim();
     }
     const count = root.querySelector<HTMLElement>('[data-search-count]');
-    if (count !== null) count.textContent = `${String(hits)}개`;
+    if (count !== null) count.textContent = `${String(hits.questions)}개`;
+    const status =
+      shown === 'none'
+        ? ''
+        : shown === 'results'
+          ? `질문 ${String(hits.questions)}개`
+          : SAID[shown];
+    if (said !== null && said.textContent !== status) said.textContent = status;
   };
 
   const load = (): void => {

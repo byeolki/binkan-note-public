@@ -48,6 +48,7 @@ const ROUTES = [
   '/',
   '/about/',
   '/status/',
+  '/changes/',
   ...audit.questions.map((label) => `/q/${label.questionSlug}/`),
   ...audit.categories.map((category) => `/c/${category.categoryKey}/`),
   ...site.worklists.map((worklist) => `/b/${worklist.brand.id}/${worklist.category.key}/`),
@@ -272,12 +273,16 @@ test.describe('협찬 빼고 보기', () => {
   }) => {
     test.skip(effectQuestion === undefined, 'no question with a toggle effect');
     await page.goto(`/q/${effectQuestion?.questionSlug ?? ''}/`);
-    const button = page.locator('[data-filter-toggle]');
+    const button = page.locator('#answers-section [data-filter-toggle]');
     await expect(page.locator('[data-filter-effect]:visible')).toContainText(
       '이 질문에서 가려지는 것',
     );
     await expect(button).toBeVisible();
     await expect(page.locator('[data-strike-reason]:visible')).toHaveCount(0);
+    // Phones fold each answer's source list; open them so the rows can be seen to hide.
+    await page
+      .locator('details[data-sources-fold]')
+      .evaluateAll((folds) => folds.forEach((fold) => fold.setAttribute('open', '')));
     await expect(page.locator('[data-disclosed-group]').first()).toBeVisible();
 
     await button.click();
@@ -323,12 +328,12 @@ test.describe('협찬 빼고 보기', () => {
     await expect(page.locator('[data-pair-mark]')).toHaveCount(
       sentences.reduce((sum, sentence) => sum + sentence.pairIds.length, 0),
     );
-    await expect(page.locator('[data-filter-toggle]')).toBeHidden();
+    await expect(page.locator('[data-filter-toggle]:visible')).toHaveCount(0);
     await expect(page.locator('[data-filter-control]')).toBeHidden();
     await expect(page.locator('#filter-effect')).toBeHidden();
     await expect(page.locator('[data-filter-lead]')).toBeHidden();
     await expect(page.locator('[data-filter-noscript]')).toContainText('자바스크립트');
-    await expect(page.locator('[data-disclosed-group]').first()).toBeVisible();
+    await expect(page.locator('[data-disclosed-group]').first()).toBeAttached();
     await close();
   });
 
@@ -460,7 +465,7 @@ test.describe('re-ask links', () => {
     )) {
       expect(href).toMatch(/^https:\/\//);
     }
-    await expect(page.locator('[data-block="reask"]')).toContainText('다를 수 있어요');
+    await expect(page.locator('#todo [data-step="closing"]')).toContainText('다를 수 있어요');
   });
 });
 

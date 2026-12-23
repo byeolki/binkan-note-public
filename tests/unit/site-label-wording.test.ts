@@ -14,8 +14,10 @@ const NEW_PAGE_FILES = [
   'src/components/LabelTable.astro',
   'src/components/PairsTable.astro',
   'src/components/AnswerSources.astro',
-  'src/components/ReAsk.astro',
+  'src/components/BeforePaying.astro',
   'src/components/SourceList.astro',
+  'src/components/question-top.ts',
+  'src/components/changes-view.ts',
   'src/pages/about.astro',
   'src/pages/index.astro',
 ];

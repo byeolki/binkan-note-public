@@ -4,7 +4,7 @@ import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import { answerFindings, answerMargin, sentenceBlocks } from '../../src/components/answer-view.ts';
 import {
   factsLines,
-  factsNoteRest,
+  factsCaption,
   labelRowName,
   pageCount,
   percentOf,
@@ -104,12 +104,12 @@ describe('label rows and footnote', () => {
     expect(lines.map((line) => line.name).filter((name) => name.includes('('))).toEqual([]);
   });
 
-  it('says in the footnote what the short row names leave out, for the rows shown only', () => {
-    const rest = factsNoteRest(
+  it('says in the caption what the short row names leave out, for the rows shown only', () => {
+    const rest = factsCaption(
       [{ key: 'affiliate_link_only' }, { key: 'stale' }, { key: 'not_checked:robots' }],
       label.week,
     );
-    expect(rest).toContain('이미지는 읽지 않아서, 표시 수는 최소예요. 읽지 못한 페이지도');
+    expect(rest).toContain('읽지 못한 페이지도 세지 않아서');
     expect(rest).toContain('‘제휴 링크만 있음’은 글자로 된 표시를 찾지 못한 페이지예요.');
     expect(rest).toContain('robots.txt');
     expect(rest).not.toContain('브랜드 쪽');

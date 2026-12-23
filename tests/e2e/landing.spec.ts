@@ -68,7 +68,7 @@ test.describe('question search states', () => {
 
     test(`${route}: empty for a word no question holds`, async ({ page }) => {
       await page.goto(route);
-      await expect(page.locator('[data-search-noscript]')).toHaveCount(0);
+      await expect(page.locator('[data-search-noscript]')).toBeHidden();
       await page.locator('[data-search-input]').fill('없는낱말쀍');
       await expect(stateBlock(page, 'empty')).toBeVisible();
       await expect(stateBlock(page, 'empty')).toContainText('없는낱말쀍');

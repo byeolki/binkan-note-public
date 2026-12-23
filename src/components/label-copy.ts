@@ -108,25 +108,25 @@ export function previousHeadlineLine(input: {
   pairs: number;
   newDisclosedPages: number;
 }): string {
-  return `지난 에디션(${shortDate(input.week)})에는 답변 ${String(input.count.n)}개 중 ${String(input.count.k)}개, 거의 같은 문장 ${String(input.pairs)}쌍이었어요. 이번에 새로 인용된 협찬·제휴 표시 페이지는 ${String(input.newDisclosedPages)}개예요.`;
+  return `지난 에디션(${shortDate(input.week)})에는 답변 ${String(input.count.n)}개 중 ${String(input.count.k)}개, 거의 같은 문장 ${String(input.pairs)}쌍이었어요. 이번에 새로 인용된 협찬·제휴 표시 페이지는 ${String(input.newDisclosedPages)}곳이에요.`;
 }
 
 export function nextEditionLine(week: WeekStart): string {
   return `다음 에디션: ${koreanDate(week)} 주`;
 }
 
-/** "최소 k개" reads as a lower bound; for k = 0 nothing was found, so the bound adds nothing. */
+/** "최소 k곳" reads as a lower bound; for k = 0 nothing was found, so the bound adds nothing. */
 function atLeastCount(count: number): string {
-  return count === 0 ? '0개' : `${MINIMUM} ${String(count)}개`;
+  return count === 0 ? '0곳' : `${MINIMUM} ${String(count)}곳`;
 }
 
 /** Share of category pages with a disclosure, with n and "최소", since unread pages could raise it. */
 export function pageShareLine(count: Count): string {
-  return `${String(count.n)}개 중 ${atLeastCount(count.k)}`;
+  return `${String(count.n)}곳 중 ${atLeastCount(count.k)}`;
 }
 
 export function pagesCitedLine(pages: number): string {
-  return `인용 페이지 ${String(pages)}개`;
+  return `인용 페이지 ${String(pages)}곳`;
 }
 
 export function staleLine(week: WeekStart): string {
@@ -144,7 +144,7 @@ export function publishedLine(date: string): string {
 
 /** The evidence line under each answer: what the toggle would leave of its cited pages. */
 export function answerEvidenceLine(input: { cited: number; disclosed: number }): string {
-  return `인용 페이지 ${String(input.cited)}개 중 협찬·제휴 표시 ${String(input.disclosed)}개를 빼면 ${String(input.cited - input.disclosed)}개`;
+  return `인용 페이지 ${String(input.cited)}곳 중 협찬·제휴 표시 ${String(input.disclosed)}곳을 빼면 ${String(input.cited - input.disclosed)}곳`;
 }
 
 /** What the toggle hides on this question, stated before it is used. */
@@ -153,7 +153,7 @@ export function toggleEffectLine(effect: {
   answers: number;
   pages: number;
 }): string {
-  return `이 질문에서 가려지는 것: 문장 ${String(effect.sentences)}개, 답변 ${String(effect.answers)}개, 인용 페이지 ${String(effect.pages)}개`;
+  return `이 질문에서 가려지는 것: 문장 ${String(effect.sentences)}개, 답변 ${String(effect.answers)}개, 인용 페이지 ${String(effect.pages)}곳`;
 }
 
 export const NO_SCRIPT_TOGGLE_LINE =
@@ -165,11 +165,11 @@ export const NO_TOGGLE_LINE =
 export const SENTENCE_STRIKE_REASON = '협찬·제휴 표시가 있는 인용 페이지의 문장과 거의 같음';
 
 export function answerStrikeLine(pages: number): string {
-  return `이 답변이 인용한 페이지 ${String(pages)}개 모두 협찬·제휴 표시가 있음`;
+  return `이 답변이 인용한 페이지 ${String(pages)}곳 모두 협찬·제휴 표시가 있음`;
 }
 
 export function foldedPagesLine(pages: number): string {
-  return `협찬·제휴 표시가 있는 페이지 ${String(pages)}개를 접었어요.`;
+  return `협찬·제휴 표시가 있는 페이지 ${String(pages)}곳을 접었어요.`;
 }
 
 export function similarityLine(jaccard: number): string {
@@ -193,7 +193,7 @@ export function questionRowCounts(input: {
   disclosed: number;
   pairs: number;
 }): string {
-  return `인용 페이지 ${String(input.pagesCited)}개 · 협찬·제휴 표시 ${atLeastCount(input.disclosed)} · 거의 같은 문장 ${pairsCount(input.pairs)}`;
+  return `인용 페이지 ${String(input.pagesCited)}곳 · 협찬·제휴 표시 ${atLeastCount(input.disclosed)} · 거의 같은 문장 ${pairsCount(input.pairs)}`;
 }
 
 export function editionOf(week: WeekStart): string {

@@ -148,17 +148,21 @@ export interface WatchRow {
   status: WatchStatus;
 }
 
+const STATUS_ORDER: Readonly<Record<WatchStatus, number>> = { changed: 0, same: 1, watching: 2 };
+
 /**
  * One row per watched question the edition still holds. Watched in an earlier edition: changed
  * when the question changed from the previous edition, else the same. Watched in this edition:
- * still waiting for the next one.
+ * still waiting for the next one. Changed rows come first, then the same, then waiting.
  */
 export function watchRows(watches: readonly Watch[], data: WatchData): WatchRow[] {
-  return watches.flatMap((watch) => {
+  const rows = watches.flatMap((watch): WatchRow[] => {
     const question = data.questions[watch.slug];
     if (question === undefined) return [];
     const status: WatchStatus =
       watch.week >= data.week ? 'watching' : question.change === null ? 'same' : 'changed';
     return [{ slug: watch.slug, text: question.text, path: question.path, status }];
   });
+  // The strip shows only the first rows, so a changed question must never sort below the fold.
+  return rows.toSorted((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
 }

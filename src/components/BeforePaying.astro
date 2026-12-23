@@ -1,0 +1,296 @@
+---
+/*
+ * "결제 전에 할 일" on a question page: the line saying what the list was built from, the brand
+ * picker with every brand's count line, then the numbered steps in the contract's fixed order.
+ * Every step ends in a control that acts on this page or a link that opens a page. All brand rows
+ * are in the first HTML; the picker only filters them. A brand carries the flagged sentence only
+ * here, on its question page, beside its counts.
+ */
+import type { QuestionLabel, Surface } from '@contracts/types.ts';
+import AuditSourceLine from './AuditSourceLine.astro';
+import GenrankDeepLink from './GenrankDeepLink.astro';
+import { pairAnchor, surfaceLabel } from './audit-data.ts';
+import { isWebUrl, readableUrl } from './copy.ts';
+import { bannerLinkText, disclosureView } from './disclosure-view.ts';
+import { COPIED, TOGGLE_LABEL, similarityLine, toggleEffectLine } from './label-copy.ts';
+import {
+  FLAG_DISCLAIMER,
+  MAX_PICKED_BRANDS,
+  leadBrands,
+  toDoFromLine,
+  toDoList,
+  type BrandLine,
+} from './question-top.ts';
+
+interface Props {
+  label: QuestionLabel;
+  brands: readonly BrandLine[];
+  surfaces: readonly Surface[];
+}
+
+const { label, brands, surfaces } = Astro.props;
+const steps = toDoList(label);
+const { lead, rest } = leadBrands(brands);
+const firstQuote = (url: string): string | undefined => {
+  const source = label.sources.find((item) => item.url === url);
+  const line = source === undefined ? undefined : disclosureView(source.disclosures).lines[0];
+  if (line === undefined) return undefined;
+  return line.kind === 'quote' ? line.text : bannerLinkText(line);
+};
+const namedBy = (brand: BrandLine): string =>
+  brand.namedBy.map((id) => surfaceLabel(surfaces, id)).join(', ');
+const chipNote = (brand: BrandLine): string | null =>
+  brand.namedBy.length >= 2 ? `AI ${String(brand.namedBy.length)}곳이 말함` : null;
+---
+
+<section class="todo" id="todo" aria-labelledby="todo-hed" data-block="todo">
+  <h2 class="h2" id="todo-hed">
+    결제 전에 할 일
+  </h2>
+  <p class="todo__from">{toDoFromLine(label)}</p>
+
+  {brands.length > 0 && (
+    <div class="brands" data-brands data-slug={label.questionSlug}>
+      <div
+        class="pick"
+        role="group"
+        aria-labelledby="pick-legend"
+        data-brand-picker
+        data-script-only
+      >
+        <p class="pick__legend" id="pick-legend">
+          고민 중인 브랜드를 고르세요
+          <small>
+            {MAX_PICKED_BRANDS}개까지 · 답변에 나온 이름 그대로 · 고른 브랜드는 링크에 담겨요
+          </small>
+        </p>
+        <div class="pick__chips">
+          {lead.map((brand) => (
+            <button class="chip" type="button" aria-pressed="false" data-brand-chip={brand.key}>
+              {brand.name}
+              {chipNote(brand) !== null && <small>{chipNote(brand)}</small>}
+            </button>
+          ))}
+        </div>
+        {rest.length > 0 && (
+          <details class="pick__more">
+            <summary>나머지 브랜드 {rest.length}개 펼치기</summary>
+            <div class="pick__chips">
+              {rest.map((brand) => (
+                <button class="chip" type="button" aria-pressed="false" data-brand-chip={brand.key}>
+                  {brand.name}
+                </button>
+              ))}
+            </div>
+          </details>
+        )}
+        <p class="pick__said" role="status" data-pick-said></p>
+      </div>
+
+      <div class="brands__rows" data-brand-rows>
+        {[lead, rest].map((group, groupIndex) => {
+          const rows = group.map((brand) => (
+            <article class="brand" data-brand-row={brand.key} aria-label={brand.name}>
+              <h3 class="brand__name">
+                {brand.sitePath === null ? brand.name : <a href={brand.sitePath}>{brand.name}</a>}
+                <GenrankDeepLink href={brand.genrankUrl} kind="brand" />
+              </h3>
+              <p class="brand__who">말한 AI: {namedBy(brand)}</p>
+              <p class="brand__count" data-brand-count>
+                {brand.countLine}
+              </p>
+              {brand.unreadLine !== null && <p class="brand__unread">{brand.unreadLine}</p>}
+              {brand.flag !== null && (
+                <p class="brand__flag" data-flagged>
+                  {brand.flag} <span>{FLAG_DISCLAIMER}</span>
+                </p>
+              )}
+              {brand.namedInDisclosure.map((quote) => (
+                <p class="brand__named">
+                  표시 문장에 이 브랜드 이름이 나와요 <q>{quote}</q>
+                </p>
+              ))}
+            </article>
+          ));
+          return groupIndex === 0 ? (
+            rows
+          ) : group.length > 0 ? (
+            <details class="brands__more" data-brand-more>
+              <summary>나머지 브랜드 {group.length}개의 페이지 수 펼치기</summary>
+              {rows}
+            </details>
+          ) : null;
+        })}
+      </div>
+      <AuditSourceLine week={label.week} href={label.genrankUrl} note="페이지 수는 자체 계산" />
+    </div>
+  )}
+
+  <ol class="steps">
+    {steps.map((step) => (
+      <li class="step" data-step={step.kind}>
+        {step.kind === 'rival_page' && (
+          <>
+            <p class="step__what">
+              {step.forNames.join(', ')} 이름이 나온 인용 페이지는 모두 협찬·제휴 표시가 있거나 그
+              브랜드 쪽이었어요. 같은 답변에 나온 다른 브랜드가 적힌 페이지 가운데 글자로 된 표시를
+              찾지 못한 곳을 먼저 열어 보세요.
+            </p>
+            <ul class="step__links">
+              {step.pages.map((page) => (
+                <li>
+                  {isWebUrl(page.url) ? (
+                    <a href={page.url} target="_blank" rel="nofollow noopener noreferrer">
+                      {page.label}
+                      <span class="sr"> (새 탭)</span>
+                    </a>
+                  ) : (
+                    page.label
+                  )}
+                  <span class="step__meta">
+                    {page.domain ?? readableUrl(page.url)}
+                    {page.rivalNames.length > 0 && ` · ${page.rivalNames.join(', ')} 이름이 나옴`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {step.kind === 'toggle' && (
+          <>
+            <p class="step__what">
+              표시가 있는 페이지와 거의 같은 문장에 줄을 긋고 답변을 다시 읽어 보세요.{' '}
+              {toggleEffectLine(step.effect)}.
+            </p>
+            <div class="step__do" data-script-only>
+              <button
+                class="btn btn--primary"
+                type="button"
+                aria-pressed="false"
+                aria-controls="answers"
+                data-filter-toggle
+              >
+                {TOGGLE_LABEL}
+              </button>
+              <span class="step__status" data-filter-step-state>
+                꺼짐 · 아래 답변에서 바로 줄이 그어져요
+              </span>
+            </div>
+          </>
+        )}
+
+        {step.kind === 'disclosed_pair' && (
+          <>
+            <p class="step__what">
+              답변 문장이 협찬·제휴 표시가 있는 페이지의 문장과 거의 같아요. 그 페이지를 열어 앞뒤
+              글을 읽어 보세요.
+            </p>
+            <ul class="step__links">
+              <li>
+                {isWebUrl(step.pair.url) ? (
+                  <a href={step.pair.url} target="_blank" rel="nofollow noopener noreferrer">
+                    {step.source?.title ?? readableUrl(step.pair.url)}
+                    <span class="sr"> (새 탭)</span>
+                  </a>
+                ) : (
+                  readableUrl(step.pair.url)
+                )}
+                <span class="step__meta">
+                  {step.source?.domain ?? readableUrl(step.pair.url)} ·{' '}
+                  {similarityLine(step.pair.jaccard)}
+                </span>
+                {firstQuote(step.pair.url) !== undefined && (
+                  <q class="step__quote">{firstQuote(step.pair.url)}</q>
+                )}
+              </li>
+            </ul>
+            <p class="step__note">
+              표시는 그 페이지의 것이고, 문장에 나온 브랜드의 협찬이라는 뜻은 아니에요.{' '}
+              <a href={`#${pairAnchor(step.pair.id)}`}>두 문장 나란히 보기</a>
+            </p>
+          </>
+        )}
+
+        {step.kind === 'most_cited_pages' && (
+          <>
+            <p class="step__what">
+              인용 페이지에서 글자로 된 협찬·제휴 표시를 찾지 못했어요. 가장 많이 인용된 곳을 먼저
+              열어 보세요.
+            </p>
+            <ul class="step__links">
+              {step.sources.map((source) => (
+                <li>
+                  {isWebUrl(source.url) ? (
+                    <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">
+                      {source.title ?? readableUrl(source.url)}
+                      <span class="sr"> (새 탭)</span>
+                    </a>
+                  ) : (
+                    (source.title ?? readableUrl(source.url))
+                  )}
+                  <span class="step__meta">
+                    {source.domain} · AI {source.citedBy.length}곳이 인용
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p class="step__note">
+              이미지로 된 표시는 읽지 않아요. 리뷰 플랫폼 배너는 그 링크나 캠페인 이미지 주소로
+              찾아요.
+              {step.notRead > 0 && ` 읽지 못한 페이지 ${String(step.notRead)}곳은 세지 않았어요.`}
+            </p>
+          </>
+        )}
+
+        {step.kind === 'closing' && (
+          <>
+            <p class="step__what">
+              같은 질문을 지금 다시 물어보고
+              {step.cleanUrls.length > 0 && ', 표시를 찾지 못한 출처만 모아서 보세요'}
+              {step.cleanUrls.length === 0 && ' 답변을 견줘 보세요'}.
+            </p>
+            <div class="step__do" data-script-only>
+              <button
+                class="btn"
+                type="button"
+                data-copy-question={step.questionText}
+                data-copied-text={COPIED}
+              >
+                질문 글자 복사
+              </button>
+              {step.cleanUrls.length > 0 && (
+                <button
+                  class="btn"
+                  type="button"
+                  aria-pressed="false"
+                  data-clean-toggle
+                  data-clean-urls={JSON.stringify(step.cleanUrls)}
+                >
+                  표시를 찾지 못한 출처만 모아 보기
+                </button>
+              )}
+            </div>
+            {step.reAsk.length > 0 && (
+              <p class="reask">
+                <span class="reask__lead">다시 묻기:</span>{' '}
+                {step.reAsk.map((link) => (
+                  <a href={link.url} target="_blank" rel="noopener noreferrer" data-reask>
+                    {link.label}
+                    <span class="sr"> (새 탭)</span>
+                  </a>
+                ))}
+              </p>
+            )}
+            <p class="step__note" role="status" data-clean-said>
+              지금 다시 물으면 답변이 이 페이지와 다를 수 있어요.
+              {step.cleanUrls.length > 0 &&
+                ' 모아 보기는 아래 답변마다 인용한 페이지 목록을 표시를 찾지 못한 곳만 남겨요. 이미지로 된 표시는 읽지 않고, 리뷰 플랫폼 배너는 그 링크나 캠페인 이미지 주소로 찾아요.'}
+            </p>
+          </>
+        )}
+      </li>
+    ))}
+  </ol>
+  <AuditSourceLine week={label.week} href={label.genrankUrl} note="목록은 자체 계산으로 만듦" />
+</section>

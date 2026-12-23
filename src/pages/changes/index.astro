@@ -1,0 +1,165 @@
+---
+/*
+ * 이번 주 바뀐 질문: questions whose disclosed pages or the answers citing them changed since the
+ * previous edition, largest change first. Each row gives both lower bounds side by side and the
+ * difference of what was found, labelled as such, with the pages that could not be read.
+ */
+import AuditSourceLine from '../../components/AuditSourceLine.astro';
+import GenrankDeepLink from '../../components/GenrankDeepLink.astro';
+import { getAudit } from '../../components/audit-data.ts';
+import {
+  CHANGES_ORDER_NOTE,
+  CHANGES_TITLE,
+  FOUND_DIFFERENCE_NOTE,
+  changeEntries,
+  changesLede,
+  changesSummary,
+  editionChangeLine,
+  type ChangeEntry,
+} from '../../components/changes-view.ts';
+import { editionLabelFor } from '../../components/copy.ts';
+import { NO_AUDIT_BODY, shortDate } from '../../components/label-copy.ts';
+import { getSite } from '../../components/site-data.ts';
+import Base from '../../layouts/Base.astro';
+import { changesMeta } from '../../og/page-meta.ts';
+
+const site = getSite();
+const audit = getAudit();
+const entries = audit === undefined ? [] : changeEntries(audit);
+const summary = audit === undefined ? undefined : changesSummary(audit);
+const editionLine = audit === undefined ? null : editionChangeLine(audit.headline);
+const previousWeek = audit?.headline.previous?.week ?? null;
+// Enough rows for a first look; the rest fold so a phone page does not run to forty screens.
+const OPEN_ROWS = 10;
+const groups: { rows: ChangeEntry[]; isFolded: boolean }[] = [
+  { rows: entries.slice(0, OPEN_ROWS), isFolded: false },
+  { rows: entries.slice(OPEN_ROWS), isFolded: true },
+];
+---
+
+<Base
+  title={CHANGES_TITLE}
+  meta={changesMeta(site, audit)}
+  crumbs={[{ href: '/changes/', text: CHANGES_TITLE }]}
+>
+  <div class="page">
+    <div class="container">
+      <div class="grid">
+        <div class="col-lead9 chg-head">
+          <h1 class="masthead__hed">{CHANGES_TITLE}</h1>
+          {audit !== undefined && (
+            <p class="masthead__sub">
+              {previousWeek !== null && (
+                <>
+                  <span class="nowrap">{shortDate(previousWeek)} 에디션</span>
+                  <span class="q-change__arrow" aria-hidden="true">
+                    →
+                  </span>
+                  <span class="sr">에서</span>{' '}
+                </>
+              )}
+              <span class="nowrap">{shortDate(audit.week)} 에디션</span>
+            </p>
+          )}
+          {audit === undefined && <p class="page-lede">{NO_AUDIT_BODY}</p>}
+          {audit !== undefined && summary !== undefined && previousWeek === null && (
+            <p class="page-lede" data-changes-none>
+              {`${editionLabelFor(audit.week)}은 견줄 지난 에디션 기록이 없어요. 다음 에디션 ${shortDate(audit.headline.nextEditionDate)}부터 바뀐 질문을 보여 줘요.`}
+            </p>
+          )}
+          {audit !== undefined && summary !== undefined && previousWeek !== null && (
+            <>
+              <p class="page-lede" data-changes-lede>
+                {changesLede(summary)}
+              </p>
+              {editionLine !== null && (
+                <p class="chg-all">
+                  {editionLine}{' '}
+                  <span class="nowrap chg-all__next">
+                    {`다음 에디션 ${shortDate(audit.headline.nextEditionDate)}`}
+                  </span>
+                </p>
+              )}
+              <p class="chg-note">
+                읽지 못한 페이지와 이미지로만 된 표시는 세지 못해서 모든 수는 최소값이에요. 어느
+                에디션에서 읽지 못한 페이지가 늘면 찾은 수가 줄 수 있어요.
+              </p>
+            </>
+          )}
+          {audit !== undefined && <AuditSourceLine week={audit.week} note="모두 자체 계산" />}
+        </div>
+      </div>
+
+      {entries.length > 0 && (
+        <section class="chg-list" aria-labelledby="chg-hed">
+          <h2 class="sr" id="chg-hed">
+            바뀐 질문 {entries.length}개
+          </h2>
+          <p class="chg__sort">{CHANGES_ORDER_NOTE}</p>
+          <p class="chg__sort">{FOUND_DIFFERENCE_NOTE}</p>
+          {groups.map((group) => {
+            const list = (
+              <ul class="chg">
+                {group.rows.map((entry) => (
+                  <li class="chg__row" data-changed-question={entry.slug}>
+                    <h3 class="chg__q">
+                      <a href={entry.path}>{entry.questionText}</a>
+                    </h3>
+                    <ul class="chg__lines">
+                      {entry.change.rows.map((row) => (
+                        <li>
+                          <span class="q-change__name">{row.name}</span>{' '}
+                          <span class="nowrap">
+                            {row.isSame ? (
+                              `${row.after}, 그대로`
+                            ) : (
+                              <>
+                                {row.before}
+                                <span class="q-change__arrow" aria-hidden="true">
+                                  →
+                                </span>
+                                <span class="sr">에서</span> <b>{row.after}</b>
+                              </>
+                            )}
+                          </span>
+                          {row.newlyFound !== null && (
+                            <span class="chg__new">{` 새로 표시를 찾은 곳 ${String(row.newlyFound)}곳`}</span>
+                          )}
+                        </li>
+                      ))}
+                      {entry.change.unread !== null && (
+                        <li class="chg__unread">
+                          {`읽지 못한 페이지 ${String(entry.change.unread.before)}곳 → ${String(entry.change.unread.after)}곳`}
+                        </li>
+                      )}
+                    </ul>
+                    <p class="chg__d">{entry.foundDirection}</p>
+                    <p class="chg__meta">
+                      <span>{entry.categoryName}</span>
+                      <GenrankDeepLink href={entry.genrankUrl} kind="question" />
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            );
+            if (group.rows.length === 0) return null;
+            return group.isFolded ? (
+              <details class="chg__more">
+                <summary>나머지 바뀐 질문 {group.rows.length}개 펼치기</summary>
+                {list}
+              </details>
+            ) : (
+              list
+            );
+          })}
+          {audit !== undefined && (
+            <AuditSourceLine
+              week={audit.week}
+              note={`${previousWeek === null ? '' : `${shortDate(previousWeek)} 에디션과 견줌, `}모두 자체 계산`}
+            />
+          )}
+        </section>
+      )}
+    </div>
+  </div>
+</Base>

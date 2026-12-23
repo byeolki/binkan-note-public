@@ -12,9 +12,11 @@ import type {
   Headline,
   QuestionLabel,
   SiteAudit,
+  ToggleEffect,
 } from '@contracts/types.ts';
 import { answerEvidence, orderedCategories } from './audit-data.ts';
 import { disclosureView, type DisclosureLine } from './disclosure-view.ts';
+import { shortDate } from './label-copy.ts';
 
 /*
  * Short chip names, so five purchase chips share one row from 360px. Categories outside the map
@@ -41,14 +43,24 @@ function bySlug(a: QuestionLabel, b: QuestionLabel): number {
   return a.questionSlug < b.questionSlug ? -1 : a.questionSlug > b.questionSlug ? 1 : 0;
 }
 
-/** The category's question with the most disclosed cited pages; ties by slug. */
+/**
+ * The category's question whose result can show a sentence struck in place: the one with the most
+ * similar pair on a disclosed page; without such a pair in the category, the one with the most
+ * disclosed cited pages. Ties by slug.
+ */
 export function defaultQuestion(
   audit: Pick<SiteAudit, 'questions'>,
   categoryKey: string,
 ): QuestionLabel | undefined {
-  return audit.questions
-    .filter((label) => label.categoryKey === categoryKey)
-    .toSorted((a, b) => b.counts.disclosedPages.k - a.counts.disclosedPages.k || bySlug(a, b))[0];
+  const inCategory = audit.questions.filter((label) => label.categoryKey === categoryKey);
+  const similarity = (label: QuestionLabel): number => bestDisclosedPair(label)?.jaccard ?? -1;
+  const withPair = inCategory.filter((label) => bestDisclosedPair(label) !== undefined);
+  if (withPair.length > 0) {
+    return withPair.toSorted((a, b) => similarity(b) - similarity(a) || bySlug(a, b))[0];
+  }
+  return inCategory.toSorted(
+    (a, b) => b.counts.disclosedPages.k - a.counts.disclosedPages.k || bySlug(a, b),
+  )[0];
 }
 
 /** One chip per purchase category that has a question, in the headline's category order. */
@@ -125,11 +137,41 @@ export function pairExcerpt(label: QuestionLabel, pair: CopiedPair): PairExcerpt
 }
 
 /** Answers the toggle acts on: a struck sentence or a struck answer. */
-export function struckAnswers(label: Pick<QuestionLabel, 'answers'>): number {
-  return label.answers.filter(
-    (answer) =>
-      answer.strike !== null || answer.sentences.some((sentence) => sentence.strike !== null),
-  ).length;
+/*
+ * The landing switch strikes only the one sentence it shows. What the same switch does on the
+ * question page is stated apart, on toggleEffect's basis: answers struck whole, then sentences in
+ * the other answers, so the two numbers never count one sentence twice.
+ */
+export const SWITCH_OFF_LINE = '켜면 이 문장에 줄을 그어요.';
+export const SWITCH_ON_LINE = '켰어요. 이 문장에 줄을 그었어요.';
+
+function strikeTarget(effect: ToggleEffect): string | null {
+  const parts = [
+    ...(effect.answers > 0 ? [`답변 ${String(effect.answers)}개 전체`] : []),
+    ...(effect.sentences > 0
+      ? [`${effect.answers > 0 ? '다른 답변의 ' : '답변 '}문장 ${String(effect.sentences)}개`]
+      : []),
+  ];
+  return parts.length === 0 ? null : parts.join('와 ');
+}
+
+/** What '협찬 빼고 보기' strikes on the question page, or null when it strikes nothing there. */
+export function questionPageStrikeLine(effect: ToggleEffect): string | null {
+  const target = strikeTarget(effect);
+  return target === null ? null : `질문 페이지에서는 ${target}에 줄을 그어요.`;
+}
+
+/** The question-page effect of the switch for a result without a pair, folded pages included. */
+export function questionPageEffectNote(effect: ToggleEffect): string {
+  const target = strikeTarget(effect);
+  const fold = effect.pages > 0 ? `인용 페이지 ${String(effect.pages)}곳을 접어요.` : null;
+  const lead = "질문 페이지에서 '협찬 빼고 보기'를 켜면";
+  if (target === null) {
+    return fold === null ? "이 질문에서는 '협찬 빼고 보기'로 가릴 것이 없어요." : `${lead} ${fold}`;
+  }
+  return fold === null
+    ? `${lead} ${target}에 줄을 그어요.`
+    : `${lead} ${target}에 줄을 긋고 ${fold}`;
 }
 
 /** How many separate steps "결제 전에 할 일" holds: each lead item, then the closing group. */
@@ -222,8 +264,6 @@ export function categorySpread(
   return { highest: strip(highest), lowest: strip(lowest) };
 }
 
-const MINIMUM_COUNT = (k: number): string => `최소 ${String(k)}개`;
-
 /**
  * The change of one question from the previous edition, in the words of the watch strip, or null
  * when it did not change by the site's changed-question rule.
@@ -232,14 +272,24 @@ export function watchChangeText(audit: SiteAudit, label: QuestionLabel): string 
   const entry = audit.changedQuestions.find((item) => item.questionSlug === label.questionSlug);
   if (entry === undefined || label.previous === null || !questionChanged(entry.deltas)) return null;
   const { previous, counts } = label;
+  const before =
+    audit.headline.previous === null ? '' : `${shortDate(audit.headline.previous.week)} `;
+  const after = `${shortDate(audit.week)} `;
+  const pair = (name: string, from: number, to: number, unit: string): string =>
+    `${name} ${before}최소 ${String(from)}${unit} → ${after}최소 ${String(to)}${unit}`;
   if (entry.deltas.disclosedPages !== 0) {
-    return `표시 페이지 ${MINIMUM_COUNT(previous.disclosedPages.k)} → ${MINIMUM_COUNT(counts.disclosedPages.k)}`;
+    return pair('표시 페이지', previous.disclosedPages.k, counts.disclosedPages.k, '곳');
   }
   if (entry.deltas.answersCitingDisclosed !== 0) {
-    return `표시 페이지를 인용한 답변 ${MINIMUM_COUNT(previous.answersCitingDisclosed.k)} → ${MINIMUM_COUNT(counts.answersCitingDisclosed.k)}`;
+    return pair(
+      '표시 페이지를 인용한 답변',
+      previous.answersCitingDisclosed.k,
+      counts.answersCitingDisclosed.k,
+      '개',
+    );
   }
   if (entry.deltas.pairs !== 0) {
-    return `표시 페이지와 거의 같은 문장 ${MINIMUM_COUNT(previous.pairs.k)} → ${MINIMUM_COUNT(counts.pairs.k)}`;
+    return pair('표시 페이지와 거의 같은 문장', previous.pairs.k, counts.pairs.k, '쌍');
   }
-  return `새로 인용된 표시 페이지 ${MINIMUM_COUNT(entry.deltas.newDisclosedPages.k)}`;
+  return `${after}새로 인용된 표시 페이지 최소 ${String(entry.deltas.newDisclosedPages.k)}곳`;
 }

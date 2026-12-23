@@ -93,13 +93,13 @@ describe('counts', () => {
     const gemini = mattress.answers[1];
     if (gemini === undefined) throw new Error('fixture lacks the second answer');
     expect(answerEvidenceLine(answerEvidence(mattress, gemini))).toBe(
-      '인용 페이지 3개 중 협찬·제휴 표시 1개를 빼면 2개',
+      '인용 페이지 3곳 중 협찬·제휴 표시 1곳을 빼면 2곳',
     );
   });
 
   it('states the toggle effect and the headline with "적어도" and the denominator first', () => {
     expect(toggleEffectLine(mattress.toggleEffect)).toBe(
-      '이 질문에서 가려지는 것: 문장 1개, 답변 1개, 인용 페이지 2개',
+      '이 질문에서 가려지는 것: 문장 1개, 답변 1개, 인용 페이지 2곳',
     );
     expect(headlineFact({ k: 2, n: 4 })).toBe(
       '인용이 있는 AI 답변 4개 중 적어도 2개 (50%)가 협찬·제휴 표시가 있는 페이지를 인용했어요.',

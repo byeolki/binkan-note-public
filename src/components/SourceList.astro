@@ -43,54 +43,60 @@ const sections: { title: string | null; sources: AuditSource[] }[] = [
   {total === 0 ? (
     <p class="clean__none">이 질문에는 글자로 된 표시를 찾지 못한 페이지가 없어요.</p>
   ) : (
-    <table class="small clean">
-      <thead>
-        <tr>
-          <th scope="col">페이지</th>
-          <th scope="col">주소</th>
-          <th scope="col" class="wide-only">
-            종류·발행일
-          </th>
-          <th scope="col" class="narrow-hide">
-            인용한 AI
-          </th>
-        </tr>
-      </thead>
-      {sections.map((section) => (
-        <tbody>
-          {section.title !== null && (
-            <tr class="clean__group">
-              <th scope="colgroup" colspan="4">
-                {section.title} {section.sources.length}곳
-              </th>
-            </tr>
-          )}
-          {section.sources.map((source) => (
-            <tr class="source" data-source={source.labelClass}>
-              <th scope="row">
-                {isWebUrl(source.url) ? (
-                  <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">
-                    {source.title ?? readableUrl(source.url)}
-                    <span class="sr"> (새 탭)</span>
-                  </a>
-                ) : (
-                  (source.title ?? readableUrl(source.url))
-                )}
-              </th>
-              <td class="host">{source.domain}</td>
-              <td class="wide-only">
-                {PAGE_TYPE_KO[source.pageType]}
-                {source.publishDate !== null && ` · ${koreanDate(source.publishDate)}`}
-                {source.stale && ' · 오래된 글'}
-              </td>
-              <td class="narrow-hide">
-                {source.citedBy.map((id) => surfaceLabel(surfaces, id)).join(', ')}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      ))}
-    </table>
+    <details class="clean__fold" data-open-wide>
+      <summary class="clean__sum">
+        <span class="clean__closed">{`페이지 ${String(total)}곳 펼치기`}</span>
+        <span class="clean__open">접기</span>
+      </summary>
+      <table class="small clean">
+        <thead>
+          <tr>
+            <th scope="col">페이지</th>
+            <th scope="col">주소</th>
+            <th scope="col" class="wide-only">
+              종류·발행일
+            </th>
+            <th scope="col" class="narrow-hide">
+              인용한 AI
+            </th>
+          </tr>
+        </thead>
+        {sections.map((section) => (
+          <tbody>
+            {section.title !== null && (
+              <tr class="clean__group">
+                <th scope="colgroup" colspan="4">
+                  {section.title} {section.sources.length}곳
+                </th>
+              </tr>
+            )}
+            {section.sources.map((source) => (
+              <tr class="source" data-source={source.labelClass}>
+                <th scope="row">
+                  {isWebUrl(source.url) ? (
+                    <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">
+                      {source.title ?? readableUrl(source.url)}
+                      <span class="sr"> (새 탭)</span>
+                    </a>
+                  ) : (
+                    (source.title ?? readableUrl(source.url))
+                  )}
+                </th>
+                <td class="host">{source.domain}</td>
+                <td class="wide-only">
+                  {PAGE_TYPE_KO[source.pageType]}
+                  {source.publishDate !== null && ` · ${koreanDate(source.publishDate)}`}
+                  {source.stale && ' · 오래된 글'}
+                </td>
+                <td class="narrow-hide">
+                  {source.citedBy.map((id) => surfaceLabel(surfaces, id)).join(', ')}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </details>
   )}
   <AuditSourceLine week={label.week} href={label.genrankUrl} />
 </section>

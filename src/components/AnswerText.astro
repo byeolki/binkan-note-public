@@ -1,0 +1,72 @@
+---
+/*
+ * Sentence groups of one answer as the answer wrote them: headings on their own line, paragraphs,
+ * and runs of bullet items as one list. Each sentence keeps its own span, so a strike or a pair
+ * mark lands on exactly that sentence; a strike reason sits after it, outside the struck span.
+ */
+import type { AnswerView, QuestionLabel } from '@contracts/types.ts';
+import { pairAnchor } from './audit-data.ts';
+import { withoutBullet, type BlockGroup, type SentenceBlock } from './answer-view.ts';
+import { SELF_MARK, SENTENCE_STRIKE_REASON } from './label-copy.ts';
+
+interface Props {
+  label: Pick<QuestionLabel, 'pairs'>;
+  answer: Pick<AnswerView, 'sentences'>;
+  groups: readonly BlockGroup[];
+}
+
+const { label, answer, groups } = Astro.props;
+const pairNumber = (pairId: string): number =>
+  label.pairs.findIndex((pair) => pair.id === pairId) + 1;
+const sentencesOf = (block: SentenceBlock) =>
+  block.sentences.flatMap((index, position) => {
+    const sentence = answer.sentences[index];
+    if (sentence === undefined) return [];
+    const isBulletStart = block.kind === 'item' && position === 0;
+    return [{ ...sentence, text: isBulletStart ? withoutBullet(sentence.text) : sentence.text }];
+  });
+const blocksOf = (group: BlockGroup): SentenceBlock[] =>
+  group.kind === 'list' ? group.blocks : [group.block];
+---
+
+{groups.map((group) => {
+  const parts = blocksOf(group).map((block) =>
+    sentencesOf(block).map((sentence) => (
+      <>
+        <span
+          class="s"
+          data-sentence
+          data-strike={sentence.strike === null ? undefined : ''}
+          data-paired={sentence.pairIds.length > 0 ? '' : undefined}
+        >
+          {sentence.pairIds.length > 0 ? <span class="pm">{sentence.text}</span> : sentence.text}
+          {sentence.pairIds.map((pairId) => (
+            <a
+              class="pm__ref"
+              href={`#${pairAnchor(pairId)}`}
+              data-pair-mark={pairId}
+              aria-label={`거의 같은 문장 ${String(pairNumber(pairId))}번으로`}
+            >
+              ≈{pairNumber(pairId)}
+            </a>
+          ))}
+        </span>
+        {sentence.strike !== null && (
+          <span class="strike-reason" data-strike-reason hidden>
+            ({SENTENCE_STRIKE_REASON}, {SELF_MARK})
+          </span>
+        )}{' '}
+      </>
+    )),
+  );
+  if (group.kind === 'list') {
+    return (
+      <ul class="doc__list">
+        {parts.map((body) => (
+          <li>{body}</li>
+        ))}
+      </ul>
+    );
+  }
+  return group.kind === 'heading' ? <p class="doc__h">{parts}</p> : <p>{parts}</p>;
+})}

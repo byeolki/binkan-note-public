@@ -576,15 +576,28 @@ button {
 /* A part of the row above (as 당류 under 탄수화물 on the form): a 1px light rule that starts at the inset. */
 .facts__row--sub th,
 .facts__row--sub td {
+  position: relative;
   border-top: 0;
-  background: linear-gradient(var(--gray-20), var(--gray-20)) no-repeat 0 0 / 100% 1px;
+}
+
+.facts__row--sub th::before,
+.facts__row--sub td::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background-color: var(--gray-20);
 }
 
 .facts__row--sub th {
   padding-left: var(--rule-sub-inset);
-  background-position: var(--rule-sub-inset) 0;
-  background-size: calc(100% - var(--rule-sub-inset)) 1px;
   font-weight: 500;
+}
+
+.facts__row--sub th::before {
+  left: var(--rule-sub-inset);
 }
 
 .facts__name {
@@ -629,6 +642,15 @@ button {
   display: block;
   color: var(--gray-90);
   font-weight: 700;
+}
+
+/* The row definitions sit under the frame, so the frame holds only the form's two footnote lines. */
+.facts__caption {
+  margin-top: var(--spacing-1);
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
 }
 
 @media (width >= 60em) {
@@ -1539,12 +1561,6 @@ button {
   row-gap: var(--spacing1);
 }
 
-.howto {
-  margin-top: var(--spacing1);
-  padding-top: var(--spacing0);
-  border-top: 1px solid var(--cool-10);
-}
-
 .howto__list {
   margin-top: var(--spacing-1);
 }
@@ -1681,6 +1697,22 @@ button {
   text-wrap: pretty;
 }
 
+/* Up to 78em the effect text and the jump links do not fit beside the button in one row, and
+   a two-row pinned bar costs every screen of the answers; the effect text is above the bar. */
+@media (60em <= width < 78em) {
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .toolbar__effect {
+    display: none;
+  }
+
+  .toolbar__jump {
+    flex: none;
+  }
+}
+
 /* A pinned bar taller than one button row costs every screen of a long answer list on a phone. */
 @media (width < 60em) {
   .toolbar {
@@ -1692,7 +1724,7 @@ button {
   }
 }
 
-@media (width >= 60em) {
+@media (width >= 78em) {
   .filter-lead {
     display: none;
   }
@@ -1744,6 +1776,31 @@ button {
 @media (width >= 60em) {
   .answer {
     padding: var(--spacing3) 0;
+  }
+}
+
+/* Between 60em and 78em two of fourteen columns are about 100px, too narrow for the figure and
+   its label; the margin block sits above the record as one line, as it does on phones. */
+@media (60em <= width < 78em) {
+  .answer .answer__label {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: baseline;
+    column-gap: var(--spacing-1);
+  }
+
+  .answer .answer__label .answer__count,
+  .answer .answer__label .answer__who {
+    margin-top: 0;
+  }
+
+  .answer .col-main {
+    grid-column: 1 / 10;
+  }
+
+  .answer .col-side {
+    grid-column: 10 / 15;
   }
 }
 
@@ -1972,11 +2029,10 @@ button {
   border-top: var(--rule);
 }
 
+/* Titles are the evidence: shown in full, never cut with an ellipsis. */
 .srow__title {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
+  overflow-wrap: anywhere;
   color: var(--blue-70);
   font-size: var(--table);
   font-weight: 500;
@@ -2015,6 +2071,9 @@ a.srow__title:hover {
 
 @media (width < 60em) {
   .srow__title {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
     padding-block: 6px;
     font-size: var(--text);
     line-height: 1.44;
@@ -2316,8 +2375,8 @@ a.srow__title:hover {
   max-width: 48rem;
 }
 
-/* Narrow phones put the date on its own line and drop the separator, so no line starts with a dot. */
-@media (width < 22.5em) {
+/* Phones put the edition on its own line and drop the separator, so no line ends on a dot. */
+@media (width < 30em) {
   .masthead__sep {
     display: none;
   }
@@ -2416,19 +2475,18 @@ a.srow__title:hover {
 }
 
 /* The strikes of "협찬 빼고 보기": a sentence paired with a disclosed page, or every sentence of an
-   answer whose cited pages all carry a disclosure. The line is a background so it crosses every line
-   of the text. */
+   answer whose cited pages all carry a disclosure. A line-through crosses every line of the text. */
 .s[data-strike],
 [data-answer-strike] .s {
-  background: linear-gradient(var(--gray-80), var(--gray-80)) no-repeat 0 54% / 0 1px;
-  transition:
-    background-size 0.2s linear,
-    color 0.2s linear;
+  text-decoration-line: none;
+  text-decoration-color: var(--gray-80);
+  text-decoration-thickness: 1px;
+  transition: color 0.2s linear;
 }
 
 [data-filter='on'] .s[data-strike],
 [data-filter='on'] [data-answer-strike] .s {
-  background-size: 100% 1px;
+  text-decoration-line: line-through;
   color: var(--text-meta);
 }
 
@@ -2447,6 +2505,7 @@ a.srow__title:hover {
 .strike-reason {
   display: block;
   margin-top: var(--spacing-2);
+  margin-bottom: var(--spacing-2);
   color: var(--gray-60);
   font-size: var(--small);
   font-weight: 500;
@@ -2557,7 +2616,110 @@ a.srow__title:hover {
 /* ---- the pages without a text label ---- */
 
 .clean {
+  margin-top: var(--spacing0);
   background: #fff;
+}
+
+/* Wide screens: fixed shares give the title the room and the AI column enough for a service
+   name; names break only between words, never inside one. */
+@media (width >= 60em) {
+  .clean {
+    table-layout: fixed;
+  }
+
+  .clean thead th:nth-child(1) {
+    width: 50%;
+  }
+
+  .clean thead th:nth-child(2) {
+    width: 16%;
+  }
+
+  .clean thead th:nth-child(3) {
+    width: 18%;
+  }
+
+  .clean thead th:nth-child(4) {
+    width: 16%;
+  }
+
+  .clean td:last-child {
+    overflow-wrap: normal;
+  }
+}
+
+/* Phones: four columns would break hosts letter by letter, so each page becomes a block, the
+   title first and one meta line under it. The whole row is the link target. */
+@media (width < 60em) {
+  .clean,
+  .clean tbody {
+    display: block;
+  }
+
+  .clean thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .clean .clean__group,
+  .clean .clean__group th {
+    display: block;
+  }
+
+  .clean tr.source {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.4em;
+    min-height: 44px;
+    padding: var(--spacing-1) 0;
+    border-bottom: var(--rule);
+  }
+
+  .clean tr.source th,
+  .clean tr.source td {
+    padding: 0;
+  }
+
+  .clean tr.source th {
+    flex: 1 0 100%;
+    color: var(--gray-90);
+    font-size: var(--text);
+    line-height: 1.44;
+  }
+
+  .clean tr.source th a::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .clean tr.source td {
+    min-width: 0;
+    color: var(--text-meta);
+    font-size: var(--small);
+    overflow-wrap: normal;
+  }
+
+  .clean tr.source td.host {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .clean tr.source td.wide-only {
+    display: block;
+  }
+
+  .clean tr.source td + td::before {
+    content: '· ' / '';
+  }
 }
 
 .clean .clean__group th {
@@ -3284,6 +3446,14 @@ a.srow__title:hover {
   border-top: 1px solid var(--cool-10);
 }
 
+/* On phones the result's parts sit closer, so its switch is on the 390x844 first screen. */
+@media (width < 60em) {
+  .result {
+    gap: var(--spacing-1);
+    padding-top: var(--spacing0);
+  }
+}
+
 .result__q {
   color: var(--gray-90);
   font-size: var(--scale2);
@@ -3397,11 +3567,23 @@ a.srow__title:hover {
   color: #fff;
 }
 
+/* The pressed state is announced by aria-pressed; the mark is for sight only. */
+.btn[data-watch-button][aria-pressed='true']::before {
+  content: '✓' / '';
+  margin-right: 0.35em;
+}
+
 @media (width < 60em) {
   .actions .btn,
   .btn--tap {
     min-height: 44px;
     padding: 0 var(--spacing0);
+  }
+
+  /* The three landing buttons share one row at 360px and up, so the switch stays on the first
+     screen at 390x844. */
+  .actions .btn {
+    padding: 0 var(--spacing-1);
   }
 }
 
@@ -3652,6 +3834,13 @@ a.srow__title:hover {
   margin: 0 0.2em;
 }
 
+.fact__links {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+}
+
 .fact__next {
   margin-top: var(--spacing-1);
   padding-top: var(--spacing-1);
@@ -3768,4 +3957,788 @@ a.n {
 .device__said {
   color: var(--gray-60);
   font-size: var(--small);
+}
+
+/* ---- controls that need a script ----
+   The html element gets its `js` class before the first paint, so these take their place at once
+   and the page does not move when the script runs. */
+html:not(.js) [data-script-only] {
+  display: none !important;
+}
+
+html.js [data-noscript-only] {
+  display: none !important;
+}
+
+/* ---- header nav ---- */
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  margin-right: calc(-1 * var(--spacing-1));
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--spacing-1);
+  color: var(--gray-20);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current] {
+  color: #fff;
+}
+
+/* Under 360px the wordmark and three links do not fit one line; the method link stays in the footer. */
+@media (width < 22.5em) {
+  .site-nav .site-nav__wide {
+    display: none;
+  }
+}
+
+/* ---- question page: change from the previous edition ---- */
+
+.q-change {
+  max-width: 44em;
+  margin-top: var(--spacing-1);
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.q-change--none {
+  color: var(--gray-60);
+  font-size: var(--small);
+}
+
+/* One line on phones: both edition labels and the disclosed pages; the rest opens under it. */
+.q-change__sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--spacing-1);
+  min-height: 44px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.q-change__sum::-webkit-details-marker {
+  display: none;
+}
+
+.q-change__more {
+  color: var(--blue-70);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.q-change[open] .q-change__more {
+  display: none;
+}
+
+.q-change__list li {
+  padding: var(--spacing-2) 0 var(--spacing-2) 0.9em;
+  text-indent: -0.9em;
+}
+
+.q-change__list li::before {
+  content: '·';
+  display: inline-block;
+  width: 0.9em;
+  text-indent: 0;
+  color: var(--gray-40);
+}
+
+.q-change__name {
+  color: var(--gray-60);
+}
+
+.q-change__arrow {
+  margin: 0 0.25em;
+  color: var(--gray-40);
+}
+
+.q-change__new,
+.q-change__unread {
+  color: var(--gray-60);
+}
+
+.q-change__next {
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+}
+
+/* ---- question page: action row ---- */
+
+.q-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+  margin-top: var(--spacing0);
+}
+
+.q-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+.q-actions__said {
+  flex-basis: 100%;
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.q-actions__said:empty {
+  display: none;
+}
+
+@media (width < 60em) {
+  .q-actions .btn {
+    min-height: 44px;
+    padding: 0 0.75rem;
+  }
+
+  /* The list is the next action, so on a phone it takes its own full row above the utilities. */
+  .q-actions .q-actions__todo {
+    flex: 1 1 100%;
+    justify-content: center;
+    font-size: var(--text);
+  }
+}
+
+/* The label stays beside the list it explains while the left column scrolls. */
+@media (width >= 60em) {
+  .q-label {
+    position: sticky;
+    top: var(--spacing1);
+    align-self: start;
+  }
+}
+
+/* ---- 결제 전에 할 일 ---- */
+
+.todo {
+  padding-top: var(--spacing0);
+  border-top: 1px solid var(--cool-10);
+  scroll-margin-top: var(--spacing0);
+}
+
+.todo__from {
+  max-width: 39em;
+  margin-top: var(--spacing-2);
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.brands {
+  margin-top: var(--spacing0);
+}
+
+.pick__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--spacing-1);
+  color: var(--gray-90);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.44;
+}
+
+.pick__legend small {
+  color: var(--text-meta);
+  font-size: var(--small);
+  font-weight: 400;
+}
+
+.pick__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+  margin-top: var(--spacing-1);
+}
+
+.pick__chips .chip {
+  flex: none;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  font: inherit;
+  font-size: var(--small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pick__chips .chip small {
+  margin-left: 0.4em;
+  color: var(--text-meta);
+  font-weight: 500;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--gray-90);
+  background: var(--gray-90);
+  color: #fff;
+}
+
+.chip[aria-pressed='true'] small {
+  color: var(--gray-20);
+}
+
+.chip:disabled {
+  border-color: var(--gray-10);
+  background: var(--color-zebra);
+  color: var(--gray-40);
+  cursor: default;
+}
+
+.pick__more,
+.brands__more {
+  margin-top: var(--spacing-1);
+}
+
+.pick__more > summary,
+.brands__more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-size: var(--small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pick__said {
+  margin-top: var(--spacing-1);
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.pick__said:empty {
+  display: none;
+}
+
+.brands__rows {
+  margin-top: var(--spacing0);
+  border-top: var(--rule);
+}
+
+.brand {
+  padding: var(--spacing-1) 0 var(--spacing0);
+  border-bottom: var(--rule);
+}
+
+.brand__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--spacing-1);
+  color: var(--gray-90);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.44;
+}
+
+.brand__name > a:not(.gr) {
+  color: var(--blue-70);
+  text-decoration: none;
+}
+
+.brand__name > a:not(.gr):hover {
+  text-decoration: underline;
+}
+
+.brand__who,
+.brand__unread {
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.brand__count {
+  margin-top: var(--spacing-2);
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+/* The one sentence a brand can carry, with its disclaimer on its own line. */
+.brand__flag,
+.brand__named {
+  margin-top: var(--spacing-1);
+  padding: var(--spacing-1) var(--spacing0);
+  border: var(--rule);
+  background: #fff;
+  color: var(--gray-90);
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.brand__flag span {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--gray-60);
+}
+
+/* A choice shows the chosen brands only; the fold's own summary steps aside while it holds one. */
+[data-picked] .brand:not([data-picked-row]) {
+  display: none;
+}
+
+[data-picked] .brands__more > summary {
+  display: none;
+}
+
+.steps {
+  margin-top: var(--spacing1);
+  border-top: var(--rule);
+  counter-reset: step;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  padding: var(--spacing0) 0;
+  border-bottom: var(--rule);
+  counter-increment: step;
+}
+
+.step::before {
+  content: counter(step);
+  grid-row: 1 / span 9;
+  color: var(--gray-80);
+  font-size: var(--scale2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.step > * {
+  grid-column: 2;
+}
+
+.step__what {
+  max-width: 39em;
+  color: var(--gray-90);
+  font-size: var(--text);
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.step__do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+  margin-top: var(--spacing-1);
+}
+
+.step__do .btn {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+.step__status {
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.step__links {
+  margin-top: var(--spacing-1);
+  border: var(--rule);
+  background: #fff;
+}
+
+.step__links li {
+  padding: var(--spacing-1);
+  font-size: var(--text);
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+
+.step__links li + li {
+  border-top: var(--rule);
+}
+
+.step__links a {
+  color: var(--blue-70);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.step__links a:hover {
+  text-decoration: underline;
+}
+
+.step__meta {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text-meta);
+  font-size: var(--small);
+}
+
+.step__quote {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--gray-60);
+  font-size: var(--small);
+}
+
+.reask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--spacing0);
+  margin-top: var(--spacing-1);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.reask a {
+  color: var(--gray-80);
+  white-space: nowrap;
+}
+
+.step__note {
+  max-width: 39em;
+  margin-top: var(--spacing-1);
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+[data-clean-hidden] {
+  display: none;
+}
+
+@media (width < 60em) {
+  .step__do .btn {
+    min-height: 44px;
+    padding: 0 0.75rem;
+  }
+
+  .reask a,
+  .step__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .reask a {
+    min-width: 44px;
+  }
+
+  .step__links li {
+    padding-block: 0 var(--spacing-1);
+  }
+
+  .step__status,
+  .todo__from,
+  .step__note,
+  .step__meta,
+  .reask a,
+  .brand__who,
+  .brand__unread,
+  .pick__more > summary,
+  .brands__more > summary {
+    font-size: var(--text);
+  }
+}
+
+@media (width >= 60em) {
+  .step {
+    grid-template-columns: 3rem minmax(0, 1fr);
+  }
+
+  .q-top .todo {
+    margin-top: var(--spacing1);
+  }
+}
+
+/* ---- answers: folds and lists ---- */
+
+.rest {
+  margin-top: var(--spacing-1);
+  border-top: var(--rule);
+}
+
+.rest > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.44;
+  cursor: pointer;
+}
+
+.rest[open] .rest__closed,
+.rest:not([open]) .rest__open {
+  display: none;
+}
+
+.rest > :not(summary) + * {
+  margin-top: var(--spacing-1);
+}
+
+.doc__list {
+  padding-left: 1.2em;
+  list-style: disc;
+}
+
+.sources__fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--spacing-1);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.sources__sum {
+  color: var(--blue-70);
+  font-weight: 600;
+}
+
+.sources__fold[open] .sources__sum {
+  display: none;
+}
+
+.howto {
+  margin-top: var(--spacing-1);
+}
+
+.howto > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-size: var(--small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (width < 60em) {
+  .rest > summary,
+  .howto > summary {
+    font-size: var(--text);
+  }
+}
+
+/* ---- /changes/ ---- */
+
+.page-lede {
+  max-width: 39em;
+  margin-top: var(--spacing-1);
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.chg-all {
+  max-width: 44em;
+  margin-top: var(--spacing-1);
+  color: var(--gray-80);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.chg-all__next,
+.chg-note {
+  color: var(--text-meta);
+}
+
+.chg-note {
+  max-width: 39em;
+  margin-top: var(--spacing-1);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.chg-list {
+  margin-top: var(--spacing1);
+}
+
+.chg__sort {
+  max-width: 39em;
+  margin-bottom: var(--spacing-1);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.chg {
+  border-top: var(--rule);
+}
+
+.chg__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--spacing0);
+  padding: var(--spacing-1) 0 var(--spacing0);
+  border-bottom: var(--rule);
+}
+
+.chg__q {
+  grid-column: 1 / -1;
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.chg__q a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.chg__q a:hover {
+  text-decoration: underline;
+}
+
+.chg__lines {
+  color: var(--gray-80);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.chg__lines b {
+  color: var(--gray-90);
+  font-weight: 700;
+}
+
+.chg__new,
+.chg__unread {
+  color: var(--text-meta);
+}
+
+.chg__d {
+  grid-column: 1 / -1;
+  color: var(--gray-80);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.44;
+}
+
+.chg__meta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--spacing0);
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.chg__more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--spacing-1);
+  color: var(--blue-70);
+  font-size: var(--small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (width < 60em) {
+  .chg__new {
+    display: block;
+  }
+
+  .chg__sort,
+  .chg-note,
+  .chg__more > summary {
+    font-size: var(--text);
+  }
+}
+
+/* Rows keep to the reading measure, so the figure sits at the end of the line it belongs to. */
+@media (width >= 60em) {
+  .chg-list {
+    max-width: calc(9 / 14 * 100%);
+  }
+}
+
+/* ---- phone type and targets ----
+   Terms are not smaller than their definitions and prose is 16px. Small inline links get a hit
+   area of 44px from a pseudo element, so the line and its neighbours do not move. */
+@media (width < 60em) {
+  .method dt,
+  .limits__list li {
+    font-size: var(--text);
+  }
+
+  .crumbs a,
+  .pm__ref,
+  .period__name a {
+    position: relative;
+  }
+
+  .crumbs a::after,
+  .pm__ref::after,
+  .period__name a::after {
+    position: absolute;
+    inset: -13px -6px;
+    content: '';
+  }
+
+  .toc a {
+    display: block;
+    padding-block: 12px;
+  }
+
+  .toc li + li {
+    margin-top: 0;
+  }
+}
+
+/* The pages without a text label fold on phones, as each answer's source list does; wide screens
+   open the fold by script. */
+.clean__sum {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--spacing-1);
+  color: var(--blue-70);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clean__fold[open] .clean__closed,
+.clean__fold:not([open]) .clean__open {
+  display: none;
 }

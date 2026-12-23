@@ -12,7 +12,7 @@ import type {
   SiteAudit,
   Worklist,
 } from '@contracts/types.ts';
-import { STATUS_TITLE, editionLabelFor, runRequestsLine } from '../components/copy.ts';
+import { STATUS_TITLE, editionLabelFor, kstDateTime, runRequestsLine } from '../components/copy.ts';
 import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
 import {
   brandPath,
@@ -29,7 +29,15 @@ import {
   pairsCount,
   questionRowCounts,
 } from '../components/label-copy.ts';
+import { landingChips } from '../components/landing-result.ts';
 import { questionCount } from '../components/landing-view.ts';
+import {
+  CHANGES_PATH,
+  CHANGES_TITLE,
+  changesLede,
+  changesSummary,
+  editionChangeLine,
+} from '../components/changes-view.ts';
 import { factsLines, factsNoteLead, type FactsLine } from '../components/label-view.ts';
 import { ABOUT_PATH, STATUS_PATH } from '../components/site-data.ts';
 
@@ -124,6 +132,19 @@ function cardFacts(input: {
   };
 }
 
+function questionFacts(label: QuestionLabel): OgFacts {
+  return cardFacts({
+    totalNote: `AI 답변 ${String(label.answers.length)}개`,
+    unitHead: '질문 하나당',
+    week: label.week,
+    pagesCited: label.pagesCited,
+    rows: label.rows,
+    copiedPairs: label.copiedPairs,
+    stalePages: label.stalePages,
+    sources: label.sources,
+  });
+}
+
 function atLeast(count: number): string {
   return count === 0 ? '0개가' : `적어도 ${String(count)}개가`;
 }
@@ -148,6 +169,8 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
   }
   const { headline } = audit;
   const fact = `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용 · 거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}`;
+  // The card shows the label of the question the landing opens with, as the first screen does.
+  const featured = landingChips(audit)[0]?.question;
   return meta(
     '/',
     `${SITE_NAME}: ${fact}. 질문마다 AI 답변 문장과 인용 페이지, 협찬 빼고 보기를 보여 줘요. ${DERIVED_SUFFIX}`,
@@ -156,10 +179,13 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
       title: SITE_NAME,
       leads: [
         `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
-        `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`,
+        featured === undefined
+          ? `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`
+          : `오른쪽은 「${featured.questionText}」의 성분표예요.`,
       ],
       isDerived: true,
       editionLabel: editionLabelFor(audit.week),
+      ...(featured === undefined ? {} : { facts: questionFacts(featured) }),
     },
   );
 }
@@ -191,16 +217,7 @@ export function questionLabelMeta(
       ],
       isDerived: true,
       editionLabel: editionLabelFor(label.week),
-      facts: cardFacts({
-        totalNote: `AI 답변 ${String(label.answers.length)}개`,
-        unitHead: '질문 하나당',
-        week: label.week,
-        pagesCited: label.pagesCited,
-        rows: label.rows,
-        copiedPairs: label.copiedPairs,
-        stalePages: label.stalePages,
-        sources: label.sources,
-      }),
+      facts: questionFacts(label),
     },
   );
 }
@@ -235,13 +252,19 @@ export function brandMeta(worklist: Worklist, audit: SiteAudit | undefined): Pag
   const rows = recommendedQuestions(worklist, audit);
   const labelled = rows.filter((row) => row.label !== undefined).length;
   const fact = `이름이 나온 질문 ${String(rows.length)}개, 그중 성분표가 있는 질문 ${String(labelled)}개`;
+  const citing = rows.filter(
+    (row) => row.label !== undefined && row.label.counts.answersCitingDisclosed.k > 0,
+  ).length;
   return meta(
     brandPath(worklist),
     `${worklist.category.nameKo} 질문 가운데 AI 답변에 ${worklist.brand.name}의 이름이 나온 질문과 그 인용 페이지의 ${SITE_NAME}. ${DERIVED_SUFFIX}`,
     {
       kicker: `${SITE_NAME} · ${worklist.category.nameKo}`,
       title: brandPageTitle(worklist.brand.name),
-      leads: [`${fact}.`],
+      leads: [
+        `${fact}.`,
+        `협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 ${citing === 0 ? '0개' : `적어도 ${String(citing)}개`}.`,
+      ],
       isDerived: true,
       editionLabel: editionLabelFor(worklist.window.toWeek),
     },
@@ -256,7 +279,7 @@ export function aboutMeta(site: DerivedSite, audit: SiteAudit | undefined): Page
     {
       kicker: SITE_NAME,
       title: ABOUT_TITLE,
-      leads: [`${fact}.`],
+      leads: [`${fact}.`, '이미지로 된 표시와 열리지 않는 페이지는 읽지 못해, 모든 수는 최소예요.'],
       isDerived: false,
       editionLabel: audit === undefined ? site.manifest.editionLabel : editionLabelFor(audit.week),
     },
@@ -280,11 +303,34 @@ export function statusMeta(site: DerivedSite): PageMeta {
     {
       kicker: SITE_NAME,
       title: STATUS_TITLE,
-      leads: [fact],
+      leads: [fact, `수집 시각 ${kstDateTime(manifest.provenance.fetchedAt)}.`],
       isDerived: false,
       editionLabel: manifest.editionLabel,
     },
   );
+}
+
+export function changesMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
+  const editionLabel =
+    audit === undefined ? site.manifest.editionLabel : editionLabelFor(audit.week);
+  if (audit === undefined) {
+    return meta(CHANGES_PATH, `${SITE_NAME}: 지난 에디션과 비교해 바뀐 질문 목록이에요.`, {
+      kicker: SITE_NAME,
+      title: CHANGES_TITLE,
+      leads: ['아직 비교할 에디션이 없어요.'],
+      isDerived: false,
+      editionLabel,
+    });
+  }
+  const lede = changesLede(changesSummary(audit));
+  const editionLine = editionChangeLine(audit.headline);
+  return meta(CHANGES_PATH, `${lede} ${DERIVED_SUFFIX}`, {
+    kicker: `${SITE_NAME} · ${editionLabel}`,
+    title: CHANGES_TITLE,
+    leads: [lede, ...(editionLine === null ? [] : [editionLine])],
+    isDerived: true,
+    editionLabel,
+  });
 }
 
 /** The 404 page shares the landing card: it has no data of its own. */
@@ -298,6 +344,7 @@ export function allPageMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
     landingMeta(site, audit),
     aboutMeta(site, audit),
     statusMeta(site),
+    changesMeta(site, audit),
     ...(audit?.categories ?? []).map(categoryMeta),
     ...(audit?.questions ?? []).map((label) =>
       questionLabelMeta(

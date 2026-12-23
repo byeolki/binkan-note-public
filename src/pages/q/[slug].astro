@@ -2,15 +2,18 @@
 import type { QuestionLabel } from '@contracts/types.ts';
 import AnswerBlock from '../../components/AnswerBlock.astro';
 import AuditSourceLine from '../../components/AuditSourceLine.astro';
+import BeforePaying from '../../components/BeforePaying.astro';
 import FilterToggle from '../../components/FilterToggle.astro';
+import GenrankDeepLink from '../../components/GenrankDeepLink.astro';
 import LabelTable from '../../components/LabelTable.astro';
 import PairsTable from '../../components/PairsTable.astro';
-import ReAsk from '../../components/ReAsk.astro';
 import SourceList from '../../components/SourceList.astro';
 import {
   answersByEvidence,
+  brandPath,
   categoryPath,
   getAudit,
+  nextEditionWeek,
   questionLabelPath,
   sourceGroups,
   surfaceLabel,
@@ -20,14 +23,13 @@ import {
   ANSWERS_ORDER_NOTE,
   PAIR_SOURCE_NOTE,
   PAIR_TITLE,
-  koreanDate,
+  SITE_NAME,
   shortDate,
 } from '../../components/label-copy.ts';
-import { questionCount } from '../../components/landing-view.ts';
-import { labelRowName, unreadPages } from '../../components/label-view.ts';
-import { getSite } from '../../components/site-data.ts';
+import { brandLines, questionChange, toDoCount } from '../../components/question-top.ts';
+import { findWorklist, getSite } from '../../components/site-data.ts';
 import Base from '../../layouts/Base.astro';
-import { ogImagePath, ogSquarePath, questionLabelMeta } from '../../og/page-meta.ts';
+import { ogImagePath, questionLabelMeta } from '../../og/page-meta.ts';
 
 export function getStaticPaths() {
   return (getAudit()?.questions ?? []).map((label) => ({
@@ -42,28 +44,34 @@ interface Props {
 
 const { label } = Astro.props;
 const site = getSite();
-const category = getAudit()?.categories.find((item) => item.categoryKey === label.categoryKey);
+const audit = getAudit();
+const category = audit?.categories.find((item) => item.categoryKey === label.categoryKey);
 const answers = answersByEvidence(label);
-const count = questionCount(label);
-const unread = unreadPages(label.rows);
 const citations = label.answers.reduce((sum, answer) => sum + answer.citedUrls.length, 0);
 const groups = sourceGroups(label);
 const hasCleanPages = groups.noTextLabel.length + groups.bannerCandidates.length > 0;
 const route = questionLabelPath(label.questionSlug);
+const nextEdition = audit?.headline.nextEditionDate ?? nextEditionWeek(label.week);
+const change = questionChange(
+  label,
+  audit?.changedQuestions.find((item) => item.questionSlug === label.questionSlug),
+  nextEdition,
+);
+const brands = brandLines(label, (entityId) => {
+  const worklist = findWorklist(site, entityId, label.categoryKey);
+  return worklist === undefined ? null : brandPath(worklist);
+});
+const steps = toDoCount(label);
+// A file name a phone's save dialog can show: the product, then the question, no path separators.
+const imageName = `${SITE_NAME}-${label.questionText}`
+  .replace(/[\\/:*?"<>|]+/gu, '')
+  .replace(/\s+/gu, '-');
 const crumbs = [
   ...(category === undefined
     ? []
     : [{ href: categoryPath(category.categoryKey), text: category.nameKo }]),
   { href: route, text: label.questionText },
 ];
-const previousRows =
-  label.previous === null
-    ? []
-    : label.rows.map((row) => ({
-        name: labelRowName(row.labelClass),
-        now: row.pages,
-        before: label.previous?.rows.find((item) => item.labelClass === row.labelClass)?.pages ?? 0,
-      }));
 ---
 
 <Base title={label.questionText} meta={questionLabelMeta(label, category)} crumbs={crumbs}>
@@ -76,28 +84,103 @@ const previousRows =
           </h1>
           <p class="masthead__sub">
             {category !== undefined && (
-              <>
+              <span class="masthead__cat">
                 {category.nameKo} 질문<span class="masthead__sep"> · </span>
-              </>
+              </span>
             )}
-            <span class="nowrap masthead__date">{koreanDate(label.week)} 주</span>
+            <span class="nowrap masthead__date">{editionLabelFor(label.week)}</span>
           </p>
           <p class="meta">
             <span class="src__in">
+              <span>출처: GenRank.com</span>
               <span>AI 답변 {label.answers.length}개</span>
+              <span>{`인용 ${String(citations)}번, 페이지 ${String(label.pagesCited)}곳`}</span>
               <span>
-                인용 {citations}번, 페이지 {label.pagesCited}곳
+                <GenrankDeepLink href={label.genrankUrl} kind="question" />
               </span>
-              <span>{editionLabelFor(label.week)}</span>
             </span>
           </p>
-          <ReAsk
-            questionText={label.questionText}
-            genrankUrl={label.genrankUrl}
-            answers={answers}
-            surfaces={site.surfaces}
-          />
+
+          {change === null ? (
+            <p class="q-change q-change--none" data-block="change">
+              {`${editionLabelFor(label.week)} · 지난 에디션 기록이 없어요 · 다음 에디션 ${shortDate(nextEdition)}`}
+            </p>
+          ) : (
+            <details class="q-change" data-block="change" data-open-wide>
+              <summary class="q-change__sum">
+                <span>{change.summary}</span>
+                <span class="q-change__more">더 보기</span>
+              </summary>
+              <ul class="q-change__list">
+                {change.rows.map((row) => (
+                  <li>
+                    <span class="q-change__name">{row.name}</span>{' '}
+                    <span class="nowrap">
+                      {row.isSame ? (
+                        `${row.after}, 그대로`
+                      ) : (
+                        <>
+                          {`${shortDate(change.previousWeek)} ${row.before}`}
+                          <span class="q-change__arrow" aria-hidden="true">
+                            →
+                          </span>
+                          <span class="sr">에서</span>{' '}
+                          <b>{`${shortDate(change.week)} ${row.after}`}</b>
+                        </>
+                      )}
+                    </span>
+                    {row.newlyFound !== null && (
+                      <span class="nowrap q-change__new">
+                        {` (새로 표시를 찾은 곳 ${String(row.newlyFound)}곳)`}
+                      </span>
+                    )}
+                  </li>
+                ))}
+                {change.unread !== null && (
+                  <li class="q-change__unread">
+                    {`읽지 못한 페이지 ${String(change.unread.before)}곳 → ${String(change.unread.after)}곳. 읽지 못한 페이지가 바뀌면 찾은 수도 바뀌어요.`}
+                  </li>
+                )}
+              </ul>
+              <p class="q-change__next">
+                {`${shortDate(change.previousWeek)} 에디션과 ${shortDate(change.week)} 에디션 · 다음 에디션 ${shortDate(change.nextEdition)}`}{' '}
+                <GenrankDeepLink href={label.genrankUrl} kind="question" />
+              </p>
+            </details>
+          )}
+
+          <div class="q-actions" data-block="actions">
+            <a class="btn btn--primary q-actions__todo" href="#todo" data-todo-link>
+              결제 전에 할 일 {steps}가지
+            </a>
+            <button
+              class="btn"
+              type="button"
+              aria-pressed="false"
+              data-script-only
+              data-watch-button
+              data-slug={label.questionSlug}
+              data-week={label.week}
+              data-next={nextEdition}
+            >
+              이 질문 지켜보기
+            </button>
+            <button
+              class="btn"
+              type="button"
+              aria-label="이 질문 링크 복사"
+              data-script-only
+              data-copy-link
+            >
+              링크 복사
+            </button>
+            <a class="btn" href={ogImagePath(route)} download={`${imageName}.png`} data-save-label>
+              라벨 이미지 저장
+            </a>
+            <p class="q-actions__said" role="status" data-action-said></p>
+          </div>
         </div>
+
         <div class="col-label q-label" data-block="label">
           <LabelTable
             id="q-label"
@@ -112,128 +195,55 @@ const previousRows =
             genrankUrl={label.genrankUrl}
           />
         </div>
+
         <div class="col-lead9 q-notes">
-          <section class="summary" aria-labelledby="sum-hed">
-            <h2 class="summary__hed" id="sum-hed">
-              성분표에 없는 것
-            </h2>
-            <p class="summary__lead">
-              AI 답변 {count.n}개 중 <b>{count.k === 0 ? '0개' : `적어도 ${String(count.k)}개`}</b>
-              가 협찬·제휴 표시가 있는 페이지를 하나 이상 인용했어요.
-            </p>
-            {unread > 0 && (
-              <p class="summary__more">
-                인용 페이지 {label.pagesCited}곳 중 {unread}곳은 읽지 못했어요. 그 페이지에 표시가
-                있어도 세지 않았으니 성분표의 수는 최소값이에요.
-              </p>
-            )}
-            {label.previous !== null && (
-              <details class="summary__prev-wrap">
-                <summary>지난 에디션과 견주기</summary>
-                <table class="small summary__prev">
-                  <caption>
-                    지난 에디션({shortDate(label.previous.week)})과 견주기, 인용 페이지{' '}
-                    {label.previous.pagesCited}곳 → {label.pagesCited}곳
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">줄</th>
-                      <th scope="col" class="r">
-                        지난 에디션
-                      </th>
-                      <th scope="col" class="r">
-                        이번 에디션
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {previousRows.map((row) => (
-                      <tr>
-                        <th scope="row">{row.name}</th>
-                        <td class="r">{row.before}곳</td>
-                        <td class="r">{row.now}곳</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
-            )}
-            <p class="summary__images">
-              성분표 이미지:{' '}
-              <a href={ogImagePath(route)} download>
-                가로형
-              </a>
-              ,{' '}
-              <a href={ogSquarePath(route)} download>
-                정사각형
-              </a>
-            </p>
-            <AuditSourceLine week={label.week} href={label.genrankUrl} />
-          </section>
-          <section class="howto" aria-labelledby="howto-hed">
-            <h2 class="summary__hed" id="howto-hed">
-              읽는 법
-            </h2>
-            <dl class="howto__list">
-              <div>
-                <dt>
-                  <span class="bin" aria-hidden="true">
-                    빈
-                  </span>
-                  <span class="sr">빈칸 표시</span>
-                </dt>
-                <dd>
-                  읽지 못한 페이지예요. 인용 페이지 목록에서 빼지 않고 빈칸으로 두며, 표시가 있는지
-                  세지 않아요.
-                </dd>
-              </div>
-              {label.pairs.length > 0 && (
-                <div>
-                  <dt>
-                    <span class="pm">밑줄</span> <span class="pm__ref">≈1</span>
-                  </dt>
-                  <dd>
-                    인용 페이지 문장과 거의 같은 답변 문장이에요. 번호는 아래 표의 쌍 번호예요.
-                  </dd>
-                </div>
-              )}
-              <div>
-                <dt>협찬 빼고 보기</dt>
-                <dd>
-                  켜면 협찬·제휴 표시가 있는 페이지의 문장과 거의 같은 답변 문장에 줄을 긋고, 인용한
-                  페이지가 모두 표시가 있는 답변에도 줄을 그어요. 인용 페이지 목록에서는 표시가 있는
-                  페이지를 접어요. 줄을 그어도 글은 지우지 않아요.
-                </dd>
-              </div>
-            </dl>
-          </section>
+          <BeforePaying label={label} brands={brands} surfaces={site.surfaces} />
         </div>
       </div>
 
-      {label.pairs.length > 0 && (
-        <section class="record" id="pairs" aria-labelledby="pairs-hed" data-block="pairs">
-          <h2 class="h2" id="pairs-hed">
-            {PAIR_TITLE} {label.pairs.length}쌍
-          </h2>
-          <p class="intro">
-            답변 문장과 그 답변이 인용한 페이지의 문장을 글자 3개 단위로 비교해, 겹치는 비율이 0.5
-            이상인 쌍이에요. 1이면 두 문장이 글자까지 같아요. 줄마다 답변한 AI 서비스를 적었고,
-            서비스끼리 견주는 숫자가 아니에요.
-          </p>
-          <PairsTable label={label} pairs={label.pairs} surfaces={site.surfaces} />
-          <p class="pairs-key">
-            <span class="diff">회색 글자</span>는 다른 문장에 없는 낱말이에요. 검은 글자는 두 문장에
-            함께 있어요.
-          </p>
-          <AuditSourceLine week={label.week} href={label.genrankUrl} note={PAIR_SOURCE_NOTE} />
-        </section>
-      )}
-
-      <section class="record" aria-labelledby="answers-hed" data-block="answers">
+      <section
+        class="record"
+        id="answers-section"
+        aria-labelledby="answers-hed"
+        data-block="answers"
+      >
         <h2 class="h2" id="answers-hed">
           AI 답변 {label.answers.length}개
         </h2>
         <p class="intro">답변 원문을 문장으로 나눠 옮겼어요. {ANSWERS_ORDER_NOTE}</p>
+        <details class="howto">
+          <summary>읽는 법</summary>
+          <dl class="howto__list">
+            <div>
+              <dt>
+                <span class="bin" aria-hidden="true">
+                  빈
+                </span>
+                <span class="sr">빈칸 표시</span>
+              </dt>
+              <dd>
+                읽지 못한 페이지예요. 인용 페이지 목록에서 빼지 않고 빈칸으로 두며, 표시가 있는지
+                세지 않아요.
+              </dd>
+            </div>
+            {label.pairs.length > 0 && (
+              <div>
+                <dt>
+                  <span class="pm">밑줄</span> <span class="pm__ref">≈1</span>
+                </dt>
+                <dd>인용 페이지 문장과 거의 같은 답변 문장이에요. 번호는 아래 표의 쌍 번호예요.</dd>
+              </div>
+            )}
+            <div>
+              <dt>협찬 빼고 보기</dt>
+              <dd>
+                켜면 협찬·제휴 표시가 있는 페이지의 문장과 거의 같은 답변 문장에 줄을 긋고, 인용한
+                페이지가 모두 표시가 있는 답변에도 줄을 그어요. 인용 페이지 목록에서는 표시가 있는
+                페이지를 접어요. 줄을 그어도 글은 지우지 않아요.
+              </dd>
+            </div>
+          </dl>
+        </details>
         <FilterToggle
           effect={label.toggleEffect}
           answers={answers.map((answer, index) => ({
@@ -255,7 +265,32 @@ const previousRows =
         </div>
       </section>
 
+      {label.pairs.length > 0 && (
+        <section class="record" id="pairs" aria-labelledby="pairs-hed" data-block="pairs">
+          <h2 class="h2" id="pairs-hed">
+            {PAIR_TITLE} {label.pairs.length}쌍
+          </h2>
+          <p class="intro">
+            답변 문장과 그 답변이 인용한 페이지의 문장을 글자 3개 단위로 비교해, 겹치는 비율이 0.5
+            이상인 쌍이에요. 1이면 두 문장이 글자까지 같아요. 줄마다 답변한 AI 서비스를 적었고,
+            서비스끼리 견주는 숫자가 아니에요.
+          </p>
+          <PairsTable label={label} pairs={label.pairs} surfaces={site.surfaces} />
+          <p class="pairs-key">
+            <span class="diff">회색 글자</span>는 다른 문장에 없는 낱말이에요. 검은 글자는 두 문장에
+            함께 있어요.
+          </p>
+          <AuditSourceLine week={label.week} href={label.genrankUrl} note={PAIR_SOURCE_NOTE} />
+        </section>
+      )}
+
       <SourceList label={label} surfaces={site.surfaces} />
     </div>
   </div>
 </Base>
+
+<script>
+  import { mountQuestion } from '../../components/question-client.ts';
+
+  mountQuestion();
+</script>
