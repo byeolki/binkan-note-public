@@ -358,7 +358,7 @@ describe('buildSiteAudit', () => {
       week: PREVIOUS,
       answersCitingDisclosed: { k: 0, n: 3 },
       copiedPairs: 1,
-      brandsRestingOnly: { k: 0, n: 0 },
+      brandsAllNamingPagesDisclosed: { k: 0, n: 0 },
       pairsOnDisclosedPages: { k: 0, n: 1 },
     });
     expect(site.headline.pairsOnDisclosedPages).toEqual({ k: 2, n: 4 });
@@ -376,6 +376,14 @@ describe('buildSiteAudit', () => {
         { labelClass: 'unreachable', pages: 0 },
         { labelClass: 'not_checked', pages: 0 },
       ],
+      answersCitingDisclosed: { k: 0, n: 1 },
+      pairs: { k: 0, n: 1 },
+      disclosedPages: { k: 0, n: 1 },
+    });
+    expect(label(site, 'qa').counts).toEqual({
+      answersCitingDisclosed: { k: 1, n: 2 },
+      pairs: { k: 1, n: 2 },
+      disclosedPages: { k: 1, n: 2 },
     });
     // Answered the week before, but none of its cited pages had an audit then.
     expect(label(site, 'qb').previous).toBeNull();
@@ -383,11 +391,137 @@ describe('buildSiteAudit', () => {
     expect(label(site, 'qc').previous).toBeNull();
   });
 
+  it('lists the questions whose counts changed, largest change first', () => {
+    expect(build().changedQuestions).toEqual([
+      {
+        questionSlug: 'qa',
+        categoryKey: MATTRESS,
+        deltas: {
+          answersCitingDisclosed: 1,
+          pairs: 1,
+          disclosedPages: 1,
+          newDisclosedPages: { k: 1, n: 1 },
+        },
+      },
+    ]);
+  });
+
+  it('lists a question whose disclosed page was swapped while its net counts stayed', () => {
+    // qa cited only URL_PLAIN the week before; with a label there, that week had one disclosed
+    // page and one pair on it, as this week has on URL_LABEL.
+    const swapped = [
+      audit(PREVIOUS, URL_PLAIN, { disclosures: [LABEL], pairs: [pair('qa', S1, 'foam')] }),
+      audit(PREVIOUS, URL_BANNER, { disclosures: [BANNER] }),
+    ];
+    const site = build(auditStore(PREVIOUS, swapped));
+    expect(SiteAuditSchema.parse(site)).toBeTruthy();
+    const qa = label(site, 'qa');
+    expect(qa.counts).toMatchObject({
+      answersCitingDisclosed: { k: 1 },
+      pairs: { k: 1 },
+      disclosedPages: { k: 1 },
+    });
+    expect(qa.previous).toMatchObject({
+      answersCitingDisclosed: { k: 1 },
+      pairs: { k: 1 },
+      disclosedPages: { k: 1 },
+    });
+    expect(site.changedQuestions).toEqual([
+      {
+        questionSlug: 'qa',
+        categoryKey: MATTRESS,
+        deltas: {
+          answersCitingDisclosed: 0,
+          pairs: 0,
+          disclosedPages: 0,
+          newDisclosedPages: { k: 1, n: 1 },
+        },
+      },
+    ]);
+  });
+
   it('leaves the previous edition out when it has no audits', () => {
     const site = build(auditStore(PREVIOUS, []));
     expect(site.headline.previous).toBeNull();
     expect(site.headline.newDisclosedPages).toBeNull();
     expect(site.questions.every((question) => question.previous === null)).toBe(true);
+    expect(site.changedQuestions).toEqual([]);
+  });
+
+  it('leads with the closest long pair on a disclosed page, ties by question slug', () => {
+    expect(build().headline.leadPair).toMatchObject({
+      questionSlug: 'qa',
+      categoryKey: MATTRESS,
+      purchase: true,
+      onDisclosedPage: true,
+      pair: { surfaceId: S1, url: URL_LABEL, answerSentence: SENTENCE.spring, pageDisclosed: true },
+      disclosures: [LABEL],
+    });
+  });
+
+  it('shows each disclosure line of the lead page once', () => {
+    const twice = CURRENT_AUDITS.map((record) =>
+      record.url === URL_LABEL
+        ? { ...record, disclosures: [LABEL, { ...LABEL, rule: 'manuscript_fee' }] }
+        : record,
+    );
+    const site = buildSiteAudit({
+      view,
+      categories: CATEGORIES,
+      current: auditStore(WEEK, twice),
+      previous: null,
+      keeperOf: (id) => id,
+    });
+    expect(site.headline.leadPair?.disclosures).toEqual([LABEL]);
+  });
+
+  it('falls back to a pair on any page, flagged for another heading', () => {
+    const unlabelled = CURRENT_AUDITS.map((record) =>
+      record.url === URL_LABEL ? { ...record, disclosures: [] } : record,
+    );
+    const site = buildSiteAudit({
+      view,
+      categories: CATEGORIES,
+      current: auditStore(WEEK, unlabelled),
+      previous: null,
+      keeperOf: (id) => id,
+    });
+    expect(SiteAuditSchema.parse(site)).toBeTruthy();
+    expect(site.headline.leadPair).toMatchObject({
+      questionSlug: 'qa',
+      onDisclosedPage: false,
+      pair: { answerSentence: SENTENCE.spring, pageDisclosed: false },
+      disclosures: [],
+    });
+  });
+
+  it('gives a question without a disclosed page its most cited read pages', () => {
+    const qc = label(build(), 'qc');
+    expect(qc.beforePaying.map((item) => item.kind)).toEqual([
+      'most_cited_pages',
+      'copy_question',
+      're_ask',
+      'no_disclosure_sources',
+    ]);
+    expect(qc.beforePaying[0]).toEqual({
+      kind: 'most_cited_pages',
+      urls: [URL_PLAIN, URL_IMAGE],
+      notRead: 0,
+    });
+    expect(qc.beforePaying.at(-1)).toEqual({
+      kind: 'no_disclosure_sources',
+      urls: [URL_PLAIN, URL_IMAGE, URL_LINK],
+    });
+  });
+
+  it('gives a question with a disclosed pair the toggle and that pair', () => {
+    const qa = label(build(), 'qa');
+    const pairOnLabel = qa.pairs.find((p) => p.pageDisclosed);
+    expect(qa.beforePaying.slice(0, 3)).toEqual([
+      { kind: 'toggle', effect: qa.toggleEffect },
+      { kind: 'disclosed_pair', pairId: pairOnLabel?.id, url: URL_LABEL },
+      { kind: 'copy_question', text: qa.questionText },
+    ]);
   });
 
   it('refuses a store for another week', () => {

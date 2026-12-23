@@ -497,6 +497,26 @@ export type AuditPageType =
 export type DisclosureClass = 'label_text' | 'banner' | 'affiliate_link_only';
 /** Most characters of a stored disclosure quote: the matching line or sentence, cut. */
 export const DISCLOSURE_QUOTE_MAX_CHARS = 120;
+/** Shortest answer sentence the landing's lead pair may show (plan review S3). */
+export const LEAD_PAIR_MIN_ANSWER_CHARS = 30;
+/**
+ * Disclosure rules that name an affiliate programme or its host (쿠팡 파트너스, 쇼핑 커넥트): a brand
+ * named in such a line is the programme, not a brand the page writes about (plan review M2).
+ */
+export const AFFILIATE_PROGRAMME_RULES: readonly string[] = [
+  'coupang_partners',
+  'shopping_connect',
+  'affiliate_link',
+  'affiliate_marketing',
+  'commission',
+];
+/** Sponsorship disclosure rules; `platform_*` review-platform rules also count (plan review S2). */
+export const SPONSORSHIP_RULES: readonly string[] = [
+  'manuscript_fee',
+  'provided_by_company',
+  'sponsored',
+  'experience_group',
+];
 /** Most characters of each stored sentence of a copied pair. */
 export const PAIR_SENTENCE_MAX_CHARS = 200;
 /** Most copied pairs kept per page per citing answer. */
@@ -693,26 +713,50 @@ export interface ToggleEffect {
   pages: number;
 }
 /**
- * How a cited page bears on one recommended brand: `disclosed` (the page's label class is
- * `disclosed`), `brand_side` (a seller match with this brand), `no_text_label` (read, mentions the
- * brand, no text disclosure found; affiliate-link-only pages and other brands' pages land here),
- * `not_read` (not read by the Korean text rules, or its brand mentions were not captured, so
- * whether it mentions the brand is unknown).
+ * How a cited page bears on one brand an answer names, first match wins: `disclosed` (the page's
+ * label class is `disclosed`), `own` (a seller match with this brand), `other_brand` (a seller
+ * match with another brand the citing answers name), `no_text_label` (read, names the brand, no
+ * text disclosure found; affiliate-link-only pages land here), `not_read` (not read by the Korean
+ * text rules, or its brand mentions were not captured, so whether it names the brand is unknown).
+ * A brand named only inside an affiliate-programme disclosure line (`AFFILIATE_PROGRAMME_RULES`)
+ * is not named by that page.
  */
-export type BrandSupportClass = 'disclosed' | 'brand_side' | 'no_text_label' | 'not_read';
-/** Pages cited by the answers that name the brand, per `BrandSupportClass`. */
-export interface BrandSupportPages {
+export type BrandPageClass = 'disclosed' | 'own' | 'other_brand' | 'no_text_label' | 'not_read';
+/**
+ * A sponsorship disclosure line (`SPONSORSHIP_RULES`) of a `disclosed` page that carries the
+ * brand's name, so the page itself ties its disclosure to the brand. `quote` is the stored
+ * disclosure quote (at most `DISCLOSURE_QUOTE_MAX_CHARS`, contact details masked).
+ */
+export interface NamedInDisclosure {
+  rule: string;
+  quote: string;
+}
+/** One cited page counted for a brand. */
+export interface BrandSupportPage {
+  url: string;
+  pageClass: BrandPageClass;
+  /** Set only on `disclosed` pages whose sponsorship line names the brand. */
+  namedInDisclosure: NamedInDisclosure | null;
+}
+/**
+ * The count line of one brand on one question (plan review M1): `named` (N) read cited pages that
+ * name the brand, of which `disclosed` (K) carry a visible disclosure, `own` (J) are the brand's
+ * own pages, `otherBrand` (O) are another named brand's pages and `noTextLabel` (M) have no text
+ * disclosure found; `notRead` (U) cited pages could not be read and sit outside N.
+ */
+export interface BrandSupportCounts {
+  named: number;
   disclosed: number;
-  brandSide: number;
+  own: number;
+  otherBrand: number;
   noTextLabel: number;
   notRead: number;
 }
 /**
- * What one brand an answer names rests on: the pages cited by the answers naming it that mention
- * it (or are its own pages), by class, plus the cited pages whose mentions are unknown.
- * `restsOnlyOnDisclosedOrBrandSide` is true exactly when `disclosed + brandSide > 0` and
- * `noTextLabel` and `notRead` are both 0: an unread page might mention the brand without a
- * disclosure, so it never counts as "no mention".
+ * Every brand an answer names, with the pages cited by the answers naming it. Only pages that
+ * name the brand (or are its own) and unread pages are listed, in source display order.
+ * `allNamingPagesDisclosedOrOwn` is true exactly when N >= 2, K >= 1, M = 0 and O = 0; a row
+ * whose pages are all the brand's own (K = 0) never carries it.
  */
 export interface BrandSupport {
   entityId: EntityId;
@@ -720,26 +764,52 @@ export interface BrandSupport {
   /** The brand's GenRank.com page, `https://www.genrank.com/ko-kr/e/{slug}`. */
   genrankUrl: string;
   /** Surfaces whose answer names the brand, in panel order. */
-  recommendedBy: SurfaceId[];
-  pages: BrandSupportPages;
-  restsOnlyOnDisclosedOrBrandSide: boolean;
+  namedBy: SurfaceId[];
+  counts: BrandSupportCounts;
+  pages: BrandSupportPage[];
+  allNamingPagesDisclosedOrOwn: boolean;
 }
 /**
- * One thing to open before paying, built from the result for a brand that rests only on
- * disclosed or brand-side pages: `rival_page` (a cited `no_text_label` page that mentions another
- * brand named in the question), `genrank_brand_page` (that brand's GenRank.com page), `re_ask`
- * (a surface's re-ask link). `label` is the page title or domain, the brand name, or the surface
- * name; `entityIds` are the rivals the page mentions, or the brand of a brand page; empty for
- * `re_ask`. `surfaceId` is set exactly for `re_ask`.
+ * One item of "결제 전에 할 일", built from the question's result in a fixed order
+ * (plan review M4 with Revision 1):
+ * 1. `rival_page`: for a flagged brand, a read cited page with no label found that names another
+ *    brand of an answer naming the flagged brand; `entityIds` are those rivals, `forEntityIds` the
+ *    flagged brands it was picked for.
+ * 2. `toggle`: the "협찬 빼고 보기" control in place, when the toggle hides something.
+ * 3. `disclosed_pair`: the closest copied pair on a disclosed page and that page.
+ * 4. `most_cited_pages`: when no cited page carries a visible disclosure, the (at most two) most
+ *    cited read pages and the count of pages not read; image labels are not read.
+ * Always last: `copy_question` (the GenRank question text), one `re_ask` link per surface that has
+ * one (the question text only), and `no_disclosure_sources` (filter the source list to the read
+ * pages with no visible disclosure found) when there is such a page.
  */
-export type BeforePayingKind = 'rival_page' | 'genrank_brand_page' | 're_ask';
-export interface BeforePayingItem {
-  kind: BeforePayingKind;
-  label: string;
-  url: string;
-  entityIds: EntityId[];
-  surfaceId: SurfaceId | null;
+export type BeforePayingItem =
+  | {
+      kind: 'rival_page';
+      url: string;
+      label: string;
+      entityIds: EntityId[];
+      forEntityIds: EntityId[];
+    }
+  | { kind: 'toggle'; effect: ToggleEffect }
+  | { kind: 'disclosed_pair'; pairId: string; url: string }
+  | { kind: 'most_cited_pages'; urls: string[]; notRead: number }
+  | { kind: 'copy_question'; text: string }
+  | { kind: 're_ask'; surfaceId: SurfaceId; label: string; url: string }
+  | { kind: 'no_disclosure_sources'; urls: string[] };
+export type BeforePayingKind = BeforePayingItem['kind'];
+/**
+ * Per-question edition counts: `answersCitingDisclosed` (k answers citing a `disclosed` page, n
+ * answers with a citation), `pairs` (k copied pairs on `disclosed` pages, n all pairs),
+ * `disclosedPages` (k `disclosed` pages, n pages cited).
+ */
+export interface QuestionCounts {
+  answersCitingDisclosed: Count;
+  pairs: Count;
+  disclosedPages: Count;
 }
+/** A question's label counts in the previous edition. */
+export interface QuestionPrevious extends LabelCounts, QuestionCounts {}
 /**
  * The ingredient label of one question for one week. `rows` lists all six classes in
  * `AuditLabelClass` order and sums to `pagesCited`; `sources` arrive in display order;
@@ -757,13 +827,17 @@ export interface QuestionLabel {
   stalePages: number;
   copiedPairs: number;
   toggleEffect: ToggleEffect;
-  previous: LabelCounts | null;
+  counts: QuestionCounts;
+  previous: QuestionPrevious | null;
   answers: AnswerView[];
   sources: AuditSource[];
   pairs: CopiedPair[];
-  /** Every brand an answer names, in first-named order. */
+  /**
+   * Every brand an answer names: brands named by two or more surfaces first, then by N (most
+   * naming pages first), then by name.
+   */
   brandSupport: BrandSupport[];
-  /** Empty when no brand rests only on disclosed or brand-side pages. */
+  /** Never empty: `copy_question` is always there. */
   beforePaying: BeforePayingItem[];
 }
 /**
@@ -782,8 +856,8 @@ export interface CategoryAudit {
   answersCitingDisclosed: Count;
   blogCommunityDisclosed: Count;
   copiedPairs: number;
-  /** k = brand entries resting only on disclosed or brand-side pages, n = brand entries (per question). */
-  brandsRestingOnly: Count;
+  /** k = flagged brand entries (`allNamingPagesDisclosedOrOwn`), n = brand entries (per question). */
+  brandsAllNamingPagesDisclosed: Count;
 }
 /** The headline numbers of an earlier edition, for the change line. */
 export interface HeadlinePrevious {
@@ -791,7 +865,7 @@ export interface HeadlinePrevious {
   answersCitingDisclosed: Count;
   copiedPairs: number;
   /** Null when that edition captured no brand mentions (records converted from the kill test). */
-  brandsRestingOnly: Count | null;
+  brandsAllNamingPagesDisclosed: Count | null;
   pairsOnDisclosedPages: Count;
 }
 /**
@@ -806,18 +880,62 @@ export interface Headline {
   copiedPairs: { total: number; bySurface: { surfaceId: SurfaceId; pairs: number }[] };
   previous: HeadlinePrevious | null;
   newDisclosedPages: number | null;
-  /** Over every question's `brandSupport`: k resting only on disclosed or brand-side pages, n entries. */
-  brandsRestingOnly: Count;
+  /** Over every question's `brandSupport`: k flagged entries, n entries. */
+  brandsAllNamingPagesDisclosed: Count;
   /** k = copied pairs whose page is `disclosed`, n = all copied pairs. */
   pairsOnDisclosedPages: Count;
   /** The Sunday after the edition week (`week` + 7 days), when the next sealed edition starts. */
   nextEditionDate: string;
+  /** The landing's lead copied pair (plan review S3), or null when no pair qualifies. */
+  leadPair: LeadPair | null;
+}
+/**
+ * The landing's lead pair, by rule: answer sentence of at least `LEAD_PAIR_MIN_ANSWER_CHARS`
+ * characters; pairs on `disclosed` pages first, then purchase categories, highest similarity,
+ * ties by question slug, then pair order. `onDisclosedPage` false means no qualifying pair sits on
+ * a disclosed page, so the site uses the heading for a pair on any page. `disclosures` are the
+ * page's visible disclosure lines (empty when not on a disclosed page).
+ */
+export interface LeadPair {
+  questionSlug: string;
+  questionText: string;
+  categoryKey: string;
+  purchase: boolean;
+  onDisclosedPage: boolean;
+  pair: CopiedPair;
+  disclosures: DisclosureItem[];
+}
+/**
+ * Change of a question's counts from the previous edition. The first three are net: current k
+ * minus previous k. `newDisclosedPages` is k = `disclosed` pages of the question this edition that
+ * were not `disclosed` pages of it in the previous one (not cited by it then, or cited without a
+ * visible disclosure), n = its `disclosed` pages this edition. Pages that lost their disclosure
+ * number `newDisclosedPages.k - disclosedPages`, so a swap of disclosed pages shows here even when
+ * the net counts are equal.
+ */
+export interface QuestionDeltas {
+  answersCitingDisclosed: number;
+  pairs: number;
+  disclosedPages: number;
+  newDisclosedPages: Count;
+}
+/** A question whose counts changed since the previous edition. */
+export interface ChangedQuestion {
+  questionSlug: string;
+  categoryKey: string;
+  deltas: QuestionDeltas;
 }
 export interface SiteAudit {
   week: WeekStart;
   headline: Headline;
   categories: CategoryAudit[];
   questions: QuestionLabel[];
+  /**
+   * Questions with a previous count whose net k changed in any of `QuestionDeltas` or that have a
+   * new disclosed page, largest summed absolute net change first, ties by slug. Empty when there
+   * is no previous edition.
+   */
+  changedQuestions: ChangedQuestion[];
 }
 /** Label row wording (plan review M7); the image limit sits inside the two "찾지 못함" rows. */
 export const AUDIT_LABEL_TEXT_KO: Readonly<Record<AuditLabelClass, string>> = {

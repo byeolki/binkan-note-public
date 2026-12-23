@@ -3,29 +3,41 @@
  * category and the two headline numbers, from the raw answers and the stored page audits. Reads
  * only the audit records (flags, short quotes and paired sentences); page text never exists here.
  */
-import { AUDIT_LABEL_CLASSES, weekAfter } from '@contracts/audit-schemas.ts';
+import {
+  AUDIT_LABEL_CLASSES,
+  deltaSize,
+  isLeadCandidate,
+  questionCountsOf,
+  questionChanged,
+  questionDeltas,
+  weekAfter,
+} from '@contracts/audit-schemas.ts';
 import type {
   AnswerView,
   AuditSource,
   CategoryAudit,
+  ChangedQuestion,
   CopiedPair,
   Count,
   CuratedConfig,
+  DisclosureItem,
   EntityId,
   Headline,
-  LabelCounts,
+  LeadPair,
   PageAudit,
   PageAuditStore,
   QuestionLabel,
+  QuestionPrevious,
   SiteAudit,
   Surface,
   SurfaceId,
   WeekStart,
 } from '@contracts/types.ts';
 import { findPairedSentence, answerSentences } from './answer-sentences.ts';
-import { buildBeforePaying, buildBrandSupport } from './brand-support.ts';
+import { buildBeforePaying, buildBrandSupport, type QuoteNames } from './brand-support.ts';
 import { PURCHASE_CATEGORY_KEYS } from './data/purchase-categories.ts';
 import { genrankUrl } from './genrank-url.ts';
+import { brandTerms, matchBrands, prepareText } from './mention.ts';
 import { pageLabel, type PageLabel } from './audit/label-class.ts';
 import { normalizeCitedUrl } from './cited-url.ts';
 import { labelRows, wasRead } from './label-class.ts';
@@ -44,6 +56,8 @@ export interface SiteAuditInputs {
   /** Audits of the edition before it; null or empty when that edition was not audited. */
   previous: PageAuditStore | null;
   keeperOf: (id: EntityId) => EntityId;
+  /** GenRank's API aliases of a brand, for matching brand names inside disclosure quotes. */
+  aliasesOf?: (id: EntityId) => readonly string[];
 }
 
 export interface SiteAuditOptions {
@@ -68,6 +82,7 @@ interface EditionContext {
   view: RawView;
   surfaces: readonly Surface[];
   keeperOf: (id: EntityId) => EntityId;
+  aliasesOf: (id: EntityId) => readonly string[];
   options: SiteAuditOptions;
 }
 
@@ -170,6 +185,34 @@ function keeperAuditOf(context: EditionContext, url: string): PageAudit | null {
 function brandRef(context: EditionContext, id: EntityId) {
   const known = context.view.entityNames.get(id);
   return { nameKo: known?.name ?? id, genrankUrl: genrankUrl('e', known?.slug ?? id) };
+}
+
+/** The quote matcher over the brands one question's answers name; memoized per quote. */
+function quoteNamesFor(context: EditionContext, answers: readonly CitingAnswer[]): QuoteNames {
+  const ids = [...new Set(answers.flatMap((answer) => [...answer.entityIds]))];
+  const brands = ids.map((id) =>
+    brandTerms({
+      id,
+      name: context.view.entityNames.get(id)?.name ?? id,
+      aliases: context.aliasesOf(id),
+    }),
+  );
+  const memo = new Map<string, ReturnType<QuoteNames>>();
+  return (quote) => {
+    const known = memo.get(quote);
+    if (known !== undefined) return known;
+    const matches = matchBrands(prepareText(quote), brands);
+    const matched = ids.flatMap((id) => {
+      const match = matches.get(id);
+      return match === undefined || match.matchedChars === 0 ? [] : [{ id, match }];
+    });
+    const named = {
+      sure: new Set(matched.filter(({ match }) => !match.ambiguous).map(({ id }) => id)),
+      any: new Set(matched.map(({ id }) => id)),
+    };
+    memo.set(quote, named);
+    return named;
+  };
 }
 
 function classify(
@@ -349,10 +392,16 @@ function buildQuestion(
     sources,
     auditOf: (url: string) => keeperAuditOf(context, url),
     brandRef: (id: EntityId) => brandRef(context, id),
-    surfaceName: (id: SurfaceId) =>
-      context.surfaces.find((surface) => surface.id === id)?.name ?? id,
+    quoteNames: quoteNamesFor(context, answers),
   };
   const brandSupport = buildBrandSupport(brandInputs);
+  const toggleEffect = {
+    sentences: views
+      .filter((view) => view.strike === null)
+      .reduce((sum, view) => sum + struckSentences(view), 0),
+    answers: views.filter((view) => view.strike !== null).length,
+    pages: rows.find((row) => row.labelClass === 'disclosed')?.pages ?? 0,
+  };
   const label: QuestionLabel = {
     questionSlug: question.slug,
     questionText: text,
@@ -363,19 +412,26 @@ function buildQuestion(
     rows,
     stalePages: sources.filter((source) => source.stale).length,
     copiedPairs: pairs.length,
-    toggleEffect: {
-      sentences: views
-        .filter((view) => view.strike === null)
-        .reduce((sum, view) => sum + struckSentences(view), 0),
-      answers: views.filter((view) => view.strike !== null).length,
-      pages: rows.find((row) => row.labelClass === 'disclosed')?.pages ?? 0,
-    },
+    toggleEffect,
+    counts: questionCountsOf({ answers: views, sources, pairs, rows, pagesCited: classes.size }),
     previous: null,
     answers: [...views].sort(byEvidence),
     sources,
     pairs,
     brandSupport,
-    beforePaying: buildBeforePaying(brandInputs, brandSupport, views),
+    beforePaying: buildBeforePaying(
+      {
+        ...brandInputs,
+        questionText: text,
+        rows,
+        toggleEffect,
+        pairs,
+        views,
+        surfaceName: (id: SurfaceId) =>
+          context.surfaces.find((surface) => surface.id === id)?.name ?? id,
+      },
+      brandSupport,
+    ),
   };
   const audited = [...classes.keys()].some((url) => auditOf(context, url) !== null);
   return { label, answers, audited };
@@ -442,16 +498,18 @@ function buildCategory(
       answersCitingDisclosed: answersCitingDisclosed(questions),
       blogCommunityDisclosed: blogCommunityDisclosed(context, classes),
       copiedPairs: questions.reduce((sum, question) => sum + question.label.copiedPairs, 0),
-      brandsRestingOnly: brandsRestingOnly(questions.map((question) => question.label)),
+      brandsAllNamingPagesDisclosed: brandsAllNamingPagesDisclosed(
+        questions.map((question) => question.label),
+      ),
     },
     questions,
   };
 }
 
-function brandsRestingOnly(labels: readonly QuestionLabel[]): Count {
+function brandsAllNamingPagesDisclosed(labels: readonly QuestionLabel[]): Count {
   const entries = labels.flatMap((label) => label.brandSupport);
   return {
-    k: entries.filter((brand) => brand.restsOnlyOnDisclosedOrBrandSide).length,
+    k: entries.filter((brand) => brand.allNamingPagesDisclosedOrOwn).length,
     n: entries.length,
   };
 }
@@ -495,6 +553,7 @@ function buildEdition(
     view: inputs.view,
     surfaces: inputs.view.surfaces,
     keeperOf: inputs.keeperOf,
+    aliasesOf: inputs.aliasesOf ?? (() => []),
     options,
   };
   const claimed = new Set<string>();
@@ -576,20 +635,72 @@ function buildHeadline(
               previous.categories.map((category) => category.audit.answersCitingDisclosed),
             ),
             copiedPairs: totalPairs(previous),
-            brandsRestingOnly: previous.hasBrandMentions
-              ? brandsRestingOnly(editionLabels(previous))
+            brandsAllNamingPagesDisclosed: previous.hasBrandMentions
+              ? brandsAllNamingPagesDisclosed(editionLabels(previous))
               : null,
             pairsOnDisclosedPages: pairsOnDisclosedPages(previous),
           },
     newDisclosedPages: newDisclosed,
-    brandsRestingOnly: brandsRestingOnly(editionLabels(current)),
+    brandsAllNamingPagesDisclosed: brandsAllNamingPagesDisclosed(editionLabels(current)),
     pairsOnDisclosedPages: pairsOnDisclosedPages(current),
     nextEditionDate: weekAfter(current.week),
+    leadPair: leadPair(current),
   };
 }
 
-function previousCounts(edition: Edition | null): Map<string, LabelCounts> {
-  const counts = new Map<string, LabelCounts>();
+function compareText(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
+/** Visible disclosure lines, each quote once: two rules often match the same sentence. */
+function visibleLines(items: readonly DisclosureItem[]): DisclosureItem[] {
+  const seen = new Set<string>();
+  return items.flatMap((item) => {
+    if (item.class === 'affiliate_link_only' || seen.has(item.quote)) return [];
+    seen.add(item.quote);
+    return [{ ...item }];
+  });
+}
+
+/**
+ * The landing's lead pair (plan review S3): candidates have an answer sentence of at least
+ * `LEAD_PAIR_MIN_ANSWER_CHARS`; pairs on disclosed pages first, then purchase categories, highest
+ * similarity, question slug, pair order.
+ */
+function leadPair(edition: Edition): LeadPair | null {
+  const candidates = edition.categories.flatMap(({ audit, questions }) =>
+    questions.flatMap(({ label }) =>
+      label.pairs
+        .map((pair, index) => ({ pair, index, label, purchase: audit.purchase }))
+        .filter(({ pair }) => isLeadCandidate(pair)),
+    ),
+  );
+  const rank = (flag: boolean) => (flag ? 0 : 1);
+  candidates.sort(
+    (a, b) =>
+      rank(a.pair.pageDisclosed) - rank(b.pair.pageDisclosed) ||
+      rank(a.purchase) - rank(b.purchase) ||
+      b.pair.jaccard - a.pair.jaccard ||
+      compareText(a.label.questionSlug, b.label.questionSlug) ||
+      a.index - b.index,
+  );
+  const best = candidates[0];
+  if (best === undefined) return null;
+  const page = best.label.sources.find((source) => source.url === best.pair.url);
+  return {
+    questionSlug: best.label.questionSlug,
+    questionText: best.label.questionText,
+    categoryKey: best.label.categoryKey,
+    purchase: best.purchase,
+    onDisclosedPage: best.pair.pageDisclosed,
+    pair: { ...best.pair },
+    disclosures: best.pair.pageDisclosed ? visibleLines(page?.disclosures ?? []) : [],
+  };
+}
+
+function previousCounts(edition: Edition | null): Map<string, QuestionPrevious> {
+  const counts = new Map<string, QuestionPrevious>();
   for (const category of edition?.categories ?? []) {
     for (const { label, audited } of category.questions) {
       if (!audited) continue;
@@ -597,10 +708,50 @@ function previousCounts(edition: Edition | null): Map<string, LabelCounts> {
         week: label.week,
         pagesCited: label.pagesCited,
         rows: label.rows.map((row) => ({ ...row })),
+        answersCitingDisclosed: { ...label.counts.answersCitingDisclosed },
+        pairs: { ...label.counts.pairs },
+        disclosedPages: { ...label.counts.disclosedPages },
       });
     }
   }
   return counts;
+}
+
+function disclosedSourceUrls(label: QuestionLabel): Set<string> {
+  return new Set(
+    label.sources.filter((source) => source.labelClass === 'disclosed').map((source) => source.url),
+  );
+}
+
+/** Each question's disclosed pages in an edition, by slug. */
+function disclosedPagesBySlug(edition: Edition | null): Map<string, Set<string>> {
+  return new Map(
+    (edition?.categories ?? []).flatMap((category) =>
+      category.questions.map(({ label }) => [label.questionSlug, disclosedSourceUrls(label)]),
+    ),
+  );
+}
+
+/**
+ * Questions whose net counts changed or that gained a disclosed page, largest summed absolute net
+ * change first, ties by slug.
+ */
+function changedQuestions(
+  labels: readonly QuestionLabel[],
+  previousDisclosed: ReadonlyMap<string, ReadonlySet<string>>,
+): ChangedQuestion[] {
+  return labels
+    .flatMap((label): ChangedQuestion[] => {
+      const before = previousDisclosed.get(label.questionSlug) ?? new Set<string>();
+      const added = [...disclosedSourceUrls(label)].filter((url) => !before.has(url)).length;
+      const deltas = questionDeltas(label, added);
+      if (deltas === null || !questionChanged(deltas)) return [];
+      return [{ questionSlug: label.questionSlug, categoryKey: label.categoryKey, deltas }];
+    })
+    .sort(
+      (a, b) =>
+        deltaSize(b.deltas) - deltaSize(a.deltas) || compareText(a.questionSlug, b.questionSlug),
+    );
 }
 
 /**
@@ -622,15 +773,18 @@ export function buildSiteAudit(inputs: SiteAuditInputs, options: SiteAuditOption
       ? null
       : buildEdition(inputs, previousWeek, previousStore, {});
   const before = previousCounts(previous);
+  const questions = current.categories.flatMap((category) =>
+    category.questions.map(({ label }) => ({
+      ...label,
+      previous: before.get(label.questionSlug) ?? null,
+    })),
+  );
   return {
     week: latest,
     headline: buildHeadline(current, previous, inputs.view.surfaces),
     categories: current.categories.map((category) => category.audit),
-    questions: current.categories.flatMap((category) =>
-      category.questions.map(({ label }) => ({
-        ...label,
-        previous: before.get(label.questionSlug) ?? null,
-      })),
-    ),
+    questions,
+    changedQuestions:
+      previous === null ? [] : changedQuestions(questions, disclosedPagesBySlug(previous)),
   };
 }

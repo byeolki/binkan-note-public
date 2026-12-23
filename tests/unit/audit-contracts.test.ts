@@ -7,7 +7,14 @@ import {
   AUDIT_LABEL_TEXT_KO,
   PageAuditSchema,
   SiteAuditSchema,
+  allNamingPagesDisclosedOrOwn,
+  compareBrandSupport,
   disclosureClassOfRule,
+  isLeadCandidate,
+  isSponsorshipRule,
+  questionCountsOf,
+  questionChanged,
+  questionDeltas,
   loadPageAudits,
   maskContactDetails,
   normalizeAuditUrl,
@@ -304,5 +311,285 @@ describe('SiteAuditSchema and the fixture', () => {
 
   it('requires one week across the audit', () => {
     expect(() => SiteAuditSchema.parse({ ...SITE_AUDIT_FIXTURE, week: '2026-12-13' })).toThrow();
+  });
+});
+
+describe('SiteAuditSchema brand support and before-paying list (v2.9)', () => {
+  const mattress = questionAt(0);
+  const cafe = questionAt(1);
+
+  function brandAt(question: QuestionLabel, index: number) {
+    const brand = question.brandSupport[index];
+    if (brand === undefined) throw new Error(`no brand ${String(index)}`);
+    return brand;
+  }
+
+  function withBrand(index: number, brand: QuestionLabel['brandSupport'][number]) {
+    const brandSupport = mattress.brandSupport.map((entry, i) => (i === index ? brand : entry));
+    return withQuestion(0, { ...mattress, brandSupport });
+  }
+
+  it('flags a brand only with N >= 2, K >= 1, M = 0 and O = 0', () => {
+    expect(allNamingPagesDisclosedOrOwn(brandAt(mattress, 0).counts)).toBe(true);
+    const counts = { named: 2, disclosed: 1, otherBrand: 0, noTextLabel: 0 };
+    expect(allNamingPagesDisclosedOrOwn(counts)).toBe(true);
+    expect(allNamingPagesDisclosedOrOwn({ ...counts, named: 1 })).toBe(false);
+    expect(allNamingPagesDisclosedOrOwn({ ...counts, disclosed: 0 })).toBe(false);
+    expect(allNamingPagesDisclosedOrOwn({ ...counts, noTextLabel: 1 })).toBe(false);
+    expect(allNamingPagesDisclosedOrOwn({ ...counts, otherBrand: 1 })).toBe(false);
+    const ownOnly = {
+      ...brandAt(mattress, 0),
+      counts: { named: 2, disclosed: 0, own: 2, otherBrand: 0, noTextLabel: 0, notRead: 0 },
+      pages: [
+        {
+          url: 'https://www.sleeplab.example/a',
+          pageClass: 'own' as const,
+          namedInDisclosure: null,
+        },
+        {
+          url: 'https://www.sleeplab.example/b',
+          pageClass: 'own' as const,
+          namedInDisclosure: null,
+        },
+      ],
+    };
+    expect(allNamingPagesDisclosedOrOwn(ownOnly.counts)).toBe(false);
+  });
+
+  it('rejects a flag or counts that do not match the pages', () => {
+    const flagged = brandAt(mattress, 0);
+    expect(() =>
+      SiteAuditSchema.parse(
+        withBrand(1, { ...brandAt(mattress, 1), allNamingPagesDisclosedOrOwn: true }),
+      ),
+    ).toThrow();
+    expect(() =>
+      SiteAuditSchema.parse(
+        withBrand(0, { ...flagged, counts: { ...flagged.counts, named: 4, notRead: 0 } }),
+      ),
+    ).toThrow();
+    expect(() =>
+      SiteAuditSchema.parse(withBrand(0, { ...flagged, pages: flagged.pages.slice(1) })),
+    ).toThrow();
+  });
+
+  it('keeps namedInDisclosure to sponsorship lines on disclosed pages', () => {
+    const flagged = brandAt(mattress, 0);
+    const misplaced = flagged.pages.map((page) =>
+      page.pageClass === 'own'
+        ? { ...page, namedInDisclosure: { rule: 'sponsored', quote: '슬립랩 협찬' } }
+        : page,
+    );
+    expect(() => SiteAuditSchema.parse(withBrand(0, { ...flagged, pages: misplaced }))).toThrow();
+    const affiliate = flagged.pages.map((page, i) =>
+      i === 0
+        ? { ...page, namedInDisclosure: { rule: 'coupang_partners', quote: '쿠팡 파트너스' } }
+        : page,
+    );
+    expect(() => SiteAuditSchema.parse(withBrand(0, { ...flagged, pages: affiliate }))).toThrow();
+    expect(isSponsorshipRule('platform_revu')).toBe(true);
+    expect(isSponsorshipRule('commission')).toBe(false);
+  });
+
+  it('orders brands named by two or more surfaces first, then by N, then by name', () => {
+    const reversed = [...mattress.brandSupport].reverse();
+    expect(() =>
+      SiteAuditSchema.parse(withQuestion(0, { ...mattress, brandSupport: reversed })),
+    ).toThrow();
+    const a = { namedBy: ['x'], counts: { named: 3 }, nameKo: '나', entityId: 'b' };
+    const b = { namedBy: ['x'], counts: { named: 3 }, nameKo: '가', entityId: 'a' };
+    const c = { namedBy: ['x', 'y'], counts: { named: 0 }, nameKo: '다', entityId: 'c' };
+    const sorted = [a, b, c].sort((left, right) =>
+      compareBrandSupport(
+        left as Parameters<typeof compareBrandSupport>[0],
+        right as Parameters<typeof compareBrandSupport>[1],
+      ),
+    );
+    expect(sorted.map((brand) => brand.entityId)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('keeps every question with a non-empty list ending with the question text', () => {
+    for (const question of SITE_AUDIT_FIXTURE.questions) {
+      expect(question.beforePaying.length).toBeGreaterThan(0);
+      expect(question.beforePaying).toContainEqual({
+        kind: 'copy_question',
+        text: question.questionText,
+      });
+    }
+    const withoutCopy = cafe.beforePaying.filter((item) => item.kind !== 'copy_question');
+    expect(() =>
+      SiteAuditSchema.parse(withQuestion(1, { ...cafe, beforePaying: withoutCopy })),
+    ).toThrow();
+  });
+
+  it('keeps the fixed order and the conditional items', () => {
+    const reordered = [...mattress.beforePaying].reverse();
+    expect(() =>
+      SiteAuditSchema.parse(withQuestion(0, { ...mattress, beforePaying: reordered })),
+    ).toThrow();
+    const noToggle = mattress.beforePaying.filter((item) => item.kind !== 'toggle');
+    expect(() =>
+      SiteAuditSchema.parse(withQuestion(0, { ...mattress, beforePaying: noToggle })),
+    ).toThrow();
+    const noMostCited = cafe.beforePaying.filter((item) => item.kind !== 'most_cited_pages');
+    expect(() =>
+      SiteAuditSchema.parse(withQuestion(1, { ...cafe, beforePaying: noMostCited })),
+    ).toThrow();
+    const wrongPair = mattress.beforePaying.map((item) =>
+      item.kind === 'disclosed_pair' ? { ...item, pairId: 'p3' } : item,
+    );
+    expect(() =>
+      SiteAuditSchema.parse(withQuestion(0, { ...mattress, beforePaying: wrongPair })),
+    ).toThrow();
+  });
+
+  it('picks rival pages for flagged brands among pages with no text label', () => {
+    const rivalOnDisclosed = mattress.beforePaying.map((item) =>
+      item.kind === 'rival_page'
+        ? { ...item, url: 'https://blog.naver.com/sample-sleeper/224000000001' }
+        : item,
+    );
+    expect(() =>
+      SiteAuditSchema.parse(withQuestion(0, { ...mattress, beforePaying: rivalOnDisclosed })),
+    ).toThrow();
+    const forUnflagged = mattress.beforePaying.map((item) =>
+      item.kind === 'rival_page' ? { ...item, forEntityIds: ['e-dreamfoam'] } : item,
+    );
+    expect(() =>
+      SiteAuditSchema.parse(withQuestion(0, { ...mattress, beforePaying: forUnflagged })),
+    ).toThrow();
+  });
+
+  it('checks the per-question counts against the answers, pairs and rows', () => {
+    expect(questionCountsOf(mattress)).toEqual(mattress.counts);
+    const counts = { ...mattress.counts, pairs: { k: 3, n: 3 } };
+    expect(() => SiteAuditSchema.parse(withQuestion(0, { ...mattress, counts }))).toThrow();
+  });
+});
+
+describe('SiteAuditSchema lead pair and changed questions (v2.9)', () => {
+  const lead = SITE_AUDIT_FIXTURE.headline.leadPair;
+
+  function withHeadline(headline: Partial<SiteAudit['headline']>): SiteAudit {
+    return { ...SITE_AUDIT_FIXTURE, headline: { ...SITE_AUDIT_FIXTURE.headline, ...headline } };
+  }
+
+  it('requires a lead pair of its question with a long enough answer sentence', () => {
+    if (lead === null) throw new Error('fixture lead pair missing');
+    expect(isLeadCandidate(lead.pair)).toBe(true);
+    expect(isLeadCandidate({ answerSentence: '짧은 문장입니다.' })).toBe(false);
+    expect(() => SiteAuditSchema.parse(withHeadline({ leadPair: null }))).toThrow();
+    expect(() =>
+      SiteAuditSchema.parse(
+        withHeadline({ leadPair: { ...lead, pair: { ...lead.pair, jaccard: 0.5 } } }),
+      ),
+    ).toThrow();
+    expect(() =>
+      SiteAuditSchema.parse(withHeadline({ leadPair: { ...lead, onDisclosedPage: false } })),
+    ).toThrow();
+  });
+
+  it('lists changed questions exactly, and none without a previous edition', () => {
+    const [changed] = SITE_AUDIT_FIXTURE.changedQuestions;
+    if (changed === undefined) throw new Error('fixture change missing');
+    expect(questionDeltas(questionAt(0), 1)).toEqual(changed.deltas);
+    expect(questionDeltas(questionAt(1), 0)).toBeNull();
+    expect(() => SiteAuditSchema.parse({ ...SITE_AUDIT_FIXTURE, changedQuestions: [] })).toThrow(
+      /changedQuestions/,
+    );
+    expect(() =>
+      SiteAuditSchema.parse({
+        ...SITE_AUDIT_FIXTURE,
+        changedQuestions: [{ ...changed, deltas: { ...changed.deltas, pairs: 2 } }],
+      }),
+    ).toThrow(/changedQuestions/);
+    expect(() =>
+      SiteAuditSchema.parse({
+        ...withHeadline({ previous: null, newDisclosedPages: null }),
+        questions: SITE_AUDIT_FIXTURE.questions.map((question) => ({
+          ...question,
+          previous: null,
+        })),
+      }),
+    ).toThrow();
+    expect(() =>
+      SiteAuditSchema.parse({
+        ...withHeadline({ previous: null, newDisclosedPages: null }),
+        questions: SITE_AUDIT_FIXTURE.questions.map((question) => ({
+          ...question,
+          previous: null,
+        })),
+        changedQuestions: [],
+      }),
+    ).not.toThrow();
+  });
+
+  it('checks new disclosed pages against the counts they imply', () => {
+    const [changed] = SITE_AUDIT_FIXTURE.changedQuestions;
+    if (changed === undefined) throw new Error('fixture change missing');
+    const withNew = (k: number, n = changed.deltas.newDisclosedPages.n) => ({
+      ...SITE_AUDIT_FIXTURE,
+      changedQuestions: [
+        { ...changed, deltas: { ...changed.deltas, newDisclosedPages: { k, n } } },
+      ],
+    });
+    // Current 2 disclosed pages, previous 1, net +1: one new page and none lost, or two new and
+    // the previous one lost.
+    expect(() => SiteAuditSchema.parse(withNew(1))).not.toThrow();
+    expect(() => SiteAuditSchema.parse(withNew(2))).not.toThrow();
+    // Net +1 needs at least one new page; n is the current disclosed pages.
+    expect(() => SiteAuditSchema.parse(withNew(0))).toThrow(/changedQuestions/);
+    expect(() => SiteAuditSchema.parse(withNew(1, 3))).toThrow(/changedQuestions/);
+  });
+
+  it('lists a question whose disclosed pages were swapped while the net counts stayed', () => {
+    const question = questionAt(0);
+    const { previous } = question;
+    if (previous === null) throw new Error('fixture previous missing');
+    const steady: QuestionLabel = {
+      ...question,
+      previous: {
+        ...previous,
+        answersCitingDisclosed: { ...question.counts.answersCitingDisclosed },
+        pairs: { ...question.counts.pairs },
+        rows: previous.rows.map((row) =>
+          row.labelClass === 'disclosed'
+            ? { ...row, pages: 2 }
+            : row.labelClass === 'no_text_label'
+              ? { ...row, pages: row.pages - 1 }
+              : row,
+        ),
+        disclosedPages: { k: 2, n: previous.disclosedPages.n },
+      },
+    };
+    const deltas = questionDeltas(steady, 1);
+    expect(deltas).toEqual({
+      answersCitingDisclosed: 0,
+      pairs: 0,
+      disclosedPages: 0,
+      newDisclosedPages: { k: 1, n: 2 },
+    });
+    if (deltas === null) throw new Error('deltas missing');
+    expect(questionChanged(deltas)).toBe(true);
+    expect(questionChanged({ ...deltas, newDisclosedPages: { k: 0, n: 2 } })).toBe(false);
+    const audit = (changedQuestions: SiteAudit['changedQuestions']) => ({
+      ...SITE_AUDIT_FIXTURE,
+      questions: SITE_AUDIT_FIXTURE.questions.map((label, i) => (i === 0 ? steady : label)),
+      changedQuestions,
+    });
+    const listed = { questionSlug: steady.questionSlug, categoryKey: steady.categoryKey, deltas };
+    expect(() => SiteAuditSchema.parse(audit([listed]))).not.toThrow();
+    // The page sets are not in the contract, so the schema cannot see a missing swap entry; the
+    // derive tests cover that the derive lists it.
+    expect(() => SiteAuditSchema.parse(audit([]))).not.toThrow();
+    expect(() =>
+      SiteAuditSchema.parse(
+        audit([{ ...listed, deltas: { ...deltas, newDisclosedPages: { k: 0, n: 2 } } }]),
+      ),
+    ).toThrow(/changedQuestions/);
+  });
+
+  it('keeps the previous brand count nullable', () => {
+    expect(SITE_AUDIT_FIXTURE.headline.previous?.brandsAllNamingPagesDisclosed).toBeNull();
   });
 });

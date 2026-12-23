@@ -1,19 +1,33 @@
 /**
- * What each brand an answer names rests on, and the "결제 전에 열어 볼 것" list built from it
- * (prelim-3 plan Decision 2). Brand mentions come from the stored audits (`brandMentions`, the
- * site's alias matcher at fetch time); a null list means the mentions were not captured, which is
- * "not read", never "no mention".
+ * The count line of each brand an answer names, and the "결제 전에 할 일" list built from the
+ * question's result (prelim-3 plan, review M1, M2, M4 and S2 with Revision 1). Brand mentions come
+ * from the stored audits (`brandMentions`, the site's alias matcher at fetch time); a null list
+ * means the mentions were not captured, which is "not read", never "no mention".
  */
+import {
+  MOST_CITED_PAGES,
+  NO_DISCLOSURE_FOUND_CLASSES,
+  allNamingPagesDisclosedOrOwn,
+  compareBrandSupport,
+  isAffiliateProgrammeRule,
+  isSponsorshipRule,
+} from '@contracts/audit-schemas.ts';
 import type {
   AnswerView,
+  AuditLabelClass,
   AuditSource,
   BeforePayingItem,
+  BrandPageClass,
   BrandSupport,
-  BrandSupportClass,
-  BrandSupportPages,
+  BrandSupportCounts,
+  BrandSupportPage,
+  CopiedPair,
   EntityId,
+  LabelRow,
+  NamedInDisclosure,
   PageAudit,
   SurfaceId,
+  ToggleEffect,
 } from '@contracts/types.ts';
 import { wasRead } from './label-class.ts';
 
@@ -26,6 +40,15 @@ export interface BrandAnswer {
   citedUrls: readonly string[];
 }
 
+/**
+ * Which of the question's brands a stored disclosure quote names, with the site's matcher: `sure`
+ * matches only, and `any` match including names that are also common words (쿠팡 is stoplisted).
+ */
+export type QuoteNames = (quote: string) => {
+  sure: ReadonlySet<EntityId>;
+  any: ReadonlySet<EntityId>;
+};
+
 export interface BrandSupportInputs {
   answers: readonly BrandAnswer[];
   /** The question's sources, in display order. */
@@ -33,132 +56,267 @@ export interface BrandSupportInputs {
   /** The audit of a cited URL with seller matches and brand mentions already merged to keeper ids. */
   auditOf: (url: string) => PageAudit | null;
   brandRef: (id: EntityId) => { nameKo: string; genrankUrl: string };
-  surfaceName: (id: SurfaceId) => string;
+  quoteNames: QuoteNames;
 }
 
-/** How one cited page bears on one brand, or null when the page is read and does not name it. */
+export interface BrandPageReading {
+  pageClass: BrandPageClass;
+  namedInDisclosure: NamedInDisclosure | null;
+}
+
+function sponsorLine(
+  audit: PageAudit,
+  entityId: EntityId,
+  quoteNames: QuoteNames,
+): NamedInDisclosure | null {
+  const item = audit.disclosures.find(
+    (disclosure) =>
+      isSponsorshipRule(disclosure.rule) && quoteNames(disclosure.quote).sure.has(entityId),
+  );
+  return item === undefined ? null : { rule: item.rule, quote: item.quote };
+}
+
+function namedOnlyAsProgramme(audit: PageAudit, entityId: EntityId, quoteNames: QuoteNames) {
+  return audit.disclosures.some(
+    (disclosure) =>
+      isAffiliateProgrammeRule(disclosure.rule) && quoteNames(disclosure.quote).any.has(entityId),
+  );
+}
+
+function reading(
+  pageClass: BrandPageClass,
+  namedInDisclosure: NamedInDisclosure | null = null,
+): BrandPageReading {
+  return { pageClass, namedInDisclosure };
+}
+
+/**
+ * How one cited page bears on one brand, or null when the page is read and does not name it.
+ * The brand's own page counts whatever its text says, but only once it was read: N counts read
+ * pages, so an unreachable or script-rendered own page is U. A sponsorship line surely naming the brand
+ * makes a disclosed page name it; a brand named in an affiliate-programme line at all is the
+ * programme, not a brand the page writes about, so a common-word match is enough to drop it.
+ */
 export function brandPageClass(
   audit: PageAudit | null,
-  labelClass: AuditSource['labelClass'],
+  labelClass: AuditLabelClass,
   entityId: EntityId,
-): BrandSupportClass | null {
-  if (audit === null) return 'not_read';
+  quoteNames: QuoteNames,
+): BrandPageReading | null {
+  if (audit === null) return reading('not_read');
+  const disclosed = labelClass === 'disclosed';
+  const sponsor = disclosed ? sponsorLine(audit, entityId, quoteNames) : null;
   if (audit.sellerOwned.some((match) => match.entityId === entityId)) {
-    return labelClass === 'disclosed' ? 'disclosed' : 'brand_side';
+    if (disclosed) return reading('disclosed', sponsor);
+    return reading(wasRead(audit) ? 'own' : 'not_read');
   }
+  if (sponsor !== null) return reading('disclosed', sponsor);
   const mentions = audit.brandMentions;
-  if (labelClass === 'disclosed') {
-    if (mentions === null) return 'not_read';
-    return mentions.includes(entityId) ? 'disclosed' : null;
+  if (mentions === null || (!disclosed && !wasRead(audit))) return reading('not_read');
+  if (!mentions.includes(entityId) || namedOnlyAsProgramme(audit, entityId, quoteNames)) {
+    return null;
   }
-  if (mentions === null || !wasRead(audit)) return 'not_read';
-  return mentions.includes(entityId) ? 'no_text_label' : null;
+  if (disclosed) return reading('disclosed');
+  return reading(labelClass === 'brand_side' ? 'other_brand' : 'no_text_label');
 }
 
-const PAGE_FIELD: Readonly<Record<BrandSupportClass, keyof BrandSupportPages>> = {
-  disclosed: 'disclosed',
-  brand_side: 'brandSide',
-  no_text_label: 'noTextLabel',
-  not_read: 'notRead',
-};
-
-export function restsOnlyOnDisclosedOrBrandSide(pages: BrandSupportPages): boolean {
-  return pages.disclosed + pages.brandSide > 0 && pages.noTextLabel === 0 && pages.notRead === 0;
+function countPages(pages: readonly BrandSupportPage[]): BrandSupportCounts {
+  const count = (pageClass: BrandPageClass) =>
+    pages.filter((page) => page.pageClass === pageClass).length;
+  const disclosed = count('disclosed');
+  const own = count('own');
+  const otherBrand = count('other_brand');
+  const noTextLabel = count('no_text_label');
+  return {
+    named: disclosed + own + otherBrand + noTextLabel,
+    disclosed,
+    own,
+    otherBrand,
+    noTextLabel,
+    notRead: count('not_read'),
+  };
 }
 
 function namedBrands(answers: readonly BrandAnswer[]): EntityId[] {
   return [...new Set(answers.flatMap((answer) => [...answer.entityIds]))];
 }
 
-/** Every brand the answers name, in first-named order, with the pages behind it by class. */
-export function buildBrandSupport(inputs: BrandSupportInputs): BrandSupport[] {
-  const classOf = new Map(inputs.sources.map((source) => [source.url, source.labelClass]));
-  return namedBrands(inputs.answers).map((entityId): BrandSupport => {
-    const naming = inputs.answers.filter((answer) => answer.entityIds.has(entityId));
-    const urls = new Set(naming.flatMap((answer) => answer.citedUrls));
-    const pages: BrandSupportPages = { disclosed: 0, brandSide: 0, noTextLabel: 0, notRead: 0 };
-    for (const url of urls) {
-      const labelClass = classOf.get(url);
-      if (labelClass === undefined) continue;
-      const pageClass = brandPageClass(inputs.auditOf(url), labelClass, entityId);
-      if (pageClass !== null) pages[PAGE_FIELD[pageClass]] += 1;
-    }
-    const ref = inputs.brandRef(entityId);
-    return {
+function pagesFor(inputs: BrandSupportInputs, entityId: EntityId): BrandSupportPage[] {
+  const cited = new Set(
+    inputs.answers
+      .filter((answer) => answer.entityIds.has(entityId))
+      .flatMap((answer) => answer.citedUrls),
+  );
+  return inputs.sources.flatMap((source): BrandSupportPage[] => {
+    if (!cited.has(source.url)) return [];
+    const read = brandPageClass(
+      inputs.auditOf(source.url),
+      source.labelClass,
       entityId,
-      nameKo: ref.nameKo,
-      genrankUrl: ref.genrankUrl,
-      recommendedBy: naming.map((answer) => answer.surfaceId),
-      pages,
-      restsOnlyOnDisclosedOrBrandSide: restsOnlyOnDisclosedOrBrandSide(pages),
-    };
+      inputs.quoteNames,
+    );
+    return read === null ? [] : [{ url: source.url, ...read }];
   });
 }
 
+/** Every brand the answers name, with its count line, sorted per `compareBrandSupport`. */
+export function buildBrandSupport(inputs: BrandSupportInputs): BrandSupport[] {
+  return namedBrands(inputs.answers)
+    .map((entityId): BrandSupport => {
+      const pages = pagesFor(inputs, entityId);
+      const counts = countPages(pages);
+      const ref = inputs.brandRef(entityId);
+      return {
+        entityId,
+        nameKo: ref.nameKo,
+        genrankUrl: ref.genrankUrl,
+        namedBy: inputs.answers
+          .filter((answer) => answer.entityIds.has(entityId))
+          .map((answer) => answer.surfaceId),
+        counts,
+        pages,
+        allNamingPagesDisclosedOrOwn: allNamingPagesDisclosedOrOwn(counts),
+      };
+    })
+    .sort(compareBrandSupport);
+}
+
+export interface BeforePayingInputs extends BrandSupportInputs {
+  questionText: string;
+  rows: readonly LabelRow[];
+  toggleEffect: ToggleEffect;
+  pairs: readonly CopiedPair[];
+  views: readonly AnswerView[];
+  surfaceName: (id: SurfaceId) => string;
+}
+
+function rowPages(rows: readonly LabelRow[], labelClass: AuditLabelClass): number {
+  return rows.find((row) => row.labelClass === labelClass)?.pages ?? 0;
+}
+
+/** Brands named next to `entityId` in at least one answer, without it. */
+function rivalsOf(answers: readonly BrandAnswer[], entityId: EntityId): Set<EntityId> {
+  const rivals = new Set<EntityId>();
+  for (const answer of answers) {
+    if (!answer.entityIds.has(entityId)) continue;
+    for (const id of answer.entityIds) if (id !== entityId) rivals.add(id);
+  }
+  return rivals;
+}
+
 function rivalPages(
-  inputs: BrandSupportInputs,
+  inputs: BeforePayingInputs,
   brands: readonly BrandSupport[],
-  resting: ReadonlySet<EntityId>,
 ): BeforePayingItem[] {
-  const rivals = new Set(
-    brands.map((brand) => brand.entityId).filter((entityId) => !resting.has(entityId)),
+  const flagged = brands.filter((brand) => brand.allNamingPagesDisclosedOrOwn);
+  if (flagged.length === 0) return [];
+  const rivals = new Map(
+    flagged.map((brand) => [brand.entityId, rivalsOf(inputs.answers, brand.entityId)]),
   );
   return inputs.sources
     .filter((source) => source.labelClass === 'no_text_label')
     .flatMap((source): BeforePayingItem[] => {
-      const mentioned = (inputs.auditOf(source.url)?.brandMentions ?? []).filter((id) =>
-        rivals.has(id),
+      const audit = inputs.auditOf(source.url);
+      const names = (id: EntityId) =>
+        brandPageClass(audit, source.labelClass, id, inputs.quoteNames)?.pageClass ===
+        'no_text_label';
+      const picks = flagged.flatMap((brand) => {
+        const named = [...(rivals.get(brand.entityId) ?? [])].filter(names);
+        return named.length === 0 ? [] : [{ forId: brand.entityId, named }];
+      });
+      if (picks.length === 0) return [];
+      const forEntityIds = picks.map((pick) => pick.forId);
+      const entityIds = [...new Set(picks.flatMap((pick) => pick.named))].filter(
+        (id) => !forEntityIds.includes(id),
       );
-      if (mentioned.length === 0) return [];
+      if (entityIds.length === 0) return [];
       return [
         {
           kind: 'rival_page',
-          label: source.title ?? source.domain,
           url: source.url,
-          entityIds: [...new Set(mentioned)],
-          surfaceId: null,
+          label: source.title ?? source.domain,
+          entityIds,
+          forEntityIds,
         },
       ];
     })
     .slice(0, MAX_RIVAL_PAGES);
 }
 
-function reAskItems(inputs: BrandSupportInputs, views: readonly AnswerView[]): BeforePayingItem[] {
+function toggleItem(effect: ToggleEffect): BeforePayingItem[] {
+  return effect.sentences + effect.answers + effect.pages > 0
+    ? [{ kind: 'toggle', effect: { ...effect } }]
+    : [];
+}
+
+/** The closest pair on a disclosed page; ties keep the first pair. */
+function disclosedPairItem(pairs: readonly CopiedPair[]): BeforePayingItem[] {
+  const best = pairs
+    .filter((pair) => pair.pageDisclosed)
+    .reduce<CopiedPair | null>(
+      (top, pair) => (top === null || pair.jaccard > top.jaccard ? pair : top),
+      null,
+    );
+  return best === null ? [] : [{ kind: 'disclosed_pair', pairId: best.id, url: best.url }];
+}
+
+const NOT_READ_CLASSES: readonly AuditLabelClass[] = ['unreachable', 'not_checked'];
+
+/** When no cited page carries a visible disclosure: the most cited read pages, ties by display order. */
+function mostCitedItem(inputs: BeforePayingInputs): BeforePayingItem[] {
+  if (rowPages(inputs.rows, 'disclosed') > 0) return [];
+  const urls = inputs.sources
+    .map((source, index) => ({ source, index }))
+    .filter(({ source }) => !NOT_READ_CLASSES.includes(source.labelClass))
+    .sort((a, b) => b.source.citedBy.length - a.source.citedBy.length || a.index - b.index)
+    .slice(0, MOST_CITED_PAGES)
+    .map(({ source }) => source.url);
+  const notRead = NOT_READ_CLASSES.reduce(
+    (sum, labelClass) => sum + rowPages(inputs.rows, labelClass),
+    0,
+  );
+  return [{ kind: 'most_cited_pages', urls, notRead }];
+}
+
+function reAskItems(inputs: BeforePayingInputs): BeforePayingItem[] {
   const seen = new Set<string>();
-  return views.flatMap((view): BeforePayingItem[] => {
+  return inputs.views.flatMap((view): BeforePayingItem[] => {
     if (view.reAskUrl === null || seen.has(view.reAskUrl)) return [];
     seen.add(view.reAskUrl);
     return [
       {
         kind: 're_ask',
+        surfaceId: view.surfaceId,
         label: inputs.surfaceName(view.surfaceId),
         url: view.reAskUrl,
-        entityIds: [],
-        surfaceId: view.surfaceId,
       },
     ];
   });
 }
 
+function noDisclosureItem(sources: readonly AuditSource[]): BeforePayingItem[] {
+  const urls = sources
+    .filter((source) => NO_DISCLOSURE_FOUND_CLASSES.includes(source.labelClass))
+    .map((source) => source.url);
+  return urls.length === 0 ? [] : [{ kind: 'no_disclosure_sources', urls }];
+}
+
 /**
- * What to open before paying, for the brands resting only on disclosed or brand-side pages:
- * cited pages with no text label found that mention a rival, those brands' GenRank.com pages,
- * then the re-ask links. Empty when no brand rests that way.
+ * "결제 전에 할 일" for one question, in the fixed order of `BEFORE_PAYING_KINDS`; never empty,
+ * since `copy_question` is always there. No item carries text written to an AI service: the
+ * copied and re-asked text is the GenRank question as it is.
  */
 export function buildBeforePaying(
-  inputs: BrandSupportInputs,
+  inputs: BeforePayingInputs,
   brands: readonly BrandSupport[],
-  views: readonly AnswerView[],
 ): BeforePayingItem[] {
-  const restingBrands = brands.filter((brand) => brand.restsOnlyOnDisclosedOrBrandSide);
-  if (restingBrands.length === 0) return [];
-  const resting = new Set(restingBrands.map((brand) => brand.entityId));
-  const brandPages = restingBrands.map((brand): BeforePayingItem => ({
-    kind: 'genrank_brand_page',
-    label: brand.nameKo,
-    url: brand.genrankUrl,
-    entityIds: [brand.entityId],
-    surfaceId: null,
-  }));
-  return [...rivalPages(inputs, brands, resting), ...brandPages, ...reAskItems(inputs, views)];
+  return [
+    ...rivalPages(inputs, brands),
+    ...toggleItem(inputs.toggleEffect),
+    ...disclosedPairItem(inputs.pairs),
+    ...mostCitedItem(inputs),
+    { kind: 'copy_question', text: inputs.questionText },
+    ...reAskItems(inputs),
+    ...noDisclosureItem(inputs.sources),
+  ];
 }
