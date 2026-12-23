@@ -331,6 +331,88 @@ describe('page audit runs', () => {
     });
   });
 
+  it('stores an empty 2xx body as unreachable and retries it once at the end', async () => {
+    const env = setup({
+      'https://a.example/robots.txt': () => text(ROBOTS_ALLOW_ALL),
+      'https://a.example/accepted': [() => html('', { status: 202 }), () => html(PAGE_HTML)],
+      'https://a.example/blank': () => html(' \n\t'),
+      'https://a.example/no-type': () => new Response(null, { status: 204 }),
+    });
+    const summary = await runPageAudit(
+      [
+        target('https://a.example/accepted'),
+        target('https://a.example/blank'),
+        target('https://a.example/no-type'),
+      ],
+      env.options,
+    );
+    expect(summary).toMatchObject({ targets: 3, written: 3, retried: 3, failed: [] });
+    expect(env.requested('https://a.example/accepted')).toBe(2);
+    expect(env.requested('https://a.example/blank')).toBe(2);
+    expect(env.requested('https://a.example/no-type')).toBe(2);
+    expect(env.record('https://a.example/accepted')).toMatchObject({
+      outcome: 'fetched',
+      httpStatus: 200,
+    });
+    expect(env.record('https://a.example/blank')).toMatchObject({
+      outcome: 'unreachable',
+      reason: 'http_error',
+      httpStatus: 200,
+    });
+    expect(env.record('https://a.example/no-type')).toMatchObject({
+      outcome: 'unreachable',
+      reason: 'http_error',
+      httpStatus: 204,
+    });
+    expect(env.seen.map((page) => page.url)).toEqual(['https://a.example/accepted']);
+  });
+
+  it('stores a 2xx other than 200 without visible text as unreachable, but not a 200', async () => {
+    const env = setup({
+      'https://a.example/robots.txt': () => text(ROBOTS_ALLOW_ALL),
+      'https://a.example/challenge': () =>
+        html('<html><script>challenge()</script></html>', { status: 202 }),
+      'https://a.example/app': () => html('<html><script>render()</script></html>'),
+    });
+    const { detectors } = fakeDetectors((page) => ({
+      ...BASE_FINDINGS,
+      textChars: 0,
+      scriptRendered: page.url.endsWith('/app'),
+    }));
+    const summary = await runPageAudit(
+      [target('https://a.example/challenge'), target('https://a.example/app')],
+      { ...env.options, detectors },
+    );
+    expect(summary).toMatchObject({ written: 2, retried: 1 });
+    expect(env.requested('https://a.example/challenge')).toBe(2);
+    expect(env.record('https://a.example/challenge')).toMatchObject({
+      outcome: 'unreachable',
+      reason: 'http_error',
+      httpStatus: 202,
+      textChars: null,
+      pairs: [],
+    });
+    expect(env.record('https://a.example/app')).toMatchObject({
+      outcome: 'fetched',
+      httpStatus: 200,
+      scriptRendered: true,
+    });
+  });
+
+  it('reads a 2xx other than 200 with a body as fetched, without a retry', async () => {
+    const env = setup({
+      'https://a.example/robots.txt': () => text(ROBOTS_ALLOW_ALL),
+      'https://a.example/accepted': () => html(PAGE_HTML, { status: 202 }),
+    });
+    const summary = await runPageAudit([target('https://a.example/accepted')], env.options);
+    expect(summary).toMatchObject({ written: 1, retried: 0 });
+    expect(env.requested('https://a.example/accepted')).toBe(1);
+    expect(env.record('https://a.example/accepted')).toMatchObject({
+      outcome: 'fetched',
+      httpStatus: 202,
+    });
+  });
+
   it('asks an unreachable robots.txt again on the retry pass', async () => {
     const env = setup({
       'https://a.example/robots.txt': () => text('busy', 503),
