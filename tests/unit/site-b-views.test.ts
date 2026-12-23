@@ -11,13 +11,7 @@ import {
   splitQualifier,
 } from '../../src/components/label-view.ts';
 import { pageReads } from '../../src/components/audit-data.ts';
-import {
-  byShare,
-  pairTotals,
-  percentText,
-  questionCount,
-  shareOf,
-} from '../../src/components/landing-view.ts';
+import { byShare, percentText, questionCount, shareOf } from '../../src/components/landing-view.ts';
 import { diffParts } from '../../src/components/pair-diff.ts';
 
 const audit = SITE_AUDIT_FIXTURE;
@@ -159,13 +153,6 @@ describe('landing view', () => {
     const sorted = byShare(audit.categories);
     const shares = sorted.map((category) => shareOf(category.answersCitingDisclosed));
     expect(shares).toEqual([...shares].sort((a, b) => b - a));
-  });
-
-  it('totals pairs across questions to the headline count', () => {
-    const totals = pairTotals(audit);
-    expect(totals.pairs).toBe(audit.headline.copiedPairs.total);
-    expect(totals.sentences).toBeGreaterThan(0);
-    expect(totals.identical).toBeLessThanOrEqual(totals.pairs);
   });
 });
 

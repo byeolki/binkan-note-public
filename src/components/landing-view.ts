@@ -47,33 +47,3 @@ export function questionsByShare(audit: SiteAudit, categoryKey: string): Questio
     )
     .map(({ label }) => label);
 }
-
-export interface PairTotals {
-  pairs: number;
-  /** Distinct answer sentences that have at least one pair. */
-  sentences: number;
-  answers: number;
-  /** Distinct cited pages, per question, that hold a paired sentence. */
-  pages: number;
-  /** Pairs whose two sentences are the same to the character (similarity 1.00). */
-  identical: number;
-}
-
-export function pairTotals(audit: SiteAudit): PairTotals {
-  let sentences = 0;
-  let answers = 0;
-  let pages = 0;
-  let pairs = 0;
-  let identical = 0;
-  for (const label of audit.questions) {
-    pairs += label.pairs.length;
-    identical += label.pairs.filter((pair) => pair.jaccard >= 1).length;
-    pages += new Set(label.pairs.map((pair) => pair.url)).size;
-    for (const answer of label.answers) {
-      const marked = answer.sentences.filter((sentence) => sentence.pairIds.length > 0).length;
-      sentences += marked;
-      if (marked > 0) answers += 1;
-    }
-  }
-  return { pairs, sentences, answers, pages, identical };
-}

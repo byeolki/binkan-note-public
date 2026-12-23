@@ -35,10 +35,11 @@ describe('label page wording', () => {
     expect(files.filter((path) => BANNED.test(readFileSync(path, 'utf8')))).toEqual([]);
   });
 
-  it('the name and the headline keep the banned title words out', () => {
+  it('the name and the landing h1 keep the banned title words out', () => {
     expect(labelCopy.SITE_NAME).toBe('협찬 성분표');
-    expect(labelCopy.HEADLINE).toContain(labelCopy.SITE_NAME);
-    expect(labelCopy.HEADLINE).not.toMatch(BANNED_IN_TITLES);
+    const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(readFileSync('src/pages/index.astro', 'utf8'));
+    expect(h1?.[1]).toBeDefined();
+    expect((h1?.[1] ?? '').replace(/<[^>]+>|\{' '\}/g, '')).not.toMatch(BANNED_IN_TITLES);
     expect(labelCopy.brandPageTitle('슬립랩')).toBe('AI가 슬립랩을 추천한 질문');
   });
 

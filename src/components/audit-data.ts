@@ -11,7 +11,6 @@ import type {
   AuditSource,
   CategoryAudit,
   NotCheckedReason,
-  CopiedPair,
   DerivedSite,
   QuestionLabel,
   SiteAudit,
@@ -69,11 +68,6 @@ export function strikesAnswerText(label: Pick<QuestionLabel, 'toggleEffect'>): b
   return label.toggleEffect.sentences + label.toggleEffect.answers > 0;
 }
 
-export function hasToggleEffect(label: Pick<QuestionLabel, 'toggleEffect'>): boolean {
-  const { sentences, answers, pages } = label.toggleEffect;
-  return sentences + answers + pages > 0;
-}
-
 /** Categories in the headline's order (purchase categories first), then any the headline omits. */
 export function orderedCategories(audit: SiteAudit): CategoryAudit[] {
   const order = audit.headline.byCategory.map((entry) => entry.categoryKey);
@@ -99,13 +93,6 @@ export function questionsOf(audit: SiteAudit, categoryKey: string): QuestionLabe
     ...questions.filter(strikesAnswerText),
     ...questions.filter((label) => !strikesAnswerText(label)),
   ];
-}
-
-/** The question the landing walks through: the first, in index order, the toggle acts on. */
-export function workedExample(audit: SiteAudit): QuestionLabel | undefined {
-  return orderedCategories(audit)
-    .flatMap((category) => questionsOf(audit, category.categoryKey))
-    .find(strikesAnswerText);
 }
 
 function classOf(label: QuestionLabel): Map<string, AuditLabelClass> {
@@ -171,26 +158,6 @@ export function sourceGroups(label: QuestionLabel): SourceGroups {
 /** Anchor id of one copied pair on its question page. */
 export function pairAnchor(pairId: string): string {
   return `pair-${pairId}`;
-}
-
-/** Anchor id of one cited page on its question page. */
-export function sourceAnchor(label: QuestionLabel, url: string): string {
-  return `source-${String(label.sources.findIndex((source) => source.url === url))}`;
-}
-
-/** The most similar copied pair in the edition, for the landing; the first one on a tie. */
-export function closestPair(
-  audit: SiteAudit,
-): { label: QuestionLabel; pair: CopiedPair } | undefined {
-  let best: { label: QuestionLabel; pair: CopiedPair } | undefined;
-  for (const category of orderedCategories(audit)) {
-    for (const label of questionsOf(audit, category.categoryKey)) {
-      for (const pair of label.pairs) {
-        if (best === undefined || pair.jaccard > best.pair.jaccard) best = { label, pair };
-      }
-    }
-  }
-  return best;
 }
 
 export interface ReAskLink {

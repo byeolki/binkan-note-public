@@ -6,7 +6,6 @@ import {
   answerEvidence,
   answersByEvidence,
   answersCitingDisclosed,
-  closestPair,
   nextEditionWeek,
   orderedCategories,
   questionsOf,
@@ -14,13 +13,11 @@ import {
   recommendedQuestions,
   resolveAudit,
   sourceGroups,
-  workedExample,
 } from '../../src/components/audit-data.ts';
 import { buildQuestionIndex, searchQuestions } from '../../src/components/question-search.ts';
 import {
   answerEvidenceLine,
   foldedPagesLine,
-  headlineFact,
   pairsCount,
   staleLine,
   toggleEffectLine,
@@ -56,7 +53,6 @@ describe('orderings', () => {
     expect(questionsOf(audit, 'products-home-mattresses')[0]?.questionSlug).toBe(
       'mattress-best-value',
     );
-    expect(workedExample(audit)?.questionSlug).toBe('mattress-best-value');
   });
 
   it('orders answers by evidence marks and keeps derive order on ties', () => {
@@ -78,10 +74,6 @@ describe('orderings', () => {
       'unreachable',
       'not_checked',
     ]);
-  });
-
-  it('finds the most similar pair', () => {
-    expect(closestPair(audit)?.pair.jaccard).toBe(0.83);
   });
 });
 
@@ -105,15 +97,9 @@ describe('counts', () => {
     expect(foldedPagesLine(2)).toBe('협찬·제휴 표시를 찾은 페이지 2곳을 접었어요.');
   });
 
-  it('states the toggle effect and the headline with "적어도" and the denominator first', () => {
+  it('states the toggle effect, the stale rule and the next edition', () => {
     expect(toggleEffectLine(mattress.toggleEffect)).toBe(
       '이 질문에서 가려지는 것: 문장 1개, 답변 1개, 인용 페이지 2곳',
-    );
-    expect(headlineFact({ k: 2, n: 4 })).toBe(
-      '인용이 있는 AI 답변 4개 중 적어도 2개 (50%)가 협찬·제휴 표시가 있는 페이지를 인용했어요.',
-    );
-    expect(headlineFact({ k: 0, n: 4 })).toBe(
-      '인용이 있는 AI 답변 4개 중 0개 (0%)가 협찬·제휴 표시가 있는 페이지를 인용했어요.',
     );
     expect(staleLine('2026-12-20')).toBe('오래된 글 (발행 24개월 넘음, 2024년 12월 20일 이전)');
     expect(nextEditionWeek('2026-12-27')).toBe('2027-01-03');
