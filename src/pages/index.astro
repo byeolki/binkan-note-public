@@ -41,6 +41,12 @@ const others = audit === undefined ? [] : byShare(audit.categories.filter((c) =>
 const headline = audit?.headline;
 const chips = audit === undefined ? [] : landingChips(audit);
 const spread = headline === undefined ? undefined : categorySpread(headline);
+// GenRank.com has no page for all twelve categories together, so the headline's source line opens
+// the category the block names first.
+const headlineSourceKey =
+  spread?.highest.categoryKey ?? purchase[0]?.categoryKey ?? audit?.categories[0]?.categoryKey;
+const headlineSourceUrl =
+  headlineSourceKey === undefined ? undefined : genrankCategoryUrl(site, headlineSourceKey);
 const questionTotal = audit?.questions.length ?? 0;
 const otherQuestions = others.reduce((sum, category) => sum + category.questions, 0);
 const periodId = (key: string): string => `cat-${key}`;
@@ -201,7 +207,11 @@ const watchJson =
             <p class="fact__next">
               다음 에디션 <b>{koreanDate(headline.nextEditionDate)}</b>
             </p>
-            <AuditSourceLine week={audit.week} note="수치는 자체 계산, 모두 최소값" />
+            <AuditSourceLine
+              week={audit.week}
+              href={headlineSourceUrl}
+              note="수치는 자체 계산, 모두 최소값"
+            />
           </aside>
         </div>
       </div>

@@ -71,6 +71,16 @@ test.describe('GenRank.com links @data-smoke', () => {
     }
   });
 
+  test('the landing headline block links GenRank.com from its source line', () => {
+    const landing = pages.find(({ name }) => name === 'index.html');
+    expect(landing).toBeDefined();
+    const block = /<aside\b[^>]*data-block="headline"[\s\S]*?<\/aside>/.exec(landing?.html ?? '');
+    const sourceLine = /<p class="source-line"[\s\S]*?<\/p>/.exec(block?.[0] ?? '')?.[0] ?? '';
+    const href = /\bhref="([^"]+)"/.exec(sourceLine)?.[1];
+    expect(href).toMatch(SPECIFIC_PAGE);
+    expect(href).toMatch(/\/ko-kr\/c\//);
+  });
+
   test('every answer block of a question page links that answer on GenRank.com', () => {
     for (const { name, html } of pages.filter((page) => QUESTION_PAGE.test(page.name))) {
       const answers = [...html.matchAll(/<article\b[^>]*data-answer=[\s\S]*?<\/article>/g)];
