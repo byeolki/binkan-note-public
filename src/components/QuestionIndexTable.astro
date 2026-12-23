@@ -2,11 +2,12 @@
 /*
  * One category's questions as a ledger table: the question (a link to its label page),
  * answers citing a page with a visible disclosure out of answers with citations, copied pairs, and
- * the share as a bar on the site's one scale. Every table carries its own head row. An empty pairs
- * cell means no pair; screen readers hear "없음".
+ * the share as a bar on the site's one scale, and the question's own GenRank.com page. Every table
+ * carries its own head row. An empty pairs cell means no pair; screen readers hear "없음".
  */
 import type { QuestionLabel, WeekStart } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
+import GenrankDeepLink from './GenrankDeepLink.astro';
 import { questionLabelPath } from './audit-data.ts';
 import { questionCount, shareOf } from './landing-view.ts';
 
@@ -25,6 +26,7 @@ const { questions, week, genrankUrl } = Astro.props;
     <col class="c-n" />
     <col class="c-p" />
     <col class="c-b" />
+    <col class="c-g" />
   </colgroup>
   <thead>
     <tr>
@@ -40,6 +42,9 @@ const { questions, week, genrankUrl } = Astro.props;
         <span class="qindex__short" aria-hidden="true">
           비율
         </span>
+      </th>
+      <th scope="col" class="qindex__gh">
+        <span class="sr">GenRank.com 원 질문</span>
       </th>
     </tr>
   </thead>
@@ -66,9 +71,12 @@ const { questions, week, genrankUrl } = Astro.props;
               <span class="bar" style={`--v:${shareOf(count).toFixed(3)}`} />
             </span>
           </td>
+          <td class="qindex__g">
+            <GenrankDeepLink href={label.genrankUrl} kind="question" />
+          </td>
         </tr>
       );
     })}
   </tbody>
 </table>
-<AuditSourceLine week={week} href={genrankUrl} />
+<AuditSourceLine week={week} href={genrankUrl} note="수치는 자체 계산, 모두 최소값" />

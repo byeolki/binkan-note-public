@@ -309,6 +309,15 @@ button {
   overflow-wrap: anywhere;
 }
 
+/* On phones a long question as the last crumb would shrink to one or two words a line beside the
+   others; letting the list wrap gives it a line of its own. */
+@media (width < 30em) {
+  .crumbs {
+    flex-wrap: wrap;
+    row-gap: var(--spacing-2);
+  }
+}
+
 .crumbs a {
   text-decoration: none;
 }
@@ -2022,11 +2031,6 @@ a.srow__title:hover {
   }
 }
 
-.srow__meta a {
-  color: var(--blue-70);
-  text-decoration: none;
-}
-
 .srow__find {
   margin-top: var(--spacing-2);
   color: var(--gray-80);
@@ -2773,47 +2777,6 @@ a.srow__title:hover {
   padding-bottom: var(--spacing3);
 }
 
-.q-search {
-  max-width: 30rem;
-  margin-top: var(--spacing1);
-}
-
-.q-search label {
-  display: block;
-  color: var(--gray-80);
-  font-size: var(--small);
-  font-weight: 700;
-}
-
-.q-search input {
-  width: 100%;
-  margin-top: var(--spacing-2);
-  padding: var(--spacing-1);
-  border: 1px solid var(--gray-40);
-  border-radius: var(--radius-btn);
-  background: #fff;
-  color: var(--gray-90);
-  font: inherit;
-  font-size: var(--scale0);
-}
-
-.q-search input:focus-visible {
-  outline: 2px solid var(--gray-90);
-  outline-offset: 2px;
-}
-
-.q-search-status {
-  margin-top: var(--spacing-2);
-  color: var(--gray-60);
-  font-size: var(--small);
-}
-
-.q-search-results li {
-  padding: var(--spacing-2) 0;
-  border-bottom: var(--rule);
-}
-
-.q-search-results a,
 .not-found__links a {
   color: var(--blue-70);
   font-weight: 500;
@@ -2942,4 +2905,840 @@ a.srow__title:hover {
   .skip-link {
     display: none;
   }
+}
+
+/* ---- landing first screen ----
+   Phones read one column: the h1 and its moment, the chips and the search, the chip's result with
+   its button row, the finding, the label, then the edition-wide fact. From 60em the result flows
+   down lines 1 to 10 and the label heads lines 10 to 15, each column on its own, so a tall label
+   never pushes the result out of the first screen. */
+
+.first {
+  padding: var(--spacing1) 0 var(--spacing3);
+}
+
+.first__grid {
+  row-gap: var(--spacing1);
+}
+
+.first__left,
+.first__right,
+.first__lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing1);
+  min-width: 0;
+}
+
+@media (width >= 60em) {
+  .first {
+    padding: var(--spacing2) 0 var(--spacing3);
+  }
+
+  .first__left {
+    grid-column: 1 / 10;
+  }
+
+  .first__right {
+    grid-column: 10 / 15;
+  }
+}
+
+@media (60em <= width < 80em) {
+  .first__left {
+    grid-column: 1 / 8;
+  }
+
+  .first__right {
+    grid-column: 8 / 15;
+  }
+}
+
+/* The h1 is a 46-character instruction: one step down on phones (27.65px, four lines at 390), and
+   between 60em and 80em, where its column is under 460px, so it keeps to four lines there too. */
+.first .hero__hed {
+  font-size: var(--scale3);
+}
+
+.first .hero__sub {
+  font-size: var(--scale0);
+  line-height: 1.44;
+}
+
+@media (width >= 60em) {
+  .first .hero__hed {
+    font-size: var(--scale4);
+  }
+
+  .first .hero__sub {
+    font-size: var(--scale1);
+  }
+}
+
+@media (width >= 80em) {
+  .first .hero__hed {
+    font-size: var(--scale5);
+  }
+}
+
+/* ---- picker: category chips and the search ---- */
+
+.picker__q {
+  color: var(--gray-90);
+  font-size: var(--scale0);
+  font-weight: 700;
+  line-height: 1.44;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+  margin-top: var(--spacing-1);
+}
+
+.chip {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--gray-20);
+  border-radius: var(--radius-btn);
+  background: #fff;
+  color: var(--gray-80);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.2s ease-in;
+}
+
+.chip:hover {
+  border-color: var(--gray-60);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--gray-90);
+  outline-offset: 2px;
+}
+
+.chip[aria-current='true'] {
+  border-color: var(--gray-90);
+  background: var(--gray-90);
+  color: #fff;
+}
+
+/* Below 376px five chips no longer share one row; a six-column grid gives two full rows (three
+   chips of two columns, two of three) instead of one chip stretched alone. */
+@media (width < 23.5em) {
+  .chips {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .chip {
+    grid-column: span 2;
+    padding: 0 var(--spacing-2);
+  }
+
+  .chip:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+@media (width >= 60em) {
+  .chips {
+    gap: var(--spacing-2);
+  }
+
+  .chip {
+    flex: none;
+    min-height: 2.34rem;
+    padding: 0 var(--spacing0);
+  }
+}
+
+.find {
+  margin-top: var(--spacing-1);
+}
+
+.find__row {
+  display: flex;
+  max-width: 36rem;
+}
+
+.find__input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--gray-40);
+  border-radius: var(--radius-btn);
+  background: #fff;
+  color: var(--gray-90);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+@media (width >= 60em) {
+  .find__input {
+    min-height: 2.34rem;
+    font-size: var(--text);
+  }
+}
+
+.find__input:focus-visible {
+  outline: 2px solid var(--gray-90);
+  outline-offset: 2px;
+}
+
+.find__input::placeholder {
+  color: var(--text-meta);
+}
+
+.state {
+  max-width: 36rem;
+  margin-top: var(--spacing-1);
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.state b {
+  color: var(--gray-90);
+  font-weight: 700;
+}
+
+.state__go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* Loading: three bars that step in turn; still under reduced motion. */
+.dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-right: var(--spacing-1);
+  vertical-align: 0.05em;
+}
+
+.dots i {
+  width: 4px;
+  height: 0.8333rem;
+  background: var(--cool-30);
+  animation: dots-step 0.9s linear infinite;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 0.3s;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+@keyframes dots-step {
+  0%,
+  100% {
+    background: var(--cool-30);
+  }
+
+  33% {
+    background: var(--gray-80);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots i {
+    animation: none;
+  }
+}
+
+.hits {
+  max-width: 36rem;
+  margin-top: var(--spacing-1);
+  border-top: var(--rule);
+  background: #fff;
+}
+
+/* Each hit is two rows of their own 44px height: the question, then its count and deep link, so no
+   tap box overlaps the next. */
+.hits li {
+  padding: 0 var(--spacing-1);
+  border: var(--rule);
+  border-top: 0;
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.hits a.qlink {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.hits__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--spacing-1);
+  min-height: 44px;
+  color: var(--text-meta);
+  font-size: var(--small);
+}
+
+/* ---- watched questions (only when this device stored any) ---- */
+
+.watch {
+  padding: 0 var(--spacing0);
+  border: var(--rule);
+  background: #fff;
+}
+
+.watch__row {
+  padding: var(--spacing-2) 0 0;
+}
+
+.watch__row + .watch__row {
+  border-top: var(--rule);
+}
+
+.watch__k {
+  display: block;
+  color: var(--text-meta);
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1.44;
+}
+
+.watch__k--new {
+  color: var(--gray-90);
+  font-weight: 700;
+}
+
+.watch__row a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-size: var(--text);
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.watch__more {
+  padding: var(--spacing-2) 0;
+  border-top: var(--rule);
+  color: var(--text-meta);
+  font-size: var(--small);
+}
+
+/* ---- the chip's result ---- */
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing0);
+  padding-top: var(--spacing1);
+  border-top: 1px solid var(--cool-10);
+}
+
+.result__q {
+  color: var(--gray-90);
+  font-size: var(--scale2);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.result__q > a:first-child {
+  color: inherit;
+  text-decoration: none;
+}
+
+.result__q > a:first-child:hover {
+  text-decoration: underline;
+}
+
+.result__q .gr {
+  margin-left: var(--spacing-1);
+  vertical-align: 0.15em;
+}
+
+@media (width >= 60em) {
+  .result__q {
+    font-size: var(--scale3);
+  }
+}
+
+/* The label in one line, for phones, where the label itself comes after the finding. */
+.result__sum {
+  margin-top: var(--spacing-1);
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.result__sum b {
+  color: var(--gray-90);
+}
+
+.result__sum a {
+  color: var(--blue-70);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (width >= 60em) {
+  .result__sum {
+    display: none;
+  }
+}
+
+/* The change from the previous edition: a lead, the two editions on one line, the next date on a
+   second, so it is two lines at every phone width. */
+.delta {
+  margin-top: var(--spacing-1);
+  color: var(--gray-60);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.44;
+}
+
+.delta b {
+  color: var(--gray-90);
+  font-weight: 700;
+}
+
+.delta__lead {
+  font-size: var(--small);
+}
+
+.delta__arrow {
+  margin: 0 0.25em;
+  color: var(--gray-40);
+}
+
+.delta__next {
+  display: block;
+  font-size: var(--small);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.actions__said {
+  flex: 1 1 100%;
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.actions__said:empty {
+  display: none;
+}
+
+.btn[aria-pressed='true'] {
+  border-color: var(--gray-90);
+  background: var(--gray-90);
+  color: #fff;
+}
+
+@media (width < 60em) {
+  .actions .btn,
+  .btn--tap {
+    min-height: 44px;
+    padding: 0 var(--spacing0);
+  }
+}
+
+/* ---- the finding: the paired sentence inside its answer, beside the page's sentence ---- */
+
+.exhibit__hed {
+  color: var(--gray-90);
+  font-size: var(--scale0);
+  font-weight: 700;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.exhibit__lead,
+.exhibit__note {
+  margin-top: var(--spacing-1);
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.exhibit__note {
+  color: var(--gray-60);
+  font-size: var(--small);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1) var(--spacing0);
+  margin-top: var(--spacing-1);
+}
+
+.switch .toggle {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Both status lines share one grid cell, so the block keeps the taller one's height and nothing
+   below moves when the switch is pressed. */
+.switch__status {
+  display: grid;
+  min-width: 0;
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.switch__status > span {
+  grid-area: 1 / 1;
+}
+
+.switch__status a {
+  color: var(--blue-70);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+[data-exhibit]:not([data-filter='on']) [data-status='on'],
+[data-exhibit][data-filter='on'] [data-status='off'] {
+  visibility: hidden;
+}
+
+/* Without scripts the switch is absent and only the off line, which states the effect, shows. */
+[data-exhibit]:not([data-filter]) [data-status='on'] {
+  display: none;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: var(--spacing-1);
+  border: var(--rule);
+  background: #fff;
+}
+
+.side__col {
+  min-width: 0;
+  padding: var(--spacing-1);
+}
+
+.side__col + .side__col {
+  border-left: var(--rule);
+}
+
+.side__who {
+  margin-bottom: var(--spacing-2);
+  color: var(--gray-80);
+  font-size: var(--small);
+  font-weight: 700;
+  line-height: 1.44;
+}
+
+.side__who span {
+  display: block;
+  color: var(--text-meta);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.side__s {
+  color: var(--gray-90);
+  font-size: var(--text);
+  line-height: 1.6;
+}
+
+.excerpt__ctx {
+  color: var(--text-meta);
+}
+
+.excerpt .s {
+  text-decoration: underline;
+  text-decoration-color: var(--gray-40);
+  text-underline-offset: 0.25em;
+}
+
+[data-filter='on'] .excerpt [data-struck] {
+  color: var(--text-meta);
+  text-decoration: line-through;
+  text-decoration-color: var(--gray-90);
+  text-decoration-thickness: 2px;
+}
+
+/* The page's own disclosure line, quoted inside the page's column. */
+.side__label {
+  margin-top: var(--spacing-1);
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.side__label q {
+  color: var(--gray-80);
+  quotes: '“' '”';
+}
+
+.side__foot {
+  grid-column: 1 / -1;
+  padding: var(--spacing-1);
+  border-top: var(--rule);
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.side__foot a {
+  color: var(--blue-70);
+  text-decoration: none;
+}
+
+.side__foot p + p {
+  margin-top: var(--spacing-2);
+  color: var(--gray-80);
+}
+
+/* At 320 two columns of about 116px hold six characters a line; the page sentence goes under the
+   answer, and the marked words keep the comparison. */
+@media (width < 21.25em) {
+  .side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side__col + .side__col {
+    border-top: var(--rule);
+    border-left: 0;
+  }
+}
+
+@media (width >= 60em) {
+  .side__col,
+  .side__foot {
+    padding: var(--spacing-1) var(--spacing0);
+  }
+}
+
+.pages {
+  margin-top: var(--spacing-1);
+  border-top: var(--rule);
+}
+
+.pages li {
+  padding: var(--spacing-1) 0;
+  border-bottom: var(--rule);
+}
+
+.pages__name {
+  display: block;
+  color: var(--gray-90);
+  font-size: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.pages__meta {
+  display: block;
+  color: var(--text-meta);
+  font-size: var(--small);
+  overflow-wrap: anywhere;
+}
+
+.pages__quote {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--gray-80);
+  font-size: var(--small);
+  quotes: '“' '”';
+}
+
+.result__label-cap {
+  margin-bottom: var(--spacing-1);
+}
+
+/* ---- the edition-wide fact ---- */
+
+.fact {
+  padding: var(--spacing0);
+  border: var(--rule);
+  background: #fff;
+}
+
+.fact__line {
+  margin-top: var(--spacing-2);
+  color: var(--gray-90);
+  font-size: var(--scale0);
+  font-weight: 500;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.fact__spread {
+  margin-top: var(--spacing-1);
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.fact__spread > a:not(.n, .gr) {
+  color: var(--blue-70);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.fact__spread .gr {
+  margin: 0 0.2em;
+}
+
+.fact__next {
+  margin-top: var(--spacing-1);
+  padding-top: var(--spacing-1);
+  border-top: var(--rule);
+  color: var(--gray-80);
+  font-size: var(--text);
+}
+
+.fact__next b {
+  color: var(--gray-90);
+  white-space: nowrap;
+}
+
+/* A figure that opens how it was counted: ink with a thin grey underline. */
+a.n {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--gray-40);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* ---- compact GenRank.com deep links ('원 질문', '원 카테고리', '원 브랜드') ---- */
+
+.gr {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  color: var(--blue-70);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.gr:hover {
+  text-decoration: underline;
+}
+
+.out-arrow {
+  flex: none;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.15em;
+  vertical-align: 0.05em;
+}
+
+/* On phones a standalone deep link gets a 44px row of its own height, never a padded box that
+   overlaps its neighbours. */
+@media (width < 60em) {
+  .result__q .gr,
+  .period__label .gr,
+  .qindex__g .gr,
+  .hits__meta .gr {
+    min-height: 44px;
+  }
+
+  .result__q .gr {
+    display: flex;
+    width: fit-content;
+    margin-left: 0;
+  }
+}
+
+.qindex .c-g {
+  width: 10%;
+}
+
+.qindex .qindex__g {
+  position: relative;
+  z-index: 1;
+  padding-right: 0;
+  text-align: right;
+}
+
+@media (width < 60em) {
+  .qindex tr {
+    grid-template-columns: 4.5rem 6.5rem minmax(0, 1fr) auto;
+  }
+
+  .qindex thead .qindex__gh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.stale .container {
+  display: block;
+}
+
+.stale {
+  padding: var(--spacing-1) 0;
+  border-bottom: 1px solid var(--gray-20);
+  background: #fff;
+  color: var(--gray-90);
+  font-size: var(--text);
+  font-weight: 500;
+  line-height: 1.44;
+}
+
+.device__do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1) var(--spacing0);
+  margin-top: var(--spacing-1);
+}
+
+.device__said {
+  color: var(--gray-60);
+  font-size: var(--small);
 }

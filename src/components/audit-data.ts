@@ -3,13 +3,14 @@
  * routes, and the orderings the pages share. Everything here is pure over the derived site except
  * `getAudit`, which reads the build's site once.
  */
-import { SiteAuditSchema } from '@contracts/audit-schemas.ts';
+import { NOT_CHECKED_REASONS, SiteAuditSchema } from '@contracts/audit-schemas.ts';
 import { SITE_AUDIT_FIXTURE } from '@contracts/fixtures/audit.ts';
 import type {
   AnswerView,
   AuditLabelClass,
   AuditSource,
   CategoryAudit,
+  NotCheckedReason,
   CopiedPair,
   DerivedSite,
   QuestionLabel,
@@ -289,20 +290,26 @@ export interface PageReads {
   read: number;
   unreachable: number;
   notChecked: number;
+  /** Not-checked pages per reason, in contract order, reasons with no page left out. */
+  notCheckedReasons: { reason: NotCheckedReason; pages: number }[];
 }
 
 export function pageReads(audit: Pick<SiteAudit, 'questions'>): PageReads {
-  const classByUrl = new Map<string, AuditLabelClass>();
+  const byUrl = new Map<string, Pick<AuditSource, 'labelClass' | 'notCheckedReason'>>();
   for (const label of audit.questions) {
-    for (const source of label.sources) classByUrl.set(source.url, source.labelClass);
+    for (const source of label.sources) byUrl.set(source.url, source);
   }
-  const classes = [...classByUrl.values()];
-  const unreachable = classes.filter((labelClass) => labelClass === 'unreachable').length;
-  const notChecked = classes.filter((labelClass) => labelClass === 'not_checked').length;
+  const pages = [...byUrl.values()];
+  const unreachable = pages.filter((page) => page.labelClass === 'unreachable').length;
+  const notCheckedPages = pages.filter((page) => page.labelClass === 'not_checked');
   return {
-    cited: classes.length,
-    read: classes.length - unreachable - notChecked,
+    cited: pages.length,
+    read: pages.length - unreachable - notCheckedPages.length,
     unreachable,
-    notChecked,
+    notChecked: notCheckedPages.length,
+    notCheckedReasons: NOT_CHECKED_REASONS.map((reason) => ({
+      reason,
+      pages: notCheckedPages.filter((page) => page.notCheckedReason === reason).length,
+    })).filter((entry) => entry.pages > 0),
   };
 }

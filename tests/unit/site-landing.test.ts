@@ -1,0 +1,349 @@
+import { describe, expect, it } from 'vitest';
+import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
+import type { AuditSource, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
+import { staleEditionLine, editionAgeDays } from '../../src/components/edition-age.ts';
+import {
+  bestDisclosedPair,
+  categorySpread,
+  changeLine,
+  defaultQuestion,
+  disclosedSentenceCount,
+  fallbackPages,
+  landingChips,
+  pairExcerpt,
+  struckAnswers,
+  toDoSteps,
+  watchChangeText,
+} from '../../src/components/landing-result.ts';
+import {
+  buildQuestionIndex,
+  QuestionSearchIndexSchema,
+} from '../../src/components/question-search.ts';
+import {
+  IndexRequestError,
+  fetchIndexJson,
+  visibleBlock,
+} from '../../src/components/search-state.ts';
+import {
+  addWatch,
+  clearWatches,
+  isWatching,
+  openStorage,
+  parseWatchKey,
+  readWatches,
+  removeWatch,
+  watchKey,
+  watchRows,
+  type StorageLike,
+  type WatchData,
+} from '../../src/components/watch.ts';
+
+const audit: SiteAudit = SITE_AUDIT_FIXTURE;
+
+function memoryStorage(initial: Record<string, string> = {}): StorageLike & {
+  entries: Map<string, string>;
+} {
+  const entries = new Map(Object.entries(initial));
+  return {
+    entries,
+    get length() {
+      return entries.size;
+    },
+    key: (index) => [...entries.keys()][index] ?? null,
+    getItem: (key) => entries.get(key) ?? null,
+    setItem: (key, value) => {
+      entries.set(key, value);
+    },
+    removeItem: (key) => {
+      entries.delete(key);
+    },
+  };
+}
+
+function throwingStorage(): StorageLike {
+  const fail = (): never => {
+    throw new Error('blocked');
+  };
+  return { length: 1, key: fail, getItem: fail, setItem: fail, removeItem: fail };
+}
+
+describe('search states', () => {
+  it('shows nothing for an empty box whatever the phase', () => {
+    expect(visibleBlock('failed', '  ', 0)).toBe('none');
+    expect(visibleBlock('ready', '', 3)).toBe('none');
+  });
+
+  it('maps each phase of a typed query to its block', () => {
+    expect(visibleBlock('idle', '토퍼', 0)).toBe('loading');
+    expect(visibleBlock('loading', '토퍼', 0)).toBe('loading');
+    expect(visibleBlock('slow', '토퍼', 0)).toBe('slow');
+    expect(visibleBlock('failed', '토퍼', 0)).toBe('failed');
+    expect(visibleBlock('ready', '토퍼', 2)).toBe('results');
+    expect(visibleBlock('ready', '노트북', 0)).toBe('empty');
+  });
+
+  it('returns the parsed body of a good response', async () => {
+    const body = await fetchIndexJson('/i.json', {
+      fetcher: () => Promise.resolve(new Response('{"questions":[]}')),
+    });
+    expect(body).toEqual({ questions: [] });
+  });
+
+  it('rejects an HTTP error, a network error and a bad body with one error type', async () => {
+    await expect(
+      fetchIndexJson('/i.json', {
+        fetcher: () => Promise.resolve(new Response('', { status: 503 })),
+      }),
+    ).rejects.toThrow(IndexRequestError);
+    await expect(
+      fetchIndexJson('/i.json', { fetcher: () => Promise.reject(new TypeError('offline')) }),
+    ).rejects.toThrow(/request failed/);
+    await expect(
+      fetchIndexJson('/i.json', { fetcher: () => Promise.resolve(new Response('not json')) }),
+    ).rejects.toThrow(IndexRequestError);
+  });
+
+  it('gives up on a request that outlives the timeout', async () => {
+    const hanging = (_: string, init: { signal: AbortSignal }): Promise<Response> =>
+      new Promise((_resolve, reject) => {
+        init.signal.addEventListener('abort', () => {
+          reject(new DOMException('aborted', 'AbortError'));
+        });
+      });
+    await expect(fetchIndexJson('/i.json', { timeoutMs: 10, fetcher: hanging })).rejects.toThrow(
+      /timed out/,
+    );
+  });
+});
+
+describe('search index', () => {
+  it('carries per-question counts and the GenRank question page, and validates', () => {
+    const index = buildQuestionIndex(audit);
+    const first = audit.questions[0];
+    expect(index.questions[0]).toMatchObject({
+      answers: first?.counts.answersCitingDisclosed,
+      genrankUrl: first?.genrankUrl,
+    });
+    expect(QuestionSearchIndexSchema.parse(index)).toEqual(index);
+  });
+});
+
+describe('edition age line', () => {
+  it('counts days from the edition Sunday at KST midnight', () => {
+    expect(editionAgeDays('2026-12-20', new Date('2026-12-29T15:00:00Z'))).toBe(10);
+    expect(editionAgeDays('not a date', new Date())).toBeNull();
+  });
+
+  it('stays silent up to nine days and states the age after', () => {
+    expect(staleEditionLine('2026-12-20', new Date('2026-12-29T14:59:00Z'))).toBeNull();
+    expect(staleEditionLine('2026-12-20', new Date('2026-12-30T00:00:00Z'))).toBe(
+      '이 에디션은 10일 전 것이에요. 새 에디션 수집이 늦어지고 있어요.',
+    );
+  });
+});
+
+describe('watched questions in storage', () => {
+  it('writes keys that carry the slug and the edition', () => {
+    const key = watchKey({ slug: 'mattress-best-value', week: '2026-12-20' });
+    expect(key).toContain('mattress-best-value');
+    expect(key).toContain('2026-12-20');
+    expect(parseWatchKey(key)).toEqual({ slug: 'mattress-best-value', week: '2026-12-20' });
+    expect(parseWatchKey('other:key')).toBeNull();
+    expect(parseWatchKey(`${key}@x`)).toBeNull();
+  });
+
+  it('adds, replaces an older edition, removes and clears only its own keys', () => {
+    const storage = memoryStorage({ unrelated: 'keep' });
+    expect(addWatch(storage, { slug: 'a-q', week: '2026-12-13' })).toBe(true);
+    expect(addWatch(storage, { slug: 'a-q', week: '2026-12-20' })).toBe(true);
+    expect(addWatch(storage, { slug: 'b-q', week: '2026-12-20' })).toBe(true);
+    expect(readWatches(storage)).toEqual([
+      { slug: 'a-q', week: '2026-12-20' },
+      { slug: 'b-q', week: '2026-12-20' },
+    ]);
+    expect(removeWatch(storage, 'a-q')).toBe(true);
+    expect(isWatching(storage, 'a-q')).toBe(false);
+    expect(clearWatches(storage)).toBe(true);
+    expect(readWatches(storage)).toEqual([]);
+    expect(storage.entries.get('unrelated')).toBe('keep');
+  });
+
+  it('keeps the page working when storage is blocked', () => {
+    expect(openStorage(() => throwingStorage())).not.toBeNull();
+    expect(
+      openStorage(() => {
+        throw new Error('SecurityError');
+      }),
+    ).toBeNull();
+    expect(readWatches(throwingStorage())).toEqual([]);
+    expect(addWatch(throwingStorage(), { slug: 'a', week: '2026-12-20' })).toBe(false);
+    expect(clearWatches(null)).toBe(false);
+  });
+
+  it('reads a row as changed, the same or waiting from the edition it was watched in', () => {
+    const data: WatchData = {
+      week: '2026-12-20',
+      nextEdition: '2026-12-27',
+      questions: {
+        moved: {
+          text: '움직인 질문',
+          path: '/q/moved/',
+          change: '표시 페이지 최소 1개 → 최소 2개',
+        },
+        still: { text: '그대로인 질문', path: '/q/still/', change: null },
+      },
+    };
+    expect(
+      watchRows(
+        [
+          { slug: 'moved', week: '2026-12-13' },
+          { slug: 'still', week: '2026-12-13' },
+          { slug: 'gone', week: '2026-12-13' },
+          { slug: 'moved-now', week: '2026-12-20' },
+        ],
+        data,
+      ).map((row) => row.status),
+    ).toEqual(['changed', 'same']);
+    expect(watchRows([{ slug: 'still', week: '2026-12-20' }], data)[0]?.status).toBe('watching');
+  });
+});
+
+describe('landing result', () => {
+  const first = audit.questions[0] as QuestionLabel;
+
+  it('picks the question with the most disclosed pages per purchase category, ties by slug', () => {
+    const chips = landingChips(audit);
+    expect(chips.map((chip) => chip.categoryKey)).toEqual(
+      audit.categories.filter((c) => c.purchase).map((c) => c.categoryKey),
+    );
+    const tied = [
+      { ...first, questionSlug: 'b', counts: { ...first.counts, disclosedPages: { k: 3, n: 9 } } },
+      { ...first, questionSlug: 'a', counts: { ...first.counts, disclosedPages: { k: 3, n: 9 } } },
+      { ...first, questionSlug: 'c', counts: { ...first.counts, disclosedPages: { k: 1, n: 9 } } },
+    ];
+    expect(defaultQuestion({ questions: tied }, first.categoryKey)?.questionSlug).toBe('a');
+  });
+
+  it('shortens the five purchase chip names', () => {
+    const chips = landingChips({
+      ...audit,
+      categories: audit.categories.map((c) =>
+        c.purchase ? { ...c, categoryKey: 'services-food' } : c,
+      ),
+      questions: audit.questions.map((q) =>
+        q.categoryKey === 'products-home-mattresses' ? { ...q, categoryKey: 'services-food' } : q,
+      ),
+      headline: {
+        ...audit.headline,
+        byCategory: audit.headline.byCategory.map((entry) =>
+          entry.purchase ? { ...entry, categoryKey: 'services-food' } : entry,
+        ),
+      },
+    });
+    expect(chips[0]?.name).toBe('밀키트');
+  });
+
+  it('finds the closest pair on a disclosed page and its sentence inside the answer', () => {
+    const label = audit.questions.find((q) => q.pairs.some((pair) => pair.pageDisclosed));
+    if (label === undefined) throw new Error('fixture has no disclosed pair');
+    const pair = bestDisclosedPair(label);
+    expect(pair?.pageDisclosed).toBe(true);
+    const disclosedJaccards = label.pairs.filter((p) => p.pageDisclosed).map((p) => p.jaccard);
+    expect(pair?.jaccard).toBe(Math.max(...disclosedJaccards));
+    const excerpt = pair === undefined ? undefined : pairExcerpt(label, pair);
+    expect(excerpt?.answer.surfaceId).toBe(pair?.surfaceId);
+    expect(excerpt?.answer.sentences.some((s) => s.text === excerpt.sentence)).toBe(true);
+    expect(excerpt?.evidence.disclosed).toBeGreaterThan(0);
+    expect(disclosedSentenceCount(label)).toBeGreaterThan(0);
+  });
+
+  it('has no pair for a question without a disclosed page pair', () => {
+    expect(
+      bestDisclosedPair({ pairs: first.pairs.map((p) => ({ ...p, pageDisclosed: false })) }),
+    ).toBeUndefined();
+    expect(disclosedSentenceCount({ answers: first.answers, pairs: [] })).toBe(0);
+  });
+
+  it('falls back to the most cited disclosed pages, else the most cited read pages', () => {
+    const base = first.sources[0] as AuditSource;
+    const page = (
+      url: string,
+      labelClass: AuditSource['labelClass'],
+      cites: number,
+    ): AuditSource => ({
+      ...base,
+      url,
+      labelClass,
+      notCheckedReason: labelClass === 'not_checked' ? 'robots' : null,
+      citedBy: Array.from({ length: cites }, (_, i) => `s${String(i)}`),
+    });
+    const withDisclosed = fallbackPages({
+      sources: [
+        page('a', 'no_text_label', 5),
+        page('b', 'disclosed', 1),
+        page('c', 'disclosed', 3),
+        page('d', 'disclosed', 2),
+      ],
+    });
+    expect(withDisclosed.kind).toBe('disclosed');
+    expect(withDisclosed.sources.map((s) => s.url)).toEqual(['c', 'd']);
+    const without = fallbackPages({
+      sources: [
+        page('a', 'no_text_label', 1),
+        page('b', 'not_checked', 9),
+        page('c', 'brand_side', 2),
+      ],
+    });
+    expect(without).toMatchObject({ kind: 'most_cited', notRead: 1 });
+    expect(without.sources.map((s) => s.url)).toEqual(['c', 'a']);
+  });
+
+  it('counts the to-do steps as lead items plus the closing group', () => {
+    expect(
+      toDoSteps({
+        beforePaying: [
+          { kind: 'toggle', effect: { sentences: 1, answers: 0, pages: 1 } },
+          { kind: 'copy_question', text: 'q' },
+          { kind: 're_ask', surfaceId: 's', label: 'l', url: 'https://x.example/' },
+        ],
+      }),
+    ).toBe(2);
+    expect(toDoSteps({ beforePaying: [{ kind: 'copy_question', text: 'q' }] })).toBe(1);
+  });
+
+  it('counts answers the switch acts on', () => {
+    expect(struckAnswers(first)).toBe(
+      first.answers.filter((a) => a.strike !== null || a.sentences.some((s) => s.strike !== null))
+        .length,
+    );
+  });
+
+  it('states both editions only when a previous one exists', () => {
+    const line = changeLine(first, '2026-12-20');
+    expect(line.current.disclosedPages).toBe(first.counts.disclosedPages.k);
+    expect(changeLine({ ...first, previous: null }, '2026-12-20').previous).toBeNull();
+  });
+
+  it('names the highest and lowest category with n', () => {
+    const spread = categorySpread({
+      byCategory: [
+        { categoryKey: 'a', nameKo: 'A', purchase: true, count: { k: 1, n: 10 } },
+        { categoryKey: 'b', nameKo: 'B', purchase: true, count: { k: 5, n: 10 } },
+        { categoryKey: 'c', nameKo: 'C', purchase: false, count: { k: 0, n: 0 } },
+      ],
+    });
+    expect(spread?.highest.categoryKey).toBe('b');
+    expect(spread?.lowest).toEqual({ categoryKey: 'a', nameKo: 'A', count: { k: 1, n: 10 } });
+  });
+
+  it('writes a watch change only for questions changed by the shared rule', () => {
+    const changed = audit.changedQuestions[0];
+    const label = audit.questions.find((q) => q.questionSlug === changed?.questionSlug);
+    if (label === undefined) throw new Error('fixture has no changed question');
+    expect(watchChangeText(audit, label)).toMatch(/최소 \d+개/);
+    const unchanged = audit.questions.find(
+      (q) => !audit.changedQuestions.some((c) => c.questionSlug === q.questionSlug),
+    );
+    if (unchanged !== undefined) expect(watchChangeText(audit, unchanged)).toBeNull();
+  });
+});

@@ -1,0 +1,181 @@
+/*
+ * The landing's behaviour in the browser: chips swap the result already in the page, the switch
+ * strikes the paired sentence in place, and the watch and copy buttons work without any request.
+ * Watched questions live in localStorage only (watch.ts). Text is set with DOM nodes, never HTML
+ * strings, since question text comes from data.
+ */
+import {
+  WatchDataSchema,
+  addWatch,
+  isWatching,
+  openStorage,
+  readWatches,
+  removeWatch,
+  watchRows,
+  type StorageLike,
+  type WatchData,
+  type WatchRow,
+} from './watch.ts';
+
+/** Rows the strip shows before folding the rest into "외 N개", so it stays short on phones. */
+const STRIP_ROWS = 2;
+
+function shortDate(week: string): string {
+  const [, month = '', day = ''] = week.split('-');
+  return `${String(Number(month))}월 ${String(Number(day))}일`;
+}
+
+function storage(): StorageLike | null {
+  return openStorage(() => window.localStorage);
+}
+
+function readWatchData(): WatchData | null {
+  const node = document.getElementById('watch-data');
+  if (node === null) return null;
+  try {
+    return WatchDataSchema.parse(JSON.parse(node.textContent));
+  } catch {
+    return null;
+  }
+}
+
+function statusText(row: WatchRow, data: WatchData, change: string | null): string {
+  if (row.status === 'changed') return `바뀌었어요 · ${change ?? ''}`;
+  if (row.status === 'same') return `${shortDate(data.week)} 에디션에서 그대로예요`;
+  return `${shortDate(data.nextEdition)} 에디션에서 바뀌면 여기에 알려 줘요`;
+}
+
+function renderStrip(data: WatchData): void {
+  const strip = document.querySelector<HTMLElement>('[data-watch-strip]');
+  const list = strip?.querySelector<HTMLElement>('[data-watch-rows]');
+  if (strip == null || list == null) return;
+  const rows = watchRows(readWatches(storage()), data);
+  const items = rows.slice(0, STRIP_ROWS).map((row) => {
+    const item = document.createElement('li');
+    item.className = 'watch__row';
+    item.dataset['watchStatus'] = row.status;
+    const meta = document.createElement('span');
+    meta.className = row.status === 'changed' ? 'watch__k watch__k--new' : 'watch__k';
+    meta.textContent = `지켜보는 질문 · ${statusText(row, data, data.questions[row.slug]?.change ?? null)}`;
+    const link = document.createElement('a');
+    link.href = row.path;
+    link.textContent = row.text;
+    item.append(meta, link);
+    return item;
+  });
+  if (rows.length > STRIP_ROWS) {
+    const more = document.createElement('li');
+    more.className = 'watch__more';
+    more.textContent = `외 ${String(rows.length - STRIP_ROWS)}개`;
+    items.push(more);
+  }
+  list.replaceChildren(...items);
+  strip.hidden = rows.length === 0;
+}
+
+function selectChip(chip: HTMLAnchorElement, chips: readonly HTMLAnchorElement[]): void {
+  const key = chip.dataset['chip'];
+  for (const other of chips) {
+    if (other === chip) other.setAttribute('aria-current', 'true');
+    else other.removeAttribute('aria-current');
+  }
+  for (const result of document.querySelectorAll<HTMLElement>('[data-result]')) {
+    result.hidden = result.dataset['result'] !== key;
+  }
+}
+
+function mountChips(): void {
+  const chips = [...document.querySelectorAll<HTMLAnchorElement>('[data-chip]')];
+  for (const chip of chips) {
+    chip.addEventListener('click', (event) => {
+      // A modified click still opens the question page, as the link says.
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      selectChip(chip, chips);
+    });
+  }
+}
+
+function mountToggles(): void {
+  for (const exhibit of document.querySelectorAll<HTMLElement>('[data-exhibit]')) {
+    const toggle = exhibit.querySelector<HTMLButtonElement>('[data-exhibit-toggle]');
+    if (toggle == null) continue;
+    toggle.hidden = false;
+    exhibit.dataset['filter'] = 'off';
+    toggle.addEventListener('click', () => {
+      const isOn = toggle.getAttribute('aria-pressed') !== 'true';
+      toggle.setAttribute('aria-pressed', String(isOn));
+      exhibit.dataset['filter'] = isOn ? 'on' : 'off';
+    });
+  }
+}
+
+function said(button: HTMLElement, text: string): void {
+  const line = button.closest('[data-block="actions"]')?.querySelector('[data-action-said]');
+  if (line != null) line.textContent = text;
+}
+
+function showWatchState(button: HTMLButtonElement, isOn: boolean): void {
+  button.setAttribute('aria-pressed', String(isOn));
+  button.textContent = isOn ? '지켜보는 중' : '이 질문 지켜보기';
+}
+
+function mountWatch(data: WatchData): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-watch-button]')) {
+    const slug = button.dataset['slug'];
+    if (slug === undefined) continue;
+    button.hidden = false;
+    showWatchState(button, isWatching(storage(), slug));
+    button.addEventListener('click', () => {
+      const wasOn = button.getAttribute('aria-pressed') === 'true';
+      const stored = wasOn
+        ? removeWatch(storage(), slug)
+        : addWatch(storage(), { slug, week: data.week });
+      if (!stored) {
+        said(button, '이 브라우저에서는 저장이 막혀 있어 지켜보기를 쓸 수 없어요.');
+        return;
+      }
+      showWatchState(button, !wasOn);
+      said(
+        button,
+        wasOn
+          ? '지켜보기를 그만뒀어요.'
+          : `지켜보는 중이에요. ${shortDate(data.nextEdition)} 새 에디션에서 바뀌면 첫 화면에 알려 줘요. 이 기기에만 저장돼요.`,
+      );
+      renderStrip(data);
+    });
+  }
+}
+
+function mountCopy(): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-link]')) {
+    const path = button.dataset['copyLink'];
+    if (path === undefined) continue;
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const url = new URL(path, window.location.origin).href;
+      const failed = (): void => {
+        said(button, '복사하지 못했어요. 질문을 열고 주소 창의 주소를 복사해 주세요.');
+      };
+      // Absent outside secure contexts, whatever the DOM types say.
+      const clipboard = navigator.clipboard as Clipboard | undefined;
+      if (clipboard === undefined) {
+        failed();
+        return;
+      }
+      clipboard.writeText(url).then(() => {
+        said(button, '링크를 복사했어요.');
+      }, failed);
+    });
+  }
+}
+
+export function mountLanding(): void {
+  mountChips();
+  mountToggles();
+  mountCopy();
+  const data = readWatchData();
+  if (data === null) return;
+  renderStrip(data);
+  mountWatch(data);
+}

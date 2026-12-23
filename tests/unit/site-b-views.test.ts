@@ -132,7 +132,13 @@ describe('page reads', () => {
         { ...label, sources: [a, c] },
       ],
     });
-    expect(reads).toEqual({ cited: 3, read: 1, unreachable: 1, notChecked: 1 });
+    expect(reads).toEqual({
+      cited: 3,
+      read: 1,
+      unreachable: 1,
+      notChecked: 1,
+      notCheckedReasons: [{ reason: 'robots', pages: 1 }],
+    });
   });
 });
 

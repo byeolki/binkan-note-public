@@ -1,0 +1,40 @@
+---
+/*
+ * The compact link beside a result to the GenRank.com page its data comes from: '원 질문',
+ * '원 카테고리' or '원 브랜드'. The visible text is short, so the accessible name says which site
+ * it opens; it keeps the visible words first so speech input still matches.
+ */
+import OutArrow from './OutArrow.astro';
+
+interface Props {
+  href: string;
+  kind: 'question' | 'category' | 'brand';
+}
+
+const TEXT: Readonly<Record<Props['kind'], string>> = {
+  question: '원 질문',
+  category: '원 카테고리',
+  brand: '원 브랜드',
+};
+
+const SUBJECT: Readonly<Record<Props['kind'], string>> = {
+  question: '이 질문',
+  category: '이 카테고리',
+  brand: '이 브랜드',
+};
+
+const { href, kind } = Astro.props;
+---
+
+<a
+  class="gr"
+  href={href}
+  target="_blank"
+  rel="noopener"
+  aria-label={`${TEXT[kind]}: GenRank.com에서 ${SUBJECT[kind]} 보기 (새 탭)`}
+  data-genrank-link
+  data-deep-link={kind}
+>
+  {TEXT[kind]}
+  <OutArrow />
+</a>

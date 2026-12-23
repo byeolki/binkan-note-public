@@ -1,33 +1,23 @@
 ---
 import AuditMissing from '../components/AuditMissing.astro';
 import AuditSourceLine from '../components/AuditSourceLine.astro';
-import LabelTable from '../components/LabelTable.astro';
-import PairsTable from '../components/PairsTable.astro';
+import GenrankDeepLink from '../components/GenrankDeepLink.astro';
+import LandingResult from '../components/LandingResult.astro';
 import QuestionIndexTable from '../components/QuestionIndexTable.astro';
+import QuestionSearch from '../components/QuestionSearch.astro';
 import {
   QUESTION_INDEX_ANCHOR,
-  closestPair,
+  categoryPath,
+  genrankCategoryUrl,
   getAudit,
-  nextEditionWeek,
   questionLabelPath,
-  workedExample,
 } from '../components/audit-data.ts';
 import { editionLabelFor } from '../components/copy.ts';
-import {
-  ABOUT_LINK,
-  HEADLINE_LEDE,
-  PAIR_SOURCE_NOTE,
-  nextEditionLine,
-  previousHeadlineLine,
-} from '../components/label-copy.ts';
-import {
-  byShare,
-  pairTotals,
-  percentText,
-  questionsByShare,
-  shareOf,
-} from '../components/landing-view.ts';
-import { ABOUT_PATH, getSite } from '../components/site-data.ts';
+import { ABOUT_LINK, koreanDate, shortDate } from '../components/label-copy.ts';
+import { categorySpread, landingChips, watchChangeText } from '../components/landing-result.ts';
+import { byShare, percentText, questionsByShare } from '../components/landing-view.ts';
+import { ABOUT_PATH, SEARCH_INDEX_PATH, getSite } from '../components/site-data.ts';
+import type { WatchData } from '../components/watch.ts';
 import Base from '../layouts/Base.astro';
 import { landingMeta } from '../og/page-meta.ts';
 
@@ -35,137 +25,163 @@ const site = getSite();
 const audit = getAudit();
 const purchase = audit === undefined ? [] : byShare(audit.categories.filter((c) => c.purchase));
 const others = audit === undefined ? [] : byShare(audit.categories.filter((c) => !c.purchase));
-const closest = audit === undefined ? undefined : closestPair(audit);
-const example = audit === undefined ? undefined : workedExample(audit);
-const totals = audit === undefined ? undefined : pairTotals(audit);
 const headline = audit?.headline;
+const chips = audit === undefined ? [] : landingChips(audit);
+const spread = headline === undefined ? undefined : categorySpread(headline);
 const questionTotal = audit?.questions.length ?? 0;
 const otherQuestions = others.reduce((sum, category) => sum + category.questions, 0);
 const periodId = (key: string): string => `cat-${key}`;
+const atLeast = (k: number): string => `최소 ${String(k)}개`;
+const watchData: WatchData | undefined =
+  audit === undefined
+    ? undefined
+    : {
+        week: audit.week,
+        nextEdition: audit.headline.nextEditionDate,
+        questions: Object.fromEntries(
+          audit.questions.map((label) => [
+            label.questionSlug,
+            {
+              text: label.questionText,
+              path: questionLabelPath(label.questionSlug),
+              change: watchChangeText(audit, label),
+            },
+          ]),
+        ),
+      };
+// "<" is escaped so no question text can close the script element it sits in.
+const watchJson =
+  watchData === undefined ? '' : JSON.stringify(watchData).replaceAll('<', '\\u003c');
 ---
 
 <Base title="" meta={landingMeta(site, audit)}>
-  {audit !== undefined && headline !== undefined && totals !== undefined && (
-    <section class="hero" aria-labelledby="headline" data-block="hero">
-      <div class="container grid hero__grid">
-        <div class="col-lead9 hero__text">
-          <div class="hero__hed-wrap" data-block="headline">
-            <h1 id="headline" class="hero__hed">
-              인용이 있는 AI 답변{' '}
-              <span class="nowrap">{headline.answersCitingDisclosed.n}개 중</span>{' '}
-              <span class="nowrap">적어도 {headline.answersCitingDisclosed.k}개가</span>{' '}
-              <span class="nowrap">협찬·제휴</span> 표시가 있는 페이지를 인용했어요
-            </h1>
-            <p class="hero__sub" data-testid="headline-fact">
-              <a href="#pairs">
-                답변 문장 <span class="nowrap">적어도 {totals.sentences}개가</span> 그 답변이 인용한
-                페이지의 문장과 거의 같았어요
-              </a>
-            </p>
-            <AuditSourceLine week={audit.week} />
-            <p class="byline" data-testid="headline-change">
-              {editionLabelFor(audit.week)}. 인용이 있는 AI 답변 {headline.answersCitingDisclosed.n}
-              개를 셌어요. 거의 같은 문장은 {headline.copiedPairs.total}쌍이고 답변 {totals.answers}
-              개에서 나왔어요.{' '}
-              {headline.previous !== null && headline.newDisclosedPages !== null && (
-                <span>
-                  {previousHeadlineLine({
-                    week: headline.previous.week,
-                    count: headline.previous.answersCitingDisclosed,
-                    pairs: headline.previous.copiedPairs,
-                    newDisclosedPages: headline.newDisclosedPages,
-                  })}{' '}
-                </span>
-              )}
-              <span class="nowrap">{nextEditionLine(nextEditionWeek(audit.week))}.</span>{' '}
-              <a href={`#${QUESTION_INDEX_ANCHOR}`}>질문별 숫자 보기</a>
-            </p>
-          </div>
-          <div class="hero__ledger" data-block="purchase">
-            <h2 class="ledger__hed">
-              구매 분야 {purchase.length}곳, 협찬·제휴 표시가 있는 페이지를 인용한 답변
-            </h2>
-            <table class="frame purchase">
-              <thead>
-                <tr>
-                  <th scope="col">분야, 비율 순</th>
-                  <th scope="col" class="r">
-                    답변
-                  </th>
-                  <th scope="col" class="r">
-                    거의 같은 문장
-                  </th>
-                  <th scope="col">비율</th>
-                </tr>
-              </thead>
-              <tbody>
-                {purchase.map((category) => (
-                  <tr data-purchase-row={category.categoryKey}>
-                    <th scope="row">
-                      <a href={`#${periodId(category.categoryKey)}`}>{category.nameKo}</a>
-                    </th>
-                    <td class="r">
-                      {category.answersCitingDisclosed.k}/{category.answersCitingDisclosed.n}
-                    </td>
-                    <td class="r">{category.copiedPairs}쌍</td>
-                    <td class="barcell">
-                      <span class="track">
-                        <span
-                          class="bar"
-                          style={`--v:${shareOf(category.answersCitingDisclosed).toFixed(3)}`}
-                        />
-                      </span>
-                      <span class="barcell__v">{percentText(category.answersCitingDisclosed)}</span>
-                    </td>
-                  </tr>
+  {audit !== undefined && headline !== undefined && (
+    <section class="first" aria-labelledby="first-hed">
+      <div class="container grid first__grid">
+        <div class="first__left">
+          <div class="first__lead">
+            <div class="first__hed" data-block="h1">
+              <h1 id="first-hed" class="hero__hed">
+                AI가 추천한 대로 <span class="nowrap">결제하기 전에,</span> 그 답변이 인용한
+                페이지에 <span class="nowrap">협찬·제휴</span> 표시가 있는지 보세요
+              </h1>
+              <p class="hero__sub">
+                내일 매트리스를 결제할 사람이 오늘 밤, 협찬·제휴 표시가 있는 페이지와 거의 같은 답변
+                문장에 줄을 그어 보는 곳이에요
+              </p>
+            </div>
+            <aside class="watch" aria-label="지켜보는 질문" data-watch-strip hidden>
+              <ul data-watch-rows />
+            </aside>
+            <div class="picker" data-block="chips">
+              <h2 class="picker__q" id="picker-q">
+                무엇을 결제하려고 하나요?
+              </h2>
+              <nav class="chips" aria-labelledby="picker-q">
+                {chips.map((chip, index) => (
+                  <a
+                    class="chip"
+                    href={questionLabelPath(chip.question.questionSlug)}
+                    title={chip.nameKo}
+                    aria-current={index === 0 ? 'true' : undefined}
+                    aria-controls={`result-${chip.categoryKey}`}
+                    data-chip={chip.categoryKey}
+                  >
+                    {chip.name}
+                  </a>
                 ))}
-                <tr class="total">
-                  <th scope="row">{audit.categories.length}개 분야 전체</th>
-                  <td class="r">
-                    {headline.answersCitingDisclosed.k}/{headline.answersCitingDisclosed.n}
-                  </td>
-                  <td class="r">{headline.copiedPairs.total}쌍</td>
-                  <td class="barcell">
-                    <span class="track">
-                      <span
-                        class="bar"
-                        style={`--v:${shareOf(headline.answersCitingDisclosed).toFixed(3)}`}
-                      />
-                    </span>
-                    <span class="barcell__v">{percentText(headline.answersCitingDisclosed)}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <AuditSourceLine week={audit.week} note="수치는 자체 계산, 모두 최소값" />
+              </nav>
+              <QuestionSearch
+                id="landing-search"
+                indexPath={SEARCH_INDEX_PATH}
+                listHref={`#${QUESTION_INDEX_ANCHOR}`}
+                questionCount={questionTotal}
+                week={audit.week}
+              />
+            </div>
           </div>
-          <p class="lede">{HEADLINE_LEDE}</p>
-        </div>
-        {example !== undefined && (
-          <div class="col-label hero__label" data-block="example">
-            <p class="small-label hero__label-cap">이번 주의 성분표 · {example.questionText}</p>
-            <LabelTable
-              id="example-label"
-              week={example.week}
-              pagesCited={example.pagesCited}
-              rows={example.rows}
-              stalePages={example.stalePages}
-              copiedPairs={example.copiedPairs}
-              sources={example.sources}
-              totalNote={`AI 답변 ${String(example.answers.length)}개`}
-              unitHead="질문 하나당"
-              genrankUrl={example.genrankUrl}
+
+          {chips.map((chip, index) => (
+            <LandingResult
+              chip={chip}
+              nextEdition={headline.nextEditionDate}
+              surfaces={site.surfaces}
+              isActive={index === 0}
+              part="main"
             />
-            <a
-              class="btn btn--primary more"
-              href={questionLabelPath(example.questionSlug)}
-              data-testid="example-link"
-            >
-              답변 {example.answers.length}개와 인용 페이지 {example.pagesCited}곳 보기
-            </a>
-          </div>
-        )}
+          ))}
+        </div>
+
+        <div class="first__right">
+          {chips.map((chip, index) => (
+            <LandingResult
+              chip={chip}
+              nextEdition={headline.nextEditionDate}
+              surfaces={site.surfaces}
+              isActive={index === 0}
+              part="label"
+            />
+          ))}
+          <aside class="fact" aria-labelledby="fact-hed" data-block="headline">
+            <span class="small-label" id="fact-hed">
+              {editionLabelFor(audit.week)} · 질문 {questionTotal}개 전체
+            </span>
+            <p class="fact__line" data-testid="headline-fact">
+              인용이 있는 AI 답변{' '}
+              <a class="n" href={`${ABOUT_PATH}#rules`}>
+                <b>
+                  {headline.answersCitingDisclosed.n}개 중{' '}
+                  {atLeast(headline.answersCitingDisclosed.k)}
+                </b>{' '}
+                ({percentText(headline.answersCitingDisclosed)})
+              </a>
+              가 협찬·제휴 표시가 있는 페이지를 하나 이상 인용했어요.
+            </p>
+            {spread !== undefined && (
+              <p class="fact__spread" data-testid="category-spread">
+                카테고리별로는{' '}
+                <a href={categoryPath(spread.highest.categoryKey)}>{spread.highest.nameKo}</a>
+                <GenrankDeepLink
+                  href={genrankCategoryUrl(site, spread.highest.categoryKey)}
+                  kind="category"
+                />
+                가{' '}
+                <a class="n" href={`${ABOUT_PATH}#rules`}>
+                  {spread.highest.count.n}개 중 {atLeast(spread.highest.count.k)} (
+                  {percentText(spread.highest.count)})
+                </a>
+                로 가장 높고,{' '}
+                <a href={categoryPath(spread.lowest.categoryKey)}>{spread.lowest.nameKo}</a>
+                <GenrankDeepLink
+                  href={genrankCategoryUrl(site, spread.lowest.categoryKey)}
+                  kind="category"
+                />
+                가{' '}
+                <a class="n" href={`${ABOUT_PATH}#rules`}>
+                  {spread.lowest.count.n}개 중 {atLeast(spread.lowest.count.k)} (
+                  {percentText(spread.lowest.count)})
+                </a>
+                로 가장 낮아요.
+              </p>
+            )}
+            {headline.previous !== null && (
+              <p class="delta" data-testid="headline-change">
+                {shortDate(headline.previous.week)} 에디션은{' '}
+                {headline.previous.answersCitingDisclosed.n}개 중{' '}
+                {atLeast(headline.previous.answersCitingDisclosed.k)}였어요.
+                {headline.newDisclosedPages !== null &&
+                  ` 이번에 새로 인용된 표시 페이지는 ${atLeast(headline.newDisclosedPages)}예요.`}{' '}
+                거의 같은 문장은 최소 {headline.copiedPairs.total}쌍이에요.
+              </p>
+            )}
+            <p class="fact__next">
+              다음 에디션 <b>{koreanDate(headline.nextEditionDate)}</b>
+            </p>
+            <AuditSourceLine week={audit.week} note="수치는 자체 계산, 모두 최소값" />
+          </aside>
+        </div>
       </div>
+      <script type="application/json" id="watch-data" set:html={watchJson} />
     </section>
   )}
 
@@ -174,55 +190,6 @@ const periodId = (key: string): string => `cat-${key}`;
       <h1 class="masthead__hed">이번 에디션의 협찬 성분표</h1>
       <AuditMissing />
     </div>
-  )}
-
-  {audit !== undefined && totals !== undefined && closest !== undefined && (
-    <section
-      class="container pairs-total grid"
-      id="pairs"
-      aria-labelledby="pt-hed"
-      data-block="pair"
-    >
-      <div class="col-margin period__label">
-        <span class="small-label">이번 에디션</span>
-        <h2 class="period__name" id="pt-hed">
-          거의 같은 문장
-        </h2>
-        <p>
-          {totals.pairs}쌍<br />
-          답변 {totals.answers}개<br />
-          인용 페이지 {totals.pages}곳
-        </p>
-      </div>
-      <div class="col-main">
-        <p class="pairs-total__lead">
-          답변 문장 적어도 {totals.sentences}개가 그 답변이 인용한 페이지 {totals.pages}곳의 문장과
-          거의 같았어요. 답변 {totals.answers}개에서 나왔어요.{' '}
-          {totals.identical > 0 && `그중 ${String(totals.identical)}쌍은 글자까지 같았어요. `}
-          아래는 그 가운데 가장 비슷한 한 쌍이에요. 질문:{' '}
-          <a href={questionLabelPath(closest.label.questionSlug)}>{closest.label.questionText}</a>
-        </p>
-        <PairsTable
-          label={closest.label}
-          pairs={[closest.pair]}
-          surfaces={site.surfaces}
-          standalone
-        />
-        <AuditSourceLine
-          week={audit.week}
-          href={closest.label.genrankUrl}
-          note={PAIR_SOURCE_NOTE}
-        />
-      </div>
-      <aside class="col-side pairs-total__note" aria-label="세는 방법">
-        <p>
-          답변 문장과 그 답변이 인용한 페이지의 문장을 글자 3개 단위로 비교해, 겹치는 비율이 0.5
-          이상인 쌍만 세요. 1이면 두 문장이 글자까지 같아요. AI 서비스별 수는 계산 방법 페이지에
-          있어요.
-        </p>
-        <a href={`${ABOUT_PATH}#pairs`}>{ABOUT_LINK}</a>
-      </aside>
-    </section>
   )}
 
   {audit !== undefined && (
@@ -258,12 +225,14 @@ const periodId = (key: string): string => `cat-${key}`;
               <h3 class="period__name" id={`h-${category.categoryKey}`}>
                 <a href={`/c/${category.categoryKey}/`}>{category.nameKo}</a>
               </h3>
+              <GenrankDeepLink
+                href={genrankCategoryUrl(site, category.categoryKey)}
+                kind="category"
+              />
               <p>
                 질문 {category.questions}개<br />
                 답변 {category.answersCitingDisclosed.n}개 중{' '}
-                {category.answersCitingDisclosed.k === 0
-                  ? '0개'
-                  : `적어도 ${String(category.answersCitingDisclosed.k)}개`}
+                {atLeast(category.answersCitingDisclosed.k)}
               </p>
             </div>
             <div class="col-wide">
@@ -296,16 +265,18 @@ const periodId = (key: string): string => `cat-${key}`;
                       <span>질문 {category.questions}개</span>
                       <span>
                         답변 {category.answersCitingDisclosed.n}개 중{' '}
-                        {category.answersCitingDisclosed.k === 0
-                          ? '0개'
-                          : `적어도 ${String(category.answersCitingDisclosed.k)}개`}
+                        {atLeast(category.answersCitingDisclosed.k)}
                       </span>
                       <span>{category.copiedPairs}쌍</span>
                     </span>
                   </summary>
                   <div class="acc__body">
                     <h3 class="acc__link">
-                      <a href={`/c/${category.categoryKey}/`}>{category.nameKo} 성분표</a>
+                      <a href={`/c/${category.categoryKey}/`}>{category.nameKo} 성분표</a>{' '}
+                      <GenrankDeepLink
+                        href={genrankCategoryUrl(site, category.categoryKey)}
+                        kind="category"
+                      />
                     </h3>
                     <QuestionIndexTable
                       questions={questionsByShare(audit, category.categoryKey)}
@@ -346,7 +317,10 @@ const periodId = (key: string): string => `cat-${key}`;
         </div>
         <div>
           <dt>이미지로 된 표시</dt>
-          <dd>이미지 속 글자는 읽지 않아서 표시가 있는 페이지는 실제보다 적게 세어져요.</dd>
+          <dd>
+            이미지 속 글자는 읽지 않아서 표시가 있는 페이지는 실제보다 적게 세어져요. 리뷰 플랫폼
+            배너는 그 링크나 캠페인 이미지 주소로 찾아요.
+          </dd>
         </div>
         <div>
           <dt>답변 문장이 인용 페이지 문장과 거의 같음</dt>
@@ -371,3 +345,9 @@ const periodId = (key: string): string => `cat-${key}`;
     </section>
   )}
 </Base>
+
+<script>
+  import { mountLanding } from '../components/landing-client.ts';
+
+  mountLanding();
+</script>

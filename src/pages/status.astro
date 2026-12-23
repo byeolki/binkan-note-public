@@ -5,7 +5,8 @@
  * Every value comes from the derived site or, on a real-data build, the store's ledger.jsonl.
  */
 import SourceLine from '../components/SourceLine.astro';
-import { getAudit, pageReads } from '../components/audit-data.ts';
+import { NOT_CHECKED_REASON_TEXT_KO } from '@contracts/types.ts';
+import { getAudit, pageReads, type PageReads } from '../components/audit-data.ts';
 import {
   STATUS_TITLE,
   editionLabelFor,
@@ -29,6 +30,16 @@ const site = getSite();
 const { manifest } = site;
 const audit = getAudit();
 const reads = audit === undefined ? undefined : pageReads(audit);
+// Only pages that were read can show a disclosure; the label's unread rows count the rest.
+function pageReadsLine(value: PageReads): string {
+  const reasons =
+    value.notCheckedReasons.length === 0
+      ? ''
+      : ` (${value.notCheckedReasons
+          .map((entry) => `${NOT_CHECKED_REASON_TEXT_KO[entry.reason]} ${String(entry.pages)}곳`)
+          .join(', ')})`;
+  return `이번 에디션의 AI 답변이 인용한 페이지 ${String(value.cited)}곳 가운데 ${String(value.read)}곳을 읽었어요. 열어 봤지만 열리지 않은 페이지가 ${String(value.unreachable)}곳, 확인하지 않은 페이지가 ${String(value.notChecked)}곳이에요${reasons}. 협찬·제휴 표시 수는 읽은 페이지에서만 나와요.`;
+}
 const { provenance } = manifest;
 const ledger = loadLedgerSummary(process.env);
 const missing = missingWeeks(manifest.weeks);
@@ -238,13 +249,7 @@ const EDITION_STATE_TEXT: Record<EditionState, string> = {
             {reads === undefined ? (
               <p>이 빌드의 데이터에는 이번 에디션의 인용 페이지 읽기 기록이 없어요.</p>
             ) : (
-              <p data-testid="status-page-reads">
-                이번 에디션의 AI 답변이 인용한 페이지 {reads.cited}곳을 이 사이트가 직접 열어
-                봤어요. 읽은 페이지 {reads.read}곳, 열리지 않은 페이지 {reads.unreachable}곳,
-                확인하지 않은 페이지 {reads.notChecked}곳(robots.txt가 막았거나, 웹 문서나 한국어
-                페이지가 아니거나, 스크립트로 그리는 페이지)이에요. 성분표의 수는 모두 읽은
-                페이지에서 나와요.
-              </p>
+              <p data-testid="status-page-reads">{pageReadsLine(reads)}</p>
             )}
             <div class="block-foot">
               <SourceLine week={manifest.latestWeek} />

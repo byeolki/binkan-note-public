@@ -1,0 +1,103 @@
+---
+/*
+ * The question search with every state it can show written into the first HTML: loading, slow
+ * after three seconds, results, empty and failed with a retry, plus the line shown when scripts
+ * are off. The script only switches which block shows (search-client.ts). Without scripts the form
+ * jumps to the question list, which holds every question.
+ */
+import type { WeekStart } from '@contracts/types.ts';
+import AuditSourceLine from './AuditSourceLine.astro';
+
+interface Props {
+  indexPath: string;
+  /** Where the question list is, for the slow, empty and failed states. */
+  listHref: string;
+  questionCount: number;
+  week: WeekStart;
+  /** Unique per page, for the input's id. */
+  id: string;
+}
+
+const { indexPath, listHref, questionCount, week, id } = Astro.props;
+---
+
+<div class="find" data-search-root data-index={indexPath}>
+  <form class="find__row" role="search" action={listHref} data-search-form>
+    <label class="sr" for={id}>
+      질문에서 찾을 낱말
+    </label>
+    <input
+      class="find__input"
+      id={id}
+      type="search"
+      name="q"
+      placeholder={`질문 ${String(questionCount)}개에서 찾기 · 예: 토퍼`}
+      autocomplete="off"
+      enterkeyhint="search"
+      data-search-input
+    />
+  </form>
+  <div class="find__state" aria-live="polite" data-search-states>
+    <p class="state" data-search-state="loading" hidden>
+      <span class="dots" aria-hidden="true">
+        <i></i>
+        <i></i>
+        <i></i>
+      </span>
+      질문 목록을 불러오고 있어요.
+    </p>
+    <div data-search-state="slow" hidden>
+      <p class="state">
+        <span class="dots" aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+        </span>
+        오래 걸리고 있어요. 아래 질문 목록에서 바로 고를 수 있어요.
+      </p>
+      <p class="state">
+        <a class="state__go" href={listHref}>
+          질문 목록으로 가기
+        </a>
+      </p>
+    </div>
+    <div data-search-state="results" hidden>
+      <p class="state">
+        ‘<b data-search-word></b>’ 낱말이 들어간 질문 <span data-search-count></span> · 숫자는
+        표시가 있는 페이지를 인용한 답변
+      </p>
+      <ul class="hits" data-search-hits></ul>
+      <AuditSourceLine week={week} note="수치는 자체 계산, 모두 최소값" />
+    </div>
+    <div data-search-state="empty" hidden>
+      <p class="state">
+        ‘<b data-search-word></b>’ 낱말이 들어간 질문은 이번 에디션에 없어요. 낱말을 줄여 보거나
+        아래 질문 목록에서 골라 주세요.
+      </p>
+      <p class="state">
+        <a class="state__go" href={listHref}>
+          질문 목록으로 가기
+        </a>
+      </p>
+    </div>
+    <div data-search-state="failed" hidden>
+      <p class="state">질문 목록을 불러오지 못했어요. 아래 질문 목록은 그대로 쓸 수 있어요.</p>
+      <p class="state">
+        <button class="btn btn--tap" type="button" data-search-retry>
+          다시 시도
+        </button>
+      </p>
+    </div>
+    <noscript>
+      <p class="state">스크립트가 꺼져 있어 검색을 쓸 수 없어요. 아래 질문 목록에서 골라 주세요.</p>
+    </noscript>
+  </div>
+</div>
+
+<script>
+  import { mountQuestionSearch } from './search-client.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-search-root]')) {
+    mountQuestionSearch(root);
+  }
+</script>

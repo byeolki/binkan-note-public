@@ -1,5 +1,5 @@
 /*
- * The client search index of the 404 page: questions and categories only, never answer text or
+ * The client search index of the landing and 404 search: questions and categories only, never answer text or
  * brands, so no answer text leaves the HTML. Matching is a plain substring test on normalized text, shared by
  * the build-time tests and the page script.
  */
@@ -11,6 +11,10 @@ export interface QuestionIndexEntry {
   text: string;
   category: string;
   path: string;
+  /** Answers citing a page with a visible disclosure (k, a lower bound) of answers with a citation. */
+  answers: { k: number; n: number };
+  /** The question's GenRank.com page, for the compact deep link beside each result. */
+  genrankUrl: string;
 }
 
 export interface CategoryIndexEntry {
@@ -26,7 +30,13 @@ export interface QuestionSearchIndex {
 /** Validates the fetched index; the page script reads nothing else from the network. */
 export const QuestionSearchIndexSchema = z.strictObject({
   questions: z.array(
-    z.strictObject({ text: z.string(), category: z.string(), path: z.string().startsWith('/') }),
+    z.strictObject({
+      text: z.string(),
+      category: z.string(),
+      path: z.string().startsWith('/'),
+      answers: z.strictObject({ k: z.number().int().min(0), n: z.number().int().min(0) }),
+      genrankUrl: z.url(),
+    }),
   ),
   categories: z.array(z.strictObject({ nameKo: z.string(), path: z.string().startsWith('/') })),
 });
@@ -41,6 +51,8 @@ export function buildQuestionIndex(audit: SiteAudit | undefined): QuestionSearch
       text: label.questionText,
       category: names.get(label.categoryKey) ?? '',
       path: questionLabelPath(label.questionSlug),
+      answers: { ...label.counts.answersCitingDisclosed },
+      genrankUrl: label.genrankUrl,
     })),
     categories: audit.categories.map((category) => ({
       nameKo: category.nameKo,

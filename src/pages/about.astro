@@ -96,6 +96,7 @@ const sections = [
   { id: 'provenance', title: '데이터 출처와 수집 기록' },
   { id: 'license', title: '데이터 이용 범위' },
   { id: 'correction', title: '고칠 곳 알려 주기' },
+  { id: 'device', title: '이 기기에 남기는 것' },
   { id: 'tools-used', title: '이 사이트를 만드는 데 쓴 도구' },
 ] as const;
 ---
@@ -154,6 +155,10 @@ const sections = [
                 다른 주소로 넘어가면 다섯 번까지 따라가고, 넘어갈 때마다 robots.txt와 아래 규칙을
                 다시 확인해요. 네이버 카페, 인스타그램, 데이터를 받은 사이트의 페이지는 열지 않아요.
                 열리지 않은 주소는 그 에디션을 읽는 마지막에 한 번 더 열어 봐요.
+              </li>
+              <li>
+                결과 옆의 '원 질문', '원 카테고리', '원 브랜드'는 그 숫자가 나온 GenRank.com 질문,
+                카테고리, 브랜드 페이지를 새 탭으로 열어요.
               </li>
             </ul>
           </section>
@@ -220,7 +225,8 @@ const sections = [
               <li>
                 이미지는 읽지 않아요. 표시를 이미지로만 넣은 글은 '{labelRowName('no_text_label')}
                 '에 들어가서, 표시가 있는 페이지 수는 언제나 최소예요. 글 처음이나 끝에 배너 모양
-                이미지가 있으면 '{BANNER_IMAGE_CANDIDATE_TEXT_KO}'로 따로 적지만 세지는 않아요.
+                이미지가 있으면 '{BANNER_IMAGE_CANDIDATE_TEXT_KO}'로 따로 적지만 세지는 않아요. 리뷰
+                플랫폼 배너는 이미지 속 글자가 아니라 그 링크나 캠페인 이미지 주소로 찾아요.
               </li>
               <li>제휴 링크만 있는 페이지는 헤드라인 숫자와 '{TOGGLE_LABEL}'에 넣지 않아요.</li>
               <li>
@@ -400,6 +406,20 @@ const sections = [
             </p>
           </section>
 
+          <section id="device" aria-labelledby="device-title" data-block="device">
+            <h2 id="device-title">이 기기에 남기는 것</h2>
+            <p>
+              '이 질문 지켜보기'로 고른 질문은 이 기기의 브라우저에만 저장되고 어디에도 보내지
+              않아요. 계정도 없고, 지켜보기를 눌러도 요청을 보내지 않아요.
+            </p>
+            <p class="device__do" data-watch-clear-row hidden>
+              <button class="btn btn--tap" type="button" data-watch-clear>
+                지우기
+              </button>
+              <span class="device__said" aria-live="polite" data-watch-clear-said></span>
+            </p>
+          </section>
+
           <section id="tools-used" aria-labelledby="tools-used-title" data-testid="tools-used">
             <h2 id="tools-used-title">이 사이트를 만드는 데 쓴 도구</h2>
             <ul>
@@ -422,3 +442,21 @@ const sections = [
     </div>
   </div>
 </Base>
+
+<script>
+  import { clearWatches, openStorage, readWatches } from '../components/watch.ts';
+
+  const row = document.querySelector<HTMLElement>('[data-watch-clear-row]');
+  const button = row?.querySelector<HTMLButtonElement>('[data-watch-clear]');
+  const said = row?.querySelector<HTMLElement>('[data-watch-clear-said]');
+  if (row != null && button != null && said != null) {
+    const storage = openStorage(() => window.localStorage);
+    row.hidden = false;
+    said.textContent = `지켜보는 질문 ${String(readWatches(storage).length)}개`;
+    button.addEventListener('click', () => {
+      said.textContent = clearWatches(storage)
+        ? '지웠어요. 지켜보는 질문이 없어요.'
+        : '이 브라우저에서는 저장소가 막혀 있어 지울 것이 없어요.';
+    });
+  }
+</script>

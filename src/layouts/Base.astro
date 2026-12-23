@@ -148,6 +148,9 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
       </nav>
     )}
     <main id="main">
+      <p class="stale" role="status" data-edition-age data-week={manifest.latestWeek} hidden>
+        <span class="container" data-edition-age-text></span>
+      </p>
       <slot />
     </main>
     {showsLabelData && (
@@ -222,3 +225,16 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     </footer>
   </body>
 </html>
+
+<script>
+  import { staleEditionLine } from '../components/edition-age.ts';
+
+  // Worked out from the visitor's clock, so a page built long ago still says how old its data is.
+  const block = document.querySelector<HTMLElement>('[data-edition-age]');
+  const text = block?.querySelector<HTMLElement>('[data-edition-age-text]');
+  const line = staleEditionLine(block?.dataset['week'] ?? '', new Date());
+  if (block != null && text != null && line !== null) {
+    text.textContent = line;
+    block.hidden = false;
+  }
+</script>

@@ -6,6 +6,7 @@
  * the first HTML; the toggle only shows the strike reasons and draws the strike. A reason sits after
  * its sentence, outside the struck span, so the one line that says why stays readable.
  */
+import OutArrow from './OutArrow.astro';
 import type { AnswerView, QuestionLabel, Surface } from '@contracts/types.ts';
 import AnswerSources from './AnswerSources.astro';
 import AuditSourceLine from './AuditSourceLine.astro';
@@ -148,7 +149,8 @@ const reAsk = reAskLink(answer);
               rel="noopener"
               data-genrank-link
             >
-              원 답변<span aria-hidden="true"> ↗&#xFE0E;</span>
+              원 답변
+              <OutArrow />
               <span class="sr"> (GenRank.com의 {name} 답변, 새 탭)</span>
             </a>
           </p>

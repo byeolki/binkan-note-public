@@ -1,4 +1,5 @@
 ---
+import OutArrow from '../../components/OutArrow.astro';
 import type { CategoryAudit } from '@contracts/types.ts';
 import AuditSourceLine from '../../components/AuditSourceLine.astro';
 import LabelTable from '../../components/LabelTable.astro';
@@ -54,7 +55,8 @@ const genrankUrl = genrankCategoryUrl(site, category.categoryKey);
               rel="noopener"
               data-genrank-link
             >
-              원 카테고리<span aria-hidden="true"> ↗&#xFE0E;</span>
+              원 카테고리
+              <OutArrow />
               <span class="sr"> (GenRank.com의 {category.nameKo}, 새 탭)</span>
             </a>
           </p>

@@ -5,6 +5,7 @@
  * it, the GenRank question text as it is and nothing appended; a service that does not is listed
  * after the copy button, to paste into. On phones each link is a 44px outline button.
  */
+import OutArrow from './OutArrow.astro';
 import type { AnswerView, Surface } from '@contracts/types.ts';
 import { reAskLink, type ReAskLink } from './audit-data.ts';
 import { COPIED, COPY_QUESTION } from './label-copy.ts';
@@ -34,7 +35,8 @@ const homeName = (link: ReAskLink): string => link.destination.replace(/ 검색$
 
 <div class="q-links" data-block="reask">
   <a class="q-links__gr" href={genrankUrl} target="_blank" rel="noopener" data-genrank-link>
-    원 질문<span aria-hidden="true"> ↗&#xFE0E;</span>
+    원 질문
+    <OutArrow />
     <span class="sr"> (GenRank.com의 {questionText}, 새 탭)</span>
   </a>
   {prefilled.length > 0 && (

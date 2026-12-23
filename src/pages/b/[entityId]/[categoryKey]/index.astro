@@ -1,4 +1,5 @@
 ---
+import OutArrow from '../../../../components/OutArrow.astro';
 import type { GetStaticPaths } from 'astro';
 import type { Worklist } from '@contracts/types.ts';
 import AuditSourceLine from '../../../../components/AuditSourceLine.astro';
@@ -69,7 +70,8 @@ const hasCategoryLabel = audit?.categories.some(
             rel="noopener"
             data-genrank-link
           >
-            원 브랜드<span aria-hidden="true"> ↗&#xFE0E;</span>
+            원 브랜드
+            <OutArrow />
             <span class="sr"> (GenRank.com의 {worklist.brand.name}, 새 탭)</span>
           </a>
         </p>
