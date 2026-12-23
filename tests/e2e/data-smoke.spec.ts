@@ -12,6 +12,7 @@ import {
   questionRowSlugs,
   routeOf,
 } from './lower-bounds.ts';
+import { buildPrintsEditionBanner } from './edition-notice.ts';
 
 /*
  * Data-agnostic smoke checks: they run against any build, fixture or real store, so they read
@@ -146,9 +147,11 @@ test.describe('real-data smoke', () => {
   }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
-    // Seen on the edition's own day, so the edition age line does not take part of the screen.
-    const band = page.locator('[data-edition-age]');
-    if ((await band.count()) > 0) {
+    // Seen on the edition's own day, so the edition age line does not take part of the screen. A
+    // build-time banner has no such day and stays, so the row must fit under it.
+    if (!buildPrintsEditionBanner(DIST)) {
+      const band = page.locator('[data-edition-age]');
+      await expect(band).toHaveCount(1);
       const week = await band.getAttribute('data-week');
       await page.clock.setFixedTime(new Date(`${week ?? ''}T12:00:00+09:00`));
       await page.reload();

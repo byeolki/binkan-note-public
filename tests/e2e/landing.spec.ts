@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DerivedSite, SiteAudit } from '../../src/contracts/types.ts';
+import { buildPrintsEditionBanner } from './edition-notice.ts';
 
 /*
  * The landing's first screen on the fixture build: the question search in each of its states (the
@@ -17,7 +18,6 @@ const INDEX = '**/search-index.json';
 const MIN_TARGET_PX = 44;
 const SLOW_RESPONSE_MS = 4500;
 const firstWord = (audit.questions[0]?.questionText ?? '').split(' ')[0] ?? '';
-/** The edition day at noon KST: fresh, so the age line stays out of the first screen. */
 
 async function newPage(
   browser: Browser,
@@ -107,9 +107,10 @@ test.describe('question search states', () => {
 test.describe('edition age line', () => {
   test('appears only when the edition is more than nine days old', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    test.skip(buildPrintsEditionBanner(), 'this build prints a build-time banner instead');
     const line = page.locator('[data-edition-age]');
     await page.goto('/about/');
-    test.skip((await line.count()) === 0, 'this build prints a build-time banner instead');
+    await expect(line).toHaveCount(1);
     const week = await line.getAttribute('data-week');
     expect(week).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     const editionDay = new Date(`${String(week)}T12:00:00+09:00`);
