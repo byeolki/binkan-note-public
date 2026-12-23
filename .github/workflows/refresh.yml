@@ -311,5 +311,5 @@ jobs:
       - name: Fail when prefetch needs attention
         if: always() && steps.prefetch.outcome == 'failure'
         run: |
-          echo "prefetch reported a refused key, an outage or an open target week, or hit its step timeout; see its log and the step summary" >&2
+          echo "prefetch reported a refused key, an outage or an open target week, or hit its step timeout; see its log, and the step summary when the run finished" >&2
           exit 1
