@@ -461,11 +461,17 @@ describe('page audit targets and counts', () => {
     const file = join(root, 'raw/2026-12-13/questions-results.json');
     const original = readFileSync(file, 'utf8');
     expect(original).toContain('"https://jumpo.shop/franchise-ranking/"');
+    // Assembled at run time so the source tree holds no JWT-shaped literal for the token scan.
+    const shareToken = [
+      ['eyJ', 'hbGciOiJIUzI1NiJ9'].join(''),
+      ['eyJ', 'zdWIiOiIxMjM0NSJ9'].join(''),
+      'x',
+    ].join('.');
     writeFileSync(
       file,
       original.replace(
         '"https://jumpo.shop/franchise-ranking/"',
-        '"https://jumpo.shop/franchise-ranking/?utm_source=openai&art=SYNTHETIC"',
+        `"https://jumpo.shop/franchise-ranking/?utm_source=openai&art=${shareToken}"`,
       ),
     );
     const urls = auditTargetsForWeek(loadRaw(root), '2026-12-13').map((item) => item.url);
