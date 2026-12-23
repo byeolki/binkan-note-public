@@ -30,7 +30,7 @@ export interface ApiResult<T> {
   meta: ApiMeta;
 }
 /**
- * `not_modified` stays in the enum for 304 responses, but the pipeline sends no If-None-Match
+ * `not_modified` stays in the enum for 304 responses, but the pipeline sends no If-None-Match,
  * so no code needs to produce or special-case it.
  */
 export type RequestOutcome = 'ok' | 'not_modified' | 'missing' | 'failed' | 'stale';

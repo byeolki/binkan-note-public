@@ -686,7 +686,7 @@ describe('sealed weeks during a run', () => {
   });
 });
 
-describe('budget during a run (items 8 and 9)', () => {
+describe('budget during a run', () => {
   it('re-checks the budget after bulk follow-ups before the next scheduled read', async () => {
     const dir = tempDir();
     const client = new FakeClient({

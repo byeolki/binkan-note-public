@@ -314,7 +314,7 @@ describe('SiteAuditSchema and the fixture', () => {
   });
 });
 
-describe('SiteAuditSchema brand support and before-paying list (v2.9)', () => {
+describe('SiteAuditSchema brand support and before-paying list', () => {
   const mattress = questionAt(0);
   const cafe = questionAt(1);
 
@@ -467,7 +467,7 @@ describe('SiteAuditSchema brand support and before-paying list (v2.9)', () => {
   });
 });
 
-describe('SiteAuditSchema lead pair and changed questions (v2.9)', () => {
+describe('SiteAuditSchema lead pair and changed questions', () => {
   const lead = SITE_AUDIT_FIXTURE.headline.leadPair;
 
   function withHeadline(headline: Partial<SiteAudit['headline']>): SiteAudit {
