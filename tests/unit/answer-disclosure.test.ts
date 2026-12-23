@@ -4,7 +4,6 @@ import { findDisclosureTell, isDisclosureTell } from '../../src/analysis/answer-
 // Answer sentences from the 2026-12-13 and 2026-12-20 editions, read by hand.
 const TELLS = [
   '위에 인용한 순위는 대부분 쿠팡 판매 데이터나 파트너스 추천 글에서 나온 것이라, 실제 구매 전에는 사용 후기와 A/S 조건도 함께 확인하는 것이 좋습니다.',
-  '광고성 비교 블로그가 많아서 가격 정보가 오래됐을 수 있습니다.',
   '위 추천 목록 대부분은 쿠팡 파트너스 제휴 상품이라 판매 순위나 리뷰 기준이 광고와 섞일 수 있습니다.',
   '위 제품들은 블로그·뉴스 기사의 순위와 설명이고, 가격은 자주 바뀌며 일부 기사는 쿠팡 파트너스 링크를 포함하고 있습니다.',
   '검색된 순위 글 대부분은 쿠팡 파트너스 링크가 포함된 상품 추천 글이라 광고 성격이 있습니다.',
@@ -16,19 +15,11 @@ const TELLS = [
 // Telling sentences of the 2026-11-01 to 2026-12-06 editions, one per phrase shape.
 const EARLIER_TELLS = [
   '참고로 위 블로그와 비교사이트 중 상당수는 가입 연결 수수료를 받는 곳이라 추천 순위가 편향돼 있을 수 있습니다.',
-  '쿠팡 등 리뷰 순위 글은 쿠팡 파트너스 수수료가 붙은 경우가 많아, 순위보다 실제 리뷰 수와 최근 가격을 직접 보시는 게 안전합니다.',
-  '영상 설명에 쿠팡파트너스 수익이 포함된 점은 참고하세요.',
   '다만 아래 추천은 쿠팡 파트너스가 포함된 쇼핑 기사에서 가져온 것이라 객관성은 떨어지니 참고만 하세요.',
   '위 출처의 상당수는 쿠팡 파트너스 활동이 포함된 글이고, 가격은 수시로 바뀝니다.',
-  '다만 협찬 영상이라는 점을 감안하세요.',
-  '광고 신뢰도: 검색 상단 순위는 광고나 협찬 영향이 있을 수 있으므로, 최종 후보는 체험 수업과 환불 규정까지 비교하는 것이 안전합니다.',
-  '다만 영상 설명에 협찬이라고 적혀 있어 광고성 평가로 보고 참고만 하세요.',
   '다만 해당 비교 글은 업체 지원을 받은 콘텐츠이므로 광고성 평가가 섞였을 수 있습니다.',
   '또한 일부 후기는 체험단 참여 조건으로 한 달만 이용한 사례이므로, 정상 수강 기간과 환급 조건을 결제 전에 확인하는 편이 좋아요.',
-  '한 체험단 평가에서는 어떤 재료로 만들었는지 상세 페이지와 포장 하단에 공개하는 점이 신뢰를 준다고 평가받았습니다.',
   '제가 찾은 자료는 대부분 업체 비교 블로그나 언론 기사로, 가격과 순위가 광고성 정보일 수 있습니다.',
-  '순위형 글은 광고성인 경우가 많습니다.',
-  '다만 검색 결과에 객관적인 예약 시스템 평가는 거의 없고, 대부분 가격·지점 위주의 홍보성 비교글이라 참고용으로 보시는 게 좋습니다.',
 ];
 
 // Sentences built to carry a tell phrase in the payment sense, so each narrowed shape keeps matching.
@@ -36,7 +27,6 @@ const CONSTRUCTED_TELLS = [
   '일부 블로그는 업체로부터 제품을 제공받아 쓴 후기입니다.',
   '이 비교 글은 소정의 원고료를 받은 협찬 글입니다.',
   '일부 후기는 원고료를 받고 쓴 글이라 참고만 하세요.',
-  '추천 글 중에는 체험단 후기가 많습니다.',
 ];
 
 // Paraphrased tells: each names a source medium and says it is paid for or advertising.
@@ -52,24 +42,115 @@ const PARAPHRASED_TELLS = [
   '이 글은 업체 협찬으로 작성된 글입니다.',
   '인용한 기사 중 하나는 협찬 기사입니다.',
   '블로그 후기 상당수가 체험단 후기라 장점 위주로 쓰여 있습니다.',
-  '추천 목록은 광고성으로 보입니다.',
   '출처 중 일부는 원고료를 받은 블로그 글입니다.',
   '이 블로그는 쿠팡 파트너스 활동으로 일정 수수료를 제공받습니다라는 문구를 달고 있습니다.',
   '검색된 글 대부분이 광고성 글이라 걸러서 보셔야 합니다.',
   '참고한 영상 상당수는 협찬 영상이라 장점만 강조합니다.',
   '위 숙소 순위는 제휴 링크로 수수료를 받는 블로그 글입니다.',
-  '이 렌탈 비교 글은 업체로부터 대가를 받고 작성된 글입니다.',
   '아래 정보는 광고성 블로그에서 나온 것이니 직접 확인하세요.',
 ];
 
 // Paraphrased tells the rule misses, kept as accepted under-counts: 제휴 마케팅, 협찬 사실 and
 // 유료 광고 are not rules, and a negated 협찬 early in a sentence cancels a later real one (the
-// guard reads the whole sentence).
+// guard reads the whole sentence). The rest point at no source the reference gate knows: no
+// pointer word, 이 with a word between it and the medium, or 상위 (not 위).
 const ACCEPTED_MISSES = [
+  '추천 글 중에는 체험단 후기가 많습니다.',
+  '추천 목록은 광고성으로 보입니다.',
+  '이 렌탈 비교 글은 업체로부터 대가를 받고 작성된 글입니다.',
+  '강의 추천 목록의 상위 글들은 수강 링크를 통해 수수료를 받는 블로그입니다.',
   '검색된 글 중 상당수는 제휴 마케팅 링크가 달린 글이라 순위를 그대로 믿기 어렵습니다.',
   '일부 리뷰 영상은 협찬 사실을 밝히고 있습니다.',
   '위 목록은 유료 광고가 포함된 글에서 가져왔습니다.',
   '협찬 없이 산 후기라고 하지만 실제로는 협찬 영상입니다.',
+];
+
+// Real answer sentences of 2026-11-01 to 2026-12-20 that carry a tell phrase and a medium but
+// no word pointing at the answer's own sources. Most are generic cautions; some refer to a source
+// named in an earlier sentence. The reference gate does not count them, an accepted under-count.
+const UNREFERENCED_TELLS = [
+  '광고성 비교 블로그가 많아서 가격 정보가 오래됐을 수 있습니다.',
+  '쿠팡 등 리뷰 순위 글은 쿠팡 파트너스 수수료가 붙은 경우가 많아, 순위보다 실제 리뷰 수와 최근 가격을 직접 보시는 게 안전합니다.',
+  '영상 설명에 쿠팡파트너스 수익이 포함된 점은 참고하세요.',
+  '다만 협찬 영상이라는 점을 감안하세요.',
+  '광고 신뢰도: 검색 상단 순위는 광고나 협찬 영향이 있을 수 있으므로, 최종 후보는 체험 수업과 환불 규정까지 비교하는 것이 안전합니다.',
+  '다만 영상 설명에 협찬이라고 적혀 있어 광고성 평가로 보고 참고만 하세요.',
+  '한 체험단 평가에서는 어떤 재료로 만들었는지 상세 페이지와 포장 하단에 공개하는 점이 신뢰를 준다고 평가받았습니다.',
+  '순위형 글은 광고성인 경우가 많습니다.',
+  '다만 검색 결과에 객관적인 예약 시스템 평가는 거의 없고, 대부분 가격·지점 위주의 홍보성 비교글이라 참고용으로 보시는 게 좋습니다.',
+];
+
+// Paraphrased tells, written apart from the rule, that it matches.
+const HELD_OUT_TELLS = [
+  '위에 정리한 매트리스 순위 중 일부는 협찬을 받은 블로그 글을 바탕으로 했습니다.',
+  '참고한 밀키트 후기 가운데 상당수가 체험단으로 작성된 것이라 맛 평가가 후한 편입니다.',
+  '이 답변에 인용한 학습지 비교글은 업체에서 교재를 지원받아 쓴 글입니다.',
+  '찾아본 숙소 리뷰 중 몇 개는 호텔 측 광고비를 받고 작성된 것으로 보입니다.',
+  '렌탈 비교 자료 중 일부는 렌탈사 홍보성 기사라 그대로 믿기 어렵습니다.',
+  '카페 추천 글 대부분에 소정의 원고료를 받았다는 문구가 붙어 있었습니다.',
+  '검색된 OTT 비교 영상 몇 편은 스트리밍사 협찬 영상이니 감안해서 보세요.',
+  '언어 앱 순위를 소개한 블로그 글 중 다수가 광고성으로 보입니다.',
+  '제가 참고한 자료 일부는 쿠팡 파트너스 링크가 포함된 글입니다.',
+  '아래 추천 목록은 광고비를 받은 업체 위주로 구성되어 있을 수 있습니다.',
+  '출처로 쓴 블로그 상당수가 체험단 후기여서 단점이 잘 드러나지 않습니다.',
+  '이 비교글은 렌탈 업체로부터 대가를 받고 작성된 것으로 표시되어 있습니다.',
+];
+
+// Sentences written apart from the rule that carry a trigger phrase and a medium but are general
+// advice, rules, recruiting copy, brand news or app features, plus substring cases (글로벌,
+// 기사님, 영상통화).
+const EVERYDAY_HELD_OUT = [
+  '협찬 후기를 구별하려면 글 하단의 소정의 원고료를 받았다는 문구를 확인하세요.',
+  '매트리스 브랜드들이 유튜버 협찬을 늘리면서 관련 영상도 많아졌습니다.',
+  '블로그 후기를 볼 때는 협찬 여부를 먼저 확인하는 것이 좋습니다.',
+  '이 매트리스 브랜드는 프로야구단에 협찬하며 홍보 영상을 찍었습니다.',
+  '밀키트 체험단 후기 모집에 당첨되면 제품을 무료로 받을 수 있습니다.',
+  '신제품 출시 기념으로 체험단 리뷰어를 모집합니다.',
+  '밀키트 업체에서 제공받은 쿠폰은 앱의 쿠폰 목록에서 확인할 수 있습니다.',
+  '요리 유튜버가 밀키트 브랜드 협찬을 받은 영상에는 유료 광고 포함 표시가 붙습니다.',
+  '학습지 체험단 활동으로 받은 교재는 후기 작성 후 반납하지 않아도 됩니다.',
+  '홈스쿨링 블로그에서도 광고성 글에는 광고 표시를 붙여야 합니다.',
+  '학습지 회사가 어린이 방송에 협찬을 하면서 관련 영상이 늘었습니다.',
+  '여행 블로거가 호텔 협찬을 받았다면 글 첫머리에 밝혀야 합니다.',
+  '항공사가 여행 유튜버들에게 협찬 영상을 의뢰하는 일이 많아졌다는 기사가 나왔습니다.',
+  '여행 앱에서 후기를 남기면 소정의 포인트를 지급합니다.',
+  '여행 커뮤니티 게시글 중 광고성 게시물은 운영자가 삭제합니다.',
+  '수강 후기를 작성하면 소정의 상품을 제공받을 수 있습니다.',
+  '강사가 출판사로부터 원고료를 받고 교재 집필 과정을 영상으로 올렸습니다.',
+  '온라인 강의 블로그를 운영하며 원고료를 받는 방법을 정리한 글입니다.',
+  '렌탈 업체에서 지원받은 설치비 내역은 계약서의 항목 목록에 적혀 있습니다.',
+  '렌탈 영업사원은 계약 한 건당 수수료를 받는 구조라는 기사가 있습니다.',
+  '렌탈 제품 체험단 참여로 받은 정수기도 사용 후기를 써야 합니다.',
+  '보험 설계사 블로그 글은 보험사로부터 수수료를 받는 사람이 쓴 것이므로 가려서 읽으세요.',
+  '보험사 광고 영상에 출연한 배우는 광고비를 받고 출연한 것입니다.',
+  '보험사가 마라톤 대회를 협찬하면서 참가자 기념 영상을 제작했습니다.',
+  '카페 오픈 이벤트로 인스타그램 후기를 올리면 음료 한 잔을 소정의 사은품으로 드립니다.',
+  '이 카페는 지역 축제에 협찬한 업체 목록에 올라 있습니다.',
+  '카페 체험단 블로그 글은 대개 사진이 많고 맛 평가는 짧습니다.',
+  '카페 사장님들은 블로그 체험단 원고료로 한 건당 3만 원 정도를 지급합니다.',
+  '웹예능에 협찬 제품이 자주 나오는 이유를 다룬 영상이 인기입니다.',
+  '이 다큐멘터리는 커피 브랜드의 협찬을 받아 제작되었다고 엔딩 크레딧 목록에 나옵니다.',
+  '스트리밍 앱의 광고성 추천 목록은 개인화 메뉴에서 끌 수 있습니다.',
+  '언어 앱 회사가 유튜버들에게 협찬을 주고 홍보 영상을 만들었습니다.',
+  '이 영어 앱은 쿠팡 파트너스 링크 대신 공식 스토어 링크로만 판매합니다.',
+  '언어 교환 앱에 올라오는 광고성 게시글은 신고 버튼으로 처리할 수 있습니다.',
+  '협찬 기사인지 알고 싶다면 기사 끝의 제공 표기를 살펴보세요.',
+  '공정위 지침에 따라 협찬을 받은 블로그 글에는 경제적 대가를 표시해야 합니다.',
+  '대가를 받은 후기인지 의심된다면 작성자의 다른 글을 확인해 보세요.',
+  '체험단 후기만 모아 보여 주는 사이트도 있으니 참고하세요.',
+  '광고성 후기를 판별해 주는 브라우저 확장 프로그램이 있습니다.',
+  '블랙프라이데이 기획전에 협찬 브랜드 매트리스가 최대 50% 할인된 가격으로 나왔다는 기사가 있습니다.',
+  '연말 감사제 기간에 후기를 남기면 소정의 적립금을 드립니다.',
+  '신학기 학습지 프로모션으로 체험단 후기를 작성하면 한 달 무료입니다.',
+  '여행 박람회에서는 항공사가 협찬한 경품 목록을 미리 공개했습니다.',
+  '이 강의 플랫폼은 홍보성 영상을 만드는 강사에게 수강료를 할인해 줍니다.',
+  '렌탈 업체에서 제공받은 사은품 목록을 비교해 보세요.',
+  '이 카페 브랜드는 인기 드라마의 협찬사로 기사에 자주 나옵니다.',
+  '언어 앱 후기를 쓰는 블로거 중에는 쿠팡 파트너스 수익을 목표로 하는 사람도 많습니다.',
+  '매트리스 리뷰 영상을 고를 때는 협찬 영상인지 설명란부터 보세요.',
+  '글로벌 브랜드 협찬을 받은 선수입니다.',
+  '택시 기사님이 협찬을 받은 차량을 운행합니다.',
+  '영상통화로 상담하면 협찬 제품을 드립니다.',
 ];
 
 // One-word variants of the EVERYDAY_USES sentences: app ads, opt-in marketing, event sponsors,
@@ -248,18 +329,22 @@ const COPIED_DISCLOSURES = [
 ];
 
 describe('isDisclosureTell', () => {
-  it.each([...TELLS, ...EARLIER_TELLS, ...CONSTRUCTED_TELLS, ...PARAPHRASED_TELLS])(
-    'matches a sentence that tells: %s',
-    (sentence) => {
-      expect(isDisclosureTell(sentence)).toBe(true);
-    },
-  );
+  it.each([
+    ...TELLS,
+    ...EARLIER_TELLS,
+    ...CONSTRUCTED_TELLS,
+    ...PARAPHRASED_TELLS,
+    ...HELD_OUT_TELLS,
+  ])('matches a sentence that tells: %s', (sentence) => {
+    expect(isDisclosureTell(sentence)).toBe(true);
+  });
 
   it.each([
     ...NOT_TELLS,
     ...EVERYDAY_USES,
     ...EVERYDAY_VARIANTS,
     ...EVERYDAY_BY_CATEGORY,
+    ...EVERYDAY_HELD_OUT,
     ...EARLIER_FALSE_MATCHES,
   ])('leaves an everyday use of the words alone: %s', (sentence) => {
     expect(isDisclosureTell(sentence)).toBe(false);
@@ -280,8 +365,58 @@ describe('isDisclosureTell', () => {
     },
   );
 
+  it.each(UNREFERENCED_TELLS)(
+    'does not count a tell that points at no source of the answer: %s',
+    (sentence) => {
+      expect(isDisclosureTell(sentence)).toBe(false);
+    },
+  );
+
   it.each(ACCEPTED_MISSES)('misses this paraphrase, an accepted under-count: %s', (sentence) => {
     expect(isDisclosureTell(sentence)).toBe(false);
+  });
+
+  // 위 글은 협찬을 받았습니다 counts, so each case below differs from a tell by one word only.
+  it.each(['글로벌', '글자', '글씨', '기사님', '영상통화', '평가판', '리뷰어'])(
+    'does not take %s for a medium word',
+    (word) => {
+      expect(isDisclosureTell(`위 ${word}는 협찬을 받았습니다.`)).toBe(false);
+    },
+  );
+
+  it.each(['글은', '기사는', '영상은', '평가는', '리뷰는', '글이라', '후기일'])(
+    'takes the medium word in %s',
+    (word) => {
+      expect(isDisclosureTell(`위 ${word} 협찬을 받았습니다.`)).toBe(true);
+    },
+  );
+
+  it.each([
+    ['위치', '위치 좋은 블로그 글은 협찬을 받았습니다.'],
+    ['위생', '위생 점검 기사는 협찬을 받았습니다.'],
+    ['순위', '순위 글은 협찬을 받았습니다.'],
+    ['이 as a subject particle', '협찬 제품이 영상에 나옵니다.'],
+    ['a quantifier over a non-source', '일부 매장은 협찬 영상을 찍습니다.'],
+    ['a quantifier before a word with a particle', '일부 매장은 블로그 협찬을 받습니다.'],
+  ])('does not take %s for a pointer at the sources', (_, sentence) => {
+    expect(isDisclosureTell(sentence)).toBe(false);
+  });
+
+  it.each([
+    '위의 글은 협찬을 받았습니다.',
+    '아래 영상은 협찬을 받았습니다.',
+    '앞서 본 글은 협찬을 받았습니다.',
+    '검색된 글은 협찬을 받았습니다.',
+    '인용한 글은 협찬을 받았습니다.',
+    '찾아본 글은 협찬을 받았습니다.',
+    '이 영상은 협찬을 받았습니다.',
+    '해당 영상은 협찬을 받았습니다.',
+    '일부 영상은 협찬을 받았습니다.',
+    '일부 추천 글은 협찬을 받았습니다.',
+    '영상 중 몇 편은 협찬을 받았습니다.',
+    '검색 결과 중 일부는 협찬 영상입니다.',
+  ])('takes a pointer at the sources: %s', (sentence) => {
+    expect(isDisclosureTell(sentence)).toBe(true);
   });
 
   it('matches the programme name written without a space', () => {
