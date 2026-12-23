@@ -14,6 +14,7 @@ import {
   landingMeta,
   notFoundMeta,
   ogImagePath,
+  questionDescriptionCandidates,
   ogSquarePath,
   questionLabelMeta,
   squareCards,
@@ -113,7 +114,7 @@ describe('page meta', () => {
     expect(card.facts).toBeUndefined();
     expect(title).toBe(LANDING_TITLE);
     expect(description).toContain(finding.sentence);
-    expect(description.length).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
     expect(card.leads.join(' ')).not.toMatch(/Gemini|ChatGPT/);
   });
 
@@ -249,6 +250,26 @@ describe('page meta', () => {
     expect(description).toMatch(/자체 계산이에요\.$/u);
   });
 
+  it('says only the direction of the found count in the /changes/ description', () => {
+    const { description } = changesMeta(site, audit);
+    expect(description).toContain('늘어난 질문');
+    expect(description).toContain('찾은 표시 페이지가 늘어난 질문');
+  });
+
+  it('takes the shortest question description, uncut, when no candidate fits', () => {
+    const label = audit.questions[0];
+    if (label === undefined) throw new Error('fixture has no question');
+    const questionText = `${'아주 아주 긴 질문 문장 '.repeat(12)}어디야?`;
+    const long = { ...label, questionText };
+    const candidates = questionDescriptionCandidates(long);
+    const shortest = candidates.at(-1) ?? '';
+    expect(candidates.every((text) => graphemeCount(text) > DESCRIPTION_MAX_CHARS)).toBe(true);
+    expect(candidates.every((text) => graphemeCount(shortest) <= graphemeCount(text))).toBe(true);
+    const { description } = questionLabelMeta(long, audit.categories[0]);
+    expect(description).toBe(shortest);
+    expect(description).toContain(`「${questionText}」`);
+  });
+
   it('shortens a brand description around a long brand name and keeps the name whole', () => {
     const worklist = site.worklists[0];
     if (worklist === undefined) throw new Error('fixture has no worklist');
@@ -269,6 +290,16 @@ describe('page meta', () => {
     expect(notFound.card.title).toBe('페이지를 찾을 수 없음');
     expect(notFound.card.editionLabel).toBe(editionLabelFor(audit.week));
     expect(treeText(cardTree(notFound.card))).toContain('출처: GenRank.com');
+  });
+
+  it('tells a 404 visitor there are no labels yet when the build has none', () => {
+    for (const empty of [undefined, { ...audit, questions: [] }]) {
+      const { card } = notFoundMeta(site, empty);
+      expect(card.leads).toContain('이번 에디션의 성분표는 아직 없어요.');
+      expect(card.leads.join(' ')).not.toMatch(/질문 0개/u);
+      expect(card.isDerived).toBe(false);
+    }
+    expect(notFoundMeta(site, audit).card.isDerived).toBe(true);
   });
 });
 

@@ -1,6 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { resolveAudit } from '../../src/components/audit-data.ts';
+import { questionLabelPath } from '../../src/components/routes.ts';
+import { loadSite } from '../../src/components/site-data.ts';
+import { fitDescription, questionDescriptionCandidates } from '../../src/og/page-meta.ts';
+import { routeOf } from './lower-bounds.ts';
 
 /*
  * Reads the built HTML and share cards in dist/, so it runs on any build, fixture or real store:
@@ -62,7 +67,29 @@ function decodeEntities(text: string): string {
     .replaceAll('&gt;', '>')
     .replaceAll('&quot;', '"')
     .replaceAll('&#39;', "'")
+    .replaceAll('&#x27;', "'")
     .replaceAll('&amp;', '&');
+}
+
+function graphemeCount(text: string): number {
+  return Array.from(graphemes.segment(text)).length;
+}
+
+/**
+ * Question pages whose description may run past a search result: every candidate holds the whole
+ * question text, so a long legitimate question leaves none within the length, and the page takes
+ * the shortest rather than cut the question. Keyed by route, valued by that shortest candidate.
+ */
+function unavoidablyLongDescriptions(): Map<string, string> {
+  const audit = resolveAudit(loadSite(process.env), process.env);
+  const allowed = new Map<string, string>();
+  for (const label of audit?.questions ?? []) {
+    const candidates = questionDescriptionCandidates(label);
+    if (candidates.every((text) => graphemeCount(text) > DESCRIPTION_MAX_CHARS)) {
+      allowed.set(questionLabelPath(label.questionSlug), fitDescription(candidates));
+    }
+  }
+  return allowed;
 }
 
 function pngSize(path: string): { width: number; height: number } {
@@ -134,12 +161,16 @@ test.describe('share previews @data-smoke', () => {
       name,
       text: decodeEntities(tagValue(html, DESCRIPTION) ?? ''),
     }));
+    const allowedLong = unavoidablyLongDescriptions();
     const seen = new Map<string, string>();
     for (const { name, text } of descriptions) {
       expect(text, name).not.toBe('');
-      expect(Array.from(graphemes.segment(text)).length, name).toBeLessThanOrEqual(
-        DESCRIPTION_MAX_CHARS,
-      );
+      const shortestLong = allowedLong.get(routeOf(name));
+      if (shortestLong === undefined) {
+        expect(graphemeCount(text), name).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+      } else {
+        expect(text, `${name} takes the shortest description`).toBe(shortestLong);
+      }
       expect(seen.get(text), `${name} repeats a description`).toBeUndefined();
       seen.set(text, name);
     }

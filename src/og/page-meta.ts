@@ -226,25 +226,34 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
   };
 }
 
-export function questionLabelMeta(
-  label: QuestionLabel,
-  category: Pick<CategoryAudit, 'nameKo'> | undefined,
-): PageMeta {
+/**
+ * A question page's description candidates, longest first. Each holds the whole question text, so
+ * a long enough text leaves every one over the search-result length; the page then takes the
+ * shortest rather than cut the question.
+ */
+export function questionDescriptionCandidates(label: QuestionLabel): string[] {
   const fact = questionRowCounts({
     pagesCited: label.pagesCited,
     disclosed: disclosedPages(label.rows),
     pairs: label.copiedPairs,
   });
+  return [
+    `「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
+    `「${label.questionText}」의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
+  ];
+}
+
+export function questionLabelMeta(
+  label: QuestionLabel,
+  category: Pick<CategoryAudit, 'nameKo'> | undefined,
+): PageMeta {
   const count = questionCount(label);
   const pairedSentences = label.answers
     .flatMap((answer) => answer.sentences)
     .filter((sentence) => sentence.pairIds.length > 0).length;
   return meta(
     questionLabelPath(label.questionSlug),
-    fitDescription([
-      `「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
-      `「${label.questionText}」의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
-    ]),
+    fitDescription(questionDescriptionCandidates(label)),
     {
       kicker: `${category === undefined ? '' : `${category.nameKo} 질문 · `}${koreanDate(label.week)} 주`,
       title: label.questionText,
@@ -380,7 +389,7 @@ export function changesMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
 /** The /changes/ description: the edition it compares, then as much of the page's lede as fits. */
 function changesDescription(editionLabel: string, summary: ChangesSummary): string {
   const changed = `질문 ${String(summary.questions)}개 중 ${String(summary.changed)}개에서 협찬·제휴 표시가 있는 인용 페이지나 답변이 바뀌었어요.`;
-  const direction = `표시 페이지가 늘어난 질문 ${String(summary.more)}개, 줄어든 질문 ${String(summary.fewer)}개예요.`;
+  const direction = `찾은 표시 페이지가 늘어난 질문 ${String(summary.more)}개, 줄어든 질문 ${String(summary.fewer)}개예요.`;
   return fitDescription([
     `${editionLabel}: ${changesLede(summary)} ${DERIVED_SUFFIX}`,
     `${editionLabel}: ${changed} ${direction} ${DERIVED_SUFFIX}`,
@@ -419,6 +428,10 @@ export function notFoundMeta(site: DerivedSite, audit: SiteAudit | undefined): P
   const editionLabel =
     audit === undefined ? site.manifest.editionLabel : editionLabelFor(audit.week);
   const questions = audit?.questions.length ?? 0;
+  const whereLead =
+    questions === 0
+      ? '이번 에디션의 성분표는 아직 없어요.'
+      : `질문 ${String(questions)}개의 성분표는 처음 화면에서 이름으로 찾을 수 있어요.`;
   return {
     ...meta(
       NOT_FOUND_ROUTE,
@@ -426,11 +439,8 @@ export function notFoundMeta(site: DerivedSite, audit: SiteAudit | undefined): P
       {
         kicker: SITE_NAME,
         title: NOT_FOUND_TITLE,
-        leads: [
-          '주소가 바뀌었거나 다루지 않는 질문이에요.',
-          `질문 ${String(questions)}개의 성분표는 처음 화면에서 이름으로 찾을 수 있어요.`,
-        ],
-        isDerived: false,
+        leads: ['주소가 바뀌었거나 없는 페이지예요.', whereLead],
+        isDerived: questions > 0,
         editionLabel,
       },
     ),
