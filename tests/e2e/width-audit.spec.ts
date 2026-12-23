@@ -6,13 +6,17 @@ import { expect, test, type Browser } from '@playwright/test';
  * Per-width measurement of the built site: horizontal overflow, standalone tap targets under 44 px
  * and text under 4.5:1 contrast, at six widths on five page kinds. It reads routes from dist/, so
  * it runs on the fixture build in CI and on a real-data build before the README table is updated.
- * With WIDTH_AUDIT_OUT set it also writes the measured table (JSON and Markdown) to that path.
+ * Targets are counted exactly as tests/e2e/tap-targets.spec.ts asserts them on phones, so the table
+ * and that test cannot disagree. With WIDTH_AUDIT_OUT set it also writes the measured table (JSON
+ * and Markdown) to that path.
  */
 
 const WIDTHS = [320, 360, 390, 768, 1024, 1440] as const;
 const HEIGHT = 900;
 const MIN_TARGET_PX = 44;
 const WCAG_MIN_TARGET_PX = 24;
+// Hit testing runs in quarter pixels; a box edge on a fractional pixel may lose up to half a pixel.
+const ROUNDING = 0.5;
 const MIN_CONTRAST = 4.5;
 const MATRIX_PROJECT = 'desktop-1280';
 const DIST = 'dist';
@@ -21,14 +25,17 @@ const SWEEP_TIMEOUT_MS = 600_000;
 
 interface SmallTarget {
   label: string;
-  width: number;
+  /** Hit height in px: the tap area found by hit testing down the middle of the target. */
   height: number;
 }
 
-interface PageMeasure {
+interface PageLook {
   overflowPx: number;
-  smallTargets: SmallTarget[];
   lowContrast: string[];
+}
+
+interface PageMeasure extends PageLook {
+  smallTargets: SmallTarget[];
 }
 
 interface WidthRow {
@@ -63,14 +70,11 @@ function auditedRoutes(): string[] {
 }
 
 /**
- * Runs in the page. A target is standalone unless it is an inline element sharing its line box
- * with other text (WCAG 2.5.8 inline exception). Its size is the hit area found by probing
- * elementFromPoint outwards from its centre, so a pseudo-element that enlarges the hit area counts.
- * Contrast composites colour and background (with ancestor opacity) up to the first opaque layer;
- * text over a background image is skipped because its contrast cannot be read from styles.
+ * Runs in the page. Contrast composites colour and background (with ancestor opacity) up to the
+ * first opaque layer; text over a background image is skipped because its contrast cannot be read
+ * from styles.
  */
-function measureInPage(args: { minTarget: number; minContrast: number }): PageMeasure {
-  const { minTarget, minContrast } = args;
+function measureLook(minContrast: number): PageLook {
   // Text hidden from assistive technology is decoration (an arrow between two editions), which
   // WCAG 1.4.3 exempts; `.sr` text is for screen readers only and never painted.
   type Rgba = [number, number, number, number];
@@ -108,65 +112,6 @@ function measureInPage(args: { minTarget: number; minContrast: number }): PageMe
 
   const overflowPx = document.documentElement.scrollWidth - document.documentElement.clientWidth;
 
-  const blockOf = (element: Element): Element => {
-    let node: Element | null = element.parentElement;
-    while (node !== null) {
-      const display = getComputedStyle(node).display;
-      if (display !== 'inline' && display !== 'contents') return node;
-      node = node.parentElement;
-    }
-    return document.body;
-  };
-  const isInline = (element: Element): boolean => {
-    if (!getComputedStyle(element).display.startsWith('inline')) return false;
-    const own = (element.textContent ?? '').replace(/\s+/g, '');
-    const block = (blockOf(element).textContent ?? '').replace(/\s+/g, '');
-    return block.length > own.length;
-  };
-  const reach = (element: Element, x: number, y: number, dx: number, dy: number): number => {
-    let distance = 0;
-    for (let step = 1; step <= minTarget; step += 1) {
-      const hit = document.elementFromPoint(x + dx * step, y + dy * step);
-      if (hit === null || !(hit === element || element.contains(hit) || hit.contains(element))) {
-        break;
-      }
-      distance = step;
-    }
-    return distance;
-  };
-  const selector =
-    'a[href], button, summary, input:not([type="hidden"]), select, textarea, [role="button"]';
-  const smallTargets: SmallTarget[] = [];
-  for (const element of document.querySelectorAll(selector)) {
-    if (!isShown(element) || isInline(element)) continue;
-    if (element.closest('[disabled], [aria-disabled="true"]') !== null) continue;
-    element.scrollIntoView({ block: 'center', inline: 'center' });
-    const box = element.getBoundingClientRect();
-    if (box.width === 0 || box.height === 0) continue;
-    // Still outside the viewport after scrolling: parked off-screen until focused (skip link).
-    if (box.bottom <= 0 || box.right <= 0 || box.top >= innerHeight || box.left >= innerWidth) {
-      continue;
-    }
-    const x = box.left + box.width / 2;
-    const y = box.top + box.height / 2;
-    const height = reach(element, x, y, 0, -1) + reach(element, x, y, 0, 1) + 1;
-    const width = reach(element, x, y, -1, 0) + reach(element, x, y, 1, 0) + 1;
-    // Probing steps a whole pixel, so the box itself is the floor; the probe only adds the area a
-    // pseudo-element lends. A target covered at its centre (by a sticky bar) keeps its own box.
-    const atCentre = document.elementFromPoint(x, y);
-    const covered = atCentre === null || !(atCentre === element || element.contains(atCentre));
-    const tall = covered ? box.height : Math.max(box.height, height);
-    const wide = covered ? box.width : Math.max(box.width, width);
-    if (tall < minTarget - 0.5 || wide < minTarget - 0.5) {
-      smallTargets.push({
-        label: describe(element),
-        width: Math.round(wide),
-        height: Math.round(tall),
-      });
-    }
-  }
-  window.scrollTo(0, 0);
-
   const lowContrast: string[] = [];
   const seen = new Set<Element>();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -196,7 +141,87 @@ function measureInPage(args: { minTarget: number; minContrast: number }): PageMe
     const ratio = ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
     if (ratio < minContrast) lowContrast.push(`${describe(parent)} ${ratio.toFixed(2)}`);
   }
-  return { overflowPx, smallTargets, lowContrast };
+  return { overflowPx, lowContrast };
+}
+
+/**
+ * Runs in the page: each visible standalone target under the minimum, with its hit height. The
+ * same rules as tests/e2e/tap-targets.spec.ts: every fold opened, a target exempt when its block
+ * has text of its own on the target's line (WCAG 2.5.8 inline exception), and the height measured
+ * by hit testing, so a padded row and a pseudo-element hit area count and a neighbour drawn over
+ * the target does not.
+ */
+function measureTargets(minTarget: number): SmallTarget[] {
+  const SELECTOR = 'a[href], button, summary, input, select, [role="button"]';
+  const PROBE_RANGE = 40;
+  const STEP = 0.25;
+  const isVisible = (el: Element): boolean => {
+    const rect = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return (
+      rect.width > 1 &&
+      rect.height > 1 &&
+      style.visibility !== 'hidden' &&
+      el.closest('[hidden], [aria-hidden="true"], .sr') === null
+    );
+  };
+  const blockOf = (el: Element): Element => {
+    let node: Element | null = el.parentElement;
+    while (node !== null) {
+      const display = getComputedStyle(node).display;
+      if (!display.startsWith('inline') && display !== 'contents') return node;
+      node = node.parentElement;
+    }
+    return document.body;
+  };
+  const sharesLineWithText = (el: Element): boolean => {
+    const rect = el.getBoundingClientRect();
+    const walker = document.createTreeWalker(blockOf(el), NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      if (el.contains(node) || (node.textContent ?? '').trim() === '') continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const line of range.getClientRects()) {
+        const overlap = Math.min(line.bottom, rect.bottom) - Math.max(line.top, rect.top);
+        if (overlap > line.height / 2) return true;
+      }
+    }
+    return false;
+  };
+  const hitHeight = (el: Element): number => {
+    // The skip link is drawn off-screen until a keyboard focuses it, so it is measured focused.
+    if (el instanceof HTMLElement && el.matches('.skip-link')) el.focus();
+    el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const rect = el.getBoundingClientRect();
+    const x = Math.min(Math.max(rect.left + rect.width / 2, 0), window.innerWidth - 1);
+    const middle = rect.top + rect.height / 2;
+    const hits = (y: number): boolean => {
+      const hit = document.elementFromPoint(x, y);
+      return hit !== null && (hit === el || el.contains(hit));
+    };
+    let top = middle;
+    while (top > middle - PROBE_RANGE && hits(top - STEP)) top -= STEP;
+    let bottom = middle;
+    while (bottom < middle + PROBE_RANGE && hits(bottom + STEP)) bottom += STEP;
+    const height = hits(middle) ? bottom - top + STEP : 0;
+    if (el instanceof HTMLElement) el.blur();
+    return height;
+  };
+  const describe = (el: Element): string => {
+    const label = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40);
+    const marks = [...el.classList].map((name) => `.${name}`).join('');
+    const parent = el.parentElement?.className ?? '';
+    return `${el.tagName.toLowerCase()}${marks} in .${parent} "${label}"`;
+  };
+  for (const fold of document.querySelectorAll('details')) fold.open = true;
+  const small = [...document.querySelectorAll(SELECTOR)]
+    .filter((el) => isVisible(el) && !sharesLineWithText(el))
+    .flatMap((el) => {
+      const height = hitHeight(el);
+      return height >= minTarget ? [] : [{ label: describe(el), height }];
+    });
+  window.scrollTo(0, 0);
+  return small;
 }
 
 async function measureWidth(browser: Browser, width: number, routes: string[]): Promise<WidthRow> {
@@ -209,10 +234,10 @@ async function measureWidth(browser: Browser, width: number, routes: string[]): 
   for (const route of routes) {
     const response = await page.goto(route);
     expect(response?.status(), route).toBe(200);
-    details[route] = await page.evaluate(measureInPage, {
-      minTarget: MIN_TARGET_PX,
-      minContrast: MIN_CONTRAST,
-    });
+    // Looks first, on the page as it loads; measuring targets opens every fold.
+    const look = await page.evaluate(measureLook, MIN_CONTRAST);
+    const smallTargets = await page.evaluate(measureTargets, MIN_TARGET_PX - ROUNDING);
+    details[route] = { ...look, smallTargets };
   }
   await context.close();
   const measures = Object.values(details);
@@ -222,10 +247,7 @@ async function measureWidth(browser: Browser, width: number, routes: string[]): 
     smallTargets: measures.reduce((sum, measure) => sum + measure.smallTargets.length, 0),
     tinyTargets: measures.reduce(
       (sum, measure) =>
-        sum +
-        measure.smallTargets.filter(
-          (target) => Math.min(target.width, target.height) < WCAG_MIN_TARGET_PX,
-        ).length,
+        sum + measure.smallTargets.filter((target) => target.height < WCAG_MIN_TARGET_PX).length,
       0,
     ),
     lowContrast: measures.reduce((sum, measure) => sum + measure.lowContrast.length, 0),
