@@ -1,40 +1,98 @@
 ---
-import BrandSearch from '../components/BrandSearch.astro';
-import { BRANDS_PATH, auditPath, exampleBrands, getSite } from '../components/site-data.ts';
+import { QUESTION_INDEX_ANCHOR, getAudit } from '../components/audit-data.ts';
+import { INDEX_LINK } from '../components/label-copy.ts';
+import { SEARCH_INDEX_PATH, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
 import { notFoundMeta } from '../og/page-meta.ts';
-
-const EXAMPLE_CHIPS = 6;
-const chips = exampleBrands(getSite(), EXAMPLE_CHIPS);
 ---
 
-<Base title="페이지를 찾을 수 없음" meta={notFoundMeta(getSite())} isUnaddressable>
+<Base title="페이지를 찾을 수 없음" meta={notFoundMeta(getSite(), getAudit())} isUnaddressable>
   <section class="not-found" aria-labelledby="not-found-title">
     <h1 id="not-found-title" class="question-title">
-      페이지를 찾을 수 없습니다
+      페이지를 찾을 수 없어요
     </h1>
     <p class="sub-headline">
-      주소가 바뀌었거나 분석 범위에 없는 브랜드입니다. 브랜드를 찾거나, 다루는 브랜드 목록이나 아래
-      예시에서 시작하세요.
+      주소가 바뀌었거나 다루지 않는 질문이에요. 질문이나 카테고리 이름으로 찾아보세요.
     </p>
-    <BrandSearch id="not-found-search" />
+    <form class="q-search" role="search" data-q-search data-index={SEARCH_INDEX_PATH} hidden>
+      <label for="q-search-input">질문 찾기</label>
+      <input
+        id="q-search-input"
+        type="search"
+        autocomplete="off"
+        placeholder="예: 매트리스, 카페"
+        data-q-search-input
+      />
+      <p class="q-search-status" data-q-search-status role="status"></p>
+      <ul class="q-search-results" data-q-search-results></ul>
+    </form>
     <p>
-      <a href={BRANDS_PATH} data-testid="not-found-brands">
-        다루는 브랜드 전체 보기
+      <a href={`/#${QUESTION_INDEX_ANCHOR}`} data-testid="not-found-index">
+        {INDEX_LINK} 보기
       </a>
     </p>
-    <ul class="chips not-found-chips">
-      {chips.map(({ brand, worklist }) => (
-        <li>
-          <a class="chip" href={auditPath(worklist)}>
-            {brand.name}
-            <span class="chip-category">{worklist.category.nameKo}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
     <p>
       <a href="/">처음 화면으로</a>
     </p>
   </section>
 </Base>
+
+<script>
+  import {
+    QuestionSearchIndexSchema,
+    searchQuestions,
+    type QuestionSearchIndex,
+  } from '../components/question-search.ts';
+
+  const form = document.querySelector<HTMLFormElement>('[data-q-search]');
+  const input = form?.querySelector<HTMLInputElement>('[data-q-search-input]');
+  const status = form?.querySelector<HTMLElement>('[data-q-search-status]');
+  const results = form?.querySelector<HTMLUListElement>('[data-q-search-results]');
+
+  function render(index: QuestionSearchIndex, query: string): void {
+    if (results == null || status == null) return;
+    const found = searchQuestions(index, query);
+    const items = [
+      ...found.categories.map((entry) => ({
+        text: `${entry.nameKo} (카테고리)`,
+        path: entry.path,
+      })),
+      ...found.questions.map((entry) => ({ text: entry.text, path: entry.path })),
+    ];
+    results.replaceChildren(
+      ...items.map((item) => {
+        const li = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = item.path;
+        link.textContent = item.text;
+        li.append(link);
+        return li;
+      }),
+    );
+    status.textContent =
+      query.trim() === ''
+        ? ''
+        : items.length === 0
+          ? '맞는 질문이 없어요.'
+          : `${String(items.length)}개 찾았어요.`;
+  }
+
+  if (form != null && input != null && status != null) {
+    form.hidden = false;
+    form.addEventListener('submit', (event) => event.preventDefault());
+    const path = form.dataset['index'] ?? '';
+    fetch(path)
+      .then((response) => {
+        if (!response.ok) throw new Error(`search index: HTTP ${String(response.status)}`);
+        return response.json();
+      })
+      .then((body: unknown) => {
+        const index = QuestionSearchIndexSchema.parse(body);
+        input.addEventListener('input', () => render(index, input.value));
+        render(index, input.value);
+      })
+      .catch(() => {
+        status.textContent = '질문 목록을 불러오지 못했어요. 아래 질문 목록에서 고르세요.';
+      });
+  }
+</script>

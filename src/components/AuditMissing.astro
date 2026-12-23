@@ -1,0 +1,9 @@
+---
+/* Shown where an audit block would be when the build has no audit for its edition. */
+import { NO_AUDIT_BODY, NO_AUDIT_TITLE } from './label-copy.ts';
+---
+
+<section class="block card audit-missing" aria-labelledby="audit-missing" data-audit-missing>
+  <h2 id="audit-missing">{NO_AUDIT_TITLE}</h2>
+  <p>{NO_AUDIT_BODY}</p>
+</section>

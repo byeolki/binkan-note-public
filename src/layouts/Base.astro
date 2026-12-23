@@ -2,8 +2,6 @@
 import '../styles/global.css';
 import {
   GENRANK_HOME,
-  LIMITS,
-  LIMITS_TITLE,
   SAMPLE_BANNER,
   STATUS_LINK,
   STATUS_TITLE,
@@ -12,7 +10,15 @@ import {
   staleBanner,
 } from '../components/copy.ts';
 import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
-import { ABOUT_PATH, BRANDS_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
+import { QUESTION_INDEX_ANCHOR } from '../components/audit-data.ts';
+import {
+  ABOUT_LINK,
+  INDEX_LINK,
+  LIMITS,
+  LIMITS_TITLE,
+  SITE_NAME,
+} from '../components/label-copy.ts';
+import { ABOUT_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
 import { OG_HEIGHT, OG_WIDTH, type PageMeta } from '../og/page-meta.ts';
 
 interface Props {
@@ -23,8 +29,8 @@ interface Props {
   meta: Pick<PageMeta, 'route' | 'description' | 'imagePath' | 'imageAlt'>;
 }
 
-const SITE_NAME = '빈칸노트';
 const { title, meta, isUnaddressable = false } = Astro.props;
+const INDEX_PATH = `/#${QUESTION_INDEX_ANCHOR}`;
 const { manifest } = getSite();
 const { provenance } = manifest;
 const pageTitle = title === '' ? SITE_NAME : `${title} | ${SITE_NAME}`;
@@ -95,11 +101,11 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     <header class="site-header">
       <div class="wrap site-header-inner">
         <a class="site-name" href="/">
-          빈칸노트
+          {SITE_NAME}
         </a>
         <nav class="site-nav" aria-label="사이트 메뉴">
-          <a href={BRANDS_PATH}>다루는 브랜드</a>
-          <a href={ABOUT_PATH}>계산 방법</a>
+          <a href={INDEX_PATH}>{INDEX_LINK}</a>
+          <a href={ABOUT_PATH}>{ABOUT_LINK}</a>
         </nav>
         <p class="edition-meta" data-testid="header-edition">
           출처:{' '}
@@ -116,7 +122,11 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     </main>
     <aside class="wrap limits" aria-labelledby="limits-title" data-testid="limits">
       <h2 id="limits-title">{LIMITS_TITLE}</h2>
-      <p>{LIMITS.join(' ')}</p>
+      <ul>
+        {LIMITS.map((line) => (
+          <li>{line}</li>
+        ))}
+      </ul>
     </aside>
     <footer class="site-footer" data-testid="provenance">
       <div class="wrap footer-row">
@@ -167,8 +177,8 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
           </ul>
         </details>
         <nav class="footer-nav" aria-label="바닥글 메뉴">
-          <a href={BRANDS_PATH}>다루는 브랜드</a>
-          <a href={ABOUT_PATH}>계산 방법</a>
+          <a href={INDEX_PATH}>{INDEX_LINK}</a>
+          <a href={ABOUT_PATH}>{ABOUT_LINK}</a>
           <a href={STATUS_PATH}>{STATUS_TITLE}</a>
         </nav>
       </div>

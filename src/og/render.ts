@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import satori from 'satori';
-import { OG_HEIGHT, OG_WIDTH, type OgCard } from './page-meta.ts';
+import { OG_HEIGHT, OG_WIDTH, type OgCard, type OgLabelRow } from './page-meta.ts';
 
 // The site's own palette (src/styles/global.css): paper, sheet, ink, body and the accent pair.
 const PAPER = '#f2f4f6';
@@ -19,7 +19,7 @@ const ACCENT_SOFT = '#e8f1fe';
 const FONT_FAMILY = 'Pretendard';
 // Read from the project root, as site-data.ts reads config/: the build bundles this module elsewhere.
 const FONT_DIR = 'src/og/fonts';
-const SITE_NAME = '빈칸노트';
+const SITE_NAME = '협찬 성분표';
 const DERIVED_LABEL = '수치는 자체 계산';
 const TITLE_MAX_CHARS = 64;
 const FACT_MAX_CHARS = 90;
@@ -69,8 +69,33 @@ function box(style: Record<string, string | number>, children: (Node | string)[]
   return { type: 'div', props: { style: { display: 'flex', ...style }, children } };
 }
 
+const LABEL_ROW_MAX_CHARS = 44;
+const RULE = '#e5e8eb';
+
+/** The ingredient label as rows of text and count, the share image of a question (Task 4). */
+function labelTable(rows: readonly OgLabelRow[]): Node {
+  return box(
+    { flexDirection: 'column', borderTop: `3px solid ${INK}`, fontSize: 22, color: INK },
+    rows.map((row) =>
+      box(
+        {
+          justifyContent: 'space-between',
+          gap: 24,
+          padding: '5px 0',
+          borderBottom: `1px solid ${RULE}`,
+        },
+        [
+          box({ fontWeight: 400 }, clip(row.text, LABEL_ROW_MAX_CHARS)),
+          box({ fontWeight: 700 }, row.value),
+        ],
+      ),
+    ),
+  );
+}
+
 /** The card as a satori element tree; exported for tests that check its text without drawing. */
 export function cardTree(card: OgCard): Node {
+  if (card.rows !== undefined) return labelCardTree(card, card.rows);
   const title = clip(card.title, TITLE_MAX_CHARS);
   return box(
     {
@@ -126,6 +151,52 @@ export function cardTree(card: OgCard): Node {
           box({ justifyContent: 'space-between', fontSize: 24, color: BODY }, [
             box({ fontWeight: 700 }, `출처: GenRank.com · ${card.editionLabel}`),
             card.isDerived ? box({ fontWeight: 400 }, DERIVED_LABEL) : box({}, ''),
+          ]),
+        ],
+      ),
+    ],
+  );
+}
+
+const LABEL_TITLE_MAX_CHARS = 40;
+
+function labelCardTree(card: OgCard, rows: readonly OgLabelRow[]): Node {
+  return box(
+    {
+      width: OG_WIDTH,
+      height: OG_HEIGHT,
+      boxSizing: 'border-box',
+      padding: 40,
+      backgroundColor: PAPER,
+      fontFamily: FONT_FAMILY,
+      wordBreak: 'keep-all',
+    },
+    [
+      box(
+        {
+          flex: 1,
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: '36px 52px',
+          borderRadius: 40,
+          backgroundColor: SHEET,
+          color: INK,
+        },
+        [
+          box({ flexDirection: 'column', gap: 10 }, [
+            box({ alignItems: 'center', gap: 18, fontSize: 24 }, [
+              box({ color: ACCENT_INK, fontWeight: 700 }, SITE_NAME),
+              box({ color: BODY, fontWeight: 400 }, clip(card.kicker, 48)),
+            ]),
+            box(
+              { fontSize: 40, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.02em' },
+              clip(card.title, LABEL_TITLE_MAX_CHARS),
+            ),
+          ]),
+          labelTable(rows),
+          box({ justifyContent: 'space-between', fontSize: 20, color: BODY }, [
+            box({ fontWeight: 700 }, `출처: GenRank.com · ${card.editionLabel}`),
+            box({ fontWeight: 400 }, `${DERIVED_LABEL} · 이미지는 읽지 않아 최소`),
           ]),
         ],
       ),

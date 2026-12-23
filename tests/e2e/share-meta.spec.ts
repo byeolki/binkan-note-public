@@ -73,7 +73,7 @@ test.describe('share previews @data-smoke', () => {
         expect(tagValue(html, selector), `${name} ${selector}`).toBeTruthy();
       }
       expect(tagValue(html, 'meta[property="og:locale"]'), name).toBe('ko_KR');
-      expect(tagValue(html, 'meta[property="og:site_name"]'), name).toBe('빈칸노트');
+      expect(tagValue(html, 'meta[property="og:site_name"]'), name).toBe('협찬 성분표');
       expect(tagValue(html, 'meta[name="twitter:card"]'), name).toBe('summary_large_image');
       expect(tagValue(html, 'meta[property="og:image:width"]'), name).toBe(String(OG_WIDTH));
       expect(tagValue(html, 'meta[property="og:image:height"]'), name).toBe(String(OG_HEIGHT));
@@ -107,8 +107,8 @@ test.describe('share previews @data-smoke', () => {
     }
   });
 
-  test('audit and question pages each get their own card and description', () => {
-    const dataPages = pages.filter(({ name }) => name.startsWith('b/'));
+  test('question, category and brand pages each get their own card and description', () => {
+    const dataPages = pages.filter(({ name }) => /^[qcb]\//.test(name));
     expect(dataPages.length).toBeGreaterThan(0);
     const images = dataPages.map(({ html }) => tagValue(html, 'meta[property="og:image"]'));
     const descriptions = dataPages.map(({ html }) => tagValue(html, 'meta[name="description"]'));

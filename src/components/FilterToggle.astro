@@ -1,0 +1,66 @@
+---
+/*
+ * The "협찬 빼고 보기" control. It states its effect before use; with JavaScript off the button
+ * stays hidden and the page already shows every sentence with its evidence marks. Not rendered at
+ * all when it would hide nothing (plan review M1).
+ */
+import type { ToggleEffect } from '@contracts/types.ts';
+import { NO_TOGGLE_LINE, SELF_MARK, TOGGLE_LABEL, toggleEffectLine } from './label-copy.ts';
+
+interface Props {
+  effect: ToggleEffect;
+}
+
+const { effect } = Astro.props;
+const isUseful = effect.sentences + effect.answers + effect.pages > 0;
+---
+
+{isUseful ? (
+  <div class="filter" data-filter-control>
+    <p class="filter-effect" id="filter-effect">
+      {toggleEffectLine(effect)}
+    </p>
+    <button
+      type="button"
+      class="btn filter-button"
+      aria-pressed="false"
+      aria-describedby="filter-effect"
+      data-filter-toggle
+      hidden
+    >
+      {TOGGLE_LABEL}
+    </button>
+    <p class="filter-note">
+      가린 문장은 지우지 않고 줄을 그어 이유와 함께 보여 줘요 ({SELF_MARK}).
+    </p>
+  </div>
+) : (
+  <p class="filter-none" data-filter-none>
+    {NO_TOGGLE_LINE}
+  </p>
+)}
+
+<script>
+  function setFilter(button: HTMLButtonElement, isOn: boolean): void {
+    button.setAttribute('aria-pressed', String(isOn));
+    const root = document.querySelector<HTMLElement>('[data-filter-root]');
+    if (isOn) root?.setAttribute('data-filter', 'on');
+    else root?.removeAttribute('data-filter');
+    for (const reason of document.querySelectorAll<HTMLElement>('[data-strike-reason]')) {
+      reason.hidden = !isOn;
+    }
+    for (const group of document.querySelectorAll<HTMLElement>('[data-disclosed-group]')) {
+      group.hidden = isOn;
+    }
+    for (const note of document.querySelectorAll<HTMLElement>('[data-folded-note]')) {
+      note.hidden = !isOn;
+    }
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-filter-toggle]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      setFilter(button, button.getAttribute('aria-pressed') !== 'true');
+    });
+  }
+</script>

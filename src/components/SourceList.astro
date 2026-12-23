@@ -1,0 +1,98 @@
+---
+/*
+ * The cited pages of a question, grouped by label class. Pages without a text label come first
+ * (Decision 6), banner-image candidates after them; the disclosed group is what the toggle folds.
+ */
+import {
+  AUDIT_LABEL_TEXT_KO,
+  BANNER_IMAGE_CANDIDATE_TEXT_KO,
+  NO_TEXT_LABEL_GROUP_TEXT_KO,
+  type QuestionLabel,
+  type Surface,
+} from '@contracts/types.ts';
+import AuditSourceLine from './AuditSourceLine.astro';
+import SourceItem from './SourceItem.astro';
+import { sourceGroups } from './audit-data.ts';
+import { IMAGE_LIMIT, SOURCES_TITLE, foldedPagesLine } from './label-copy.ts';
+
+interface Props {
+  label: QuestionLabel;
+  surfaces: readonly Surface[];
+}
+
+const { label, surfaces } = Astro.props;
+const groups = sourceGroups(label);
+const hasNoText = groups.noTextLabel.length + groups.bannerCandidates.length > 0;
+---
+
+<section class="block" aria-labelledby="sources-title" data-block="sources">
+  <div class="block-head">
+    <h2 id="sources-title">
+      {SOURCES_TITLE} {label.pagesCited}개
+    </h2>
+    <p class="block-sub">{IMAGE_LIMIT}</p>
+  </div>
+  {hasNoText && (
+    <section class="source-group" aria-labelledby="group-no-text" data-source-group="no_text_label">
+      <h3 id="group-no-text">
+        {NO_TEXT_LABEL_GROUP_TEXT_KO} {groups.noTextLabel.length + groups.bannerCandidates.length}개
+      </h3>
+      {groups.noTextLabel.length > 0 && (
+        <ul class="sources">
+          {groups.noTextLabel.map((source) => (
+            <SourceItem label={label} source={source} surfaces={surfaces} />
+          ))}
+        </ul>
+      )}
+      {groups.bannerCandidates.length > 0 && (
+        <>
+          <h4 class="source-subhead">{BANNER_IMAGE_CANDIDATE_TEXT_KO}</h4>
+          <ul class="sources">
+            {groups.bannerCandidates.map((source) => (
+              <SourceItem label={label} source={source} surfaces={surfaces} />
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )}
+  {groups.disclosed.length > 0 && (
+    <>
+      <p class="folded-note" data-folded-note hidden>
+        {foldedPagesLine(groups.disclosed.length)}
+      </p>
+      <section
+        class="source-group"
+        aria-labelledby="group-disclosed"
+        data-source-group="disclosed"
+        data-disclosed-group
+      >
+        <h3 id="group-disclosed">
+          {AUDIT_LABEL_TEXT_KO.disclosed} {groups.disclosed.length}개
+        </h3>
+        <ul class="sources">
+          {groups.disclosed.map((source) => (
+            <SourceItem label={label} source={source} surfaces={surfaces} />
+          ))}
+        </ul>
+      </section>
+    </>
+  )}
+  {groups.rest.map((group) => (
+    <section
+      class="source-group"
+      aria-labelledby={`group-${group.labelClass}`}
+      data-source-group={group.labelClass}
+    >
+      <h3 id={`group-${group.labelClass}`}>
+        {AUDIT_LABEL_TEXT_KO[group.labelClass]} {group.sources.length}개
+      </h3>
+      <ul class="sources">
+        {group.sources.map((source) => (
+          <SourceItem label={label} source={source} surfaces={surfaces} />
+        ))}
+      </ul>
+    </section>
+  ))}
+  <AuditSourceLine week={label.week} href={label.genrankUrl} />
+</section>

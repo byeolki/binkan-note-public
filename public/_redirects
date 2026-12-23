@@ -1,0 +1,7 @@
+# Routes of the earlier brand checklist pages, kept working after the move to question labels.
+/brands /#questions 301
+/brands/ /#questions 301
+/b/:entity/:category/actions /b/:entity/:category/ 301
+/b/:entity/:category/actions/ /b/:entity/:category/ 301
+/b/:entity/:category/q/:slug /q/:slug/ 301
+/b/:entity/:category/q/:slug/ /q/:slug/ 301
