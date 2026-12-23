@@ -38,7 +38,7 @@ const SENTENCE = {
   trial: '100일 체험 기간 동안 써 보고 맞지 않으면 무료로 반품할 수 있습니다.',
   queen: '퀸 사이즈는 보통 가로 150센티미터, 세로 200센티미터입니다.',
 };
-const TOLD = '일부 글은 쿠팡 파트너스 링크를 담고 있습니다.';
+const MENTION = '일부 글은 쿠팡 파트너스 링크를 담고 있습니다.';
 const PAGE_SENTENCE = {
   spring: '독립 스프링 구조라서 옆 사람이 뒤척여도 진동이 거의 전해지지 않아요.',
   foam: '메모리폼 상단층이 몸의 굴곡을 따라 눌리면서 허리 부담을 줄여 줍니다.',
@@ -54,7 +54,8 @@ function cite(...urls: string[]) {
  * qa: a pair on a disclosed page strikes one sentence. qb: every cited page is disclosed, so the
  * whole answer is struck. qc: affiliate link, banner image and a pair on a page without a label,
  * so nothing is struck. qd (cafes): one answer cites a disclosed page, one cites nothing. The
- * telling sentence `TOLD` sits in a qb answer citing a disclosed page and in a qc answer citing none.
+ * sentence `MENTION` (it holds 파트너스) sits in a qb answer citing a disclosed page and in a qc
+ * answer citing none.
  */
 function latestAnswers(slug: string): AnswerSpec[] | null {
   switch (slug) {
@@ -79,7 +80,7 @@ function latestAnswers(slug: string): AnswerSpec[] | null {
         {
           model: S2,
           entities: [],
-          text: `두 제품을 비교해 보세요. ${TOLD}`,
+          text: `두 제품을 비교해 보세요. ${MENTION}`,
           citations: cite(URL_BANNER, URL_PLAIN),
         },
       ];
@@ -88,7 +89,7 @@ function latestAnswers(slug: string): AnswerSpec[] | null {
         {
           model: S1,
           entities: [],
-          text: `최저가를 비교해 보세요. ${TOLD}`,
+          text: `최저가를 비교해 보세요. ${MENTION}`,
           citations: cite(URL_LINK, URL_IMAGE),
         },
         { model: S3, entities: [], text: SENTENCE.queen, citations: cite(URL_PLAIN) },
@@ -334,21 +335,23 @@ describe('buildSiteAudit', () => {
     expect(categories.map((category) => category.categoryKey)).toEqual([MATTRESS, CAFES]);
   });
 
-  it('quotes a telling sentence only on answers citing a disclosed page, and counts them', () => {
+  it('lists word mentions only on answers citing a disclosed page, and counts the silent ones', () => {
     const site = build();
-    expect(answer(label(site, 'qb'), S2).disclosureTold).toEqual({ sentenceIndex: 1, quote: TOLD });
-    expect(answer(label(site, 'qb'), S1).disclosureTold).toBeNull();
-    expect(answer(label(site, 'qc'), S1).disclosureTold).toBeNull();
+    expect(answer(label(site, 'qb'), S2).disclosureWordMentions).toEqual([
+      { sentenceIndex: 1, word: '파트너스', quote: MENTION },
+    ]);
+    expect(answer(label(site, 'qb'), S1).disclosureWordMentions).toEqual([]);
+    expect(answer(label(site, 'qc'), S1).disclosureWordMentions).toBeNull();
     const { headline, categories } = site;
-    expect(headline.answersTellingDisclosure).toEqual({ k: 1, n: 4 });
-    expect(headline.answersTellingDisclosureBySurface).toEqual([
-      { surfaceId: S1, count: { k: 0, n: 3 } },
-      { surfaceId: S2, count: { k: 1, n: 1 } },
+    expect(headline.answersSilentOnDisclosure).toEqual({ k: 3, n: 4 });
+    expect(headline.answersSilentOnDisclosureBySurface).toEqual([
+      { surfaceId: S1, count: { k: 3, n: 3 } },
+      { surfaceId: S2, count: { k: 0, n: 1 } },
       { surfaceId: S3, count: { k: 0, n: 0 } },
     ]);
-    expect(categories.map((category) => category.answersTellingDisclosure)).toEqual([
-      { k: 1, n: 3 },
-      { k: 0, n: 1 },
+    expect(categories.map((category) => category.answersSilentOnDisclosure)).toEqual([
+      { k: 2, n: 3 },
+      { k: 1, n: 1 },
     ]);
   });
 

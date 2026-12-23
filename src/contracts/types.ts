@@ -676,12 +676,13 @@ export interface AnswerStrike {
   pages: number;
 }
 /**
- * The answer's own sentence telling the reader that its sources are sponsored, affiliate or
- * advertising, found by a strict phrase rule (our calculation; it can miss a paraphrase).
- * `quote` is `sentences[sentenceIndex].text`, the first such sentence.
+ * One listed disclosure word in one answer sentence, found by plain word matching (our
+ * calculation): any occurrence counts, whatever the sentence means. `quote` is
+ * `sentences[sentenceIndex].text`.
  */
-export interface DisclosureTold {
+export interface DisclosureWordMention {
   sentenceIndex: number;
+  word: string;
   quote: string;
 }
 /** One AI surface's answer to the question in the label's week, sentence by sentence. */
@@ -694,10 +695,11 @@ export interface AnswerView {
   citedUrls: string[];
   strike: AnswerStrike | null;
   /**
-   * Set only when the answer cites a `disclosed` page and one of its sentences tells; null when it
-   * cites no `disclosed` page or no sentence tells.
+   * Every listed disclosure word in the answer, by sentence then list order, when the answer cites
+   * a `disclosed` page (empty when it uses none of the words); null when it cites no `disclosed`
+   * page.
    */
-  disclosureTold: DisclosureTold | null;
+  disclosureWordMentions: DisclosureWordMention[] | null;
 }
 /** One cited page as the question page lists it, with what was found on it. */
 export interface AuditSource {
@@ -868,10 +870,11 @@ export interface CategoryAudit {
   rows: LabelRow[];
   answersCitingDisclosed: Count;
   /**
-   * k = answers whose `disclosureTold` is set, n = answers citing a `disclosed` page
-   * (`answersCitingDisclosed.k`). k is a lower bound: the phrase rule can miss a paraphrase.
+   * k = answers citing a `disclosed` page whose `disclosureWordMentions` is empty, n = answers
+   * citing a `disclosed` page (`answersCitingDisclosed.k`). Any occurrence of a listed word counts
+   * as a mention, so k is a lower bound of the answers that say nothing about paid sources.
    */
-  answersTellingDisclosure: Count;
+  answersSilentOnDisclosure: Count;
   blogCommunityDisclosed: Count;
   copiedPairs: number;
   /** k = flagged brand entries (`allNamingPagesDisclosedOrOwn`), n = brand entries (per question). */
@@ -894,13 +897,13 @@ export interface HeadlinePrevious {
 export interface Headline {
   week: WeekStart;
   answersCitingDisclosed: Count;
-  /** Summed over the categories' `answersTellingDisclosure`. */
-  answersTellingDisclosure: Count;
+  /** Summed over the categories' `answersSilentOnDisclosure`. */
+  answersSilentOnDisclosure: Count;
   /**
-   * `answersTellingDisclosure` per surface, every surface in panel order; the counts sum to the
+   * `answersSilentOnDisclosure` per surface, every surface in panel order; the counts sum to the
    * total. Measured counts, not a ranking.
    */
-  answersTellingDisclosureBySurface: { surfaceId: SurfaceId; count: Count }[];
+  answersSilentOnDisclosureBySurface: { surfaceId: SurfaceId; count: Count }[];
   byCategory: { categoryKey: string; nameKo: string; purchase: boolean; count: Count }[];
   copiedPairs: { total: number; bySurface: { surfaceId: SurfaceId; pairs: number }[] };
   previous: HeadlinePrevious | null;

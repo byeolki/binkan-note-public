@@ -11038,15 +11038,15 @@
         "k": 3,
         "n": 24
       },
-      "answersTellingDisclosure": {
-        "k": 1,
+      "answersSilentOnDisclosure": {
+        "k": 2,
         "n": 3
       },
-      "answersTellingDisclosureBySurface": [
+      "answersSilentOnDisclosureBySurface": [
         {
           "surfaceId": "openai/gpt",
           "count": {
-            "k": 0,
+            "k": 2,
             "n": 2
           }
         },
@@ -11067,7 +11067,7 @@
         {
           "surfaceId": "google/gemini-new",
           "count": {
-            "k": 1,
+            "k": 0,
             "n": 1
           }
         },
@@ -11229,8 +11229,8 @@
           "k": 3,
           "n": 6
         },
-        "answersTellingDisclosure": {
-          "k": 1,
+        "answersSilentOnDisclosure": {
+          "k": 2,
           "n": 3
         },
         "blogCommunityDisclosed": {
@@ -11280,7 +11280,7 @@
           "k": 0,
           "n": 18
         },
-        "answersTellingDisclosure": {
+        "answersSilentOnDisclosure": {
           "k": 0,
           "n": 0
         },
@@ -11331,7 +11331,7 @@
           "k": 0,
           "n": 0
         },
-        "answersTellingDisclosure": {
+        "answersSilentOnDisclosure": {
           "k": 0,
           "n": 0
         },
@@ -11468,7 +11468,7 @@
               "kind": "all_cited_disclosed",
               "pages": 2
             },
-            "disclosureTold": null
+            "disclosureWordMentions": []
           },
           {
             "surfaceId": "google/gemini-new",
@@ -11507,10 +11507,18 @@
               "https://blog.naver.com/sample-diary/224000000003"
             ],
             "strike": null,
-            "disclosureTold": {
-              "sentenceIndex": 4,
-              "quote": "일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다."
-            }
+            "disclosureWordMentions": [
+              {
+                "sentenceIndex": 4,
+                "word": "광고",
+                "quote": "일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다."
+              },
+              {
+                "sentenceIndex": 4,
+                "word": "파트너스",
+                "quote": "일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다."
+              }
+            ]
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -11530,7 +11538,7 @@
               "https://mattress-review.example/best-hybrid"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -11545,7 +11553,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
@@ -11902,7 +11910,7 @@
               "https://blog.naver.com/sample-posture/224000000006"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": []
           },
           {
             "surfaceId": "anthropic/claude",
@@ -11917,7 +11925,7 @@
             ],
             "citedUrls": ["https://blog.naver.com/sample-posture/224000000006"],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
@@ -12109,7 +12117,7 @@
               "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
@@ -12254,7 +12262,7 @@
               "https://gureum.example/menu"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -12278,7 +12286,7 @@
               "https://place.naver.com/restaurant/111"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -12302,7 +12310,7 @@
               "https://unknown.example/page"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -12325,7 +12333,7 @@
               "https://lead-coffee.example/about"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -12345,7 +12353,7 @@
             ],
             "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -12365,7 +12373,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
@@ -12757,7 +12765,7 @@
               "https://gureum.example/menu"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -12781,7 +12789,7 @@
               "https://place.naver.com/restaurant/111"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -12810,7 +12818,7 @@
               "https://unknown.example/page"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -12833,7 +12841,7 @@
               "https://lead-coffee.example/about"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -12853,7 +12861,7 @@
             ],
             "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -12873,7 +12881,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
@@ -13265,7 +13273,7 @@
               "https://gureum.example/menu"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -13289,7 +13297,7 @@
               "https://place.naver.com/restaurant/111"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -13313,7 +13321,7 @@
               "https://unknown.example/page"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -13336,7 +13344,7 @@
               "https://lead-coffee.example/about"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -13356,7 +13364,7 @@
             ],
             "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -13376,7 +13384,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
@@ -13818,7 +13826,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -13842,7 +13850,7 @@
               "https://place.naver.com/restaurant/111"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -13857,7 +13865,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -13880,7 +13888,7 @@
               "https://lead-coffee.example/about"
             ],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -13900,7 +13908,7 @@
             ],
             "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -13920,7 +13928,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
@@ -14217,7 +14225,7 @@
             "sentences": [],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -14226,7 +14234,7 @@
             "sentences": [],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -14235,7 +14243,7 @@
             "sentences": [],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -14244,7 +14252,7 @@
             "sentences": [],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -14253,7 +14261,7 @@
             "sentences": [],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -14262,7 +14270,7 @@
             "sentences": [],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [],
@@ -14420,7 +14428,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -14435,7 +14443,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -14450,7 +14458,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -14465,7 +14473,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -14480,7 +14488,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -14495,7 +14503,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [],
@@ -14653,7 +14661,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -14668,7 +14676,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -14683,7 +14691,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -14698,7 +14706,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -14713,7 +14721,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -14728,7 +14736,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [],
@@ -14886,7 +14894,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -14901,7 +14909,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -14916,7 +14924,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -14931,7 +14939,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -14946,7 +14954,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -14961,7 +14969,7 @@
             ],
             "citedUrls": [],
             "strike": null,
-            "disclosureTold": null
+            "disclosureWordMentions": null
           }
         ],
         "sources": [],

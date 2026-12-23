@@ -96,20 +96,19 @@ export function brandsWithoutHosts(site: DerivedSite, brandHosts: BrandHostMap):
 }
 
 /**
- * One line per answer whose `disclosureTold` is set, naming the question, surface and sentence,
- * so every unattended refresh logs the sentences behind the told count and a misfire of the
- * phrase rule shows up in the run log.
+ * One line per disclosure word mention, naming the word, question, surface and sentence, so every
+ * refresh logs the sentences that keep an answer out of the silent count and a reader of the run
+ * log can see what each mention says.
  */
-export function disclosureTellLines(audit: SiteAudit | undefined): string[] {
+export function disclosureWordLines(audit: SiteAudit | undefined): string[] {
   if (audit === undefined) return [];
   return audit.questions.flatMap((question) =>
-    question.answers.flatMap((answer) => {
-      const told = answer.disclosureTold;
-      if (told === null) return [];
-      return [
-        `answer tells a paid source (${question.questionSlug}, ${answer.surfaceId}, sentence ${String(told.sentenceIndex)}): ${told.quote}`,
-      ];
-    }),
+    question.answers.flatMap((answer) =>
+      (answer.disclosureWordMentions ?? []).map(
+        (mention) =>
+          `answer mentions '${mention.word}' (${question.questionSlug}, ${answer.surfaceId}, sentence ${String(mention.sentenceIndex)}): ${mention.quote}`,
+      ),
+    ),
   );
 }
 
@@ -198,7 +197,7 @@ export function runDerive(argv: readonly string[]): DeriveRun {
   if (missingHosts.length > 0) {
     warnings.push(`covered brands without a brand-hosts entry: ${missingHosts.join(', ')}`);
   }
-  warnings.push(...disclosureTellLines(valid.audit));
+  warnings.push(...disclosureWordLines(valid.audit));
   const out =
     options.out ?? join(options.dataDir, DERIVED_DIR, valid.manifest.latestWeek, SITE_FILE);
   mkdirSync(dirname(out), { recursive: true });

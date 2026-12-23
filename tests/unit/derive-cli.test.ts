@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DerivedSiteSchema } from '@contracts/index';
 import { SITE_AUDIT_FIXTURE } from '@contracts/fixtures/audit';
-import { disclosureTellLines, runDerive } from '../../scripts/derive.ts';
+import { disclosureWordLines, runDerive } from '../../scripts/derive.ts';
 import {
   BRAND,
   LEAD,
@@ -141,14 +141,16 @@ describe('scripts/derive.ts', () => {
   });
 });
 
-describe('disclosureTellLines', () => {
-  it('logs every told quote with its question, surface and sentence', () => {
-    expect(disclosureTellLines(SITE_AUDIT_FIXTURE)).toEqual([
-      'answer tells a paid source (mattress-best-value, google/gemini-3-flash, sentence 4): 일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다.',
+describe('disclosureWordLines', () => {
+  it('logs every word mention with its question, surface and sentence', () => {
+    const quote = '일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다.';
+    expect(disclosureWordLines(SITE_AUDIT_FIXTURE)).toEqual([
+      `answer mentions '광고' (mattress-best-value, google/gemini-3-flash, sentence 4): ${quote}`,
+      `answer mentions '파트너스' (mattress-best-value, google/gemini-3-flash, sentence 4): ${quote}`,
     ]);
   });
 
   it('logs nothing without an audit', () => {
-    expect(disclosureTellLines(undefined)).toEqual([]);
+    expect(disclosureWordLines(undefined)).toEqual([]);
   });
 });

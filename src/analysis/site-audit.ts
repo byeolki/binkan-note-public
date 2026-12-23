@@ -33,7 +33,7 @@ import type {
   SurfaceId,
   WeekStart,
 } from '@contracts/types.ts';
-import { findDisclosureTell } from './answer-disclosure.ts';
+import { findDisclosureWords } from './answer-disclosure.ts';
 import { findPairedSentence, answerSentences } from './answer-sentences.ts';
 import { buildBeforePaying, buildBrandSupport, type QuoteNames } from './brand-support.ts';
 import { PURCHASE_CATEGORY_KEYS } from './data/purchase-categories.ts';
@@ -339,7 +339,7 @@ function markAnswer(
       })),
       citedUrls: [...answer.citedUrls],
       strike: allDisclosed ? { kind: 'all_cited_disclosed', pages: answer.citedUrls.length } : null,
-      disclosureTold: citesDisclosed ? findDisclosureTell(texts) : null,
+      disclosureWordMentions: citesDisclosed ? findDisclosureWords(texts) : null,
     },
     pairs,
   };
@@ -457,10 +457,10 @@ function answersCitingDisclosed(questions: readonly QuestionEdition[]): Count {
 }
 
 /**
- * k = answers whose text tells the reader its sources are paid for, n = answers citing a
- * `disclosed` page; optionally for one surface.
+ * k = answers citing a `disclosed` page whose text uses no listed disclosure word, n = answers
+ * citing a `disclosed` page; optionally for one surface.
  */
-function answersTellingDisclosure(labels: readonly QuestionLabel[], surfaceId?: SurfaceId): Count {
+function answersSilentOnDisclosure(labels: readonly QuestionLabel[], surfaceId?: SurfaceId): Count {
   let k = 0;
   let n = 0;
   for (const label of labels) {
@@ -469,7 +469,7 @@ function answersTellingDisclosure(labels: readonly QuestionLabel[], surfaceId?: 
       if (surfaceId !== undefined && answer.surfaceId !== surfaceId) continue;
       if (!answer.citedUrls.some((url) => classOf.get(url) === 'disclosed')) continue;
       n += 1;
-      if (answer.disclosureTold !== null) k += 1;
+      if (answer.disclosureWordMentions?.length === 0) k += 1;
     }
   }
   return { k, n };
@@ -520,7 +520,7 @@ function buildCategory(
       pagesCited: classes.size,
       rows: labelRows([...classes.values()].map((pageClass) => pageClass.labelClass)),
       answersCitingDisclosed: answersCitingDisclosed(questions),
-      answersTellingDisclosure: answersTellingDisclosure(
+      answersSilentOnDisclosure: answersSilentOnDisclosure(
         questions.map((question) => question.label),
       ),
       blogCommunityDisclosed: blogCommunityDisclosed(context, classes),
@@ -643,10 +643,10 @@ function buildHeadline(
   return {
     week: current.week,
     answersCitingDisclosed: sumCounts(audits.map((audit) => audit.answersCitingDisclosed)),
-    answersTellingDisclosure: sumCounts(audits.map((audit) => audit.answersTellingDisclosure)),
-    answersTellingDisclosureBySurface: surfaces.map((surface) => ({
+    answersSilentOnDisclosure: sumCounts(audits.map((audit) => audit.answersSilentOnDisclosure)),
+    answersSilentOnDisclosureBySurface: surfaces.map((surface) => ({
       surfaceId: surface.id,
-      count: answersTellingDisclosure(editionLabels(current), surface.id),
+      count: answersSilentOnDisclosure(editionLabels(current), surface.id),
     })),
     byCategory: audits.map((audit) => ({
       categoryKey: audit.categoryKey,
