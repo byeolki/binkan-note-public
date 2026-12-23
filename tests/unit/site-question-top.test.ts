@@ -70,7 +70,8 @@ describe("the '협찬 빼고 보기' step", () => {
 
   it('only folds pages when nothing is struck, and says no sentence is struck', () => {
     const copy = toggleStepCopy({ sentences: 0, answers: 0, pages: 3 });
-    expect(copy.what).toContain('표시가 있는 3곳을 접고');
+    expect(copy.what).toContain('이 질문의 인용 페이지 가운데 협찬·제휴 표시가 있는 3곳을');
+    expect(copy.what).not.toContain('답변마다');
     expect(copy.what).toContain('줄을 긋는 문장이 없어요');
     expect(copy.off).toBe('꺼짐 · 켜면 아래 인용 페이지 목록에서 표시가 있는 3곳이 접혀요');
     expect(copy.on).toBe('켜짐 · 아래 인용 페이지 목록에서 표시가 있는 3곳을 접었어요');

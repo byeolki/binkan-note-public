@@ -130,7 +130,7 @@ function mountCleanFilter(): void {
     setText(
       said,
       isOn
-        ? `답변마다 인용한 페이지 목록에서 표시를 찾지 못한 ${String(keep.size)}곳만 남기고 ${String(hidden)}줄을 접었어요. 이미지로 된 표시는 읽지 않아요.`
+        ? `이 질문의 인용 페이지 가운데 표시를 찾지 못한 ${String(keep.size)}곳만 답변별 목록에 남기고 ${String(hidden)}줄을 접었어요. 이미지로 된 표시는 읽지 않아요.`
         : idle,
     );
   });

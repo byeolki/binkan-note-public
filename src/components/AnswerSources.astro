@@ -35,7 +35,12 @@ const nameOf = (source: AuditSource): string => labelRowName(source.labelClass);
 
 {rows.length > 0 && (
   <section class="col-side sources" aria-label={`${surfaceName}가 인용한 페이지`}>
-    <details class="sources__fold" data-sources-fold data-open-wide>
+    <details
+      class="sources__fold"
+      data-sources-fold
+      data-open-wide
+      data-fold-disclosed={disclosedCount > 0 ? '' : undefined}
+    >
       <summary class="sources__cap">
         {`인용한 페이지 ${String(rows.length)}곳 · 답변의 인용 순서`}
         <span class="sources__sum">

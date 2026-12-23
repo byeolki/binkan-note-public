@@ -95,10 +95,11 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
     for (const note of document.querySelectorAll<HTMLElement>('[data-folded-note]')) {
       note.hidden = !isOn;
     }
-    // A strike inside a folded part of an answer has to be seen to be read.
+    // A strike, or the note on the disclosed rows just folded away, has to be in view to be read;
+    // on phones both sit in closed folds.
     if (isOn) {
       for (const fold of document.querySelectorAll<HTMLDetailsElement>(
-        'details[data-fold-strike]',
+        'details[data-fold-strike], details[data-fold-disclosed]',
       )) {
         fold.open = true;
       }
