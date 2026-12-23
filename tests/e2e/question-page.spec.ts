@@ -421,7 +421,9 @@ test.describe('text rules across built pages', () => {
 
 test.describe('narrow widths', () => {
   for (const width of [320, 360, 390]) {
-    test(`no page scrolls sideways at ${String(width)}`, async ({ browser }, testInfo) => {
+    test(`no page scrolls sideways at ${String(width)}, folds closed or open`, async ({
+      browser,
+    }, testInfo) => {
       test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
       const { page, close } = await openPage(browser, { viewport: { width, height: 800 } });
       const overflowing: string[] = [];
@@ -430,10 +432,16 @@ test.describe('narrow widths', () => {
         .filter((route) => route !== '/404/');
       for (const route of routes) {
         await page.goto(route);
-        const overflow = await page.evaluate(
+        const closed = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
-        if (overflow > 0) overflowing.push(`${route} +${String(overflow)}px`);
+        if (closed > 0) overflowing.push(`${route} +${String(closed)}px`);
+        // A visitor opens '더 보기' and the source lists with a tap; the open page must hold too.
+        const opened = await page.evaluate(() => {
+          for (const fold of document.querySelectorAll('details')) fold.open = true;
+          return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+        });
+        if (opened > 0) overflowing.push(`${route} with folds open +${String(opened)}px`);
       }
       expect(overflowing).toEqual([]);
       await close();

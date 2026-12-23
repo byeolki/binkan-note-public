@@ -115,20 +115,21 @@ const crumbs = [
                 {change.rows.map((row) => (
                   <li>
                     <span class="q-change__name">{row.name}</span>{' '}
-                    <span class="nowrap">
-                      {row.isSame ? (
-                        `${row.after}, 그대로`
-                      ) : (
-                        <>
+                    {row.isSame ? (
+                      <span class="nowrap">{`${row.after}, 그대로`}</span>
+                    ) : (
+                      <>
+                        {/* Two nowrap units, so a phone can break the row between the editions. */}
+                        <span class="nowrap">
                           {`${shortDate(change.previousWeek)} ${row.before}`}
                           <span class="q-change__arrow" aria-hidden="true">
                             →
                           </span>
-                          <span class="sr">에서</span>{' '}
-                          <b>{`${shortDate(change.week)} ${row.after}`}</b>
-                        </>
-                      )}
-                    </span>
+                        </span>
+                        <span class="sr">에서</span>{' '}
+                        <b class="nowrap">{`${shortDate(change.week)} ${row.after}`}</b>
+                      </>
+                    )}
                     {row.newlyFound !== null && (
                       <span class="nowrap q-change__new">
                         {` (새로 표시를 찾은 곳 ${String(row.newlyFound)}곳)`}
