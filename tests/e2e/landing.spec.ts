@@ -344,10 +344,20 @@ const BRAND_WIDTHS = [320, 360, 390] as const;
 
 /**
  * The shown result's brand links and notes that are cut (content wider than the box, an ellipsis,
- * or text past the row's right edge), how many rows the brands take under their label, the most
- * text lines any brand link takes, and the page's sideways overflow.
+ * or text past the row's right edge), how many rows the brands take under their label (by the top
+ * of each name's first line), the most text lines any brand link takes, the notes that do not sit
+ * under their own brand's text from its left edge, how many notes there are and the most lines one
+ * takes, and the page's sideways overflow.
  */
-function brandRow(): { cut: string[]; rows: number; linkLines: number; overflow: number } {
+function brandRow(): {
+  cut: string[];
+  rows: number;
+  linkLines: number;
+  notesAside: string[];
+  notes: number;
+  noteLines: number;
+  overflow: number;
+} {
   const result = document.querySelector('[data-result]:not([hidden])');
   const row = result?.querySelector('.result__brands-row');
   const rowRight = row?.getBoundingClientRect().right ?? Number.POSITIVE_INFINITY;
@@ -374,9 +384,44 @@ function brandRow(): { cut: string[]; rows: number; linkLines: number; overflow:
       ),
     ),
   );
-  const tops = new Set(items.map((el) => Math.round(el.getBoundingClientRect().top)));
+  const firstLineTops = new Set(
+    items.map((el) =>
+      Math.round(el.querySelector('.result__brand-name')?.getClientRects()[0]?.top ?? 0),
+    ),
+  );
+  const notes = items.flatMap((item) => {
+    const note = item.querySelector('.result__brand-note');
+    const link = item.querySelector('[data-lead-brand]');
+    const text = item.querySelector('.result__brand-text');
+    return note === null || link === null || text === null ? [] : [{ note, link, text }];
+  });
+  const notesAside = notes
+    .filter(({ note, link, text }) => {
+      const box = note.getBoundingClientRect();
+      return (
+        box.top < text.getBoundingClientRect().bottom - 0.5 ||
+        Math.abs(box.left - link.getBoundingClientRect().left) > 0.5
+      );
+    })
+    .map(({ note }) => note.textContent.trim());
+  const noteLines = Math.max(
+    0,
+    ...notes.map(({ note }) =>
+      Math.round(
+        note.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(note).lineHeight),
+      ),
+    ),
+  );
   const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-  return { cut, rows: tops.size, linkLines, overflow };
+  return {
+    cut,
+    rows: firstLineTops.size,
+    linkLines,
+    notesAside,
+    notes: notes.length,
+    noteLines,
+    overflow,
+  };
 }
 
 type BrandScreen = { chip: string; width: number } & ReturnType<typeof brandRow>;
@@ -405,6 +450,19 @@ function expectWholeBrandNames(screens: readonly BrandScreen[]): void {
     const where = `${screen.chip} at ${String(screen.width)}px`;
     expect(screen.cut, where).toEqual([]);
     expect(screen.overflow, `${where} overflow`).toBeLessThanOrEqual(0);
+  }
+}
+
+/**
+ * The brands block keeps its shape when a name or a note wraps: both names start on one line under
+ * the label, and every note sits under its own brand.
+ */
+function expectTidyBrandBlock(screens: readonly BrandScreen[]): void {
+  expect(screens.length).toBeGreaterThan(0);
+  for (const screen of screens) {
+    const where = `${screen.chip} at ${String(screen.width)}px`;
+    expect(screen.rows, `${where} first lines`).toBeLessThanOrEqual(1);
+    expect(screen.notesAside, `${where} notes`).toEqual([]);
   }
 }
 
@@ -503,7 +561,9 @@ test.describe('first screen budget', () => {
   test('no brand name or note in the brands row is cut at 320, 360 or 390px', async ({
     browser,
   }) => {
-    expectWholeBrandNames(await measureBrandRows(browser, '/'));
+    const screens = await measureBrandRows(browser, '/');
+    expectWholeBrandNames(screens);
+    expectTidyBrandBlock(screens);
   });
 
   test('the budget holds with the longest texts in every variable part', async ({ browser }) => {
@@ -525,9 +585,13 @@ test.describe('first screen budget', () => {
       );
       expect(overflow).toBeLessThanOrEqual(0);
       await close();
-      expectWholeBrandNames(
-        await measureBrandRows(browser, 'http://long-first-screen.test/', outDir),
+      const brandScreens = await measureBrandRows(
+        browser,
+        'http://long-first-screen.test/',
+        outDir,
       );
+      expectWholeBrandNames(brandScreens);
+      expectTidyBrandBlock(brandScreens);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -545,6 +609,11 @@ test.describe('first screen budget', () => {
       buildSite(siteJson, outDir);
       const screens = await measureBrandRows(browser, 'http://extreme-brands.test/', outDir);
       expectWholeBrandNames(screens);
+      expectTidyBrandBlock(screens);
+      expect(
+        Math.max(...screens.map((screen) => screen.linkLines)),
+        'a name in two lines',
+      ).toBeGreaterThanOrEqual(2);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

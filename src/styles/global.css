@@ -3711,10 +3711,11 @@ a.srow__title:hover {
    taking a second 44px row, since the names are what the h1 promises and the first screen has a
    height budget; when both fit, each column is as wide as its brand. */
 @media (width < 60em) {
+  /* The first lines of the two brands share a baseline, also when one name takes two lines. */
   .result__brands-row {
     display: grid;
     grid-template-columns: repeat(2, auto);
-    align-items: start;
+    align-items: first baseline;
     justify-content: start;
   }
 
@@ -3723,8 +3724,16 @@ a.srow__title:hover {
     padding-top: var(--spacing-2);
   }
 
+  /* A note always sits under its own brand, at every phone width and on every platform. */
   .result__brand {
-    flex-wrap: wrap;
+    flex-flow: column nowrap;
+    align-items: flex-start;
+  }
+
+  /* Pulled up to its brand and set off from the caution under the row. */
+  .result__brand-note {
+    margin-top: calc(var(--spacing-1) * -1);
+    margin-bottom: var(--spacing-1);
   }
 
   /* The name and its count flow as one text, so a wrapped name keeps its count after its last
