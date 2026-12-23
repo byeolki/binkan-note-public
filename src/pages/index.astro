@@ -1,241 +1,217 @@
 ---
-import AnswerCard from '../components/AnswerCard.astro';
-import BigNumber from '../components/BigNumber.astro';
-import BrandName from '../components/BrandName.astro';
-import BrandSearch from '../components/BrandSearch.astro';
-import ChipLegend from '../components/ChipLegend.astro';
-import GenrankOut from '../components/GenrankOut.astro';
-import GenrankLink from '../components/GenrankLink.astro';
-import QuestionFacts from '../components/QuestionFacts.astro';
-import SourceLine from '../components/SourceLine.astro';
-import { chipKindsShown } from '../components/chips.ts';
+import AuditMissing from '../components/AuditMissing.astro';
+import AuditSourceLine from '../components/AuditSourceLine.astro';
+import LabelTable from '../components/LabelTable.astro';
+import PairItem from '../components/PairItem.astro';
+import QuestionRow from '../components/QuestionRow.astro';
 import {
-  CHECKLIST_TITLE,
+  QUESTION_INDEX_ANCHOR,
+  answersCitingDisclosed,
+  categoryPath,
+  closestPair,
+  getAudit,
+  orderedCategories,
+  questionLabelPath,
+  questionsOf,
+  surfaceLabel,
+  workedExample,
+  nextEditionWeek,
+} from '../components/audit-data.ts';
+import {
   HEADLINE,
-  SITE_TAGLINE,
-  SOURCE_LABEL,
-  subHeadline,
-} from '../components/copy.ts';
-import {
-  BRANDS_PATH,
-  actionsPath,
-  auditPath,
-  citingQuestions,
-  coveredByCategory,
-  coveredTopN,
-  exampleBrands,
-  featuredWorklist,
-  getSite,
-  questionNameIds,
-  questionPath,
-  surfaceName,
-  topCitedPages,
-} from '../components/site-data.ts';
+  PAIR_TITLE,
+  QUESTION_INDEX_TITLE,
+  TOGGLE_LABEL,
+  answersLine,
+  headlineFact,
+  nextEditionLine,
+  pairsFact,
+  previousHeadlineLine,
+  toggleEffectLine,
+} from '../components/label-copy.ts';
+import { getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
 import { landingMeta } from '../og/page-meta.ts';
 
-const QUESTION_CARDS = 6;
-const EVIDENCE_PAGES = 3;
-const EVIDENCE_ACTIONS = 2;
-const EXAMPLE_CHIPS = 6;
+const QUESTIONS_SHOWN = 3;
 
 const site = getSite();
-const { surfaces } = site;
-const featured = featuredWorklist(site);
-const brand = featured.brand.name;
-const week = featured.window.toWeek;
-const card = featured.answerCard;
-const rows = featured.grid.slice(0, QUESTION_CARDS);
-const pages = topCitedPages(featured, EVIDENCE_PAGES);
-const pagesWeek = featured.gaps[0]?.sources.week ?? week;
-const actions = featured.actions.slice(0, EVIDENCE_ACTIONS);
-const quoteGap = featured.gaps.find((gap) => gap.quotes.length > 0);
-const quote = quoteGap?.quotes[0];
-const categories = coveredByCategory(site);
-const chips = exampleBrands(site, EXAMPLE_CHIPS);
-const sub = subHeadline(surfaces.length);
-const hasEvidence = quote !== undefined || pages.length > 0 || actions.length > 0;
+const audit = getAudit();
+const categories = audit === undefined ? [] : orderedCategories(audit);
+const closest = audit === undefined ? undefined : closestPair(audit);
+const example = audit === undefined ? undefined : workedExample(audit);
+const counted =
+  audit === undefined
+    ? []
+    : categories.flatMap((category) =>
+        questionsOf(audit, category.categoryKey).flatMap((label) => {
+          const answers = answersCitingDisclosed(label);
+          return answers.length === 0 ? [] : [{ label, answers }];
+        }),
+      );
+const paired =
+  audit === undefined
+    ? []
+    : categories.flatMap((category) =>
+        questionsOf(audit, category.categoryKey).filter((label) => label.pairs.length > 0),
+      );
 ---
 
-<Base title={SITE_TAGLINE} meta={landingMeta(site)}>
-  <section class="hero" aria-labelledby="headline">
-    <h1 id="headline" class="headline">
+<Base title="" meta={landingMeta(site, audit)}>
+  <section class="hero lead" aria-labelledby="headline" data-block="hero">
+    <h1 id="headline" class="headline lead-headline">
       {HEADLINE}
     </h1>
-    <p class="sub-headline" data-testid="sub-headline">
-      {sub}
-    </p>
-    <div class="hero-find">
-      <BrandSearch />
-      <nav aria-label="예시 브랜드 감사 보기" class="chips-nav">
-        <ul class="example-chips">
-          {chips.map(({ brand: chip, worklist }) => (
-            <li>
-              <a class="example-chip" href={auditPath(worklist)} data-chip={chip.id}>
-                {chip.name}
-                <span class="sr-only"> ({worklist.category.nameKo})</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </div>
-  </section>
-
-  <section class="block case" aria-label="이번 주 사례 요약" data-block="case">
-    <div class:list={['moment', { 'moment-card': card !== undefined }]}>
-      {card !== undefined && <AnswerCard worklist={featured} card={card} surfaces={surfaces} />}
-      <BigNumber worklist={featured} />
-    </div>
-    <SourceLine week={week} href={featured.brand.genrankUrl} />
-  </section>
-
-  <section class="block" aria-labelledby="case-questions" data-block="questions">
-    <div class="block-head">
-      <h2 id="case-questions">
-        <BrandName name={brand} href={featured.brand.genrankUrl} />, 질문마다 이렇게 달랐어요
-      </h2>
-      <p class="block-sub">
-        <GenrankLink href={featured.category.genrankUrl}>{featured.category.nameKo}</GenrankLink>{' '}
-        질문 {featured.grid.length}개에 AI {surfaces.length}곳이 이번 주에 한 답변이에요.
-      </p>
-      <ChipLegend brand={brand} kinds={chipKindsShown(rows, surfaces, [week])} />
-    </div>
-    <ul class="q-grid">
-      {rows.map((row) => (
-        <li>
-          <a
-            class="card q-card"
-            href={questionPath(featured, row.questionSlug)}
-            aria-labelledby={questionNameIds(`case-${row.questionSlug}`).labelledBy}
-            data-question={row.questionSlug}
-          >
-            <QuestionFacts
-              row={row}
-              gap={featured.gaps.find((gap) => gap.question.slug === row.questionSlug)}
-              surfaces={surfaces}
-              week={week}
-              brand={brand}
-              labelId={`case-${row.questionSlug}`}
-            />
+    {audit !== undefined && (
+      <>
+        <p class="lead-fact" data-testid="headline-fact">
+          <a href="#answers-counted" data-derived>
+            {headlineFact(audit.headline.answersCitingDisclosed)}
+          </a>{' '}
+          <a href="#pairs-counted" data-derived>
+            {pairsFact(audit.headline.copiedPairs.total)}
           </a>
-          <p class="q-card-out">
-            <GenrankOut href={row.genrankUrl} label={row.questionText} />
-          </p>
-        </li>
-      ))}
-    </ul>
-    <SourceLine week={week} href={featured.category.genrankUrl} />
-    <p class="more">
-      <a class="btn btn-soft" href={auditPath(featured)} data-testid="featured-audit-link">
-        {brand} 감사 전체 보기
-      </a>
-    </p>
+        </p>
+        <p class="lead-change" data-testid="headline-change">
+          {audit.headline.previous !== null && audit.headline.newDisclosedPages !== null && (
+            <span>
+              {previousHeadlineLine({
+                week: audit.headline.previous.week,
+                count: audit.headline.previous.answersCitingDisclosed,
+                pairs: audit.headline.previous.copiedPairs,
+                newDisclosedPages: audit.headline.newDisclosedPages,
+              })}{' '}
+            </span>
+          )}
+          <span>{nextEditionLine(nextEditionWeek(audit.week))}</span>
+        </p>
+        <AuditSourceLine week={audit.week} />
+      </>
+    )}
   </section>
 
-  {hasEvidence && (
-    <section class="block" aria-labelledby="evidence-title" data-block="evidence">
+  {audit === undefined && <AuditMissing />}
+
+  {audit !== undefined && (
+    <section class="block" aria-labelledby={QUESTION_INDEX_ANCHOR} data-block="index">
       <div class="block-head">
-        <h2 id="evidence-title">답변의 근거까지 따라가요</h2>
+        <h2 id={QUESTION_INDEX_ANCHOR}>{QUESTION_INDEX_TITLE}</h2>
         <p class="block-sub">
-          경쟁사만 나온 답변이 어떤 문장을 쓰고 어떤 페이지를 인용했는지 보여 드려요.
+          사러 가기 전에 묻는 질문부터 놓았어요. 질문을 누르면 답변 문장과 인용 페이지, '
+          {TOGGLE_LABEL}'가 나와요.
         </p>
       </div>
-      <div class="three">
-        {quote !== undefined && quoteGap !== undefined && (
-          <div class="card evidence-card" data-testid="gap-quote">
-            <h3>답변 속 문장</h3>
-            <blockquote class="evidence-quote" cite={quote.genrankUrl}>
-              <p>“{quote.text}”</p>
-              <cite>
-                {surfaceName(surfaces, quote.surfaceId)}, 「{quoteGap.question.text}」
-              </cite>
-            </blockquote>
-            <GenrankOut href={quote.genrankUrl} label={`${quoteGap.question.text} 전체 답변`} />
-          </div>
-        )}
-        {pages.length > 0 && (
-          <div class="card evidence-card" data-testid="evidence-pages">
-            <h3>많이 인용된 페이지</h3>
-            <ul class="rows">
-              {pages.map((page) => (
-                <li data-cited-page={page.url}>
-                  <span class="rows-title">{page.title ?? page.domain}</span>
-                  <span class="rows-meta">
-                    {page.domain} · {SOURCE_LABEL[page.label]}
-                    {citingQuestions(featured, page.url)
-                      .slice(0, 1)
-                      .map((question) => (
-                        <>
-                          {' · '}
-                          <GenrankLink href={question.genrankUrl} label={question.text}>
-                            인용한 질문
-                          </GenrankLink>
-                        </>
-                      ))}
-                  </span>
-                  <span class="rows-n" data-evidence-count={page.evidenceCount}>
-                    <span data-derived>{page.evidenceCount}</span>
-                    <small>회</small>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {actions.length > 0 && (
-          <div class="card evidence-card" data-testid="evidence-actions">
-            <h3>{CHECKLIST_TITLE}</h3>
-            <ul class="rows todo">
-              {actions.map((action) => (
-                <li data-action={action.id}>
-                  <span class="rows-title">{action.titleKo}</span>
-                  <span class="rows-meta">
-                    근거 답변 <span data-derived>{action.evidenceCount}</span>개
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <a class="quiet-link" href={actionsPath(featured)}>
-              체크리스트 전체 보기
-            </a>
-          </div>
-        )}
+      <div class="categories">
+        {categories.map((category) => {
+          const questions = questionsOf(audit, category.categoryKey);
+          return (
+            <section
+              class="card category"
+              aria-labelledby={`cat-${category.categoryKey}`}
+              data-category={category.categoryKey}
+              data-purchase={category.purchase ? '' : undefined}
+            >
+              <h3 id={`cat-${category.categoryKey}`}>
+                <a href={categoryPath(category.categoryKey)}>{category.nameKo}</a>
+              </h3>
+              <p class="category-fact" data-derived>
+                {answersLine(category.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용
+              </p>
+              <ul class="q-rows">
+                {questions.slice(0, QUESTIONS_SHOWN).map((label) => (
+                  <QuestionRow label={label} />
+                ))}
+              </ul>
+              {questions.length > QUESTIONS_SHOWN && (
+                <p class="category-more">
+                  <a href={categoryPath(category.categoryKey)}>
+                    {category.nameKo} 질문 {questions.length}개 모두 보기
+                  </a>
+                </p>
+              )}
+            </section>
+          );
+        })}
       </div>
-      <SourceLine
-        week={pagesWeek}
-        href={quoteGap?.question.genrankUrl ?? featured.category.genrankUrl}
-      />
+      <AuditSourceLine week={audit.week} />
     </section>
   )}
 
-  <section class="block" aria-labelledby="scope-title" data-block="coverage">
-    <div class="block-head">
-      <h2 id="scope-title">이만큼 다뤄요</h2>
-      <p class="block-sub">
-        카테고리마다 GenRank 상위 {coveredTopN()}개 브랜드를 다뤄요. 순위 상승은 약속하지 않아요.
+  {audit !== undefined && closest !== undefined && (
+    <section class="block" aria-labelledby="pair-example" data-block="pair">
+      <div class="block-head">
+        <h2 id="pair-example">{PAIR_TITLE}</h2>
+        <p class="block-sub">
+          이번 에디션에서 가장 비슷한 한 쌍이에요. 질문:{' '}
+          <a href={questionLabelPath(closest.label.questionSlug)}>{closest.label.questionText}</a>
+        </p>
+      </div>
+      <div class="card">
+        <PairItem label={closest.label} pair={closest.pair} surfaces={site.surfaces} standalone />
+      </div>
+      <AuditSourceLine week={audit.week} href={closest.label.genrankUrl} />
+    </section>
+  )}
+
+  {audit !== undefined && example !== undefined && (
+    <section class="block" aria-labelledby="example-title" data-block="example">
+      <div class="block-head">
+        <h2 id="example-title">질문 하나로 보기: {example.questionText}</h2>
+        <p class="block-sub">{toggleEffectLine(example.toggleEffect)}</p>
+      </div>
+      <LabelTable
+        id="example-label"
+        week={example.week}
+        pagesCited={example.pagesCited}
+        rows={example.rows}
+        stalePages={example.stalePages}
+        copiedPairs={example.copiedPairs}
+        previous={example.previous}
+        genrankUrl={example.genrankUrl}
+      />
+      <p class="more">
+        <a
+          class="btn btn-soft"
+          href={questionLabelPath(example.questionSlug)}
+          data-testid="example-link"
+        >
+          이 질문의 답변을 {TOGGLE_LABEL}
+        </a>
       </p>
-    </div>
-    <div class="card scope">
-      <p class="scope-n">
-        <span>
-          <strong>{categories.length}</strong>카테고리
-        </span>
-        <span>
-          <strong>{site.brands.length}</strong>브랜드
-        </span>
-        <span>
-          <strong>{surfaces.length}</strong>AI
-        </span>
-      </p>
-      <ul class="cats">
-        {categories.map((group) => (
+    </section>
+  )}
+
+  {audit !== undefined && (
+    <section class="block" aria-labelledby="answers-counted" data-block="counted">
+      <div class="block-head">
+        <h2 id="answers-counted">위 숫자에 들어간 답변</h2>
+        <p class="block-sub">
+          협찬·제휴 표시가 있는 페이지를 하나 이상 인용한 답변{' '}
+          {audit.headline.answersCitingDisclosed.k}개예요.
+        </p>
+      </div>
+      <ul class="counted">
+        {counted.map(({ label, answers }) => (
           <li>
-            <a href={`${BRANDS_PATH}#cat-${group.key}`}>{group.nameKo}</a>
+            <a href={questionLabelPath(label.questionSlug)}>{label.questionText}</a>
+            <span class="counted-surfaces">
+              {answers.map((answer) => surfaceLabel(site.surfaces, answer.surfaceId)).join(', ')}
+            </span>
           </li>
         ))}
       </ul>
-    </div>
-    <SourceLine week={site.manifest.latestWeek} />
-  </section>
+      <h2 id="pairs-counted" class="counted-title">
+        거의 같은 문장이 있는 질문
+      </h2>
+      <ul class="counted">
+        {paired.map((label) => (
+          <li>
+            <a href={questionLabelPath(label.questionSlug)}>{label.questionText}</a>
+            <span class="counted-surfaces">{label.pairs.length}쌍</span>
+          </li>
+        ))}
+      </ul>
+      <AuditSourceLine week={audit.week} />
+    </section>
+  )}
 </Base>

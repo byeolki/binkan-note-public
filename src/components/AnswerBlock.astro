@@ -1,0 +1,74 @@
+---
+/*
+ * One AI surface's answer, sentence by sentence, quoted from GenRank.com. Every sentence is in the
+ * first HTML; the toggle only shows the strike reasons and draws the strike (Amendment 6).
+ */
+import type { AnswerView, QuestionLabel, Surface } from '@contracts/types.ts';
+import AuditSourceLine from './AuditSourceLine.astro';
+import GenrankOut from './GenrankOut.astro';
+import { answerEvidence, pairAnchor, surfaceLabel } from './audit-data.ts';
+import {
+  SELF_MARK,
+  SENTENCE_STRIKE_REASON,
+  answerEvidenceLine,
+  answerStrikeLine,
+  pairMarkLabel,
+} from './label-copy.ts';
+
+interface Props {
+  label: QuestionLabel;
+  answer: AnswerView;
+  surfaces: readonly Surface[];
+}
+
+const { label, answer, surfaces } = Astro.props;
+const name = surfaceLabel(surfaces, answer.surfaceId);
+const evidence = answerEvidence(label, answer);
+---
+
+<article
+  class="card answer"
+  data-answer={answer.surfaceId}
+  data-answer-strike={answer.strike === null ? undefined : ''}
+  aria-label={`${name} 답변`}
+>
+  <header class="answer-head">
+    <h3>{name}</h3>
+    <GenrankOut href={answer.genrankUrl} label={`${name} 답변`} />
+  </header>
+  {answer.strike !== null && (
+    <p class="strike-reason strike-reason-answer" data-strike-reason hidden>
+      {answerStrikeLine(answer.strike.pages)} <span class="self-mark">({SELF_MARK})</span>
+    </p>
+  )}
+  <blockquote class="answer-text" cite={answer.genrankUrl}>
+    <p>
+      {answer.sentences.map((sentence) => (
+        <>
+          <span
+            class="sent"
+            data-sentence
+            data-strike={sentence.strike === null ? undefined : ''}
+            data-paired={sentence.pairIds.length > 0 ? '' : undefined}
+          >
+            <span class="sent-text">{sentence.text}</span>
+            {sentence.pairIds.map((id) => (
+              <a class="pair-mark" href={`#${pairAnchor(id)}`} data-pair-mark={id}>
+                {pairMarkLabel(1)}
+              </a>
+            ))}
+            {sentence.strike !== null && (
+              <span class="strike-reason" data-strike-reason hidden>
+                ({SENTENCE_STRIKE_REASON}, {SELF_MARK})
+              </span>
+            )}
+          </span>{' '}
+        </>
+      ))}
+    </p>
+  </blockquote>
+  <p class="answer-evidence" data-answer-evidence>
+    {answerEvidenceLine(evidence)}
+  </p>
+  <AuditSourceLine week={label.week} href={answer.genrankUrl} />
+</article>

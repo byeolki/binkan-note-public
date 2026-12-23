@@ -1,256 +1,115 @@
 ---
 import {
-  BENCHMARK_SIZE,
-  BRAND_SURFACE_MIN_WEEKS,
-  CHANGE_P_THRESHOLD,
-  CHANGE_TEST_WEEKS,
-  CLEAR_MAX_BRAND_SURFACES,
-  CLEAR_MIN_RIVAL_SURFACES,
-  MIN_HANGUL_SYLLABLES,
-  MIN_LATIN_ALNUM_CHARS,
-  POSSIBLE_MIN_K_REF,
-  POSSIBLE_MIN_RATE_GAP,
-  QUOTE_MAX_CHARS,
-  RIVAL_SURFACE_MIN_WEEKS,
-  WINDOW_WEEKS,
-} from '../analysis/constants.ts';
-import {
-  ACTIONABLE_SHARE_DESCRIPTION_KO,
-  ACTIONABLE_SHARE_LABEL_KO,
-  MAX_ACTIONS,
-} from '../analysis/actions.ts';
-import { methodologyEra } from '../analysis/continuity.ts';
-import { ATTRIBUTE_LEXICON } from '../analysis/data/attribute-lexicon.ts';
-import SourceLine from '../components/SourceLine.astro';
-import { RANKING_WORDS_SHOWN, pageCheckFetchLine } from '../components/about-copy.ts';
-import {
-  CHANGE_POOL_LABEL,
-  CHANGE_VERDICT,
-  CONTINUITY_NOTE,
-  GAP_VERDICT,
-  GRAPH_FALLBACK_LABEL,
-  NEXT_STEP,
-  NEXT_STEP_LABEL,
-  PAGE_CHECK_EXPLAINER,
-  RANK_LEGEND,
-  SOURCE_LABEL,
-  STATUS_TITLE,
-  TAGS_NOTE,
-  editionLabelFor,
-  kstDateTime,
-} from '../components/copy.ts';
-import { STATUS_PATH, coveredByCategory, getCurated, getSite } from '../components/site-data.ts';
+  AUDIT_LABEL_TEXT_KO,
+  BANNER_IMAGE_CANDIDATE_TEXT_KO,
+  COPIED_PAIR_MIN_JACCARD,
+  DISCLOSURE_QUOTE_MAX_CHARS,
+  MAX_PAIRS_PER_PAGE_ANSWER,
+  NOT_CHECKED_REASON_TEXT_KO,
+} from '@contracts/types.ts';
+import { AUDIT_LABEL_CLASSES, NOT_CHECKED_REASONS } from '@contracts/audit-schemas.ts';
+import AuditSourceLine from '../components/AuditSourceLine.astro';
+import { getAudit, surfaceLabel } from '../components/audit-data.ts';
+import { STATUS_TITLE, kstDateTime } from '../components/copy.ts';
+import { SITE_NAME, TOGGLE_LABEL, pairsCount } from '../components/label-copy.ts';
+import { STATUS_PATH, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
 import { aboutMeta } from '../og/page-meta.ts';
 
+const CORRECTION_URL = 'https://github.com/byeolki/binkan-note-public/issues';
+
 const site = getSite();
-const { manifest, surfaces } = site;
+const audit = getAudit();
+const { manifest } = site;
 const { provenance } = manifest;
-const { pageCheck } = getCurated();
-const categoryCount = coveredByCategory(site).length;
-const maxAnswers = WINDOW_WEEKS * surfaces.length;
+const categoryCount = audit?.categories.length ?? manifest.categories.length;
 
-function percentOf(fraction: number): string {
-  return String(Math.round(fraction * 100));
-}
+const LABEL_MEANING: Readonly<Record<(typeof AUDIT_LABEL_CLASSES)[number], string>> = {
+  disclosed:
+    '글자로 된 협찬·제휴 문구(네이버 쇼핑 커넥트 머리 표시 포함)나 리뷰 플랫폼의 배너 글자·링크가 있는 페이지. 화면에는 찾은 줄을 그대로 옮겨요.',
+  brand_side:
+    '그 질문의 답변이 이름을 댄 브랜드와 주소·블로그 이름·지점 이름이 일치하는 페이지. 일치한 이름을 함께 적어요.',
+  affiliate_link_only:
+    '쿠팡·알리익스프레스·링크프라이스 같은 제휴 링크는 있지만 글자로 된 표시는 찾지 못한 페이지. 헤드라인 숫자에는 넣지 않아요.',
+  no_text_label:
+    '한국어 글을 읽었지만 글자로 된 표시를 찾지 못한 페이지. 표시가 이미지로만 있으면 여기에 들어가요.',
+  unreachable: '주소를 열었지만 오류나 시간 초과로 글을 받지 못한 페이지.',
+  not_checked: '규칙을 적용하지 않은 페이지. 이유는 아래와 같아요.',
+};
 
-function binomial(n: number, k: number): number {
-  let result = 1;
-  for (let i = 1; i <= k; i += 1) result = (result * (n - k + i)) / i;
-  return result;
-}
+const RULES: readonly { name: string; example: string; note?: string }[] = [
+  {
+    name: '쿠팡 파트너스',
+    example: '이 포스팅은 쿠팡 파트너스 활동의 일환으로 수수료를 제공받습니다',
+    note: '활동·수수료 같은 말이 함께 있을 때만',
+  },
+  {
+    name: '네이버 쇼핑·여행 커넥트',
+    example: '네이버 쇼핑 커넥트 활동으로 수수료를 받을 수 있습니다',
+    note: '글 머리의 쇼핑 커넥트 표시도 같은 줄로 봐요',
+  },
+  { name: '체험단', example: '체험단으로 선정되어 방문했습니다' },
+  {
+    name: '원고료',
+    example: '소정의 원고료를 지원받아 작성했습니다',
+    note: "언론사 바닥글의 '원고료로 응원하기', '기사 제보'는 빼요",
+  },
+  {
+    name: '수수료·커미션',
+    example: '구매하시면 소정의 수수료를 제공받습니다',
+    note: '링크·구매·제휴 같은 말이 가까이 있을 때만',
+  },
+  { name: '제휴 마케팅', example: '제휴 마케팅 링크가 포함되어 있습니다' },
+  { name: '업체 제공', example: '업체로부터 제품을 제공받아 작성했습니다' },
+  { name: '제품·이용권·수강권 제공', example: '제품을 무상으로 제공받아 사용해 보았습니다' },
+  { name: '협찬', example: '협찬을 받아 작성한 글입니다' },
+  { name: '유료 광고 포함', example: '유료 광고 포함 / #광고' },
+  { name: '대가', example: '대가를 받고 작성했습니다' },
+  { name: '무상 제공', example: '무료로 제공받았습니다' },
+  {
+    name: '리뷰 플랫폼 배너',
+    example: '레뷰, 리뷰노트, 강남맛집, 디너의여왕, 미블, 서울오빠 등 12곳의 배너 글자나 링크',
+  },
+];
 
-const splits = binomial(CHANGE_TEST_WEEKS, WINDOW_WEEKS);
-const extremeSplitsAllowed = Math.floor(splits * CHANGE_P_THRESHOLD);
-const surfaceCount = surfaces.length;
-
-/** One plain sentence per number a visitor sees, each linked to the section that explains it. */
-const readingGuide = [
-  {
-    id: 'brand-rate',
-    figure: '답변 n개 중 k개',
-    meaning: `AI ${String(surfaceCount)}곳이 최근 ${String(WINDOW_WEEKS)}주 동안 답한 n개 가운데 브랜드 이름이 나온 답변이 k개라는 뜻입니다.`,
-  },
-  {
-    id: 'interval',
-    figure: '참고 구간',
-    meaning:
-      '표본이 작아서 비율이 얼마나 흔들릴 수 있는지 보여 주는 범위이며, 판정에는 쓰지 않습니다.',
-  },
-  {
-    id: 'benchmark',
-    figure: '비교 브랜드 가운데 값',
-    meaning: `같은 질문에서 가장 많이 나온 다른 브랜드 최대 ${String(BENCHMARK_SIZE)}곳의 언급 수를 줄 세웠을 때 가운데 값입니다.`,
-  },
-  {
-    id: 'gap-verdict',
-    figure: `${GAP_VERDICT.clear}, ${GAP_VERDICT.possible}`,
-    meaning:
-      '경쟁사는 여러 AI에 나오는데 이 브랜드는 거의 나오지 않는 정도를 미리 정한 기준으로 나눈 것입니다.',
-  },
-  {
-    id: 'change',
-    figure: `최근 4주와 그 전 4주 비교 (${CHANGE_POOL_LABEL})`,
-    meaning: '두 4주 기간의 주별 언급 비율이 완전히 갈릴 때만 실제 변화로 봅니다.',
-  },
-  {
-    id: 'rank-band',
-    figure: 'GenRank 순위와 흔들림 범위',
-    meaning:
-      '순위는 GenRank.com 값 그대로이고, 흔들림 범위는 평소에 순위가 한 주에 움직이는 폭입니다.',
-  },
-  {
-    id: 'actionability',
-    figure: `${ACTIONABLE_SHARE_LABEL_KO}, 인용 n회, 근거 n건`,
-    meaning:
-      '격차 답변이 인용한 페이지를 출처 유형으로 나누고, 그 페이지를 인용한 답변 수를 센 것입니다.',
-  },
-  {
-    id: 'page-check',
-    figure: '페이지 확인 결과',
-    meaning: '인용된 페이지를 직접 열어 본문에 브랜드 이름이 있는지 본 결과입니다.',
-  },
-] as const;
+const pairSurfaces = (() => {
+  if (audit === undefined) return [];
+  const known = site.surfaces.map((surface) => surface.id);
+  const position = (id: string): number => {
+    const index = known.indexOf(id);
+    return index === -1 ? known.length : index;
+  };
+  return [...audit.headline.copiedPairs.bySurface].sort(
+    (a, b) =>
+      position(a.surfaceId) - position(b.surfaceId) || a.surfaceId.localeCompare(b.surfaceId),
+  );
+})();
 
 const sections = [
-  { id: 'reading-guide', title: '화면의 숫자 읽는 법' },
-  { id: 'brand-rate', title: '브랜드 언급 비율' },
-  { id: 'benchmark', title: '비교 브랜드 가운데 값' },
-  { id: 'gap-verdict', title: '격차 판정' },
-  { id: 'interval', title: '참고 구간' },
-  { id: 'change', title: '4주 변화 판정' },
-  { id: 'rank-band', title: '순위 흔들림 범위' },
-  { id: 'actionability', title: '인용 페이지 분류' },
-  { id: 'page-check', title: '페이지 확인' },
-  { id: 'tags', title: '인용문과 키워드 태그' },
-  { id: 'continuity', title: '방법론 연속성 표' },
+  { id: 'sources', title: '두 가지 데이터' },
+  { id: 'label', title: '성분표의 줄' },
+  { id: 'rules', title: '협찬·제휴 표시 규칙' },
+  { id: 'not-counted', title: '세지 않는 것과 읽지 못하는 것' },
+  { id: 'pairs', title: '거의 같은 문장 찾기' },
+  { id: 'toggle', title: TOGGLE_LABEL },
+  { id: 'precision', title: '손으로 확인한 결과' },
   { id: 'provenance', title: '데이터 출처와 수집 기록' },
   { id: 'license', title: '데이터 이용 범위' },
+  { id: 'correction', title: '고칠 곳 알려 주기' },
   { id: 'tools-used', title: '이 사이트를 만드는 데 쓴 도구' },
-] as const;
-
-const RULE_TYPE_NONE = '-';
-
-const actionabilityRules = [
-  {
-    order: 1,
-    host: '브랜드 자사 사이트, 또는 플랫폼 안의 브랜드 공식 공간(스마트스토어, 블로그, 티스토리, 인스타그램, 유튜브 채널). 지도·플레이스 페이지는 제외',
-    type: RULE_TYPE_NONE,
-    label: SOURCE_LABEL.own_site,
-    action: NEXT_STEP.own_site,
-  },
-  {
-    order: 2,
-    host: 'genrank.com, 또는 같은 카테고리 다른 브랜드의 사이트',
-    type: RULE_TYPE_NONE,
-    label: SOURCE_LABEL.out_of_reach,
-    action: '없음 (맥락으로만 봄)',
-  },
-  {
-    order: 3,
-    host: '이 브랜드 것이 아닌 지도·플레이스 페이지',
-    type: RULE_TYPE_NONE,
-    label: SOURCE_LABEL.out_of_reach,
-    action: '없음 (다른 매장 페이지)',
-  },
-  {
-    order: 4,
-    host: '리뷰 플랫폼 (화해, 글로우픽, 앱 마켓, 트립어드바이저, 망고플레이트, 다이닝코드)',
-    type: RULE_TYPE_NONE,
-    label: SOURCE_LABEL.review_platform,
-    action: NEXT_STEP.review_platform,
-  },
-  {
-    order: 5,
-    host: '이 브랜드의 지도·플레이스 페이지, 또는 등록형 목록 사이트 (카카오맵, 캐치테이블, 야놀자 등)',
-    type: '목록형',
-    label: SOURCE_LABEL.directory_listing,
-    action: NEXT_STEP.directory_listing,
-  },
-  {
-    order: 6,
-    host: '뉴스 사이트, 또는 언론사 기사 주소',
-    type: '언론',
-    label: SOURCE_LABEL.media,
-    action: NEXT_STEP.media,
-  },
-  {
-    order: 7,
-    host: '비교·순위 사이트 (다나와, 에누리 등)',
-    type: `기타·쇼핑 가운데 제목이나 주소에 ${RANKING_WORDS_SHOWN.join(', ')} 중 하나가 있는 페이지`,
-    label: SOURCE_LABEL.comparison_site,
-    action: NEXT_STEP.comparison_site,
-  },
-  {
-    order: 8,
-    host: '블로그·카페·영상 사이트 (네이버 블로그와 카페, 티스토리, 브런치, 유튜브, 인스타그램 등)',
-    type: '커뮤니티·소셜',
-    label: SOURCE_LABEL.community,
-    action: NEXT_STEP.community,
-  },
-  {
-    order: 9,
-    host: RULE_TYPE_NONE,
-    type: '포털 (검색 결과, 포털 첫 화면)',
-    label: SOURCE_LABEL.out_of_reach,
-    action: '없음',
-  },
-  {
-    order: 10,
-    host: RULE_TYPE_NONE,
-    type: '참고 자료·공공',
-    label: SOURCE_LABEL.out_of_reach,
-    action: '공시 정보를 정확히 유지 (위키 직접 편집은 하지 않음)',
-  },
-  {
-    order: 11,
-    host: '위 주소 조건에 맞지 않음',
-    type: '분류가 없거나 위 분류 조건에 맞지 않음',
-    label: SOURCE_LABEL.unclassified,
-    action: '없음 (따로 세고, 손댈 수 없음으로 치지 않음)',
-  },
-] as const;
-
-const continuityRows = [
-  { weeks: '2026년 11월 29일까지', version: '4.x', comparable: '예', note: '없음' },
-  {
-    weeks: '2026년 12월 6일',
-    version: '7.0',
-    comparable: '예 (4.x는 7.x로 이어짐)',
-    note: CONTINUITY_NOTE.panel_change,
-  },
-  {
-    weeks: '2026년 12월 13일부터',
-    version: '7.1',
-    comparable: '예',
-    note: CONTINUITY_NOTE.entity_merge,
-  },
-  {
-    weeks: '2026년 12월 27일부터',
-    version: '7.2',
-    comparable: '예 (독자 제안 질문 추가, AI 구성과 점수 방식은 같음)',
-    note: '추가된 질문은 "새 질문"으로 표시',
-  },
-  {
-    weeks: '그 밖의 버전',
-    version: '알 수 없음',
-    comparable: '표에 추가되기 전까지 아니요',
-    note: '사이트 빌드가 멈추고, 사람이 확인해 표에 추가',
-  },
 ] as const;
 ---
 
-<Base title="계산 방법과 데이터 출처" meta={aboutMeta(site)}>
+<Base title="계산 방법과 데이터 출처" meta={aboutMeta(site, audit)}>
   <nav class="crumbs" aria-label="현재 위치">
-    <a href="/">처음</a>
+    <a href="/">{SITE_NAME}</a>
     <span aria-current="page">계산 방법과 데이터 출처</span>
   </nav>
   <header class="page-header">
     <h1 class="question-title">계산 방법과 데이터 출처</h1>
     <p class="sub-headline">
-      이 사이트의 숫자 가운데 GenRank.com이 낸 값(순위, 질문 점수)은 그대로 옮기고, 나머지는
-      GenRank.com 집계를 바탕으로 직접 계산합니다. 직접 계산한 숫자에는 "자체 계산" 표시가 붙습니다.
-      아래는 그 계산을 모두 적은 것입니다.
+      {SITE_NAME}의 숫자는 모두 직접 계산한 값이고, GenRank.com 점수가 아니에요. 아래에 계산을 모두
+      적었어요.
     </p>
   </header>
 
@@ -268,302 +127,189 @@ const continuityRows = [
   </nav>
 
   <article class="prose">
-    <section id="reading-guide" aria-labelledby="reading-guide-title">
-      <h2 id="reading-guide-title">화면의 숫자 읽는 법</h2>
-      <dl class="reading-guide" data-testid="reading-guide">
-        {readingGuide.map((entry) => (
-          <div>
-            <dt>
-              <a href={`#${entry.id}`}>{entry.figure}</a>
-            </dt>
-            <dd>{entry.meaning}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-
-    <section id="brand-rate" aria-labelledby="brand-rate-title">
-      <h2 id="brand-rate-title">브랜드 언급 비율</h2>
-      <p class="formula">언급 비율 = 브랜드 이름이 나온 답변 수 (k) ÷ 답한 횟수 (n)</p>
-      <p>
-        질문 하나에서 최근 {WINDOW_WEEKS}주 동안 AI {surfaces.length}곳이 답한 횟수를 n으로 셉니다.
-        한 AI는 한 주에 한 번 답하므로 n은 많아야 {maxAnswers}입니다. 답변이 비었거나 실패한 주는
-        "답변 없음"으로 표시하고 n에서 뺍니다. 그 주 집계에 브랜드가 아예 없으면 k는 0입니다.
-      </p>
-      <p>
-        카테고리 전체 비율은 범위 안 질문들의 k와 n을 모두 더해서 나눕니다. 범위 안 질문은 기록된 주
-        가운데 한 번이라도 지금 AI {surfaceCount}곳의 답변에 그 브랜드 이름이 나온 질문입니다. 그
-        밖의 질문은 "범위 밖"으로 따로 셉니다. 지금 AI 구성에서 빠진 서비스의 답변은 어디에도 넣지
-        않습니다.
-      </p>
-    </section>
-
-    <section id="benchmark" aria-labelledby="benchmark-title">
-      <h2 id="benchmark-title">비교 브랜드 가운데 값</h2>
-      <p class="formula">
-        비교 브랜드 가운데 값 = 같은 질문에서 가장 많이 언급된 다른 브랜드 최대 {BENCHMARK_SIZE}곳의
-        언급 수 (k) 가운데 값
-      </p>
-      <p>
-        같은 질문, 같은 {WINDOW_WEEKS}주에서 한 번 이상 이름이 나온 다른 브랜드 가운데 많이 나온
-        순서로 최대 {BENCHMARK_SIZE}곳을 비교 브랜드로 잡습니다. 언급 수가 같으면 GenRank 순위가
-        높은 브랜드를 먼저 고르고, GenRank 순위가 없는 브랜드는 순위가 있는 브랜드 뒤에 둡니다.
-        순위도 같거나 둘 다 없으면 GenRank.com 브랜드 번호 순서로 고릅니다. 비교 브랜드가 없으면
-        격차도 없습니다.
-      </p>
-      <p data-testid="benchmark-grid-marker">
-        질문별 표의 칸마다 윗줄은 이 브랜드, 아랫줄은 비교 브랜드의 주간 기록입니다. 아랫줄의 찬
-        칸은 그 주 답변의 GenRank.com 브랜드 목록에 비교 브랜드가 하나 이상 있었다는 뜻이고, 윗줄은
-        비고 아랫줄은 찬 주가 격차 답변입니다. 아랫줄 옆 숫자는 그 AI가 {WINDOW_WEEKS}주 동안 답한
-        횟수 가운데 비교 브랜드가 나온 답변 수로, 윗줄 숫자와 같은 답변들을 셉니다.
-      </p>
-    </section>
-
-    <section id="gap-verdict" aria-labelledby="gap-verdict-title">
-      <h2 id="gap-verdict-title">격차 판정</h2>
-      <p>
-        격차 답변은 비교 브랜드는 나오고 이 브랜드는 나오지 않은 답변입니다. AI 한 곳이 "경쟁사를
-        언급했다"는 비교 브랜드 중 하나가 그 AI의 답변에서 {WINDOW_WEEKS}주 중{' '}
-        {RIVAL_SURFACE_MIN_WEEKS}주 이상 나왔다는 뜻입니다. 이 브랜드가 AI 한 곳에 "나왔다"는{' '}
-        {WINDOW_WEEKS}주 중 {BRAND_SURFACE_MIN_WEEKS}주 이상 이름이 나왔다는 뜻입니다.
-      </p>
-      <dl class="rules">
-        <div>
-          <dt>{GAP_VERDICT.clear}</dt>
-          <dd>
-            경쟁사를 언급한 AI가 {CLEAR_MIN_RIVAL_SURFACES}곳 이상이고, 이 브랜드가 나온 AI는{' '}
-            {CLEAR_MAX_BRAND_SURFACES}곳 이하이며, 비교 브랜드 가운데 값이 이 브랜드의 언급 수보다
-            클 때.
-          </dd>
-        </div>
-        <div>
-          <dt>{GAP_VERDICT.possible}</dt>
-          <dd>
-            분명한 격차는 아니지만, 비교 브랜드 가운데 값의 비율에서 이 브랜드의 비율을 뺀 차이가{' '}
-            {percentOf(POSSIBLE_MIN_RATE_GAP)}%포인트 이상이고 비교 브랜드 가운데 값이{' '}
-            {POSSIBLE_MIN_K_REF}회 이상일 때.
-          </dd>
-        </div>
-        <div>
-          <dt>{GAP_VERDICT.none}</dt>
-          <dd>그 밖의 경우. 격차 목록에 넣지 않습니다.</dd>
-        </div>
-      </dl>
-      <p>
-        기준값은 실제 데이터를 보고 맞추지 않았고, 데이터를 보기 전에 정했습니다. 격차 목록은 판정,
-        GenRank 질문 점수(GenRank.com 값 그대로), {ACTIONABLE_SHARE_LABEL_KO}의 비율 순서로
-        늘어놓습니다.
-      </p>
-      <p>
-        답변 본문에 브랜드 이름이 있는데 GenRank.com 집계에는 그 브랜드가 없는 답변이 있습니다. 이런
-        답변은 인용문, 인용 페이지, 체크리스트의 근거로 쓰지 않고 그 수만 따로 적습니다. 언급 비율과
-        판정은 GenRank.com 집계 그대로 계산합니다.
-      </p>
-    </section>
-
-    <section id="interval" aria-labelledby="interval-title">
-      <h2 id="interval-title">참고 구간</h2>
-      <p class="formula">참고 구간 = 언급 비율의 95% 범위 (윌슨 방식)</p>
-      <p>
-        비율 옆의 "참고 구간"은 표본이 작을 때 비율이 어느 정도 흔들릴 수 있는지 보여 줍니다. 같은
-        방식으로 답변을 다시 모으면 비율이 대략 이 범위 안에 들 것이라는 뜻이고, 표본이 작아도 0%와
-        100% 밖으로 나가지 않는 윌슨 방식으로 계산합니다. 다만 같은 질문을 매주 다시 묻는 답변은
-        서로 독립이 아니어서, 이 구간은 실제보다 좁게 보일 수 있습니다. 그래서 격차 판정에는 쓰지
-        않고 참고로만 보여 줍니다.
-      </p>
-    </section>
-
-    <section id="change" aria-labelledby="change-title">
-      <h2 id="change-title">4주 변화 판정</h2>
-      <p class="formula">
-        주별 언급 비율 = 그 주의 k 합 ÷ 그 주의 n 합 ({CHANGE_TEST_WEEKS}주 모두 답이 있는 범위 안
-        질문만, AI {surfaceCount}곳)
-      </p>
-      <p>
-        변화는 카테고리 전체에서만, 주 단위로 봅니다. {CHANGE_TEST_WEEKS}주 모두 답이 있는 질문만
-        합산해서 최근 {CHANGE_TEST_WEEKS}주 각각의 언급 비율을 구합니다. 중간에 새로 생기거나 빠진
-        질문, 어느 한 주라도 답이 없는 질문은 이 계산에서 빠집니다. 그래야 질문 구성이 바뀌어서 생긴
-        차이를 변화로 읽지 않습니다.
-      </p>
-      <p>
-        그래서 이 판정 옆의 "{CHANGE_POOL_LABEL}" 답변 수는, 위 "언급 비율"의 답변 수와 다를 수
-        있습니다. 앞의 것은 {CHANGE_TEST_WEEKS}주 모두 답이 있는 질문만, 뒤의 것은 최근{' '}
-        {WINDOW_WEEKS}주의 범위 안 질문 전체를 셉니다.
-      </p>
-      <p>
-        그다음 최근 {WINDOW_WEEKS}주 평균과 그 전 {WINDOW_WEEKS}주 평균의 차이를 봅니다.{' '}
-        {CHANGE_TEST_WEEKS}주를 {WINDOW_WEEKS}주씩 두 묶음으로 나누는 방법은 {splits}가지입니다. 이{' '}
-        {splits}가지 나눔 가운데 실제 차이만큼 크거나 더 큰 차이가 나오는 나눔이{' '}
-        {percentOf(CHANGE_P_THRESHOLD)}% 이하({extremeSplitsAllowed}가지 이하)일 때만 "
-        {CHANGE_VERDICT.real_change}"라고 씁니다.
-      </p>
-      <p>
-        쉽게 말하면, 이 조건은 두 {WINDOW_WEEKS}주 기간이 완전히 갈릴 때만 충족됩니다. 최근{' '}
-        {WINDOW_WEEKS}주가 모두 이전 {WINDOW_WEEKS}주보다 높거나, 모두 낮아야 합니다. 한 주라도
-        겹치면 "{CHANGE_VERDICT.within_noise}"입니다.
-      </p>
-      <p>
-        기록된 주가 {CHANGE_TEST_WEEKS}주보다 적거나, {CHANGE_TEST_WEEKS}주 모두 답이 있는 질문이
-        하나도 없으면 "{CHANGE_VERDICT.insufficient_data}"입니다. 연속성 표에 없는 방법론 버전이
-        나오면 판정을 내지 않고 사이트 빌드가 멈추며, 사람이 확인해 표에 추가합니다. 질문 하나나 AI
-        하나에 대해서는 판정하지 않고 "4주 중 n회"처럼 횟수만 보여 줍니다.
-      </p>
-    </section>
-
-    <section id="rank-band" aria-labelledby="rank-band-title">
-      <h2 id="rank-band-title">순위 흔들림 범위</h2>
-      <p class="formula">흔들림 범위 = 주마다 순위가 움직인 폭(절댓값)의 가운데 값</p>
-      <p>
-        GenRank 순위는 GenRank.com이 매긴 값을 그대로 보여 줍니다. 기록된 주들에서 한 주에서 다음
-        주로 순위가 움직인 폭을 모아 그 가운데 값을 흔들림 범위로 씁니다. 이번 주 이동 폭이 이 범위
-        이하이면 "이번 주 순위 변화는 흔들림 범위 안"이라고 씁니다. 그래프의 띠는 {RANK_LEGEND}을
-        표시하고, 1위보다 위로는 그리지 않습니다. 순위 기록이 부족하면 계산하지 않습니다.
-      </p>
-    </section>
-
-    <section id="actionability" aria-labelledby="actionability-title">
-      <h2 id="actionability-title">인용 페이지 분류</h2>
-      <p>
-        격차 답변이 인용한 페이지마다 먼저 모든 규칙의 주소 조건을 번호 순서로 보고, 처음 맞는
-        규칙으로 분류합니다. 주소 조건이 하나도 맞지 않을 때만 GenRank 분류 조건을 번호 순서로
-        봅니다. 그래서 GenRank 분류가 목록형이어도 주소가 네이버 블로그이면 커뮤니티·블로그로
-        분류합니다.
-      </p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="인용 페이지 분류 규칙">
-        <table class="about-table" data-testid="actionability-table">
-          <thead>
-            <tr>
-              <th scope="col">순서</th>
-              <th scope="col">주소 조건 (먼저 봄)</th>
-              <th scope="col">GenRank 분류 조건 (주소가 안 맞을 때)</th>
-              <th scope="col">분류</th>
-              <th scope="col">{NEXT_STEP_LABEL}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {actionabilityRules.map((rule) => (
-              <tr>
-                <td>{rule.order}</td>
-                <td>{rule.host}</td>
-                <td>{rule.type}</td>
-                <th scope="row">{rule.label}</th>
-                <td>{rule.action}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p class="formula">
-        {ACTIONABLE_SHARE_LABEL_KO}의 비율 = ({SOURCE_LABEL.own_site} +{' '}
-        {SOURCE_LABEL.review_platform} + {SOURCE_LABEL.directory_listing} + {SOURCE_LABEL.media} +{' '}
-        {SOURCE_LABEL.comparison_site} + {SOURCE_LABEL.community}) ÷ (전체 인용 페이지 −{' '}
-        {SOURCE_LABEL.unclassified})
-      </p>
-      <p data-testid="actionable-share-description">{ACTIONABLE_SHARE_DESCRIPTION_KO}</p>
-      <p>
-        체크리스트 항목은 대응 방법이 있는 페이지 하나에 근거가 하나 이상 있을 때만 만듭니다. 페이지
-        확인에서 "열리지 않음"이나 "정책상 확인 안 함"이 된 페이지는 항목을 만들지 않고, 아직
-        확인하지 않은 페이지는 만듭니다. 근거 수는 그 페이지를 인용한 답변 수입니다. AI 한 곳의 한
-        주 답변을 하나로 세고, 많은 순서로 최대 {MAX_ACTIONS}개까지 보여 줍니다. 각 항목의 "
-        {NEXT_STEP_LABEL}"은 위 표의 같은 분류 줄과 같은 문장입니다.
-      </p>
-    </section>
-
-    <section id="page-check" aria-labelledby="page-check-title">
-      <h2 id="page-check-title">페이지 확인</h2>
+    <section id="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">두 가지 데이터</h2>
       <ul>
         <li>
-          격차 질문마다 근거가 많은 상위 {pageCheck.topPagesPerGapQuestion}개 인용 페이지를 열어서,
-          그 페이지에 브랜드 이름이 있는지 봅니다.
+          GenRank.com: 정해진 질문에 AI 서비스 {site.surfaces.length}곳이 한 답변과, 답변마다 인용한
+          페이지 주소. 미리 받아 둔 응답을 쓰고, 화면을 열 때 GenRank API를 부르지 않아요.
         </li>
         <li>
-          cafe.naver.com(사이트가 자동 접근을 막음), instagram.com(로그인이 필요함), 그리고 자동
-          접근 규칙(robots.txt)으로 이 도구를 막은 사이트는 열지 않고 "정책상 확인 안 함"으로
-          셉니다. 오류, 시간 초과, HTML이 아닌 파일, 너무 큰 파일은 "열리지 않음"으로 따로 셉니다.
-          화면의 설명: {PAGE_CHECK_EXPLAINER}
-        </li>
-        <li>네이버 블로그는 자동 접근 규칙이 허용할 때만 m.blog.naver.com 주소로 엽니다.</li>
-        <li data-testid="page-check-limits">
-          {pageCheckFetchLine()} 페이지 본문은 저장하거나 보여 주지 않고, 이름이 맞은 글자 수만
-          남깁니다.
+          인용 페이지: 그 주소를 이 사이트가 직접 열어 읽은 결과. 협찬·제휴 표시와 답변 문장과 거의
+          같은 문장은 GenRank.com 데이터가 아니라 이 읽기에서 나와요. 페이지 글은 저장하지 않고,
+          찾은 줄(최대 {DISCLOSURE_QUOTE_MAX_CHARS}자, 전화번호와 이메일은 가림)과 문장 쌍만 남겨요.
         </li>
         <li>
-          브랜드 이름은 GenRank.com 이름, 괄호 설명을 뗀 이름, GenRank.com 별칭, 주식회사·㈜를 뗀
-          이름으로 찾습니다. 전각·반각, 대소문자, 띄어쓰기 차이를 없앤 뒤 비교합니다(문장부호도
-          지움). 한글 {MIN_HANGUL_SYLLABLES}음절, 영문 {MIN_LATIN_ALNUM_CHARS}글자보다 짧은 별칭은
-          쓰지 않습니다. 흔한 낱말과 겹치는 별칭만 맞으면 "이름이 있는 것으로 보임 (추정)"으로
-          씁니다.
-        </li>
-        <li>
-          열린 페이지의 비율이 {percentOf(pageCheck.reachThreshold)}%보다 낮거나 열린 페이지가
-          하나도 없으면 페이지 확인 결과를 작게, 보조 정보로만 보여 주고, 인용 출처 맨 앞에 "
-          {GRAPH_FALLBACK_LABEL}" 표를 놓습니다. 이 비율은 열린 페이지 ÷ (열린 페이지 + 열리지 않은
-          페이지)이고, 정책상 확인하지 않은 페이지는 빼고 셉니다. 페이지 확인을 하지 못한 주에는
-          확인 결과를 보여 주지 않습니다.
-        </li>
-        <li>
-          "{GRAPH_FALLBACK_LABEL}" 표의 숫자는 GenRank.com 링크 집계로 직접 계산한 최솟값입니다. 한
-          답변이 여러 경쟁사를 언급하면 링크가 가장 많이 잡힌 경쟁사 한 곳의 수만 셉니다.
+          robots.txt를 따르고, 한 사이트에는 한 번에 한 요청만, 요청 사이를 3초 넘게 두어요.
+          GenRank.com 페이지는 열지 않아요.
         </li>
       </ul>
     </section>
 
-    <section id="tags" aria-labelledby="tags-title">
-      <h2 id="tags-title">인용문과 키워드 태그</h2>
+    <section id="label" aria-labelledby="label-title">
+      <h2 id="label-title">성분표의 줄</h2>
+      <p>인용 페이지 하나는 한 줄에만 들어가요. 위에서부터 맞는 첫 줄이 그 페이지의 줄이에요.</p>
+      <dl class="about-defs">
+        {AUDIT_LABEL_CLASSES.map((labelClass) => (
+          <div>
+            <dt>{AUDIT_LABEL_TEXT_KO[labelClass]}</dt>
+            <dd>{LABEL_MEANING[labelClass]}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>'{AUDIT_LABEL_TEXT_KO.not_checked}'의 이유:</p>
+      <ul>
+        {NOT_CHECKED_REASONS.map((reason) => (
+          <li>{NOT_CHECKED_REASON_TEXT_KO[reason]}</li>
+        ))}
+      </ul>
       <p>
-        인용문은 답변 가운데 경쟁사 이름이 나온 문장이나 목록 한 줄을 원문 그대로, 최대{' '}
-        {QUOTE_MAX_CHARS}자까지 옮깁니다. 전체 답변은 GenRank.com 링크로 봅니다.
-      </p>
-      <p>
-        인용문 옆의 태그는 "{TAGS_NOTE}"입니다. 미리 정한 한국어 낱말 목록과 글자가 일치하는지만
-        보고, 뜻이나 긍정·부정은 해석하지 않습니다. 태그 묶음:{' '}
-        {ATTRIBUTE_LEXICON.map((family) => family.label).join(', ')}.
+        따로 세는 줄: 오래된 글은 발행일이 에디션보다 24개월 넘게 앞선 글이에요. 발행일을 찾지 못한
+        글은 세지 않아요. 영상 페이지는 설명 글만 읽어요.
       </p>
     </section>
 
-    <section id="continuity" aria-labelledby="continuity-title">
-      <h2 id="continuity-title">방법론 연속성 표</h2>
+    <section id="rules" aria-labelledby="rules-title">
+      <h2 id="rules-title">협찬·제휴 표시 규칙</h2>
       <p>
-        GenRank.com의 측정 방법이 바뀐 주를 넘어 비교해도 되는지는 이 표로만 정합니다. 비교에는 지금
-        AI {surfaceCount}곳의 답변만 씁니다.
+        한국어 글에서 아래 문구를 찾아요. 띄어쓰기는 무시하고, 문구가 글 자체에 대한 말이거나 글의
+        처음이나 끝에 있을 때만 셉니다. 바로 앞뒤에 '내돈내산', '협찬 아님', '직접 구매' 같은 말이
+        있으면 세지 않아요. 아래 예시는 설명을 위해 지어낸 문장이에요.
       </p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="방법론 연속성 표">
-        <table class="about-table" data-testid="continuity-table">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="협찬·제휴 표시 규칙">
+        <table class="about-table">
           <thead>
             <tr>
-              <th scope="col">주</th>
-              <th scope="col">방법론 버전</th>
-              <th scope="col">앞뒤 주와 비교</th>
-              <th scope="col">경계가 들어간 기간에 붙는 설명</th>
+              <th scope="col">규칙</th>
+              <th scope="col">찾는 문구의 예</th>
+              <th scope="col">조건</th>
             </tr>
           </thead>
           <tbody>
-            {continuityRows.map((row) => (
+            {RULES.map((rule) => (
               <tr>
-                <th scope="row">{row.weeks}</th>
-                <td>{row.version}</td>
-                <td>{row.comparable}</td>
-                <td>{row.note}</td>
+                <th scope="row">{rule.name}</th>
+                <td>
+                  <q>{rule.example}</q>
+                </td>
+                <td>{rule.note ?? ''}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p>{CONTINUITY_NOTE.surface_model_change}.</p>
     </section>
 
-    <section
-      id="provenance"
-      class="block-plain"
-      aria-labelledby="provenance-title"
-      data-block="provenance"
-    >
+    <section id="not-counted" aria-labelledby="not-counted-title">
+      <h2 id="not-counted-title">세지 않는 것과 읽지 못하는 것</h2>
+      <ul>
+        <li>
+          이미지는 읽지 않아요. 표시를 이미지로만 넣은 글은 '{AUDIT_LABEL_TEXT_KO.no_text_label}'에
+          들어가서, 표시가 있는 페이지 수는 언제나 최소예요. 글 처음이나 끝에 배너 모양 이미지가
+          있으면 '{BANNER_IMAGE_CANDIDATE_TEXT_KO}'로 따로 적지만 세지는 않아요.
+        </li>
+        <li>제휴 링크만 있는 페이지는 헤드라인 숫자와 '{TOGGLE_LABEL}'에 넣지 않아요.</li>
+        <li>
+          규칙은 한국어 문구만 알아요. 한국어가 아닌 페이지와 스크립트로 그리는 페이지는 '찾지
+          못함'이 아니라 '{AUDIT_LABEL_TEXT_KO.not_checked}'로 둬요.
+        </li>
+        <li>표시를 찾지 못한 페이지를 협찬이 없는 페이지라고 부르지 않아요.</li>
+      </ul>
+    </section>
+
+    <section id="pairs" aria-labelledby="pairs-title">
+      <h2 id="pairs-title">거의 같은 문장 찾기</h2>
+      <ul>
+        <li>
+          답변과 인용 페이지 글을 문장으로 나눠요. 마침표·물음표·느낌표와 '다.', '요.' 같은 한국어
+          문장 끝, 줄바꿈과 목록 항목에서 끊어요.
+        </li>
+        <li>
+          두 문장을 글자 3개씩 묶어(공백 제외) 겹치는 묶음의 비율(자카드 유사도)을 계산해요.{' '}
+          {COPIED_PAIR_MIN_JACCARD} 이상인 쌍만 보여 주고, 1.00은 글자가 같은 문장이에요.
+        </li>
+        <li>
+          한 답변과 한 페이지 사이에서는 가장 비슷한 쌍을 {MAX_PAIRS_PER_PAGE_ANSWER}개까지만
+          남겨요. 비교는 그 답변이 인용한 페이지하고만 해요.
+        </li>
+        <li>
+          거의 같다는 것은 글자가 비슷하다는 뜻이에요. 누가 누구를 따라 썼는지는 말하지 않아요.
+        </li>
+      </ul>
+      {pairSurfaces.length > 0 && audit !== undefined && (
+        <>
+          <div
+            class="table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="AI 서비스별 거의 같은 문장 수"
+          >
+            <table class="about-table" data-testid="pairs-by-surface">
+              <caption>AI 서비스별 거의 같은 문장 (측정한 그대로, 순서는 고정)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">AI 서비스</th>
+                  <th scope="col">쌍</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pairSurfaces.map((entry) => (
+                  <tr>
+                    <th scope="row">{surfaceLabel(site.surfaces, entry.surfaceId)}</th>
+                    <td>{pairsCount(entry.pairs)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            서비스마다 답변 길이와 인용 수가 달라서, 이 숫자로 서비스의 좋고 나쁨을 말할 수 없어요.
+          </p>
+          <AuditSourceLine week={audit.week} />
+        </>
+      )}
+    </section>
+
+    <section id="toggle" aria-labelledby="toggle-title">
+      <h2 id="toggle-title">{TOGGLE_LABEL}</h2>
+      <p>
+        GenRank.com은 인용 페이지를 답변마다 알려 주고 문장마다 알려 주지 않아요. 그래서 근거로 보일
+        수 있는 두 경우만 가려요.
+      </p>
+      <ol>
+        <li>
+          문장: 답변 문장이 협찬·제휴 표시가 있는 인용 페이지의 문장과 거의 같을 때(유사도{' '}
+          {COPIED_PAIR_MIN_JACCARD} 이상) 그 문장에 줄을 긋고 쌍을 보여 줘요.
+        </li>
+        <li>
+          답변: 답변이 인용한 페이지가 모두 협찬·제휴 표시가 있을 때 답변 전체에 줄을 긋고 '이
+          답변이 인용한 페이지 N개 모두 협찬·제휴 표시가 있음'이라고 적어요.
+        </li>
+      </ol>
+      <p>
+        다른 문장은 가리지 않아요. 같은 버튼은 인용 페이지 목록에서 협찬·제휴 표시가 있는 페이지를
+        접어요. 가린 문장은 지우지 않고 이유와 함께 보여 주며, 이 표시는 이 사이트가 붙인 자체
+        표시예요. 가릴 것이 없는 질문에는 버튼이 없어요.
+      </p>
+    </section>
+
+    <section id="precision" aria-labelledby="precision-title">
+      <h2 id="precision-title">손으로 확인한 결과</h2>
+      <ul>
+        <li>
+          이전 규칙으로 표시를 찾은 페이지 30개를 따로 손으로 열어 보니 28개가 실제 표시였어요. 틀린
+          2개는 언론사 바닥글의 원고료 문구여서, 지금 규칙은 그런 줄을 빼요. 지금 규칙의 비율은 다시
+          재지 않아서 백분율을 적지 않아요.
+        </li>
+        <li>표시를 찾지 못한 페이지 30개 가운데 4개에는 표시가 있었고, 그중 3개는 이미지였어요.</li>
+      </ul>
+    </section>
+
+    <section id="provenance" aria-labelledby="provenance-title" data-block="provenance">
       <h2 id="provenance-title">데이터 출처와 수집 기록</h2>
       <p>
-        이 사이트는 화면을 열 때 GenRank API를 부르지 않습니다. 정해진 일정에 미리 받아 둔 응답으로
-        만든 정적 페이지입니다. 각 숫자 옆의 "GenRank.com에서 보기"는 그 숫자의 바탕이 된
-        GenRank.com 페이지(카테고리, 질문, 브랜드)로 이어집니다. 요청 오류와 재시도 기록, 빠진 주,
-        에디션이 밀렸는지는 <a href={STATUS_PATH}>{STATUS_TITLE}</a>에 있습니다.
+        요청 오류와 재시도 기록, 빠진 주, 에디션이 밀렸는지는{' '}
+        <a href={STATUS_PATH}>{STATUS_TITLE}</a>에 있어요.
       </p>
       <dl class="provenance about-provenance">
         <div>
@@ -605,47 +351,33 @@ const continuityRows = [
           </tbody>
         </table>
       </div>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="주별 방법론 버전">
-        <table class="about-table">
-          <thead>
-            <tr>
-              <th scope="col">기록된 주</th>
-              <th scope="col">방법론 버전</th>
-              <th scope="col">연속성 표의 구간</th>
-            </tr>
-          </thead>
-          <tbody>
-            {manifest.weeks.map((week) => {
-              const version = manifest.methodologyVersions[week] ?? '';
-              return (
-                <tr>
-                  <th scope="row">{editionLabelFor(week)}</th>
-                  <td>{version}</td>
-                  <td>{methodologyEra(version)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <div class="block-foot">
-        <SourceLine week={manifest.latestWeek} />
-      </div>
     </section>
 
     <section id="license" aria-labelledby="license-title">
       <h2 id="license-title">데이터 이용 범위</h2>
       <ul>
+        <li>GenRank.com 카테고리 가운데 이 사이트가 고른 {categoryCount}개 카테고리만 다뤄요.</li>
         <li>
-          GenRank.com 카테고리 가운데 이 사이트가 고른 {categoryCount}개 카테고리의 상위 브랜드만
-          다룹니다. GenRank.com의 전체 브랜드 목록을 옮겨 두지 않습니다.
+          질문 페이지에는 최신 에디션의 답변만 문장으로 보여 주고, 지난 주 답변 글은 두지 않아요.
+          답변마다 출처, 에디션, GenRank.com 질문 링크를 붙여요.
         </li>
         <li>
-          AI 답변은 경쟁사 이름이 나온 부분만 짧게 인용하고, 전체 답변은 GenRank.com 링크로
-          연결합니다.
+          답변 글은 웹 페이지에만 있고, 검색 목록, 공유 이미지, 다른 파일에는 넣지 않아요. 원자료
+          내려받기는 제공하지 않아요.
         </li>
-        <li>원자료 내려받기는 제공하지 않습니다.</li>
       </ul>
+    </section>
+
+    <section id="correction" aria-labelledby="correction-title">
+      <h2 id="correction-title">고칠 곳 알려 주기</h2>
+      <p>
+        페이지 주인이거나 잘못 분류된 페이지를 보셨다면{' '}
+        <a href={CORRECTION_URL} target="_blank" rel="noopener noreferrer">
+          공개 저장소의 이슈 페이지
+          <span class="sr-only"> (새 탭)</span>
+        </a>
+        에 주소와 내용을 남겨 주세요. 다음 에디션에 반영해요.
+      </p>
     </section>
 
     <section id="tools-used" aria-labelledby="tools-used-title" data-testid="tools-used">
@@ -653,15 +385,14 @@ const continuityRows = [
       <ul>
         <li>
           코드, 테스트, 화면 문구, 이 문서의 대부분을 Claude Code(Anthropic Claude 모델)로
-          작성했습니다. 설계 검토와 코드 검토에도 같은 도구를 썼습니다.
+          작성했어요. 설계 검토와 코드 검토에도 같은 도구를 썼어요.
         </li>
         <li>
-          제작자가 범위, 제품 방향, 데이터 사용 규칙을 정했고, 공개와 제출은 제작자가 직접 합니다.
+          제작자가 범위, 제품 방향, 데이터 사용 규칙을 정했고, 공개와 제출은 제작자가 직접 해요.
         </li>
         <li>
-          빌드와 화면에는 AI 모델을 부르는 단계가 없습니다. 인용문과 키워드 태그는 정해진 규칙으로
-          뽑습니다 (<code>src/analysis/quotes.ts</code>,{' '}
-          <code>src/analysis/data/attribute-lexicon.ts</code>).
+          빌드와 화면에는 AI 모델을 부르는 단계가 없어요. 협찬·제휴 표시와 거의 같은 문장은 정해진
+          규칙으로 찾아요.
         </li>
       </ul>
     </section>

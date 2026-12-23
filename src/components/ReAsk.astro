@@ -1,0 +1,97 @@
+---
+/*
+ * "다시 묻기": plain outbound links that open the same question on each AI service, with the
+ * GenRank question text as it is and nothing appended. A service without a prefilled-query address
+ * gets its home page and the copy button.
+ */
+import type { AnswerView, Surface } from '@contracts/types.ts';
+import GenrankOut from './GenrankOut.astro';
+import { reAskLink, surfaceLabel } from './audit-data.ts';
+import {
+  COPIED,
+  COPY_QUESTION,
+  REASK_NOTE,
+  REASK_TITLE,
+  reAskHomeText,
+  reAskText,
+} from './label-copy.ts';
+
+interface Props {
+  questionText: string;
+  genrankUrl: string;
+  answers: readonly AnswerView[];
+  surfaces: readonly Surface[];
+}
+
+const { questionText, genrankUrl, answers, surfaces } = Astro.props;
+const seen = new Set<string>();
+const links = answers.flatMap((answer) => {
+  const link = reAskLink(answer);
+  if (link === null || seen.has(link.href)) return [];
+  seen.add(link.href);
+  return [{ ...link, surface: surfaceLabel(surfaces, answer.surfaceId) }];
+});
+const needsCopy = links.some((link) => link.kind === 'home');
+---
+
+<section class="block" aria-labelledby="reask-title" data-block="reask">
+  <div class="block-head">
+    <h2 id="reask-title">{REASK_TITLE}</h2>
+    <p class="block-sub">{REASK_NOTE}</p>
+  </div>
+  <ul class="reask">
+    {links.map((link) => (
+      <li>
+        <a
+          class="btn btn-soft btn-sm"
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-reask={link.kind}
+        >
+          {link.kind === 'prefilled'
+            ? reAskText(link.destination)
+            : reAskHomeText(link.destination)}
+          <span class="sr-only"> (새 탭, 답변이 이 페이지와 다를 수 있음)</span>
+        </a>
+      </li>
+    ))}
+    <li>
+      <GenrankOut href={genrankUrl} label={questionText} variant="button" />
+    </li>
+  </ul>
+  {needsCopy && (
+    <p class="reask-copy">
+      <button
+        type="button"
+        class="btn btn-grey btn-sm"
+        data-copy-question={questionText}
+        data-copied-text={COPIED}
+        hidden
+      >
+        {COPY_QUESTION}
+      </button>
+      <span class="reask-copy-note">질문을 복사해 열린 화면에 붙여 넣으세요.</span>
+    </p>
+  )}
+</section>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-question]')) {
+    // Copying needs the asynchronous clipboard API; without it the question stays readable above.
+    if (navigator.clipboard === undefined) continue;
+    button.hidden = false;
+    const idle = button.textContent;
+    button.addEventListener('click', () => {
+      const text = button.dataset['copyQuestion'] ?? '';
+      navigator.clipboard.writeText(text).then(
+        () => {
+          button.textContent = button.dataset['copiedText'] ?? idle;
+        },
+        () => {
+          button.textContent = idle;
+        },
+      );
+    });
+  }
+</script>

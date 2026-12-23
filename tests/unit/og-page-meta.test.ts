@@ -1,68 +1,85 @@
 import { describe, expect, it } from 'vitest';
+import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
 import { runRequestsLine } from '../../src/components/copy.ts';
 import {
-  actionsMeta,
   allPageMeta,
+  landingMeta,
   ogImagePath,
-  questionMeta,
+  questionLabelMeta,
   statusMeta,
 } from '../../src/og/page-meta.ts';
+import { cardTree } from '../../src/og/render.ts';
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
+const audit = SITE_AUDIT_FIXTURE;
+const BANNED_IN_TITLES = /감사|점검|진단|리포트|노출|가시성|언급률/;
+
+function treeText(node: unknown): string {
+  if (typeof node === 'string') return node;
+  if (node === null || typeof node !== 'object') return '';
+  const children = (node as { props?: { children?: unknown } }).props?.children;
+  return Array.isArray(children) ? children.map(treeText).join(' ') : treeText(children);
+}
 
 describe('share card paths', () => {
   it('maps each page route to one PNG under /og/', () => {
     expect(ogImagePath('/')).toBe('/og/index.png');
-    expect(ogImagePath('/brands/')).toBe('/og/brands.png');
-    expect(ogImagePath('/b/ent-a/cafes/q/q-best/')).toBe('/og/b/ent-a/cafes/q/q-best.png');
+    expect(ogImagePath('/q/q-best/')).toBe('/og/q/q-best.png');
+    expect(ogImagePath('/c/cafes/')).toBe('/og/c/cafes.png');
   });
 });
 
 describe('page meta', () => {
-  const metas = allPageMeta(site);
+  const metas = allPageMeta(site, audit);
 
-  it('covers the landing, brands, about, status and every audit, checklist and question page once', () => {
-    const questions = site.worklists.reduce((sum, worklist) => sum + worklist.grid.length, 0);
-    expect(metas).toHaveLength(4 + site.worklists.length * 2 + questions);
+  it('covers the landing, about, status and every category, question and brand page once', () => {
+    expect(metas).toHaveLength(
+      3 + audit.categories.length + audit.questions.length + site.worklists.length,
+    );
     expect(new Set(metas.map((meta) => meta.imagePath)).size).toBe(metas.length);
   });
 
-  it('labels every card with the edition and keeps each text non-empty', () => {
+  it('labels every card with the edition and keeps banned title words out', () => {
     for (const meta of metas) {
       expect(meta.card.editionLabel).toMatch(/^\d{4}년 \d{1,2}월 \d{1,2}일 에디션$/);
       expect(meta.description.length).toBeGreaterThan(20);
-      expect(meta.card.title).not.toBe('');
       expect(meta.imageAlt).toContain(meta.card.title);
+      expect(meta.card.title).not.toMatch(BANNED_IN_TITLES);
+      expect(meta.description).not.toMatch(BANNED_IN_TITLES);
     }
   });
 
-  it('puts the question text and the gap counts on a gap question card', () => {
-    const worklist = site.worklists.find((item) => item.gaps.length > 0);
-    if (worklist === undefined) throw new Error('fixture has no worklist with a gap');
-    const gap = worklist.gaps[0];
-    const row = worklist.grid.find((item) => item.questionSlug === gap?.question.slug);
-    if (gap === undefined || row === undefined) throw new Error('gap question is not in the grid');
-    const meta = questionMeta(site, worklist, row);
-    expect(meta.card.title).toBe(row.questionText);
-    expect(meta.card.fact).toContain(
-      `답변 ${String(gap.brandRate.n)}개 중 ${String(gap.brandRate.k)}개`,
-    );
-    expect(meta.card.isDerived).toBe(true);
-    expect(meta.description).toContain(row.questionText);
+  it('puts the headline answer count and the total pairs on the landing card', () => {
+    const { card } = landingMeta(site, audit);
+    expect(card.title).toBe('협찬 성분표');
+    expect(card.fact).toContain('인용이 있는 AI 답변 4개 중 적어도 2개');
+    expect(card.fact).toContain('4쌍');
+    expect(card.fact).not.toMatch(/Gemini|ChatGPT/);
+  });
+
+  it('draws the label on a question card and never an answer sentence', () => {
+    const label = audit.questions[0];
+    if (label === undefined) throw new Error('fixture has no question');
+    const meta = questionLabelMeta(label, audit.categories[0]);
+    expect(meta.card.rows?.map((row) => row.value)).toEqual([
+      ...label.rows.map((row) => `${String(row.pages)}개`),
+      `${String(label.copiedPairs)}쌍`,
+    ]);
+    const text = `${treeText(cardTree(meta.card))} ${meta.description} ${meta.imageAlt}`;
+    for (const answer of label.answers) {
+      for (const sentence of answer.sentences) expect(text).not.toContain(sentence.text);
+    }
+    expect(treeText(cardTree(meta.card))).toContain('출처: GenRank.com');
+  });
+
+  it('falls back to a plain landing card without an audit', () => {
+    expect(landingMeta(site, undefined).card.isDerived).toBe(false);
+    expect(allPageMeta(site, undefined)).toHaveLength(3 + site.worklists.length);
   });
 
   it('words the status card request count as the page does', () => {
     const count = site.manifest.provenance.requestCount;
-    expect(runRequestsLine(count)).toBe(`이번 실행 API 요청 ${String(count)}회`);
     expect(statusMeta(site).card.fact).toContain(runRequestsLine(count));
-  });
-
-  it('names the category in every checklist description', () => {
-    for (const worklist of site.worklists) {
-      expect(actionsMeta(worklist).description).toContain(
-        `${worklist.brand.name}, ${worklist.category.nameKo}`,
-      );
-    }
   });
 });

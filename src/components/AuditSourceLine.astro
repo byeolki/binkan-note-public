@@ -1,0 +1,25 @@
+---
+/*
+ * The source line every audit block ends with: our calculation, GenRank.com's answers and the
+ * cited pages, and the edition. "GenRank.com" opens the GenRank page the block's answers come from.
+ */
+import type { WeekStart } from '@contracts/types.ts';
+import GenrankLink from './GenrankLink.astro';
+import { editionLabelFor } from './copy.ts';
+
+interface Props {
+  week: WeekStart;
+  href?: string | undefined;
+}
+
+const { week, href } = Astro.props;
+---
+
+<p class="source-line" data-source-line data-derived-note data-week={week}>
+  <span>
+    자체 계산 · 출처:{' '}
+    {href === undefined ? 'GenRank.com' : <GenrankLink href={href}>GenRank.com</GenrankLink>} 답변과
+    인용 페이지
+  </span>
+  <span data-edition>{editionLabelFor(week)}</span>
+</p>

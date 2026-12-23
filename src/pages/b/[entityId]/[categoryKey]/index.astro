@@ -1,15 +1,21 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import type { Worklist } from '@contracts/types.ts';
-import ActionList from '../../../../components/ActionList.astro';
-import AuditSummary from '../../../../components/AuditSummary.astro';
-import AuditTrend from '../../../../components/AuditTrend.astro';
-import BrandHeader from '../../../../components/BrandHeader.astro';
-import CitedPages from '../../../../components/CitedPages.astro';
-import QuestionList from '../../../../components/QuestionList.astro';
+import AuditSourceLine from '../../../../components/AuditSourceLine.astro';
+import GenrankLink from '../../../../components/GenrankLink.astro';
+import GenrankOut from '../../../../components/GenrankOut.astro';
+import {
+  categoryPath,
+  getAudit,
+  questionLabelPath,
+  recommendedQuestions,
+  surfaceLabel,
+} from '../../../../components/audit-data.ts';
+import { editionLabelFor } from '../../../../components/copy.ts';
+import { SITE_NAME, brandPageTitle, questionRowCounts } from '../../../../components/label-copy.ts';
 import { getSite } from '../../../../components/site-data.ts';
 import Base from '../../../../layouts/Base.astro';
-import { auditMeta } from '../../../../og/page-meta.ts';
+import { brandMeta } from '../../../../og/page-meta.ts';
 
 export const getStaticPaths = (() =>
   getSite().worklists.map((worklist) => ({
@@ -21,23 +27,87 @@ interface Props {
   worklist: Worklist;
 }
 
-const AUDIT_PAGES = 5;
 const { worklist } = Astro.props;
-const { surfaces } = getSite();
+const site = getSite();
+const audit = getAudit();
+const rows = recommendedQuestions(worklist, audit);
+const week = worklist.window.toWeek;
+const hasCategoryLabel = audit?.categories.some(
+  (category) => category.categoryKey === worklist.category.key,
+);
 ---
 
 <Base
-  title={`${worklist.brand.name} ${worklist.category.nameKo} 감사`}
-  meta={auditMeta(getSite(), worklist)}
+  title={`${brandPageTitle(worklist.brand.name)} · ${worklist.category.nameKo}`}
+  meta={brandMeta(worklist, audit)}
 >
-  <nav class="crumbs" aria-label="현재 위치">
-    <a href="/">빈칸노트</a>
-    <span aria-current="page">{worklist.category.nameKo}</span>
-  </nav>
-  <BrandHeader worklist={worklist} />
-  <AuditSummary worklist={worklist} surfaces={surfaces} />
-  <QuestionList worklist={worklist} surfaces={surfaces} />
-  <CitedPages worklist={worklist} surfaces={surfaces} limit={AUDIT_PAGES} />
-  <ActionList worklist={worklist} surfaces={surfaces} />
-  <AuditTrend worklist={worklist} />
+  <header class="page-head">
+    <p class="q-kicker">
+      {hasCategoryLabel === true ? (
+        <a href={categoryPath(worklist.category.key)}>{worklist.category.nameKo}</a>
+      ) : (
+        <span>{worklist.category.nameKo}</span>
+      )}
+      <span>{SITE_NAME}</span>
+      <span>{editionLabelFor(week)}</span>
+    </p>
+    <h1 class="question-title">{brandPageTitle(worklist.brand.name)}</h1>
+    <p class="sub-headline">
+      {worklist.category.nameKo} 질문 가운데 AI 답변에 {worklist.brand.name}의 이름이 나온 질문
+      {rows.length}개예요. 질문마다 그 답변들이 인용한 페이지의 협찬 성분표를 붙였어요. 이름이 나온
+      순서나 횟수는 품질을 뜻하지 않아요.
+    </p>
+    <p class="q-genrank">
+      <GenrankLink
+        href={worklist.brand.genrankUrl}
+        label={`${worklist.brand.name}의 GenRank.com 페이지`}
+      >
+        GenRank.com에서 {worklist.brand.name} 보기
+      </GenrankLink>
+    </p>
+  </header>
+
+  <section class="block" aria-labelledby="brand-questions" data-block="brand-questions">
+    <h2 id="brand-questions" class="sr-only">
+      질문 목록
+    </h2>
+    {rows.length === 0 ? (
+      <p class="card">이번 에디션에는 이름이 나온 질문이 없어요.</p>
+    ) : (
+      <ul class="q-rows">
+        {rows.map((row) => (
+          <li class="q-row" data-question-row={row.slug}>
+            {row.label === undefined ? (
+              <div class="q-row-link q-row-plain">
+                <span class="q-row-text">{row.text}</span>
+                <span class="q-row-counts">
+                  이름이 나온 답변:{' '}
+                  {row.surfaces.map((id) => surfaceLabel(site.surfaces, id)).join(', ')} · 이번
+                  에디션 성분표 없음
+                </span>
+                <GenrankOut href={row.genrankUrl} label={row.text} />
+              </div>
+            ) : (
+              <a class="q-row-link" href={questionLabelPath(row.slug)}>
+                <span class="q-row-text">{row.text}</span>
+                <span class="q-row-counts">
+                  이름이 나온 답변:{' '}
+                  {row.surfaces.map((id) => surfaceLabel(site.surfaces, id)).join(', ')}
+                </span>
+                <span class="q-row-counts">
+                  {questionRowCounts({
+                    pagesCited: row.label.pagesCited,
+                    disclosed:
+                      row.label.rows.find((item) => item.labelClass === 'disclosed')?.pages ?? 0,
+                    pairs: row.label.copiedPairs,
+                  })}
+                </span>
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+    <AuditSourceLine week={week} href={worklist.brand.genrankUrl} />
+  </section>
 </Base>

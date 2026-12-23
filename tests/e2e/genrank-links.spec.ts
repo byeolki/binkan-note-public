@@ -4,16 +4,15 @@ import { expect, test } from '@playwright/test';
 
 /*
  * Reads the built HTML in dist/, so it checks exactly what gets deployed and runs on any build,
- * fixture or real store. Every GenRank.com link must open the question, brand or category page its
- * data comes from; only the site header and footer keep the home link. A page an AI answer cited
- * can itself sit on genrank.com; such links are the answer's citation (rel="nofollow"), not ours.
+ * fixture or real store. Every GenRank.com link must open the page its data comes from; only the
+ * site header and footer keep the home link. A page an AI answer cited can itself sit on
+ * genrank.com; such links are the answer's citation (rel="nofollow"), not ours.
  */
 
 const DIST = 'dist';
-const SPECIFIC_PAGE = /^https:\/\/www\.genrank\.com\/ko-kr\/[ceq]\/[^/?#]+$/;
+const GENRANK_HOME_PATH = /^https:\/\/(?:www\.)?genrank\.com\/(?:ko-kr\/?)?$/;
 const GENRANK_HREF = /<a\b[^>]*\bhref="(https?:\/\/(?:www\.)?genrank\.com[^"]*)"[^>]*>/g;
-const AUDIT_PAGE = /^b\/[^/]+\/[^/]+\/index\.html$/;
-const QUESTION_PAGE = /^b\/[^/]+\/[^/]+\/q\/[^/]+\/index\.html$/;
+const QUESTION_PAGE = /^q\/[^/]+\/index\.html$/;
 
 function htmlFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -21,10 +20,6 @@ function htmlFiles(dir: string): string[] {
     if (statSync(path).isDirectory()) return htmlFiles(path);
     return name.endsWith('.html') ? [path] : [];
   });
-}
-
-function pageName(path: string): string {
-  return relative(DIST, path).split(sep).join('/');
 }
 
 function genrankLinks(html: string): { href: string; isHome: boolean }[] {
@@ -36,17 +31,17 @@ function genrankLinks(html: string): { href: string; isHome: boolean }[] {
     }));
 }
 
-const pages = htmlFiles(DIST).map((path) => ({
-  name: pageName(path),
-  links: genrankLinks(readFileSync(path, 'utf8')),
-}));
+const pages = htmlFiles(DIST).map((path) => {
+  const html = readFileSync(path, 'utf8');
+  return { name: relative(DIST, path).split(sep).join('/'), html, links: genrankLinks(html) };
+});
 
 test.describe('GenRank.com links @data-smoke', () => {
-  test('every GenRank.com link but the header and footer home opens a c, e or q page', () => {
+  test('every GenRank.com link but the header and footer home opens a specific page', () => {
     expect(pages.length).toBeGreaterThan(0);
     const wrong = pages.flatMap(({ name, links }) =>
       links
-        .filter((link) => !link.isHome && !SPECIFIC_PAGE.test(link.href))
+        .filter((link) => !link.isHome && GENRANK_HOME_PATH.test(link.href))
         .map((link) => `${name}: ${link.href}`),
     );
     expect(wrong).toEqual([]);
@@ -54,34 +49,20 @@ test.describe('GenRank.com links @data-smoke', () => {
 
   test('home links appear only in the header and footer', () => {
     for (const { name, links } of pages) {
-      const homes = links.filter((link) => link.isHome);
-      expect(homes.length, name).toBeLessThanOrEqual(2);
+      expect(links.filter((link) => link.isHome).length, name).toBeLessThanOrEqual(2);
     }
   });
 
-  test('each audit page links a category, a brand and a question page', () => {
-    const audits = pages.filter(({ name }) => AUDIT_PAGE.test(name));
-    expect(audits.length).toBeGreaterThan(0);
-    for (const { name, links } of audits) {
-      for (const kind of ['c', 'e', 'q']) {
-        expect(
-          links.some((link) => link.href.includes(`/ko-kr/${kind}/`)),
-          `${name} has a /${kind}/ link`,
-        ).toBe(true);
+  test('every answer block of a question page links that answer on GenRank.com', () => {
+    for (const { name, html } of pages.filter((page) => QUESTION_PAGE.test(page.name))) {
+      const answers = [...html.matchAll(/<article\b[^>]*data-answer=[\s\S]*?<\/article>/g)];
+      expect(answers.length, name).toBeGreaterThan(0);
+      for (const [block] of answers) {
+        const cite = /<blockquote[^>]*\bcite="([^"]+)"/.exec(block)?.[1];
+        const sourceLine = /<p class="source-line"[\s\S]*?<\/p>/.exec(block)?.[0] ?? '';
+        expect(cite, name).toMatch(/genrank\.com/);
+        expect(sourceLine, name).toContain(`href="${cite ?? ''}"`);
       }
-    }
-  });
-
-  test('each question page links its own question in every source line', () => {
-    const questions = pages.filter(({ name }) => QUESTION_PAGE.test(name));
-    expect(questions.length).toBeGreaterThan(0);
-    for (const { name } of questions) {
-      const html = readFileSync(join(DIST, name), 'utf8');
-      const sourceLinks = [...html.matchAll(/<p class="source-line"[\s\S]*?<\/p>/g)].map(
-        (match) => /href="([^"]+)"/.exec(match[0])?.[1],
-      );
-      expect(sourceLinks.length, name).toBeGreaterThan(0);
-      for (const href of sourceLinks) expect(href, name).toMatch(/\/ko-kr\/q\//);
     }
   });
 });

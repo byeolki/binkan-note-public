@@ -1,0 +1,345 @@
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative, sep } from 'node:path';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { buildSite } from './astro-build.ts';
+import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
+import type { DerivedSite, SiteAudit } from '../../src/contracts/types.ts';
+
+/*
+ * The 협찬 성분표 pages on the fixture build: every route with JavaScript on and off at phone and
+ * desktop widths, the toggle, the first phone screen, the copy rules and the answer-text bounds.
+ * The audit comes from the fixture snapshot when it carries one, else from the typed contract
+ * fixture, the same fallback the build uses.
+ */
+
+const SITE_JSON = 'fixtures/snapshot/site-derived.json';
+const DIST = 'dist';
+const site = JSON.parse(readFileSync(SITE_JSON, 'utf8')) as DerivedSite;
+const audit: SiteAudit = site.audit ?? SITE_AUDIT_FIXTURE;
+
+const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1440, height: 900 };
+const NARROW = { width: 320, height: 720 };
+const ATTRIBUTION = '출처: GenRank.com';
+const EDITION = /\d{4}년 \d{1,2}월 \d{1,2}일 에디션/;
+const BANNED_ANYWHERE = /가짜|광고글|표절|베낌/;
+const BANNED_IN_TITLES = /감사|점검|진단|리포트|노출|가시성|언급률/;
+const MATRIX_PROJECT = 'desktop-1280';
+
+const effectQuestion = audit.questions.find(
+  (label) => label.toggleEffect.sentences + label.toggleEffect.answers > 0,
+);
+const zeroQuestion = audit.questions.find(
+  (label) =>
+    label.toggleEffect.sentences + label.toggleEffect.answers + label.toggleEffect.pages === 0,
+);
+
+const ROUTES = [
+  '/',
+  '/about/',
+  '/status/',
+  ...audit.questions.map((label) => `/q/${label.questionSlug}/`),
+  ...audit.categories.map((category) => `/c/${category.categoryKey}/`),
+  ...site.worklists.map((worklist) => `/b/${worklist.brand.id}/${worklist.category.key}/`),
+];
+
+function filesUnder(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? filesUnder(path) : [path];
+  });
+}
+
+async function openPage(
+  browser: Browser,
+  options: { viewport: { width: number; height: number }; javaScriptEnabled?: boolean },
+): Promise<{ page: Page; close: () => Promise<void> }> {
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  return { page, close: () => context.close() };
+}
+
+async function sidewaysOverflow(page: Page): Promise<number> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+}
+
+test.describe('every route, JavaScript on and off, phone and desktop', () => {
+  for (const viewport of [PHONE, DESKTOP]) {
+    for (const javaScriptEnabled of [true, false]) {
+      for (const route of ROUTES) {
+        test(`${route} at ${String(viewport.width)} with JS ${javaScriptEnabled ? 'on' : 'off'}`, async ({
+          browser,
+          baseURL,
+        }, testInfo) => {
+          test.skip(testInfo.project.name !== MATRIX_PROJECT, 'the matrix sets its own viewports');
+          const { page, close } = await openPage(browser, { viewport, javaScriptEnabled });
+          const origin = new URL(baseURL ?? 'http://127.0.0.1').origin;
+          const foreign: string[] = [];
+          const errors: string[] = [];
+          page.on('request', (request) => {
+            const url = request.url();
+            if (!url.startsWith('data:') && new URL(url).origin !== origin) foreign.push(url);
+          });
+          page.on('pageerror', (error) => errors.push(error.message));
+          const response = await page.goto(route, { waitUntil: 'networkidle' });
+          expect(response?.status()).toBe(200);
+          await expect(page.locator('h1')).toBeVisible();
+          await expect(page.getByTestId('header-edition')).toContainText(ATTRIBUTION);
+          const lines = page.locator('[data-source-line]');
+          for (const text of await lines.allTextContents()) {
+            expect(text).toContain(ATTRIBUTION);
+            expect(text).toMatch(EDITION);
+          }
+          expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+          expect(foreign).toEqual([]);
+          expect(errors).toEqual([]);
+          await close();
+        });
+      }
+    }
+  }
+});
+
+test.describe('narrow screens', () => {
+  test('no route scrolls sideways at 320', async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+    const { page, close } = await openPage(browser, { viewport: NARROW });
+    for (const route of [...ROUTES, '/no-such-page/']) {
+      await page.goto(route);
+      expect(await sidewaysOverflow(page), route).toBeLessThanOrEqual(0);
+    }
+    await close();
+  });
+});
+
+test.describe('first phone screen', () => {
+  test('the landing shows the headline sentence, then the fact, then the first purchase category', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+    const { page, close } = await openPage(browser, { viewport: PHONE });
+    await page.goto('/');
+    const top = async (selector: string): Promise<number> =>
+      (await page.locator(selector).first().boundingBox())?.y ?? Number.POSITIVE_INFINITY;
+    const headline = await top('h1');
+    const fact = await top('[data-testid="headline-fact"]');
+    const category = await top('[data-purchase] h3');
+    expect(headline).toBeLessThan(fact);
+    expect(fact).toBeLessThan(category);
+    expect(category).toBeLessThan(PHONE.height);
+    await close();
+  });
+
+  test('a question page reads title, label, toggle, then answers', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+    test.skip(effectQuestion === undefined, 'no question with a toggle effect');
+    const { page, close } = await openPage(browser, { viewport: PHONE });
+    await page.goto(`/q/${effectQuestion?.questionSlug ?? ''}/`);
+    const tops = await Promise.all(
+      ['h1', '[data-label]', '[data-filter-control]', '[data-answer]'].map(
+        async (selector) => (await page.locator(selector).first().boundingBox())?.y ?? 0,
+      ),
+    );
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+    expect(tops[1]).toBeLessThan(PHONE.height);
+    await close();
+  });
+});
+
+test.describe('협찬 빼고 보기', () => {
+  test('on a question with an effect the control states it and changes the DOM', async ({
+    page,
+  }) => {
+    test.skip(effectQuestion === undefined, 'no question with a toggle effect');
+    await page.goto(`/q/${effectQuestion?.questionSlug ?? ''}/`);
+    const button = page.locator('[data-filter-toggle]');
+    await expect(page.locator('#filter-effect')).toContainText('이 질문에서 가려지는 것');
+    await expect(button).toBeVisible();
+    await expect(page.locator('[data-strike-reason]:visible')).toHaveCount(0);
+    await expect(page.locator('[data-disclosed-group]')).toBeVisible();
+
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-filter-root]')).toHaveAttribute('data-filter', 'on');
+    const struck =
+      (effectQuestion?.toggleEffect.sentences ?? 0) + (effectQuestion?.toggleEffect.answers ?? 0);
+    expect(await page.locator('[data-strike-reason]:visible').count()).toBeGreaterThanOrEqual(
+      struck,
+    );
+    await expect(page.locator('[data-disclosed-group]')).toBeHidden();
+    await expect(page.locator('[data-folded-note]')).toBeVisible();
+    await expect(page.locator('[data-strike-reason]:visible').first()).toContainText('자체 표시');
+
+    await button.click();
+    await expect(page.locator('[data-strike-reason]:visible')).toHaveCount(0);
+    await expect(page.locator('[data-disclosed-group]')).toBeVisible();
+  });
+
+  test('with JavaScript off every sentence and its marks are in the first HTML', async ({
+    browser,
+  }) => {
+    test.skip(effectQuestion === undefined, 'no question with a toggle effect');
+    const { page, close } = await openPage(browser, { viewport: PHONE, javaScriptEnabled: false });
+    await page.goto(`/q/${effectQuestion?.questionSlug ?? ''}/`);
+    const sentences = effectQuestion?.answers.flatMap((answer) => answer.sentences) ?? [];
+    await expect(page.locator('[data-sentence]')).toHaveCount(sentences.length);
+    await expect(page.locator('[data-pair-mark]')).toHaveCount(
+      sentences.reduce((sum, sentence) => sum + sentence.pairIds.length, 0),
+    );
+    await expect(page.locator('[data-filter-toggle]')).toBeHidden();
+    await close();
+  });
+
+  test('on a question where it hides nothing no control is rendered', async ({ page }) => {
+    test.skip(zeroQuestion === undefined, 'no zero-effect question');
+    await page.goto(`/q/${zeroQuestion?.questionSlug ?? ''}/`);
+    await expect(page.locator('[data-filter-toggle]')).toHaveCount(0);
+    await expect(page.locator('[data-filter-none]')).toContainText('이미지는 읽지 않았어요');
+  });
+});
+
+test.describe('copy rules in the built HTML', () => {
+  const pages = filesUnder(DIST)
+    .filter((path) => path.endsWith('.html'))
+    .map((path) => ({
+      name: relative(DIST, path).split(sep).join('/'),
+      html: readFileSync(path, 'utf8'),
+    }));
+
+  test('no banned word appears outside quote elements', async ({ page }) => {
+    for (const route of [...ROUTES, '/no-such-page/']) {
+      await page.goto(route);
+      const text = await page.evaluate(() => {
+        const body = document.body.cloneNode(true) as HTMLElement;
+        body.querySelectorAll('blockquote, q, script, style').forEach((node) => node.remove());
+        return body.textContent;
+      });
+      expect(text, route).not.toMatch(BANNED_ANYWHERE);
+    }
+  });
+
+  test('titles, h1 and descriptions avoid the banned title words and name the product', () => {
+    for (const { name, html } of pages) {
+      const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '';
+      const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1]?.replace(/<[^>]+>/g, '') ?? '';
+      const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
+      expect(title, name).toContain('협찬 성분표');
+      for (const text of [title, h1, description]) expect(text, name).not.toMatch(BANNED_IN_TITLES);
+    }
+  });
+
+  test('every page that shows a label shows the image limit and "최소"', () => {
+    for (const { name, html } of pages.filter((page) => page.html.includes('data-label'))) {
+      expect(html, name).toContain('이미지는 읽지 않아서, 표시 수는 최소예요.');
+    }
+  });
+
+  test('no old brand-audit route or copy is built', () => {
+    expect(existsSync(join(DIST, 'brands'))).toBe(false);
+    const names = pages.map((page) => page.name);
+    expect(names.filter((name) => /\/actions\/|^b\/[^/]+\/[^/]+\/q\//.test(name))).toEqual([]);
+    for (const { name, html } of pages) {
+      expect(html, name).not.toMatch(/빠진 질문|체크리스트|격차|빈칸노트/);
+    }
+  });
+
+  test('old routes redirect to the new pages', () => {
+    const redirects = readFileSync(join(DIST, '_redirects'), 'utf8');
+    expect(redirects).toContain('/brands/ /#questions 301');
+    expect(redirects).toContain('/b/:entity/:category/actions/ /b/:entity/:category/ 301');
+    expect(redirects).toContain('/b/:entity/:category/q/:slug/ /q/:slug/ 301');
+  });
+});
+
+test.describe('answer text bounds', () => {
+  test('no non-HTML file under dist holds an answer sentence', () => {
+    const sentences = audit.questions.flatMap((label) =>
+      label.answers.flatMap((answer) => answer.sentences.map((sentence) => sentence.text)),
+    );
+    expect(sentences.length).toBeGreaterThan(0);
+    const holders = filesUnder(DIST)
+      .filter((path) => !path.endsWith('.html'))
+      .flatMap((path) => {
+        const content = readFileSync(path).toString('utf8');
+        return sentences.filter((sentence) => content.includes(sentence)).map(() => path);
+      });
+    expect([...new Set(holders)]).toEqual([]);
+  });
+
+  test('the search index lists questions and categories only', () => {
+    const index = JSON.parse(readFileSync(join(DIST, 'search-index.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >;
+    expect(Object.keys(index).sort()).toEqual(['categories', 'questions']);
+  });
+
+  test('the not-found search finds a question by a word in it', async ({ page }) => {
+    const first = audit.questions[0];
+    test.skip(first === undefined, 'no question in the audit');
+    await page.goto('/no-such-page/');
+    const word = first?.questionText.split(' ')[0] ?? '';
+    await page.locator('[data-q-search-input]').fill(word);
+    await expect(page.locator('[data-q-search-results] a').first()).toBeVisible();
+  });
+});
+
+test.describe('re-ask links', () => {
+  test('carry the question text as it is and say the answer may differ', async ({ page }) => {
+    const label = effectQuestion ?? audit.questions[0];
+    test.skip(label === undefined, 'no question in the audit');
+    await page.goto(`/q/${label?.questionSlug ?? ''}/`);
+    const links = page.locator('[data-reask]');
+    expect(await links.count()).toBeGreaterThan(0);
+    for (const href of await links.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('href') ?? ''),
+    )) {
+      expect(href).toMatch(/^https:\/\//);
+    }
+    await expect(page.locator('[data-block="reask"]')).toContainText('다를 수 있어요');
+  });
+});
+
+test.describe('a build without an audit', () => {
+  test('renders the "no audit yet" state and no question pages', async ({
+    browserName,
+  }, testInfo) => {
+    test.skip(browserName !== 'chromium', 'one engine is enough');
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'one build is enough');
+    test.setTimeout(180_000);
+    const dir = mkdtempSync(join(tmpdir(), 'bn-no-audit-'));
+    try {
+      const variant: DerivedSite = { ...site };
+      delete variant.audit;
+      const siteJson = join(dir, 'site.json');
+      writeFileSync(siteJson, JSON.stringify(variant));
+      const outDir = join(dir, 'dist');
+      buildSite(siteJson, outDir);
+      expect(readFileSync(join(outDir, 'index.html'), 'utf8')).toContain('data-audit-missing');
+      expect(existsSync(join(outDir, 'q'))).toBe(false);
+      const worklist = site.worklists[0];
+      if (worklist !== undefined) {
+        const brand = readFileSync(
+          join(outDir, 'b', worklist.brand.id, worklist.category.key, 'index.html'),
+          'utf8',
+        );
+        expect(brand).toContain('추천한 질문');
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
