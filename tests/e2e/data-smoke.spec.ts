@@ -5,6 +5,7 @@ import { resolveAudit } from '../../src/components/audit-data.ts';
 import { loadSite } from '../../src/components/site-data.ts';
 import { editionLabelFor } from '../../src/components/copy.ts';
 import { landingFinding } from '../../src/components/landing-finding.ts';
+import { answerWords, answerWordsLine } from '../../src/components/answer-words.ts';
 import { allPageMeta } from '../../src/og/page-meta.ts';
 import {
   bareFloorCounts,
@@ -36,6 +37,7 @@ const FEED = 'rss.xml';
 const SWEEP_TIMEOUT_MS = 600_000;
 const PHONE_WIDTHS = [320, 360, 390] as const;
 const SWEEP_PROJECT = 'desktop-1280';
+const ANSWER_WORDS_SAMPLE = 6;
 
 /** Every built HTML file under dist/, as a path relative to it. */
 function builtHtmlFiles(dir = ''): string[] {
@@ -269,9 +271,11 @@ test.describe('real-data smoke', () => {
   });
 
   /*
-   * The finding is built from the derived data, so the landing must print exactly its numbers. The
-   * README's first paragraph quotes the same numbers for the edition it names; when it names the
-   * edition this build read, a new edition cannot leave them stale without failing here.
+   * The finding is built from the derived data, so the landing must print exactly its numbers: the
+   * finding, the silent count of its category under it and the category's own count in that
+   * category's result block. The README's first paragraph quotes the finding and the edition-wide
+   * silent count for the edition it names; when it names the edition this build read, a new
+   * edition cannot leave them stale without failing here.
    */
   test('the landing finding and the README first paragraph carry the derived numbers @data-smoke', async ({
     page,
@@ -288,7 +292,17 @@ test.describe('real-data smoke', () => {
     }
     const block = page.locator('[data-block="finding"]');
     await expect(block.locator('[data-finding-sentence]')).toHaveText(finding.sentence);
-    if (finding.partSentence !== null) await expect(block).toContainText(finding.partSentence);
+    if (finding.silentSentence === null) {
+      await expect(block.locator('[data-finding-silent]')).toHaveCount(0);
+    } else {
+      await expect(block.locator('[data-finding-silent]')).toHaveText(finding.silentSentence);
+    }
+    if (finding.partSentence !== null) {
+      const result = page.locator(`[data-result="${finding.categoryKey}"]`);
+      if ((await result.count()) > 0) {
+        await expect(result.locator('[data-finding-part]')).toHaveText(finding.partSentence);
+      }
+    }
     await expect(block).toContainText(editionLabelFor(audit.week));
     await expect(block).toContainText(DERIVED_SOURCE);
     await expect(block.locator('a.gr[data-deep-link="category"]')).toHaveAttribute(
@@ -308,7 +322,40 @@ test.describe('real-data smoke', () => {
         ? `최소 ${String(finding.part.sentences)}개`
         : `${String(finding.part.pagesCited)}곳 중 최소 ${String(finding.part.pages)}곳`,
     ];
+    const silent = audit.headline.answersSilentOnDisclosure;
+    if (silent.k > 0) {
+      numbers.push(
+        `AI 답변 ${String(silent.n)}개 중 최소 ${String(silent.k)}개는 답변 어디에도 협찬·광고·제휴 같은 말이 없었습니다`,
+      );
+    }
     for (const text of numbers) expect(lead, text).toContain(text);
+  });
+
+  // The line states only which listed words the answer's text holds, so it must match the data.
+  test('answers citing a disclosed page say whether their text holds a disclosure word @data-smoke', async ({
+    page,
+  }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    const labels = audit.questions
+      .filter((label) => label.answers.some((answer) => answer.disclosureWordMentions !== null))
+      .slice(0, ANSWER_WORDS_SAMPLE);
+    test.skip(labels.length === 0, 'no answer of this build cites a disclosed page');
+    for (const label of labels) {
+      await page.goto(`/q/${label.questionSlug}/`);
+      for (const answer of label.answers) {
+        const line = page.locator(`[data-answer="${answer.surfaceId}"] [data-answer-words]`);
+        const words = answerWords(answer);
+        if (words === null) {
+          await expect(line).toHaveCount(0);
+          continue;
+        }
+        const quote = words.kind === 'mention' ? `: ${words.mention.quote}` : '';
+        await expect(line).toHaveText(`${answerWordsLine(words)}${quote}`);
+        await expect(line.locator('s, [data-struck]')).toHaveCount(0);
+      }
+    }
   });
 
   test('every lower-bound count of the derived data says "최소" where it is written @data-smoke', () => {

@@ -1,11 +1,13 @@
 /*
  * The landing's one-sentence finding and its first-screen copy, pure over the derived audit so a
  * unit test reproduces every number. The finding names the purchase category with the highest
- * share of answers citing a disclosed page, then attaches a count only this site makes: answer
- * sentences almost the same as a sentence on a disclosed page, or, when the category has no such
- * pair, cited pages that are the recommended brand's own (left out when that count is zero).
+ * share of answers citing a disclosed page, then attaches how many of those answers hold none of
+ * the disclosure words in their own text. The category's other count, answer sentences almost the
+ * same as a sentence on a disclosed page (or, without such a pair, cited pages that are the
+ * recommended brand's own), goes to the category's result block, where the pair itself sits.
  */
 import type { Count, SiteAudit } from '@contracts/types.ts';
+import { silentAfterLine } from './answer-words.ts';
 import { floorCount } from './label-copy.ts';
 import { disclosedSentenceCount } from './landing-result.ts';
 
@@ -34,9 +36,16 @@ export interface LandingFinding {
   /** Answers with a citation in the category, k of them citing a page with a visible disclosure. */
   answers: Count;
   part: FindingPart;
+  /** Of the answers citing a disclosed page (n), those whose text holds no disclosure word (k). */
+  silent: Count;
   /** The finding, one sentence. */
   sentence: string;
-  /** The attached count, one sentence; null when it would be a zero of a lower bound. */
+  /** The silent count after the finding, one sentence; null when it is zero. */
+  silentSentence: string | null;
+  /**
+   * The category's part, one sentence that names the category, for its result block; null when it
+   * would be a zero of a lower bound.
+   */
   partSentence: string | null;
 }
 
@@ -56,13 +65,13 @@ function findingPart(
   };
 }
 
-function partSentence(part: FindingPart): string | null {
+function partSentence(nameKo: string, part: FindingPart): string | null {
   if (part.kind === 'disclosed_sentences') {
-    return `그 답변들의 문장 ${floorCount(part.sentences, '개')}는 표시가 있는 페이지의 문장과 거의 같아요.`;
+    return `${nameKo} 답변 전체로 보면 문장 ${floorCount(part.sentences, '개')}가 협찬·제휴 표시가 있는 페이지의 문장과 거의 같아요.`;
   }
   // Brand-side pages are a lower bound, so "0곳" would state an absence the matcher cannot know.
   if (part.pages === 0) return null;
-  return `답변들이 인용한 페이지 ${String(part.pagesCited)}곳 중 ${floorCount(part.pages, '곳')}은 추천된 브랜드 쪽 페이지예요.`;
+  return `${nameKo} 답변들이 인용한 페이지 ${String(part.pagesCited)}곳 중 ${floorCount(part.pages, '곳')}은 추천된 브랜드 쪽 페이지예요.`;
 }
 
 /**
@@ -82,12 +91,16 @@ export function landingFinding(
   );
   if (top === undefined) return undefined;
   const part = findingPart(audit, top.categoryKey);
+  const silent = audit.categories.find((item) => item.categoryKey === top.categoryKey)
+    ?.answersSilentOnDisclosure ?? { k: 0, n: top.count.k };
   return {
     categoryKey: top.categoryKey,
     nameKo: top.nameKo,
     answers: top.count,
     part,
+    silent,
     sentence: `인용이 있는 ${top.nameKo} 답변 ${String(top.count.n)}개 중 ${floorCount(top.count.k, '개')}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
-    partSentence: partSentence(part),
+    silentSentence: silentAfterLine(silent),
+    partSentence: partSentence(top.nameKo, part),
   };
 }

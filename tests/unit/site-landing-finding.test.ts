@@ -50,8 +50,30 @@ describe('landingFinding', () => {
     if (finding.part.kind !== 'disclosed_sentences') return;
     expect(finding.part.sentences).toBeGreaterThan(0);
     expect(finding.partSentence).toBe(
-      `그 답변들의 문장 최소 ${String(finding.part.sentences)}개는 표시가 있는 페이지의 문장과 거의 같아요.`,
+      `${finding.nameKo} 답변 전체로 보면 문장 최소 ${String(finding.part.sentences)}개가 협찬·제휴 표시가 있는 페이지의 문장과 거의 같아요.`,
     );
+  });
+
+  it('attaches the silent count of its category, out of the answers citing a disclosed page', () => {
+    const finding = landingFinding(audit);
+    if (finding === undefined) throw new Error('the fixture has a finding');
+    const category = audit.categories.find((c) => c.categoryKey === finding.categoryKey);
+    expect(finding.silent).toEqual(category?.answersSilentOnDisclosure);
+    expect(finding.silent.n).toBe(finding.answers.k);
+    expect(finding.silentSentence).toBe(
+      `그중 최소 ${String(finding.silent.k)}개는 답변 어디에도 협찬·광고·제휴 같은 말이 없었어요.`,
+    );
+    expect(finding.silentSentence).not.toMatch(/숨|감추|지우|지웠|빼먹|알리지 않/u);
+  });
+
+  it('leaves the silent sentence out rather than writing a zero of a lower bound', () => {
+    const edge = structuredClone(audit);
+    for (const category of edge.categories) {
+      category.answersSilentOnDisclosure = { k: 0, n: category.answersSilentOnDisclosure.n };
+    }
+    const finding = landingFinding(edge);
+    expect(finding?.silent.k).toBe(0);
+    expect(finding?.silentSentence).toBeNull();
   });
 
   it('counts the brand side pages instead when the category has no pair on a disclosed page', () => {
@@ -68,7 +90,7 @@ describe('landingFinding', () => {
     expect(finding.partSentence).toBe(
       brandSide === 0
         ? null
-        : `답변들이 인용한 페이지 ${String(category?.pagesCited)}곳 중 최소 ${String(brandSide)}곳은 추천된 브랜드 쪽 페이지예요.`,
+        : `${finding.nameKo} 답변들이 인용한 페이지 ${String(category?.pagesCited)}곳 중 최소 ${String(brandSide)}곳은 추천된 브랜드 쪽 페이지예요.`,
     );
   });
 

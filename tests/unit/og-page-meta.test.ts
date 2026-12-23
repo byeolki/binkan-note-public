@@ -22,6 +22,7 @@ import {
 } from '../../src/og/page-meta.ts';
 import { cardTree } from '../../src/og/render.ts';
 import { LANDING_TITLE, landingFinding } from '../../src/components/landing-finding.ts';
+import { silentAllLine } from '../../src/components/answer-words.ts';
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
 const audit = SITE_AUDIT_FIXTURE;
@@ -107,8 +108,11 @@ describe('page meta', () => {
     const finding = landingFinding(audit);
     if (finding === undefined) throw new Error('the fixture has a finding');
     expect(card.title).toBe('협찬 성분표');
-    expect(card.leads).toEqual([finding.sentence, finding.partSentence]);
-    expect(finding.partSentence).not.toBeNull();
+    const silentAll = silentAllLine(audit.headline.answersSilentOnDisclosure);
+    if (silentAll === null) throw new Error('the fixture has silent answers');
+    expect(card.leads).toEqual([finding.sentence, silentAll]);
+    expect(fitsLead(silentAll)).toBe(true);
+    expect(silentAll).toContain(`${String(audit.headline.answersSilentOnDisclosure.n)}개 중 최소`);
     expect(card.isDerived).toBe(true);
     expect(card.editionLabel).toBe(editionLabelFor(audit.week));
     expect(card.facts).toBeUndefined();

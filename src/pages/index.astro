@@ -39,6 +39,7 @@ import {
   LANDING_SUB,
   landingFinding,
 } from '../components/landing-finding.ts';
+import { ANSWER_WORDS_TERM } from '../components/answer-words.ts';
 
 const site = getSite();
 const audit = getAudit();
@@ -137,7 +138,22 @@ const watchJson =
                   )}
                 </p>
                 <p class="finding__more">
-                  {finding.partSentence !== null && <>{finding.partSentence} </>}
+                  {finding.silentSentence !== null && (
+                    <>
+                      <span data-finding-silent>
+                        {finding.silentSentence.split(ANSWER_WORDS_TERM).map((part, index) =>
+                          index === 0 ? (
+                            part
+                          ) : (
+                            <>
+                              <span class="nowrap">{ANSWER_WORDS_TERM}</span>
+                              {part}
+                            </>
+                          ),
+                        )}
+                      </span>{' '}
+                    </>
+                  )}
                   <span class="finding__src">
                     <span class="finding__part">출처: GenRank.com</span>{' '}
                     <span class="finding__part">
@@ -191,6 +207,7 @@ const watchJson =
               surfaces={site.surfaces}
               isActive={index === 0}
               isFirst={index === 0}
+              findingPart={chip.categoryKey === finding?.categoryKey ? finding.partSentence : null}
               part="main"
             />
           ))}

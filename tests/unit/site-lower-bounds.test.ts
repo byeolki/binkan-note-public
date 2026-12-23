@@ -244,6 +244,24 @@ describe('the landing finding and two-brand line', () => {
     expect(bareFloorCounts(`<p>${finding.sentence}</p>`, landing)).toEqual([]);
   });
 
+  it('counts the silent answers among the floors of the landing and /about', () => {
+    const finding = landingFinding(audit);
+    if (finding?.silentSentence == null) throw new Error('the fixture has a silent count');
+    const { headline } = audit;
+    for (const route of ['/', '/about/']) {
+      const page = pageFloors(audit, route);
+      expect(page.numbers['개'].has(headline.answersSilentOnDisclosure.k), route).toBe(true);
+      for (const entry of headline.answersSilentOnDisclosureBySurface) {
+        if (entry.count.k > 0) expect(page.numbers['개'].has(entry.count.k), route).toBe(true);
+      }
+    }
+    const landing = pageFloors(audit, '/');
+    expect(landing.numbers['개'].has(finding.silent.k)).toBe(true);
+    expect(bareFloorCounts(`<p>${finding.silentSentence}</p>`, landing)).toEqual([]);
+    const bare = `<p>${finding.silentSentence.replace('최소 ', '')}</p>`;
+    expect(bareFloorCounts(bare, landing).length).toBeGreaterThan(0);
+  });
+
   it('flags a no-label count written with 최소 in the two-brand row and reads the rest as exact', () => {
     const line = (text: string): string =>
       `<div class="result__brands" data-lead-brands><p class="result__brands-row"><span class="result__brands-k">남는 인용 페이지</span> <span class="result__brand" data-lead-brand-item><a href="/q/x/#b=a,b" data-lead-brand data-no-label="3"><span class="result__brand-name">템퍼</span> <span class="result__brand-n">${text}</span></a></span></p><p class="result__brands-note" data-lead-caution>표시를 못 찾았다고 협찬이 없던 건 아니에요</p></div>`;

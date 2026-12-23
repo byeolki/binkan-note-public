@@ -19,7 +19,8 @@ import type { OgCard } from '../../src/og/page-meta.ts';
  * The lower-bound check, driven by the derived data: for each page it takes the pair counts,
  * the paired answer-sentence counts, the answers-citing-disclosed counts, the page counts of
  * every lower-bound class (disclosed, brand side, affiliate link only, stale) and each brand's
- * named and disclosed pages that page renders, plus the landing finding's counts, finds
+ * named and disclosed pages that page renders, plus the landing finding's counts and the counts of
+ * answers whose text holds no disclosure word (overall, per surface and in the finding), finds
  * every place the page writes one of those numbers as a count (the number with its unit, or a
  * table cell of a question row), and asks for '최소' right before it or a '(최소)' column head
  * above it. Images and unread pages are never read, so these counts can only be undercounts.
@@ -132,11 +133,17 @@ function addHeadline(floors: PageFloors, audit: SiteAudit): void {
   const finding = landingFinding(audit);
   if (finding !== undefined) {
     addNumber(floors, '개', finding.answers.k);
+    addNumber(floors, '개', finding.silent.k);
     if (finding.part.kind === 'disclosed_sentences')
       addNumber(floors, '개', finding.part.sentences);
     else if (finding.part.pages > 0) addNumber(floors, '곳', finding.part.pages);
   }
   addNumber(floors, '개', headline.answersCitingDisclosed.k);
+  // Any listed word in any sense counts as a mention, so these can only be undercounts.
+  addNumber(floors, '개', headline.answersSilentOnDisclosure.k);
+  for (const entry of headline.answersSilentOnDisclosureBySurface) {
+    addNumber(floors, '개', entry.count.k);
+  }
   for (const entry of headline.byCategory) addNumber(floors, '개', entry.count.k);
   addNumber(floors, '쌍', headline.copiedPairs.total);
   for (const entry of headline.copiedPairs.bySurface) addNumber(floors, '쌍', entry.pairs);

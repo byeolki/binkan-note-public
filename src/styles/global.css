@@ -1901,6 +1901,28 @@ button {
   text-align: center;
 }
 
+/* Whether the answer's own text holds a listed disclosure word. The quote is the answer's own
+   sentence, so it is marked where the word stands and never struck like a paired sentence. */
+.answer__words {
+  padding: var(--spacing-1) 0;
+  border-bottom: var(--rule);
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+
+.answer__words q {
+  color: var(--gray-80);
+  quotes: '“' '”';
+}
+
+.answer__words mark {
+  background: none;
+  color: var(--gray-90);
+  font-weight: 700;
+}
+
 .doc {
   padding-top: var(--spacing0);
   color: var(--gray-80);

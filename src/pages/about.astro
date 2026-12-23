@@ -7,10 +7,12 @@ import {
   NOT_CHECKED_REASON_TEXT_KO,
 } from '@contracts/types.ts';
 import { AUDIT_LABEL_CLASSES, NOT_CHECKED_REASONS } from '@contracts/audit-schemas.ts';
+import { DISCLOSURE_WORDS } from '../analysis/answer-disclosure.ts';
 import AuditSourceLine from '../components/AuditSourceLine.astro';
+import { ANSWER_WORDS_TERM } from '../components/answer-words.ts';
 import { getAudit, surfaceLabel } from '../components/audit-data.ts';
 import { STATUS_TITLE, kstDateTime } from '../components/copy.ts';
-import { SITE_NAME, TOGGLE_LABEL, pairsCount } from '../components/label-copy.ts';
+import { SITE_NAME, TOGGLE_LABEL, floorCount, pairsCount } from '../components/label-copy.ts';
 import { labelRowName } from '../components/label-view.ts';
 import { ABOUT_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
@@ -85,12 +87,17 @@ const pairSurfaces = (() => {
   );
 })();
 
+const silentBySurface = audit?.headline.answersSilentOnDisclosureBySurface ?? [];
+const silentCell = ({ k, n }: { k: number; n: number }): string =>
+  n === 0 ? '인용한 답변 없음' : `${String(n)}개 중 ${floorCount(k, '개')}`;
+
 const sections = [
   { id: 'sources', title: '두 가지 데이터' },
   { id: 'label', title: '성분표의 줄' },
   { id: 'rules', title: '협찬·제휴 표시 규칙' },
   { id: 'not-counted', title: '세지 않는 것과 읽지 못하는 것' },
   { id: 'pairs', title: '거의 같은 문장 찾기' },
+  { id: 'answer-words', title: `답변 속 ${ANSWER_WORDS_TERM} 같은 말` },
   { id: 'toggle', title: TOGGLE_LABEL },
   { id: 'precision', title: '손으로 확인한 결과' },
   { id: 'provenance', title: '데이터 출처와 수집 기록' },
@@ -278,6 +285,71 @@ const sections = [
                         <tr>
                           <th scope="row">{surfaceLabel(site.surfaces, entry.surfaceId)}</th>
                           <td>{pairsCount(entry.pairs)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p>
+                  서비스마다 답변 길이와 인용 수가 달라서, 이 숫자로 서비스의 좋고 나쁨을 말할 수
+                  없어요.
+                </p>
+                <AuditSourceLine week={audit.week} />
+              </>
+            )}
+          </section>
+
+          <section id="answer-words" aria-labelledby="answer-words-title">
+            <h2 id="answer-words-title">답변 속 {ANSWER_WORDS_TERM} 같은 말</h2>
+            <ul>
+              <li>
+                협찬·제휴 표시가 있는 페이지를 하나 이상 인용한 AI 답변마다, 답변 글에 아래 낱말이
+                하나라도 들어 있는지 봐요. 하나도 없으면 '답변에 {ANSWER_WORDS_TERM} 같은 말이
+                없어요'라고 적고, 있으면 처음 나온 낱말과 그 문장을 그대로 옮겨요.
+              </li>
+              <li data-testid="disclosure-words">
+                낱말 목록: {DISCLOSURE_WORDS.join(', ')}. 한글 낱말은 더 긴 말 안에 있어도(광고형,
+                제휴카드) 세고, 영어 낱말은 대소문자를 가리지 않고 낱말 전체가 맞을 때만 세요.
+              </li>
+              <li>
+                어떤 뜻으로 쓰였든 낱말이 한 번이라도 나오면 말이 있다고 세요. '광고 없는 요금제'나
+                '협찬은 받지 않았어요'도 들어가요. 그래서 목록이 넓을수록 말이 없는 답변 수는 줄기만
+                하고, 그 수에는 '최소'를 붙여요. 문장이 무슨 뜻인지는 판단하지 않아요.
+              </li>
+              <li>
+                2026년 12월 20일 에디션에서 말이 없다고 센 답변은 모두 손으로 읽었어요. 읽다가 찾은
+                '밀기 위한'을 목록에 넣은 뒤에는, 말이 없다고 센 답변 가운데 협찬이나 광고라는 뜻을
+                담은 답변은 없었어요.
+              </li>
+              <li>
+                검색 요약처럼 출처 카드를 함께 보여 주는 서비스는 화면의 카드에 광고·협찬 표시를
+                붙일 수 있어요. 이 사이트는 답변 글만 받기 때문에 그런 표시는 볼 수 없어요.
+              </li>
+            </ul>
+            {silentBySurface.length > 0 && audit !== undefined && (
+              <>
+                <div
+                  class="table-scroll"
+                  tabindex="0"
+                  role="region"
+                  aria-label={`AI 서비스별 ${ANSWER_WORDS_TERM} 같은 말이 없는 답변 수`}
+                >
+                  <table class="about-table" data-testid="silent-by-surface">
+                    <caption>
+                      AI 서비스별, 표시가 있는 페이지를 인용한 답변 중 답변 글에 {ANSWER_WORDS_TERM}{' '}
+                      같은 말이 없는 답변 (자체 계산, 측정한 그대로, 순서는 고정)
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">AI 서비스</th>
+                        <th scope="col">말이 없는 답변</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {silentBySurface.map((entry) => (
+                        <tr>
+                          <th scope="row">{surfaceLabel(site.surfaces, entry.surfaceId)}</th>
+                          <td>{silentCell(entry.count)}</td>
                         </tr>
                       ))}
                     </tbody>

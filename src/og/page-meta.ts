@@ -31,6 +31,7 @@ import {
   questionRowCounts,
 } from '../components/label-copy.ts';
 import { LANDING_TITLE, landingFinding } from '../components/landing-finding.ts';
+import { silentAllLine } from '../components/answer-words.ts';
 import { questionCount } from '../components/landing-view.ts';
 import {
   CHANGES_PATH,
@@ -191,6 +192,16 @@ function landingDescription(leads: readonly string[]): string {
   return fitDescription([`${leads.join(' ')} ${DERIVED_SUFFIX}`, `${first} ${DERIVED_SUFFIX}`]);
 }
 
+/**
+ * The landing card's second fact: the edition-wide count of answers whose text holds no disclosure
+ * word, else the finding's category count.
+ */
+function landingSecondLead(headline: SiteAudit['headline'], partSentence: string | null): string[] {
+  const silent = silentAllLine(headline.answersSilentOnDisclosure);
+  if (silent !== null && fitsLead(silent)) return [silent];
+  return partSentence === null ? [] : [partSentence];
+}
+
 export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
   if (audit === undefined) {
     return meta(
@@ -213,7 +224,7 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
           `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
           `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`,
         ]
-      : [finding.sentence, ...(finding.partSentence === null ? [] : [finding.partSentence])];
+      : [finding.sentence, ...landingSecondLead(audit.headline, finding.partSentence)];
   return {
     ...meta('/', landingDescription(leads), {
       kicker: LANDING_KICKER,

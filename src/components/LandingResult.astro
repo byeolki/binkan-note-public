@@ -3,10 +3,12 @@
  * One finished result for a chip's question on the landing. The first screen holds the question,
  * the one-line label count with its deep link, the two default brands with their pages that carry
  * no text label and the caution under them, the struck answer sentence after its speaker with its
- * page's disclosure line in compact form, and the row with the primary action and the watch button,
+ * page's disclosure line in compact form and whether the answer's text holds a disclosure word,
+ * and the row with the primary action and the watch button,
  * the reason to come back on one line under it. Below it sit the change from the previous edition
  * (folded), then the full comparison: the paired sentence inside its answer beside the page's
- * sentence, with the switch that strikes it in place. Without a pair on a disclosed page it shows
+ * sentence, with the switch that strikes it in place, and the category's own count when the
+ * landing finding names this chip's category. Without a pair on a disclosed page it shows
  * the pages the result stands on. The full label is rendered as its own part, so on wide screens
  * it heads the right column while the result flows down the left one.
  */
@@ -35,6 +37,7 @@ import { PAIR_SOURCE_NOTE, floorCount, shortDate } from './label-copy.ts';
 import { watchReason } from './watch.ts';
 import { diffParts } from './pair-diff.ts';
 import { leadBrands } from './landing-brands.ts';
+import { ANSWER_WORDS_TERM, answerWords, answerWordsNote } from './answer-words.ts';
 
 interface Props {
   chip: LandingChip;
@@ -43,10 +46,12 @@ interface Props {
   isActive: boolean;
   /** The first chip's scene is the landing itself; the others add their chip to the address. */
   isFirst: boolean;
+  /** The landing finding's category count, for the chip of the category it names. */
+  findingPart?: string | null;
   part: 'main' | 'label';
 }
 
-const { chip, nextEdition, surfaces, isActive, isFirst, part } = Astro.props;
+const { chip, nextEdition, surfaces, isActive, isFirst, findingPart = null, part } = Astro.props;
 const label: QuestionLabel = chip.question;
 const path = questionLabelPath(label.questionSlug);
 const pair = bestDisclosedPair(label);
@@ -60,6 +65,7 @@ const labelId = `label-${label.questionSlug}`;
 const effect = label.toggleEffect;
 const effectNote = questionPageEffectNote(effect);
 const pageStrike = questionPageStrikeLine(effect);
+const sceneWords = excerpt === undefined ? null : answerWords(excerpt.answer);
 const brands = leadBrands(label);
 const copyPath = landingScenePath(chip.categoryKey, isFirst);
 const quoteOf = (line: DisclosureLine | undefined): string | undefined =>
@@ -146,7 +152,26 @@ const firstQuote = (url: string): string | undefined => {
     {excerpt !== undefined && (
       <figure class="scene" data-block="scene" data-scene>
         <p class="scene__s">
-          <span class="scene__who">{surfaceLabel(surfaces, excerpt.answer.surfaceId)} 답변</span>{' '}
+          <span class="scene__who">
+            {surfaceLabel(surfaces, excerpt.answer.surfaceId)} 답변
+            {sceneWords !== null && (
+              <span data-scene-words>
+                {' · '}
+                {answerWordsNote(sceneWords)
+                  .split(ANSWER_WORDS_TERM)
+                  .map((piece, index) =>
+                    index === 0 ? (
+                      piece
+                    ) : (
+                      <>
+                        <span class="nowrap">{ANSWER_WORDS_TERM}</span>
+                        {piece}
+                      </>
+                    ),
+                  )}
+              </span>
+            )}
+          </span>{' '}
           <s>{excerpt.sentence}</s>
         </p>
         <figcaption class="scene__cap">
@@ -231,6 +256,11 @@ const firstQuote = (url: string): string | undefined => {
         <h3 class="exhibit__hed">
           이 질문의 답변 문장 최소 {sentences}개가 협찬·제휴 표시가 있는 페이지의 문장과 거의 같아요
         </h3>
+        {findingPart !== null && (
+          <p class="exhibit__lead" data-finding-part>
+            {findingPart}
+          </p>
+        )}
         <div class="switch">
           <button
             class="toggle"
@@ -298,6 +328,11 @@ const firstQuote = (url: string): string | undefined => {
         <h3 class="exhibit__hed">
           이 질문의 답변에는 협찬·제휴 표시가 있는 페이지와 거의 같은 문장이 없어요
         </h3>
+        {findingPart !== null && (
+          <p class="exhibit__lead" data-finding-part>
+            {findingPart}
+          </p>
+        )}
         <p class="exhibit__lead">
           {fallback.kind === 'disclosed'
             ? `대신 답변이 인용한 페이지 ${String(disclosed.n)}곳 중 최소 ${String(disclosed.k)}곳에 협찬·제휴 표시가 있어요. 가장 많이 인용된 곳:`
