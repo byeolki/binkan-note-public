@@ -144,14 +144,15 @@ export const NO_LABEL_HEAD = '글자로 된 표시를 못 찾은 곳';
 
 const NONE_NAMED = '읽은 인용 페이지 가운데 이 브랜드 이름이 나온 곳을 찾지 못했어요';
 
-/** Over the default rows, which stand in for a choice until the visitor makes one. */
-export const DEFAULT_BRANDS_NOTE =
-  'AI 서비스가 가장 많이 말한 두 브랜드예요. 위에서 고르면 바뀌어요.';
-export const DEFAULT_BRANDS_NOTE_NOSCRIPT =
-  'AI 서비스가 가장 많이 말한 두 브랜드예요. 나머지 브랜드는 아래 펼치기에 있어요.';
+const MOST_NAMED_TWO = 'AI 서비스가 가장 많이 말한 두 브랜드예요.';
+/** A tie across the cut means the two shown are not "the" two most named. */
+const MOST_NAMED_TIED = 'AI 서비스가 가장 많이 말한 브랜드 가운데 두 곳이에요.';
 
-/** Step 1, about the brands on screen: the default two or the picked ones, in pick order. */
-export const BRAND_STEP_WHAT = `위에 보이는 브랜드 이름이 나온 읽은 인용 페이지 가운데 ${NO_LABEL_HEAD}부터 열어 보세요. 브랜드 줄 아래에 그 페이지가 있어요. ${NO_LABEL_CAUTION}`;
+/**
+ * Step 1, about the brands on screen: the default two or the picked ones, in pick order. It
+ * claims no page, since the brands on screen may have none with no text label found.
+ */
+export const BRAND_STEP_WHAT = `위에 보이는 브랜드 이름이 나온 읽은 인용 페이지 가운데 ${NO_LABEL_HEAD}이 있으면 브랜드 줄 아래에 제목이 나와요. 그 페이지부터 열어 보세요. ${NO_LABEL_CAUTION}`;
 
 function brandCountLine(counts: BrandSupport['counts']): string {
   if (counts.named === 0) return NONE_NAMED;
@@ -277,6 +278,23 @@ export function defaultBrands(lines: readonly BrandLine[]): {
     .map(({ line }) => line);
   const keys = new Set(shown.map((line) => line.entityId));
   return { shown, rest: lines.filter((line) => !keys.has(line.entityId)) };
+}
+
+/**
+ * The note over the default rows, which stand in for a choice until the visitor makes one; the
+ * no-JS variant points at the fold instead of the picker.
+ */
+export function defaultBrandsNote(split: {
+  shown: readonly Pick<BrandLine, 'namedBy'>[];
+  rest: readonly Pick<BrandLine, 'namedBy'>[];
+}): { script: string; noscript: string } {
+  const fewest = Math.min(...split.shown.map((line) => line.namedBy.length));
+  const isTied = split.rest.some((line) => line.namedBy.length === fewest);
+  const lead = isTied ? MOST_NAMED_TIED : MOST_NAMED_TWO;
+  return {
+    script: `${lead} 위에서 고르면 바뀌어요.`,
+    noscript: `${lead} 나머지 브랜드는 아래 펼치기에 있어요.`,
+  };
 }
 
 /** The source filter of one brand: its M pages; null when it has none. */

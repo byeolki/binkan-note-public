@@ -18,14 +18,13 @@ import { COPIED, TOGGLE_LABEL, similarityLine } from './label-copy.ts';
 import PageLink from './BrandPageLink.astro';
 import {
   BRAND_STEP_WHAT,
-  DEFAULT_BRANDS_NOTE,
-  DEFAULT_BRANDS_NOTE_NOSCRIPT,
   FLAG_DISCLAIMER,
   MAX_PICKED_BRANDS,
   NO_LABEL_CAUTION,
   NO_LABEL_HEAD,
   brandFilterUrls,
   defaultBrands,
+  defaultBrandsNote,
   rivalStepLines,
   toDoFromLine,
   toDoList,
@@ -41,6 +40,7 @@ interface Props {
 const { label, brands, surfaces } = Astro.props;
 const steps = toDoList(label);
 const { shown, rest } = defaultBrands(brands);
+const brandsNote = defaultBrandsNote({ shown, rest });
 const defaultKeys = new Set(shown.map((brand) => brand.key));
 const firstQuote = (url: string): string | undefined => {
   const source = label.sources.find((item) => item.url === url);
@@ -100,8 +100,8 @@ const chipNote = (brand: BrandLine): string | null =>
 
       {rest.length > 0 && (
         <p class="brands__note" data-brands-note>
-          <span data-script-only>{DEFAULT_BRANDS_NOTE}</span>
-          <span data-noscript-only>{DEFAULT_BRANDS_NOTE_NOSCRIPT}</span>
+          <span data-script-only>{brandsNote.script}</span>
+          <span data-noscript-only>{brandsNote.noscript}</span>
         </p>
       )}
 
@@ -199,7 +199,7 @@ const chipNote = (brand: BrandLine): string | null =>
                         data-clean-urls={JSON.stringify(urls)}
                         data-filter-said={brand.filterSaid}
                       >
-                        답변별 출처 목록에 이 곳만 남기기
+                        이 브랜드의 못 찾은 곳만 출처 목록에 남기기
                         <span class="sr"> ({brand.name})</span>
                       </button>
                     )}

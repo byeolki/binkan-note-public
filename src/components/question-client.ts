@@ -1,6 +1,6 @@
 /*
  * A question page's behaviour in the browser: watching the question, copying its link and its
- * text, the brand picker with its comparison line, the source filters of "결제 전에 할 일" (all
+ * text, the brand picker with its brand rows and step 1, the source filters of "결제 전에 할 일" (all
  * pages without a label found, or one picked brand's), and the folds that stay open on
  * wide screens. Nothing here makes a request: watches and the brand choice live in localStorage
  * (every access wrapped, so blocked storage leaves the page working), and the brand choice is
@@ -200,15 +200,29 @@ function mountSourceFilters(): SourceFilters {
 }
 
 /**
+ * The brand rows and step-1 entries in first-HTML order. Captured once at mount because every
+ * arrangement moves nodes, so reading the DOM again would return the last pick's order.
+ */
+interface BrandOrder {
+  rows: readonly HTMLElement[];
+  entries: readonly HTMLElement[];
+}
+
+/**
  * Puts the brands on screen in order: with no choice the default rows in their first-HTML places,
  * else the picked rows first in pick order. Step 1 lists the same brands in the same order. A
  * brand filter left on for a brand no longer on screen is turned off, so the source list never
  * stays narrowed by a line the visitor cannot see.
  */
-function arrangeBrands(root: HTMLElement, picked: readonly string[], filters: SourceFilters): void {
+function arrangeBrands(
+  root: HTMLElement,
+  picked: readonly string[],
+  firstOrder: BrandOrder,
+  filters: SourceFilters,
+): void {
   const rowsRoot = root.querySelector<HTMLElement>('[data-brand-rows]');
   const more = root.querySelector<HTMLDetailsElement>('[data-brand-more]');
-  const rows = [...root.querySelectorAll<HTMLElement>('[data-brand-row]')];
+  const { rows, entries } = firstOrder;
   if (rowsRoot !== null) {
     for (const row of rows) {
       if (row.hasAttribute('data-default-row')) rowsRoot.insertBefore(row, more);
@@ -220,7 +234,6 @@ function arrangeBrands(root: HTMLElement, picked: readonly string[], filters: So
     }
   }
   const list = document.querySelector('[data-brand-step-list]');
-  const entries = [...document.querySelectorAll<HTMLElement>('[data-brand-step]')];
   const onScreen =
     picked.length > 0
       ? picked
@@ -249,6 +262,10 @@ function mountBrandPicker(filters: SourceFilters): void {
   if (root == null || picker == null || slug === undefined) return;
   const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-brand-chip]')];
   const rows = [...root.querySelectorAll<HTMLElement>('[data-brand-row]')];
+  const firstOrder: BrandOrder = {
+    rows,
+    entries: [...document.querySelectorAll<HTMLElement>('[data-brand-step]')],
+  };
   const said = root.querySelector('[data-pick-said]');
   const keys = chips.map((chip) => chip.dataset['brandChip'] ?? '');
   const nameOf = (key: string): string =>
@@ -264,7 +281,7 @@ function mountBrandPicker(filters: SourceFilters): void {
     for (const row of rows)
       row.toggleAttribute('data-picked-row', chosen.has(row.dataset['brandRow'] ?? ''));
     root.toggleAttribute('data-picked', chosen.size > 0);
-    arrangeBrands(root, picked, filters);
+    arrangeBrands(root, picked, firstOrder, filters);
     setText(
       said,
       chosen.size === 0

@@ -346,13 +346,15 @@ test.describe('long brand names and page titles on phones', () => {
         await expect(
           page.locator('[data-brand-row]', { hasText: LONG_NAMES[0] ?? '' }),
         ).toHaveCount(1);
+        await page.evaluate(() => {
+          for (const fold of document.querySelectorAll('details')) fold.open = true;
+        });
         for (const target of await page.evaluate(smallTargets, MIN_TARGET - ROUNDING)) {
           problems.push(`${String(width)} ${target}`);
         }
-        const overflow = await page.evaluate(() => {
-          for (const fold of document.querySelectorAll('details')) fold.open = true;
-          return document.documentElement.scrollWidth - document.documentElement.clientWidth;
-        });
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
         if (overflow > 0) problems.push(`${String(width)} scrolls sideways +${String(overflow)}px`);
         await context.close();
       }

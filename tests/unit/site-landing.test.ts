@@ -404,13 +404,14 @@ describe('landing result', () => {
     expect(
       toDoSteps({ beforePaying: [{ kind: 'copy_question', text: 'q' }], brandSupport: [] }),
     ).toBe(1);
-    const named = SITE_AUDIT_FIXTURE.questions
+    const withPage = SITE_AUDIT_FIXTURE.questions
       .flatMap((label) => label.brandSupport)
-      .find((brand) => brand.counts.named > 0);
-    if (named === undefined) throw new Error('the fixture names no brand on a read page');
-    const unnamed = { ...named, counts: { ...named.counts, named: 0 } };
-    expect(toDoSteps({ beforePaying, brandSupport: [named] })).toBe(3);
-    expect(toDoSteps({ beforePaying, brandSupport: [unnamed] })).toBe(2);
+      .find((brand) => brand.counts.noTextLabel > 0);
+    if (withPage === undefined)
+      throw new Error('the fixture has no brand page without a text label');
+    const withoutPage = { ...withPage, counts: { ...withPage.counts, noTextLabel: 0 } };
+    expect(toDoSteps({ beforePaying, brandSupport: [withPage] })).toBe(3);
+    expect(toDoSteps({ beforePaying, brandSupport: [withoutPage] })).toBe(2);
   });
 
   it('says the landing switch strikes the one sentence it shows', () => {

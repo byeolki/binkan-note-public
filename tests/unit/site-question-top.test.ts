@@ -12,13 +12,13 @@ import { toDoSteps } from '../../src/components/landing-result.ts';
 import { MAX_PICKED_BRANDS, hashFor, pickedFromHash } from '../../src/components/question-pick.ts';
 import {
   BRAND_STEP_WHAT,
-  DEFAULT_BRANDS_NOTE,
   FLAG_DISCLAIMER,
   NO_LABEL_CAUTION,
   SHOWN_BRAND_PAGES,
   brandFilterUrls,
   brandLines,
   defaultBrands,
+  defaultBrandsNote,
   questionChange,
   rivalStepLines,
   toDoCount,
@@ -220,7 +220,18 @@ describe('brand lines', () => {
       const most = Math.max(0, ...rest.map((line) => line.namedBy.length));
       for (const line of shown) expect(line.namedBy.length).toBeGreaterThanOrEqual(most);
     }
-    expect(DEFAULT_BRANDS_NOTE).toContain('가장 많이 말한 두 브랜드');
+  });
+
+  it('says "두 브랜드" only when no hidden brand ties the shown ones', () => {
+    const named = (count: number) => ({ namedBy: Array.from({ length: count }, String) });
+    const clear = defaultBrandsNote({ shown: [named(6), named(5)], rest: [named(4)] });
+    expect(clear.script).toBe('AI 서비스가 가장 많이 말한 두 브랜드예요. 위에서 고르면 바뀌어요.');
+    expect(clear.noscript).toContain('나머지 브랜드는 아래 펼치기에 있어요');
+    const tied = defaultBrandsNote({ shown: [named(6), named(6)], rest: [named(6)] });
+    expect(tied.script).toBe(
+      'AI 서비스가 가장 많이 말한 브랜드 가운데 두 곳이에요. 위에서 고르면 바뀌어요.',
+    );
+    expect(tied.noscript).not.toContain('두 브랜드예요');
   });
 });
 
@@ -324,17 +335,42 @@ describe('the pages under each brand and step 1', () => {
     }
   });
 
-  it('opens the list with the brand step when a brand is named on a read page', () => {
+  it('opens the list with the brand step when a brand has a page with no text label found', () => {
     for (const label of questions) {
       const steps = toDoList(label);
-      const named = label.brandSupport.some((brand) => brand.counts.named > 0);
-      expect(steps[0]?.kind === 'brand_pages', label.questionSlug).toBe(named);
+      const hasPage = label.brandSupport.some((brand) => brand.counts.noTextLabel > 0);
+      expect(steps[0]?.kind === 'brand_pages', label.questionSlug).toBe(hasPage);
     }
+  });
+
+  it('drops the brand step and its count when every brand has M = 0', () => {
+    const noPages = brandWith({ named: 4, disclosed: 2, own: 2 }, [
+      page('https://a.example/d1', 'disclosed'),
+      page('https://a.example/d2', 'disclosed'),
+      page('https://a.example/o1', 'own'),
+      page('https://a.example/o2', 'own'),
+    ]);
+    const label = { ...base, brandSupport: [noPages, { ...noPages, entityId: 'other' }] };
+    expect(toDoList(label).map((step) => step.kind)).not.toContain('brand_pages');
+    expect(toDoCount(label)).toBe(toDoList(label).length);
+    const withPage = brandWith({ named: 1, noTextLabel: 1 }, [
+      page('https://a.example/m', 'no_text_label'),
+    ]);
+    expect(toDoCount({ ...label, brandSupport: [noPages, withPage] })).toBe(toDoCount(label) + 1);
+  });
+
+  it('claims no page in step 1, which may stand over brands with none', () => {
+    expect(BRAND_STEP_WHAT).toContain('못 찾은 곳이 있으면');
+    expect(BRAND_STEP_WHAT).not.toContain('그 페이지가 있어요');
   });
 
   it('states counts only: no word that orders the brands', () => {
     const ordering = /더 (많은|적은|깨끗|낫|좋)|앞서|깨끗한|근거가 많은 쪽|추천해요/u;
-    const texts = [BRAND_STEP_WHAT, DEFAULT_BRANDS_NOTE, NO_LABEL_CAUTION];
+    const texts = [BRAND_STEP_WHAT, NO_LABEL_CAUTION];
+    for (const label of questions) {
+      const note = defaultBrandsNote(defaultBrands(brandLines(label, noSitePath)));
+      texts.push(note.script, note.noscript);
+    }
     for (const label of questions) {
       for (const line of brandLines(label, noSitePath)) {
         texts.push(line.countLine, line.stepLine, line.filterSaid);

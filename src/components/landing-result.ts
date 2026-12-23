@@ -183,11 +183,11 @@ export function questionPageEffectNote(effect: ToggleEffect): string {
 }
 
 /**
- * Whether "결제 전에 할 일" opens with the brand step: some brand of the question is named on a
- * read cited page, so the step has pages to point at.
+ * Whether "결제 전에 할 일" opens with the brand step: some brand of the question has a read cited
+ * page with no text label found, so the step has a page to point at.
  */
 export function hasBrandStep(label: Pick<QuestionLabel, 'brandSupport'>): boolean {
-  return label.brandSupport.some((brand) => brand.counts.named > 0);
+  return label.brandSupport.some((brand) => brand.counts.noTextLabel > 0);
 }
 
 /**

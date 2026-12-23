@@ -270,10 +270,20 @@ test.describe('brand picker', () => {
   test('two chips filter the rows and the choice survives a reload', async ({ page }) => {
     test.skip(pickQuestion === undefined, 'no question with three brands');
     const route = `/q/${pickQuestion?.questionSlug ?? ''}/`;
+    const keysOf = (selector: string, key: string) => () =>
+      page
+        .locator(selector)
+        .evaluateAll((items, name) => items.map((item) => item.getAttribute(name)), key);
+    const rowOrder = keysOf('[data-brand-row]', 'data-brand-row');
+    const defaultOrder = keysOf('[data-brand-row][data-default-row]', 'data-brand-row');
+    const stepOrder = keysOf('[data-brand-step]', 'data-brand-step');
     await page.goto(route);
     await expect(page.locator('[data-brand-row]')).toHaveCount(
       pickQuestion?.brandSupport.length ?? 0,
     );
+    const firstRows = await rowOrder();
+    const firstDefaults = await defaultOrder();
+    const firstSteps = await stepOrder();
     const chips = page.locator('[data-brand-chip]');
     await chips.nth(0).click();
     await chips.nth(1).click();
@@ -291,6 +301,17 @@ test.describe('brand picker', () => {
     await expect(page.locator('[data-brand-row][data-default-row]:visible')).toHaveCount(2);
     await expect(page.locator('[data-brand-row]:not([data-default-row]):visible')).toHaveCount(0);
     await expect(page.locator('[data-brands-note]')).toBeVisible();
+    // The last unpick left the second default brand on top; no choice must mean first-HTML order.
+    await expect.poll(defaultOrder).toEqual(firstDefaults);
+    await expect.poll(rowOrder).toEqual(firstRows);
+    await expect.poll(stepOrder).toEqual(firstSteps);
+
+    await chips.nth(1).click();
+    await expect(page.locator('[data-brand-row]:visible')).toHaveCount(1);
+    await chips.nth(1).click();
+    await expect.poll(defaultOrder).toEqual(firstDefaults);
+    await expect.poll(rowOrder).toEqual(firstRows);
+    await expect.poll(stepOrder).toEqual(firstSteps);
   });
 
   test('picked brands come in pick order with their pages, and a brand filter keeps those pages', async ({
@@ -363,9 +384,11 @@ test.describe('brand picker', () => {
       await clean.click();
       await expect(filter).toHaveAttribute('aria-pressed', 'false');
       await clean.click();
+      await filter.click();
     }
-    await filter.click();
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
     await pick(withPages.nameKo);
+    await expect(filter).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('[data-source-url][data-clean-hidden]')).toHaveCount(0);
     await expect(step.locator('[data-brand-step]:visible')).toHaveCount(1);
   });

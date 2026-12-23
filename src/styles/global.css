@@ -4380,8 +4380,9 @@ html.js [data-noscript-only] {
   color: #fff;
 }
 
+/* Kept rendered while empty: some screen readers skip a live region shown and filled at once. */
 .step__note:empty {
-  display: none;
+  margin-top: 0;
 }
 
 .brands__rows {
