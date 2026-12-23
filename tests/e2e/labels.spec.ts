@@ -437,6 +437,35 @@ test.describe('copy rules in the built HTML', () => {
     expect(hits).toContainEqual(expect.stringContaining(`${row.questionSlug}: 답변 cell`));
   });
 
+  test('the lower-bound check reads paired-sentence counts, in the share lead and the answer fold', () => {
+    const label = audit.questions.find((item) =>
+      item.answers.some((answer) => answer.sentences.some((s) => s.pairIds.length > 0)),
+    );
+    expect(label).toBeDefined();
+    if (label === undefined) return;
+    const route = `/q/${label.questionSlug}/`;
+    const html = readFileSync(join(DIST, 'q', label.questionSlug, 'index.html'), 'utf8');
+    const floors = pageFloors(audit, route);
+    expect(bareFloorCounts(html, floors)).toEqual([]);
+    const paired = label.answers
+      .flatMap((answer) => answer.sentences)
+      .filter((sentence) => sentence.pairIds.length > 0).length;
+    const lead = `답변 문장 최소 ${String(paired)}개가`;
+    expect(html).toContain(lead);
+    // The fixture answers are too short to fold, so a fold summary like the one the page writes for
+    // a long answer goes into the answer's quote, where the check must still read it.
+    const fold = `<summary>답변 나머지 펼치기 · 거의 같은 문장 ${String(paired)}개가 들어 있어요</summary>`;
+    expect(html).toContain('<blockquote class="doc"');
+    const bareHtml = html
+      .replaceAll(lead, `답변 문장 적어도 ${String(paired)}개가`)
+      .replace(/(<blockquote class="doc"[^>]*>)/, `$1${fold}`);
+    const hits = bareFloorCounts(bareHtml, floors);
+    expect(hits).toContainEqual(expect.stringContaining(`적어도 [${String(paired)}개]가`));
+    expect(hits).toContainEqual(
+      expect.stringContaining(`거의 같은 문장 [${String(paired)}개]가 들어`),
+    );
+  });
+
   test('no old brand-audit route or copy is built', () => {
     expect(existsSync(join(DIST, 'brands'))).toBe(false);
     const names = pages.map((page) => page.name);

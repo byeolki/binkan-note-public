@@ -222,6 +222,25 @@ test.describe('real-data smoke', () => {
     expect(bare).toEqual([]);
   });
 
+  test('the lower-bound check flags an answer fold summary written without "최소" @data-smoke', () => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    test.skip(audit === undefined, 'this build has no audit, so it writes no lower-bound count');
+    if (audit === undefined) return;
+    const summary = /거의 같은 문장 최소 (\d+)개가 들어 있어요/u;
+    const found = builtFeedAndPages()
+      .filter((file) => file.startsWith('q/'))
+      .map((file) => ({ file, html: readFileSync(join(DIST, file), 'utf8') }))
+      .find(({ html }) => summary.test(html));
+    test.skip(found === undefined, 'no answer of this build folds a paired sentence away');
+    if (found === undefined) return;
+    const floors = pageFloors(audit, routeOf(found.file), questionRowSlugs(found.html));
+    expect(bareFloorCounts(found.html, floors)).toEqual([]);
+    const bare = found.html.replace(summary, '거의 같은 문장 $1개가 들어 있어요');
+    expect(bareFloorCounts(bare, floors)).toContainEqual(
+      expect.stringMatching(/거의 같은 문장 \[\d+개\]가 들어/u),
+    );
+  });
+
   test('every share card writes the lower-bound counts of its page with "최소" @data-smoke', () => {
     const site = loadSite(process.env);
     const audit = resolveAudit(site, process.env);

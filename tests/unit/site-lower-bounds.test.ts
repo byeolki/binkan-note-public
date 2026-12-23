@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { bareFloorCounts, bareFloorCountsInText, type PageFloors } from '../e2e/lower-bounds.ts';
+import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
+import type {
+  AnswerSentence,
+  AuditLabelClass,
+  QuestionLabel,
+  SiteAudit,
+} from '../../src/contracts/types.ts';
+import {
+  bareFloorCounts,
+  bareFloorCountsInText,
+  pageFloors,
+  type PageFloors,
+} from '../e2e/lower-bounds.ts';
 
 function floors(input: {
   pairs?: number[];
@@ -29,6 +41,14 @@ describe('bareFloorCountsInText', () => {
   it('accepts "최소" and the headline\'s "적어도" right before the number', () => {
     const text = '거의 같은 문장 최소 11쌍 · 답변 48개 중 적어도 25개';
     expect(bareFloorCountsInText(text, floors({ pairs: [11], answers: [25] }))).toEqual([]);
+  });
+
+  it('accepts "적어도" only in the "N개 중 적어도 K개" form', () => {
+    const hits = bareFloorCountsInText(
+      '답변 문장 적어도 2개가 인용 페이지 문장과 거의 같아요. 질문 적어도 2개.',
+      floors({ answers: [2] }),
+    );
+    expect(hits).toHaveLength(2);
   });
 
   it('skips denominators, caps, months and counts stated as exact', () => {
@@ -67,5 +87,83 @@ describe('bareFloorCounts on question tables', () => {
   it('reports a row whose count is not rendered', () => {
     const html = `<body><table>${head}<tbody>${row('최소 4쌍')}</tbody></table></body>`;
     expect(bareFloorCounts(html, rowFloors)).toContainEqual('q1: 쌍 5 is not in its row');
+  });
+});
+
+describe('bareFloorCounts on answer text', () => {
+  const answer = (summary: string): string =>
+    '<body><blockquote class="doc"><p><span class="s" data-sentence data-paired>' +
+    '<span class="pm">추천 매트리스 3개를 골랐어요.</span><a class="pm__ref" href="#p1">≈1</a>' +
+    `</span></p><details class="rest"><summary><span>${summary}</span></summary></details>` +
+    '</blockquote></body>';
+
+  it('reads the fold summary inside the answer and skips the answer sentences', () => {
+    const hits = bareFloorCounts(
+      answer('답변 나머지 펼치기 · 문장 5개 더 · 거의 같은 문장 3개가 들어 있어요'),
+      floors({ answers: [3, 5] }),
+    );
+    expect(hits).toEqual([expect.stringContaining('거의 같은 문장 [3개]')]);
+  });
+
+  it('accepts a fold summary that says "최소"', () => {
+    const html = answer('답변 나머지 펼치기 · 문장 5개 더 · 거의 같은 문장 최소 3개가 들어 있어요');
+    expect(bareFloorCounts(html, floors({ answers: [3, 5] }))).toEqual([]);
+  });
+});
+
+describe('pageFloors', () => {
+  const sentence = (paired: boolean): AnswerSentence => ({
+    text: '문장이에요.',
+    pairIds: paired ? ['p1'] : [],
+    strike: null,
+  });
+
+  function withQuestion(change: (label: QuestionLabel) => QuestionLabel): {
+    audit: SiteAudit;
+    label: QuestionLabel;
+  } {
+    const first = SITE_AUDIT_FIXTURE.questions[0];
+    if (first === undefined) throw new Error('the fixture has no question');
+    const label = change(first);
+    return { audit: { ...SITE_AUDIT_FIXTURE, questions: [label] }, label };
+  }
+
+  it('takes every lower-bound class row and the stale pages of a question', () => {
+    const pagesOf: Record<AuditLabelClass, number> = {
+      disclosed: 11,
+      brand_side: 12,
+      affiliate_link_only: 13,
+      no_text_label: 90,
+      unreachable: 90,
+      not_checked: 90,
+    };
+    const { audit, label } = withQuestion((item) => ({
+      ...item,
+      stalePages: 7,
+      rows: item.rows.map((row) => ({ ...row, pages: pagesOf[row.labelClass] })),
+    }));
+    const found = pageFloors(audit, `/q/${label.questionSlug}/`).numbers.곳;
+    for (const value of [7, 11, 12, 13]) expect(found.has(value)).toBe(true);
+    expect(found.has(90)).toBe(false);
+  });
+
+  it("takes each answer's paired sentences, its folded paired sentences and the question total", () => {
+    const opening = '1. 예산별 대표 모델';
+    const { audit, label } = withQuestion((item) => ({
+      ...item,
+      answers: item.answers.slice(0, 1).map((first) => ({
+        ...first,
+        sentences: [
+          { ...sentence(false), text: opening },
+          sentence(true),
+          { ...sentence(false), text: '2. 소재별 특징' },
+          ...Array.from({ length: 13 }, () => sentence(true)),
+        ],
+      })),
+    }));
+    const found = pageFloors(audit, `/q/${label.questionSlug}/`).numbers.개;
+    // 14 paired in the answer, 13 of them after the first heading and paragraph, which stay open.
+    expect(found.has(14)).toBe(true);
+    expect(found.has(13)).toBe(true);
   });
 });

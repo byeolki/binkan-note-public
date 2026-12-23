@@ -1,9 +1,23 @@
-import type { QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
+import type {
+  AnswerView,
+  AuditLabelClass,
+  AuditSource,
+  LabelRow,
+  QuestionLabel,
+  SiteAudit,
+} from '../../src/contracts/types.ts';
+import {
+  groupBlocks,
+  openGroupCount,
+  sentenceBlocks,
+  type BlockGroup,
+} from '../../src/components/answer-view.ts';
 import type { OgCard } from '../../src/og/page-meta.ts';
 
 /*
  * The lower-bound check, driven by the derived data: for each page it takes the pair counts,
- * the answers-citing-disclosed counts and the disclosed-page counts that page renders, finds
+ * the paired answer-sentence counts, the answers-citing-disclosed counts and the page counts of
+ * every lower-bound class (disclosed, brand side, affiliate link only, stale) that page renders, finds
  * every place the page writes one of those numbers as a count (the number with its unit, or a
  * table cell of a question row), and asks for '최소' right before it or a '(최소)' column head
  * above it. Images and unread pages are never read, so these counts can only be undercounts.
@@ -29,14 +43,74 @@ function emptyFloors(): PageFloors {
   return { numbers: { 쌍: new Set(), 곳: new Set(), 개: new Set() }, rows: new Map() };
 }
 
+// Classes found only on pages that were read; unread pages can hold more of each.
+const FLOOR_CLASSES: readonly AuditLabelClass[] = [
+  'disclosed',
+  'brand_side',
+  'affiliate_link_only',
+];
+
+function addRows(floors: PageFloors, rows: readonly LabelRow[]): void {
+  for (const row of rows) {
+    if (FLOOR_CLASSES.includes(row.labelClass)) addNumber(floors, '곳', row.pages);
+  }
+}
+
+const isPaired = (answer: AnswerView, index: number): boolean =>
+  (answer.sentences[index]?.pairIds.length ?? 0) > 0;
+
+// The part of an answer folded away on a phone, as the question page folds it.
+function foldedIndexes(answer: AnswerView): number[] {
+  const groups = groupBlocks(sentenceBlocks(answer.sentences));
+  const indexesOf = (group: BlockGroup): number[] =>
+    group.kind === 'list'
+      ? group.blocks.flatMap((block) => block.sentences)
+      : group.block.sentences;
+  return groups.slice(openGroupCount(groups)).flatMap(indexesOf);
+}
+
+function addAnswer(floors: PageFloors, label: QuestionLabel, answer: AnswerView): void {
+  const byUrl = new Map(label.sources.map((source) => [source.url, source]));
+  const cited = answer.citedUrls.flatMap((url) => byUrl.get(url) ?? []);
+  const pages = (predicate: (source: AuditSource) => boolean): number =>
+    cited.filter(predicate).length;
+  for (const labelClass of FLOOR_CLASSES) {
+    addNumber(
+      floors,
+      '곳',
+      pages((source) => source.labelClass === labelClass),
+    );
+  }
+  addNumber(
+    floors,
+    '곳',
+    pages((source) => source.stale),
+  );
+  addNumber(
+    floors,
+    '쌍',
+    answer.sentences.reduce((sum, sentence) => sum + sentence.pairIds.length, 0),
+  );
+  addNumber(floors, '개', answer.sentences.filter((_, index) => isPaired(answer, index)).length);
+  addNumber(floors, '개', foldedIndexes(answer).filter((index) => isPaired(answer, index)).length);
+}
+
 function addQuestion(floors: PageFloors, label: QuestionLabel): void {
   addNumber(floors, '쌍', label.copiedPairs);
   addNumber(floors, '쌍', label.counts.pairs.k);
   addNumber(floors, '곳', label.counts.disclosedPages.k);
+  addNumber(floors, '곳', label.stalePages);
+  addRows(floors, label.rows);
   addNumber(floors, '개', label.counts.answersCitingDisclosed.k);
+  const paired = label.answers.flatMap((answer) =>
+    answer.sentences.filter((sentence) => sentence.pairIds.length > 0),
+  );
+  addNumber(floors, '개', paired.length);
+  for (const answer of label.answers) addAnswer(floors, label, answer);
   if (label.previous !== null) {
     addNumber(floors, '쌍', label.previous.pairs.k);
     addNumber(floors, '곳', label.previous.disclosedPages.k);
+    addRows(floors, label.previous.rows);
     addNumber(floors, '개', label.previous.answersCitingDisclosed.k);
   }
   floors.rows.set(label.questionSlug, {
@@ -66,7 +140,7 @@ function addCategory(floors: PageFloors, audit: SiteAudit, categoryKey: string):
   addNumber(floors, '쌍', category.copiedPairs);
   addNumber(floors, '개', category.answersCitingDisclosed.k);
   addNumber(floors, '곳', category.blogCommunityDisclosed.k);
-  addNumber(floors, '곳', category.rows.find((row) => row.labelClass === 'disclosed')?.pages);
+  addRows(floors, category.rows);
   for (const label of audit.questions) {
     if (label.categoryKey === categoryKey) addQuestion(floors, label);
   }
@@ -98,10 +172,16 @@ export function pageFloors(
       for (const item of audit.categories) addCategory(floors, audit, item.categoryKey);
     }
   }
-  for (const slug of questionSlugs) {
-    const label = audit.questions.find((item) => item.questionSlug === slug);
-    if (label !== undefined) addQuestion(floors, label);
-  }
+  const listed = questionSlugs.flatMap(
+    (slug) => audit.questions.find((item) => item.questionSlug === slug) ?? [],
+  );
+  for (const label of listed) addQuestion(floors, label);
+  // A brand page also counts its listed questions with an answer citing a disclosed page.
+  addNumber(
+    floors,
+    '개',
+    listed.filter((label) => label.counts.answersCitingDisclosed.k > 0).length,
+  );
   return floors;
 }
 
@@ -127,10 +207,12 @@ const EXACT_BEFORE: readonly RegExp[] = [
 
 /*
  * The same kind of exact count, matched on the words right after the number: what the toggle
- * strikes ("답변 1개 전체와", "문장 1개에 줄을"), how many pages a fold holds ("1곳 펼치기") and
- * an answer whose cited pages all failed to open ("10곳 모두 읽지 못함").
+ * strikes ("답변 1개 전체와", "문장 1개에 줄을"), how many pages a fold holds ("1곳 펼치기"), how
+ * many sentences an answer fold holds ("문장 23개 더"), an answer whose cited pages all failed to
+ * open ("10곳 모두 읽지 못함") and the brand flag, which speaks of read pages only ("읽은 인용 페이지
+ * 가운데 … 이름이 나온 2곳 모두 협찬·제휴 표시가 있거나").
  */
-const EXACT_AFTER = /^( 전체와|에 줄| 펼치기| 모두 읽지)/u;
+const EXACT_AFTER = /^( 전체와|에 줄| 펼치기| 더| 모두 읽지| 모두 협찬)/u;
 
 /*
  * Numbers that are not counts of found things: denominators ("N곳 중"), caps ("최대 3쌍",
@@ -141,8 +223,8 @@ function isNotACount(before: string, after: string): boolean {
 }
 
 function hasFloorMark(before: string): boolean {
-  // The headline sentence keeps the plan's "적어도" for the same lower bound.
-  return /(최소|적어도) $/u.test(before);
+  // Sentences that write answers as "N개 중 적어도 K개" keep the plan's "적어도"; nowhere else.
+  return /(최소|중 적어도) $/u.test(before);
 }
 
 const CONTEXT_CHARS = 60;
@@ -240,6 +322,14 @@ const META_TEXT =
 // the quotes, which may hold any count.
 const CITED_TITLE = /<a\b[^>]*rel="[^"]*\bnofollow\b[^"]*"[^>]*>[\s\S]*?<\/a>/g;
 
+/*
+ * Answer sentences are third-party text too. A paired sentence nests its text in a `pm` span, so
+ * that span goes first; the sentence span then holds only its pair links. The rest of an answer's
+ * blockquote (the fold summary) is written by the site and stays in.
+ */
+const PAIRED_TEXT = /<span\b[^>]*class="pm(?:\s[^"]*)?"[^>]*>[\s\S]*?<\/span>/g;
+const ANSWER_SENTENCE = /<span\b[^>]*\bdata-sentence\b[^>]*>[\s\S]*?<\/span>/g;
+
 /** The page's visible text plus its share descriptions, without scripts or third-party text. */
 export function pageText(html: string): string {
   const metas = [...html.matchAll(META_TEXT)].map(
@@ -248,8 +338,10 @@ export function pageText(html: string): string {
   const body = /<body\b[\s\S]*<\/body>/.exec(html)?.[0] ?? html;
   return [...metas, body]
     .join(' ')
-    .replace(/<(script|style|blockquote|q)\b[\s\S]*?<\/\1>/g, ' ')
+    .replace(/<(script|style|q)\b[\s\S]*?<\/\1>/g, ' ')
     .replace(CITED_TITLE, ' ')
+    .replace(PAIRED_TEXT, ' ')
+    .replace(ANSWER_SENTENCE, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;|&#160;/g, ' ')
     .replace(/\s+/g, ' ');
