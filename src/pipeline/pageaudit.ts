@@ -48,6 +48,7 @@ import { writeJsonAtomic } from './store-writer.ts';
 /** RFC 9309 asks crawlers to follow at least five redirects, for pages and robots.txt alike. */
 const MAX_REDIRECTS = 5;
 const ROBOTS_MAX_CHARS = 500_000;
+const HTTP_OK = 200;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const NAVER_BLOG_HOST = 'blog.naver.com';
 const NAVER_MOBILE_BLOG_HOST = 'm.blog.naver.com';
@@ -240,9 +241,8 @@ function requestErrorReason(error: unknown): RequestErrorReason {
 }
 
 /**
- * A 2xx that declares no body. Some sites (news.jkn.co.kr in the 2026-12-20 run) answer a crawler
- * with an empty 202 instead of the page; reading that as a fetched page with no text would file
- * it as script-rendered, so it is stored as unreachable and asked again at the end of the run.
+ * A 2xx that declares no body. Read as a fetched page with no text it would be filed as
+ * script-rendered, so it is stored as unreachable and asked again at the end of the run.
  */
 function declaresNoBody(response: Response): boolean {
   return (
@@ -530,6 +530,15 @@ function unfetchedRecord(
 }
 
 /**
+ * A 2xx other than 200 with no visible text is not the page. A 202 says the request was accepted,
+ * not served; news.jkn.co.kr answers the crawler with a 202 bot-challenge document whose only
+ * content is a script. A 200 with no visible text is the page itself, rendered by script.
+ */
+function isServedWithoutPage(httpStatus: number, findings: FetchedFindings): boolean {
+  return httpStatus !== HTTP_OK && findings.textChars === 0;
+}
+
+/**
  * Builds the stored record for one fetch result. A robots.txt that could not be read stores the
  * page as unreachable with `network_error`: the host did not let us reach the page this run.
  */
@@ -541,7 +550,16 @@ export function pageAuditRecord(
   const base = { url: target.url, week: context.week, fetchedAt: context.fetchedAt };
   if (result.kind === 'fetched') {
     const page = { url: target.url, finalUrl: result.finalUrl, html: result.html };
-    return fetchedRecord(base, result.httpStatus, context.detectors.inspectFetched(page, target));
+    const fetched = context.detectors.inspectFetched(page, target);
+    if (!isServedWithoutPage(result.httpStatus, fetched)) {
+      return fetchedRecord(base, result.httpStatus, fetched);
+    }
+    return unfetchedRecord(
+      base,
+      { outcome: 'unreachable', reason: 'http_error' },
+      result.httpStatus,
+      context.detectors.inspectUnfetched(target),
+    );
   }
   const findings = context.detectors.inspectUnfetched(target);
   if (result.kind === 'robots_unreachable') {
@@ -558,11 +576,6 @@ export function pageAuditRecord(
     result.httpStatus,
     findings,
   );
-}
-
-/** Failures worth one more try at the end of the run: they may pass, unlike a refusal by rule. */
-export function isRetryable(result: PageFetchResult): boolean {
-  return result.kind === 'unreachable' || result.kind === 'robots_unreachable';
 }
 
 export interface PageAuditRunOptions extends PageAuditFetcherOptions {
@@ -650,7 +663,8 @@ export async function runPageAudit(
       });
       writeJsonAtomic(recordPath(target.url), PageAuditSchema.parse(record));
       if (!isRetry) summary.written += 1;
-      if (!isRetry && isRetryable(result)) retry.push(target);
+      // Unreachable records may pass on a second try, unlike a refusal by rule.
+      if (!isRetry && record.outcome === 'unreachable') retry.push(target);
     } catch (error) {
       if (!(error instanceof Error)) throw error;
       // On the retry pass the first record stays in place.

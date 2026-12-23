@@ -367,6 +367,38 @@ describe('page audit runs', () => {
     expect(env.seen.map((page) => page.url)).toEqual(['https://a.example/accepted']);
   });
 
+  it('stores a 2xx other than 200 without visible text as unreachable, but not a 200', async () => {
+    const env = setup({
+      'https://a.example/robots.txt': () => text(ROBOTS_ALLOW_ALL),
+      'https://a.example/challenge': () =>
+        html('<html><script>challenge()</script></html>', { status: 202 }),
+      'https://a.example/app': () => html('<html><script>render()</script></html>'),
+    });
+    const { detectors } = fakeDetectors((page) => ({
+      ...BASE_FINDINGS,
+      textChars: 0,
+      scriptRendered: page.url.endsWith('/app'),
+    }));
+    const summary = await runPageAudit(
+      [target('https://a.example/challenge'), target('https://a.example/app')],
+      { ...env.options, detectors },
+    );
+    expect(summary).toMatchObject({ written: 2, retried: 1 });
+    expect(env.requested('https://a.example/challenge')).toBe(2);
+    expect(env.record('https://a.example/challenge')).toMatchObject({
+      outcome: 'unreachable',
+      reason: 'http_error',
+      httpStatus: 202,
+      textChars: null,
+      pairs: [],
+    });
+    expect(env.record('https://a.example/app')).toMatchObject({
+      outcome: 'fetched',
+      httpStatus: 200,
+      scriptRendered: true,
+    });
+  });
+
   it('reads a 2xx other than 200 with a body as fetched, without a retry', async () => {
     const env = setup({
       'https://a.example/robots.txt': () => text(ROBOTS_ALLOW_ALL),
