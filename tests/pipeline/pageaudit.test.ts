@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -451,6 +451,24 @@ describe('page audit targets and counts', () => {
         expect(answer.responseText.length).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('keys and requests a page by its cleaned cited URL, without tracking or share tokens', () => {
+    const root = tempDir('bn-pageaudit-store-');
+    cpSync('fixtures/raw', root, { recursive: true });
+    const file = join(root, 'raw/2026-12-13/questions-results.json');
+    const original = readFileSync(file, 'utf8');
+    expect(original).toContain('"https://jumpo.shop/franchise-ranking/"');
+    writeFileSync(
+      file,
+      original.replace(
+        '"https://jumpo.shop/franchise-ranking/"',
+        '"https://jumpo.shop/franchise-ranking/?utm_source=openai&art=SYNTHETIC"',
+      ),
+    );
+    const urls = auditTargetsForWeek(loadRaw(root), '2026-12-13').map((item) => item.url);
+    expect(urls).toContain('https://jumpo.shop/franchise-ranking/');
+    expect(urls.some((url) => url.includes('utm_') || url.includes('art='))).toBe(false);
   });
 
   it('audits the latest sealed week of a store into pageaudit/{week}/', async () => {

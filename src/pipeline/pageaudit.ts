@@ -41,6 +41,7 @@ import {
   readCapped,
   robotsAllows,
 } from './pagecheck.ts';
+import { normalizeCitedUrl } from '../analysis/cited-url.ts';
 import type { Clock, FetchLike, Sleep } from './ports.ts';
 import { writeJsonAtomic } from './store-writer.ts';
 
@@ -82,7 +83,10 @@ export interface CitingAnswer {
   entities: readonly AnswerEntity[];
 }
 
-/** One page to audit: the cited URL as GenRank gave it first, and every answer citing it. */
+/**
+ * One page to audit: the cited URL cleaned by `normalizeCitedUrl` (the form first seen), and
+ * every answer citing it.
+ */
 export interface AuditTarget {
   url: string;
   /** GenRank's citation `type` (`blog`, `media`, ...), a hint for the page type. */
@@ -151,8 +155,8 @@ function answerEntities(
 }
 
 /**
- * Every page cited by an answer of `week`, once per normalized URL (the audit file name), with
- * all the answers that cited it. Citations without a URL are dropped.
+ * Every page cited by an answer of `week`, once per cleaned and normalized URL (the audit file
+ * name), with all the answers that cited it. Citations without a URL are dropped.
  */
 export function auditTargetsForWeek(store: RawStore, week: WeekStart): AuditTarget[] {
   const targets = new Map<
@@ -175,9 +179,12 @@ export function auditTargetsForWeek(store: RawStore, week: WeekStart): AuditTarg
       };
       for (const citation of citations) {
         if (citation.url === null || citation.url === undefined) continue;
-        const key = normalizeAuditUrl(citation.url);
+        // The cleaned form is what is requested and what the derive looks pages up by, so share
+        // tokens and tracking parameters never leave in a request.
+        const url = normalizeCitedUrl(citation.url).url;
+        const key = normalizeAuditUrl(url);
         const target = targets.get(key) ?? {
-          url: citation.url,
+          url,
           genrankType: citation.type ?? null,
           citedBy: [],
         };
