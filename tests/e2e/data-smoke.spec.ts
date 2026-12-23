@@ -10,6 +10,7 @@ import {
   bareFloorCounts,
   bareFloorCountsInText,
   cardText,
+  distFileOf,
   pageFloors,
   questionRowSlugs,
   routeOf,
@@ -349,7 +350,7 @@ test.describe('real-data smoke', () => {
     test.skip(audit === undefined, 'this build has no audit, so its cards carry no lower bound');
     if (audit === undefined) return;
     const bare = allPageMeta(site, audit).flatMap((meta) => {
-      const html = readFileSync(join(DIST, meta.route.slice(1), 'index.html'), 'utf8');
+      const html = readFileSync(join(DIST, distFileOf(meta.route)), 'utf8');
       const floors = pageFloors(audit, meta.route, questionRowSlugs(html));
       return bareFloorCountsInText(cardText(meta.card), floors).map(
         (hit) => `${meta.imagePath}: ${hit}`,
