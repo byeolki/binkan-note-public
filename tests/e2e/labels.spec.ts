@@ -95,7 +95,9 @@ test.describe('every route, JavaScript on and off, phone and desktop', () => {
           const response = await page.goto(route, { waitUntil: 'networkidle' });
           expect(response?.status()).toBe(200);
           await expect(page.locator('h1')).toBeVisible();
-          await expect(page.getByTestId('header-edition')).toContainText(ATTRIBUTION);
+          await expect(page.locator('.site-header')).not.toContainText(ATTRIBUTION);
+          await expect(page.getByTestId('footer-source')).toContainText(ATTRIBUTION);
+          await expect(page.getByTestId('footer-source')).toContainText(EDITION);
           const lines = page.locator('[data-source-line]');
           for (const text of await lines.allTextContents()) {
             expect(text).toContain(ATTRIBUTION);
@@ -123,36 +125,136 @@ test.describe('narrow screens', () => {
   });
 });
 
+/*
+ * The widths where a 14-column grid squeezes the tables most: just above the 60em rem jump, the
+ * common laptop widths, and a large phone. A collision is text that spills out of its cell, two
+ * column heads whose text runs closer than COLUMN_GAP_PX, or a cell that pokes out of its table.
+ * Screen-reader-only text sits in a one-pixel box on purpose, so text inside such a box is skipped.
+ */
+const COLLISION_WIDTHS = [480, 960, 1024, 1100, 1152, 1200];
+const COLUMN_GAP_PX = 6;
+
+async function tableCollisions(page: Page, minGap: number): Promise<string[]> {
+  return page.evaluate((gap) => {
+    const problems: string[] = [];
+    const isClipped = (element: Element | null): boolean => {
+      for (let node = element; node !== null; node = node.parentElement) {
+        const box = node.getBoundingClientRect();
+        if (box.width <= 1 || box.height <= 1) return true;
+      }
+      return false;
+    };
+    const textRects = (cell: Element): DOMRect[] => {
+      const rects: DOMRect[] = [];
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        if (isClipped(node.parentElement)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        rects.push(...[...range.getClientRects()].filter((rect) => rect.width > 0));
+      }
+      return rects;
+    };
+    const name = (cell: Element): string => (cell.textContent ?? '').trim().slice(0, 30);
+    for (const table of document.querySelectorAll('main table')) {
+      if (!(table instanceof HTMLElement) || table.offsetParent === null) continue;
+      const scroller = table.closest('.table-scroll');
+      const frame = (scroller ?? table).getBoundingClientRect();
+      for (const cell of table.querySelectorAll('th, td')) {
+        if (!(cell instanceof HTMLElement) || cell.offsetParent === null) continue;
+        const box = cell.getBoundingClientRect();
+        if (scroller === null && box.right > frame.right + 1) {
+          problems.push(`cell outside its table: ${name(cell)}`);
+        }
+        for (const rect of textRects(cell)) {
+          if (rect.right > box.right + 1 || rect.left < box.left - 1) {
+            problems.push(`text outside its cell: ${name(cell)}`);
+            break;
+          }
+        }
+      }
+      for (const row of table.querySelectorAll('thead tr')) {
+        const heads = [...row.children].filter(
+          (cell): cell is HTMLElement => cell instanceof HTMLElement && cell.offsetParent !== null,
+        );
+        heads.slice(1).forEach((head, index) => {
+          const before = heads[index];
+          if (before === undefined) return;
+          for (const a of textRects(before)) {
+            for (const b of textRects(head)) {
+              const sameLine = a.top < b.bottom && b.top < a.bottom;
+              if (sameLine && b.left - a.right < gap) {
+                problems.push(`column heads too close: ${name(before)} | ${name(head)}`);
+              }
+            }
+          }
+        });
+      }
+    }
+    return [...new Set(problems)];
+  }, minGap);
+}
+
+test.describe('tables at squeezed widths', () => {
+  const routes = [
+    '/',
+    ...(effectQuestion === undefined ? [] : [`/q/${effectQuestion.questionSlug}/`]),
+    ...audit.categories.slice(0, 1).map((category) => `/c/${category.categoryKey}/`),
+  ];
+  for (const width of COLLISION_WIDTHS) {
+    test(`no table text collides at ${String(width)}`, async ({ browser }, testInfo) => {
+      test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+      const { page, close } = await openPage(browser, { viewport: { width, height: 900 } });
+      for (const route of routes) {
+        await page.goto(route);
+        await page.evaluate(() => document.fonts.ready);
+        expect(await tableCollisions(page, COLUMN_GAP_PX), `${route} at ${String(width)}`).toEqual(
+          [],
+        );
+      }
+      await close();
+    });
+  }
+});
+
+/*
+ * The first phone screen, by named blocks rather than copy, so wording and block contents can
+ * change while the reading order stays checked.
+ */
+async function blockTops(page: Page, blocks: readonly string[]): Promise<number[]> {
+  return Promise.all(
+    blocks.map(
+      async (name) =>
+        (await page.locator(`[data-block="${name}"]`).first().boundingBox())?.y ??
+        Number.POSITIVE_INFINITY,
+    ),
+  );
+}
+
 test.describe('first phone screen', () => {
-  test('the landing shows the headline sentence, then the fact, then the first purchase category', async ({
+  test('the landing reads the headline block, then the purchase table, on the first screen', async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
     const { page, close } = await openPage(browser, { viewport: PHONE });
     await page.goto('/');
-    const top = async (selector: string): Promise<number> =>
-      (await page.locator(selector).first().boundingBox())?.y ?? Number.POSITIVE_INFINITY;
-    const headline = await top('h1');
-    const fact = await top('[data-testid="headline-fact"]');
-    const category = await top('[data-purchase] h3');
-    expect(headline).toBeLessThan(fact);
-    expect(fact).toBeLessThan(category);
-    expect(category).toBeLessThan(PHONE.height);
+    const [headline, purchase] = await blockTops(page, ['headline', 'purchase']);
+    expect(headline).toBeLessThan(purchase ?? 0);
+    const firstRow = await page.locator('[data-block="purchase"] tbody tr').first().boundingBox();
+    expect((firstRow?.y ?? Number.POSITIVE_INFINITY) + (firstRow?.height ?? 0)).toBeLessThan(
+      PHONE.height,
+    );
     await close();
   });
 
-  test('a question page reads title, label, toggle, then answers', async ({
+  test('a question page reads the question, its label, then the answers', async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
     test.skip(effectQuestion === undefined, 'no question with a toggle effect');
     const { page, close } = await openPage(browser, { viewport: PHONE });
     await page.goto(`/q/${effectQuestion?.questionSlug ?? ''}/`);
-    const tops = await Promise.all(
-      ['h1', '[data-label]', '[data-filter-control]', '[data-answer]'].map(
-        async (selector) => (await page.locator(selector).first().boundingBox())?.y ?? 0,
-      ),
-    );
+    const tops = await blockTops(page, ['question', 'label', 'answers']);
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
     expect(tops[1]).toBeLessThan(PHONE.height);
     await close();
@@ -169,7 +271,7 @@ test.describe('협찬 빼고 보기', () => {
     await expect(page.locator('#filter-effect')).toContainText('이 질문에서 가려지는 것');
     await expect(button).toBeVisible();
     await expect(page.locator('[data-strike-reason]:visible')).toHaveCount(0);
-    await expect(page.locator('[data-disclosed-group]')).toBeVisible();
+    await expect(page.locator('[data-disclosed-group]').first()).toBeVisible();
 
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -179,13 +281,13 @@ test.describe('협찬 빼고 보기', () => {
     expect(await page.locator('[data-strike-reason]:visible').count()).toBeGreaterThanOrEqual(
       struck,
     );
-    await expect(page.locator('[data-disclosed-group]')).toBeHidden();
-    await expect(page.locator('[data-folded-note]')).toBeVisible();
+    await expect(page.locator('[data-disclosed-group]:visible')).toHaveCount(0);
+    await expect(page.locator('[data-folded-note]').first()).toBeVisible();
     await expect(page.locator('[data-strike-reason]:visible').first()).toContainText('자체 표시');
 
     await button.click();
     await expect(page.locator('[data-strike-reason]:visible')).toHaveCount(0);
-    await expect(page.locator('[data-disclosed-group]')).toBeVisible();
+    await expect(page.locator('[data-disclosed-group]').first()).toBeVisible();
   });
 
   test('with JavaScript off every sentence and its marks are in the first HTML', async ({
@@ -203,7 +305,7 @@ test.describe('협찬 빼고 보기', () => {
     await expect(page.locator('[data-filter-control]')).toBeHidden();
     await expect(page.locator('#filter-effect')).toBeHidden();
     await expect(page.locator('[data-filter-noscript]')).toContainText('자바스크립트');
-    await expect(page.locator('[data-disclosed-group]')).toBeVisible();
+    await expect(page.locator('[data-disclosed-group]').first()).toBeVisible();
     await close();
   });
 

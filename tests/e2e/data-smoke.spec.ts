@@ -26,8 +26,9 @@ function trackForeignRequests(page: Page, baseURL: string | undefined): string[]
 async function expectSourcedPage(page: Page, path: string): Promise<void> {
   const response = await page.goto(path);
   expect(response?.status(), path).toBe(200);
-  await expect(page.getByTestId('header-edition')).toContainText(ATTRIBUTION);
-  await expect(page.getByTestId('header-edition')).toContainText(EDITION_PATTERN);
+  await expect(page.locator('.site-header')).not.toContainText(ATTRIBUTION);
+  await expect(page.getByTestId('footer-source')).toContainText(ATTRIBUTION);
+  await expect(page.getByTestId('footer-source')).toContainText(EDITION_PATTERN);
   for (const line of await page.locator('[data-source-line]').allTextContents()) {
     expect(line, path).toContain(ATTRIBUTION);
     expect(line, path).toMatch(EDITION_PATTERN);
