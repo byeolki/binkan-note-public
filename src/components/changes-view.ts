@@ -6,14 +6,14 @@
  */
 import type { ChangedQuestion, Count, SiteAudit } from '@contracts/types.ts';
 import { editionLabelFor } from './copy.ts';
-import { MINIMUM, percent, shortDate, SITE_NAME } from './label-copy.ts';
+import { floorCount, percent, shortDate, SITE_NAME } from './label-copy.ts';
 import { questionChange, type QuestionChange } from './question-top.ts';
 import { questionLabelPath } from './routes.ts';
 
 /** The answers citing a disclosed page, a lower bound, written with "최소" and the share. */
 export function minimumAnswersLine(count: Count): string {
   const share = percent(count);
-  return `인용이 있는 AI 답변 ${String(count.n)}개 중 ${MINIMUM} ${String(count.k)}개${share === null ? '' : ` (${share})`}`;
+  return `인용이 있는 AI 답변 ${String(count.n)}개 중 ${floorCount(count.k, '개')}${share === null ? '' : ` (${share})`}`;
 }
 
 export const CHANGES_PATH = '/changes/';
@@ -165,7 +165,7 @@ export function rssItems(audit: SiteAudit): RssItem[] {
     title: `${editionLabelFor(edition.week)}: ${minimumAnswersLine(edition.count)}가 협찬·제휴 표시가 있는 페이지를 인용`,
     link: CHANGES_PATH,
     guid: `edition-${edition.week}`,
-    description: `${minimumAnswersLine(edition.count)}가 협찬·제휴 표시가 있는 페이지를 인용했어요. 답변 문장이 인용 페이지 문장과 거의 같은 경우 ${MINIMUM} ${String(edition.pairs)}쌍. ${
+    description: `${minimumAnswersLine(edition.count)}가 협찬·제휴 표시가 있는 페이지를 인용했어요. 답변 문장이 인용 페이지 문장과 거의 같은 경우 ${floorCount(edition.pairs, '쌍')}. ${
       edition.week === headline.week ? `바뀐 질문 ${String(audit.changedQuestions.length)}개. ` : ''
     }${source(edition.week)}`,
     pubDate: rssDate(edition.week),

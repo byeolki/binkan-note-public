@@ -59,6 +59,17 @@ describe('bareFloorCountsInText', () => {
     ).toEqual([]);
   });
 
+  it('flags a zero written with "최소" or "적어도", since the site writes zeros plain', () => {
+    const hits = bareFloorCountsInText(
+      '제휴 링크만 있음 최소 0곳 · 답변 6개 중 적어도 0개 · 협찬·제휴 표시 0곳 · 최소 10곳',
+      floors({ pages: [10] }),
+    );
+    expect(hits).toEqual([
+      expect.stringContaining('[최소 0곳]'),
+      expect.stringContaining('[적어도 0개]'),
+    ]);
+  });
+
   it("leaves numbers that are not this page's lower bounds alone", () => {
     expect(bareFloorCountsInText('거의 같은 문장 4쌍', floors({ pairs: [5] }))).toEqual([]);
   });

@@ -112,6 +112,9 @@ describe('counts', () => {
     expect(headlineFact({ k: 2, n: 4 })).toBe(
       '인용이 있는 AI 답변 4개 중 적어도 2개 (50%)가 협찬·제휴 표시가 있는 페이지를 인용했어요.',
     );
+    expect(headlineFact({ k: 0, n: 4 })).toBe(
+      '인용이 있는 AI 답변 4개 중 0개 (0%)가 협찬·제휴 표시가 있는 페이지를 인용했어요.',
+    );
     expect(staleLine('2026-12-20')).toBe('오래된 글 (발행 24개월 넘음, 2024년 12월 20일 이전)');
     expect(nextEditionWeek('2026-12-27')).toBe('2027-01-03');
   });

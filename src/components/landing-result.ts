@@ -16,7 +16,7 @@ import type {
 } from '@contracts/types.ts';
 import { answerEvidence, orderedCategories } from './audit-data.ts';
 import { disclosureView, type DisclosureLine } from './disclosure-view.ts';
-import { shortDate } from './label-copy.ts';
+import { floorCount, shortDate } from './label-copy.ts';
 
 /*
  * Short chip names, so five purchase chips share one row from 360px. Categories outside the map
@@ -284,7 +284,7 @@ export function watchChangeText(audit: SiteAudit, label: QuestionLabel): string 
     audit.headline.previous === null ? '' : `${shortDate(audit.headline.previous.week)} `;
   const after = `${shortDate(audit.week)} `;
   const pair = (name: string, from: number, to: number, unit: string): string =>
-    `${name} ${before}최소 ${String(from)}${unit} → ${after}최소 ${String(to)}${unit}`;
+    `${name} ${before}${floorCount(from, unit)} → ${after}${floorCount(to, unit)}`;
   if (entry.deltas.disclosedPages !== 0) {
     return pair('표시 페이지', previous.disclosedPages.k, counts.disclosedPages.k, '곳');
   }
@@ -299,5 +299,5 @@ export function watchChangeText(audit: SiteAudit, label: QuestionLabel): string 
   if (entry.deltas.pairs !== 0) {
     return pair('표시 페이지와 거의 같은 문장', previous.pairs.k, counts.pairs.k, '쌍');
   }
-  return `${after}새로 인용된 표시 페이지 최소 ${String(entry.deltas.newDisclosedPages.k)}곳`;
+  return `${after}새로 인용된 표시 페이지 ${floorCount(entry.deltas.newDisclosedPages.k, '곳')}`;
 }

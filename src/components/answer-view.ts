@@ -33,8 +33,8 @@ export function answerMargin(
   const unread = sources.filter(isUnread).length;
   if (unread === cited) return { kind: 'all_unread', cited };
   const disclosed = sources.filter((source) => source.labelClass === 'disclosed').length;
-  // A count unread pages could raise reads "최소"; a zero with every page read stays plain.
-  const figure = pageCount(disclosed, disclosed > 0 || unread > 0);
+  // A count unread pages could raise reads "최소"; a zero stays plain, as everywhere on the site.
+  const figure = pageCount(disclosed, disclosed > 0);
   return { kind: 'count', cited, disclosed, unread, figure };
 }
 

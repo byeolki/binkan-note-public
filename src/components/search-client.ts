@@ -74,7 +74,7 @@ function renderHits(
     ...found.questions.map((entry) =>
       hitRow(entry.text, entry.path, [
         document.createTextNode(
-          `답변 ${String(entry.answers.n)}개 중 최소 ${String(entry.answers.k)}개 `,
+          `답변 ${String(entry.answers.n)}개 중 ${entry.answers.k === 0 ? '0' : `최소 ${String(entry.answers.k)}`}개 `,
         ),
         questionDeepLink(entry.genrankUrl),
       ]),

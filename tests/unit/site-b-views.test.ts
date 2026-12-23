@@ -69,8 +69,8 @@ describe('label view', () => {
     expect(lines[0]?.count).toBe('최소 2곳');
     expect(lines[0]?.percent).toBe(20);
     expect(lines[1]?.count).toBe('6곳');
-    // Unread pages could hold a pair too, so even a zero pairs count reads as a floor.
-    expect(lines.at(-1)?.count).toBe('최소 0쌍');
+    // A zero reads plain even with unread pages, as the page's description writes it.
+    expect(lines.at(-1)?.count).toBe('0쌍');
     expect(lines.at(-1)?.percent).toBeNull();
   });
 

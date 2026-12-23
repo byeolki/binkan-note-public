@@ -91,11 +91,20 @@ export function percent(count: Count): string | null {
 /** "인용이 있는 답변 N개 중 적어도 K개 (P%)": the headline's denominator comes first. */
 export function answersLine(count: Count): string {
   const share = percent(count);
-  return `인용이 있는 AI 답변 ${String(count.n)}개 중 적어도 ${String(count.k)}개${share === null ? '' : ` (${share})`}`;
+  const found = count.k === 0 ? '0개' : `적어도 ${String(count.k)}개`;
+  return `인용이 있는 AI 답변 ${String(count.n)}개 중 ${found}${share === null ? '' : ` (${share})`}`;
 }
 
 export function headlineFact(count: Count): string {
   return `${answersLine(count)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`;
+}
+
+/**
+ * A lower-bound count: "최소 k{unit}", or a plain "0{unit}". Nothing was found among the pages that
+ * were read, so a zero is written the same way on every label, line and description.
+ */
+export function floorCount(count: number, unit: string): string {
+  return count === 0 ? `0${unit}` : `${MINIMUM} ${String(count)}${unit}`;
 }
 
 /** Pair counts are lower bounds: unread pages and images can hide more pairs. */

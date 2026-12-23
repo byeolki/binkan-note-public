@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
 import type { QuestionLabel } from '../../src/contracts/types.ts';
 import { groupBlocks, openGroupCount, sentenceBlocks } from '../../src/components/answer-view.ts';
+import { floorCount } from '../../src/components/label-copy.ts';
 import { toDoSteps } from '../../src/components/landing-result.ts';
 import { MAX_PICKED_BRANDS, hashFor, pickedFromHash } from '../../src/components/question-pick.ts';
 import {
   FLAG_DISCLAIMER,
   brandLines,
-  floorCount,
   leadBrands,
   questionChange,
   rivalStepLines,
@@ -21,10 +21,9 @@ const questions: QuestionLabel[] = site.audit?.questions ?? [];
 const noSitePath = (): null => null;
 
 describe('floor counts', () => {
-  it('says "최소" unless a zero has every page read', () => {
-    expect(floorCount(0, 0, '곳')).toBe('0곳');
-    expect(floorCount(0, 2, '곳')).toBe('최소 0곳');
-    expect(floorCount(3, 0, '쌍')).toBe('최소 3쌍');
+  it('says "최소" for a count above zero and writes a zero plain', () => {
+    expect(floorCount(0, '곳')).toBe('0곳');
+    expect(floorCount(3, '쌍')).toBe('최소 3쌍');
   });
 });
 
@@ -184,7 +183,7 @@ describe('brand lines', () => {
       label.brandSupport.forEach((brand, index) => {
         const line = lines[index];
         expect(line?.flag !== null, brand.nameKo).toBe(brand.allNamingPagesDisclosedOrOwn);
-        expect(line?.countLine).toMatch(/^이 브랜드 이름이 나온 인용 페이지 최소 \d+곳/);
+        expect(line?.countLine).toMatch(/^이 브랜드 이름이 나온 인용 페이지 (최소 [1-9]\d*|0)곳/);
         expect(line?.countLine).not.toContain('읽지 못');
       });
     }

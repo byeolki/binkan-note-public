@@ -2,7 +2,7 @@
  * How the top of a question page reads, pure over the derived audit: the change from the previous
  * edition, the brand count lines with the brand picker, and "결제 전에 할 일" grouped into steps.
  * Every count that unread pages or a missed brand spelling could raise reads "최소"; a zero stays
- * plain only when every cited page was read.
+ * plain, as everywhere on the site.
  */
 import type {
   AuditSource,
@@ -18,16 +18,11 @@ import type {
   ToggleEffect,
 } from '@contracts/types.ts';
 import { reAskLink } from './audit-data.ts';
-import { MINIMUM, shortDate } from './label-copy.ts';
+import { MINIMUM, floorCount, shortDate } from './label-copy.ts';
 import { unreadPages } from './label-view.ts';
 import { strikeTarget, toDoSteps } from './landing-result.ts';
 
 export { MAX_PICKED_BRANDS } from './question-pick.ts';
-
-/** "최소 k{unit}" where unread pages could raise k; a zero with every page read stays exact. */
-export function floorCount(k: number, unread: number, unit: string): string {
-  return k === 0 && unread === 0 ? `0${unit}` : `${MINIMUM} ${String(k)}${unit}`;
-}
 
 /** One count of the change block: the value in both editions, or one value and "그대로". */
 export interface ChangeRow {
@@ -53,10 +48,10 @@ export interface QuestionChange {
 
 type Edition = QuestionCounts & Pick<LabelCounts, 'rows'>;
 
-function countText(key: ChangeRow['key'], count: Count, unread: number): string {
-  if (key === 'disclosedPages') return floorCount(count.k, unread, '곳');
-  if (key === 'pairs') return floorCount(count.k, unread, '쌍');
-  return `${String(count.n)}개 중 ${floorCount(count.k, unread, '개')}`;
+function countText(key: ChangeRow['key'], count: Count): string {
+  if (key === 'disclosedPages') return floorCount(count.k, '곳');
+  if (key === 'pairs') return floorCount(count.k, '쌍');
+  return `${String(count.n)}개 중 ${floorCount(count.k, '개')}`;
 }
 
 const CHANGE_ROWS: readonly { key: ChangeRow['key']; name: string }[] = [
@@ -77,8 +72,8 @@ export function questionChange(
   const unreadBefore = unreadPages(previous.rows);
   const unreadAfter = unreadPages(now.rows);
   const rows = CHANGE_ROWS.map(({ key, name }) => {
-    const before = countText(key, previous[key], unreadBefore);
-    const after = countText(key, now[key], unreadAfter);
+    const before = countText(key, previous[key]);
+    const after = countText(key, now[key]);
     const newlyFound =
       key === 'disclosedPages' && changed !== undefined && changed.deltas.newDisclosedPages.k > 0
         ? changed.deltas.newDisclosedPages.k
@@ -129,8 +124,8 @@ export const FLAG_DISCLAIMER = '표시가 이 브랜드의 협찬이라는 뜻�
 
 function brandCountLine(counts: BrandSupport['counts']): string {
   const parts = [
-    `이 브랜드 이름이 나온 인용 페이지 ${MINIMUM} ${String(counts.named)}곳`,
-    `협찬·제휴 표시 있음 ${MINIMUM} ${String(counts.disclosed)}`,
+    `이 브랜드 이름이 나온 인용 페이지 ${floorCount(counts.named, '곳')}`,
+    `협찬·제휴 표시 있음 ${counts.disclosed === 0 ? '0' : `${MINIMUM} ${String(counts.disclosed)}`}`,
     `이 브랜드 쪽 ${String(counts.own)}`,
     ...(counts.otherBrand > 0 ? [`다른 브랜드 쪽 ${String(counts.otherBrand)}`] : []),
     `글자 표시 못 찾음 ${String(counts.noTextLabel)}`,
@@ -336,13 +331,10 @@ export function toDoCount(label: Pick<QuestionLabel, 'beforePaying'>): number {
 /** What the list was built from, in one line under its heading. */
 export function toDoFromLine(label: QuestionLabel): string {
   const disclosed = label.counts.disclosedPages;
-  const unread = unreadPages(label.rows);
   const parts = [
-    `인용 페이지 ${String(disclosed.n)}곳 중 협찬·제휴 표시 ${floorCount(disclosed.k, unread, '곳')}`,
+    `인용 페이지 ${String(disclosed.n)}곳 중 협찬·제휴 표시 ${floorCount(disclosed.k, '곳')}`,
     ...(label.counts.pairs.k > 0
-      ? [
-          `표시가 있는 페이지와 거의 같은 답변 문장 ${floorCount(label.counts.pairs.k, unread, '쌍')}`,
-        ]
+      ? [`표시가 있는 페이지와 거의 같은 답변 문장 ${floorCount(label.counts.pairs.k, '쌍')}`]
       : []),
     `답변에 나온 브랜드 ${String(label.brandSupport.length)}개`,
   ];

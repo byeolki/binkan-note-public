@@ -17,6 +17,7 @@ import { editionLabelFor, withSubject } from '../components/copy.ts';
 import {
   ABOUT_LINK,
   QUESTION_TABLE_NOTE,
+  floorCount,
   koreanDate,
   pairsCount,
   shortDate,
@@ -43,7 +44,7 @@ const spread = headline === undefined ? undefined : categorySpread(headline);
 const questionTotal = audit?.questions.length ?? 0;
 const otherQuestions = others.reduce((sum, category) => sum + category.questions, 0);
 const periodId = (key: string): string => `cat-${key}`;
-const atLeast = (k: number): string => `최소 ${String(k)}개`;
+const atLeast = (k: number): string => floorCount(k, '개');
 // Each number phrase is one string, so no line break in the template lands inside it as a space.
 const countOf = (count: Count): string => `${String(count.n)}개 중 ${atLeast(count.k)}`;
 const subjectParticle = (word: string): string => withSubject(word).slice(word.length);
@@ -193,8 +194,8 @@ const watchJson =
                 {headline.previous.answersCitingDisclosed.n}개 중{' '}
                 {atLeast(headline.previous.answersCitingDisclosed.k)}였어요.
                 {headline.newDisclosedPages !== null &&
-                  ` 이번에 새로 인용된 표시 페이지는 최소 ${String(headline.newDisclosedPages)}곳이에요.`}{' '}
-                거의 같은 문장은 최소 {headline.copiedPairs.total}쌍이에요.
+                  ` 이번에 새로 인용된 표시 페이지는 ${floorCount(headline.newDisclosedPages, '곳')}이에요.`}{' '}
+                거의 같은 문장은 {pairsCount(headline.copiedPairs.total)}이에요.
               </p>
             )}
             <p class="fact__next">

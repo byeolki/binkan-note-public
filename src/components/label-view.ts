@@ -98,8 +98,8 @@ export interface FactsInput {
 
 export function factsLines(input: FactsInput): FactsLine[] {
   const { pagesCited, rows } = input;
-  const hasUnread = unreadPages(rows) > 0;
-  const isFloor = (pages: number): boolean => pages > 0 || hasUnread;
+  // A zero reads plain, as in every description and line on the site.
+  const isFloor = (pages: number): boolean => pages > 0;
   const lines: FactsLine[] = [];
   for (const row of rows) {
     const floor = FLOOR_CLASSES.has(row.labelClass) && isFloor(row.pages);

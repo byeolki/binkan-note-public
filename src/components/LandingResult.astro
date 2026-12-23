@@ -26,7 +26,7 @@ import {
   toDoSteps,
   type LandingChip,
 } from './landing-result.ts';
-import { PAIR_SOURCE_NOTE, shortDate } from './label-copy.ts';
+import { PAIR_SOURCE_NOTE, floorCount, shortDate } from './label-copy.ts';
 import { diffParts } from './pair-diff.ts';
 
 interface Props {
@@ -74,7 +74,7 @@ const firstQuote = (url: string): string | undefined => {
         <GenrankDeepLink href={label.genrankUrl} kind="question" />
       </h2>
       <p class="result__sum">
-        인용 페이지 {disclosed.n}곳 중 <b>최소 {disclosed.k}곳</b>에 협찬·제휴 표시 ·{' '}
+        인용 페이지 {disclosed.n}곳 중 <b>{floorCount(disclosed.k, '곳')}</b>에 협찬·제휴 표시 ·{' '}
         <a href={`#${labelId}`}>성분표 보기</a>
       </p>
       <p class="delta">
@@ -85,7 +85,7 @@ const firstQuote = (url: string): string | undefined => {
           {change.previous !== null && (
             <>
               <span class="nowrap">
-                {shortDate(change.previous.week)} 최소 {change.previous.disclosedPages}곳
+                {shortDate(change.previous.week)} {floorCount(change.previous.disclosedPages, '곳')}
               </span>
               <span class="delta__arrow" aria-hidden="true">
                 →
@@ -94,7 +94,8 @@ const firstQuote = (url: string): string | undefined => {
             </>
           )}
           <span class="nowrap">
-            {shortDate(change.current.week)} <b>최소 {change.current.disclosedPages}곳</b>
+            {shortDate(change.current.week)}{' '}
+            <b>{floorCount(change.current.disclosedPages, '곳')}</b>
           </span>
         </span>
       </p>

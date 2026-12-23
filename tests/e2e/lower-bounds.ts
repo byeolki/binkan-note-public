@@ -229,7 +229,13 @@ function hasFloorMark(before: string): boolean {
 
 const CONTEXT_CHARS = 60;
 
-/** Lower-bound counts in `text` written without '최소', each with the words around it. */
+// The site writes a zero plain on every label, line and description, so a page never mixes the two.
+const FLOORED_ZERO = /(?:최소|적어도) 0(?:쌍|곳|개)(?!\d)/gu;
+
+/**
+ * Lower-bound counts in `text` written without '최소', and zeros written with it, each with the
+ * words around it.
+ */
 export function bareFloorCountsInText(text: string, floors: PageFloors): string[] {
   const hits: string[] = [];
   for (const unit of ['쌍', '곳', '개'] as const) {
@@ -245,6 +251,11 @@ export function bareFloorCountsInText(text: string, floors: PageFloors): string[
         hits.push(`${before.slice(-24)}[${match[0]}]${after}`);
       }
     }
+  }
+  for (const match of text.matchAll(FLOORED_ZERO)) {
+    hits.push(
+      `zero written as a lower bound: ${text.slice(Math.max(0, match.index - 24), match.index)}[${match[0]}]`,
+    );
   }
   return hits;
 }
