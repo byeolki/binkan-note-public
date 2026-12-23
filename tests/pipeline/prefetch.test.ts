@@ -516,7 +516,7 @@ describe('entities', () => {
 
 const SCHEMA_MISMATCH = { status: 200, errorCode: 'SCHEMA_MISMATCH', data: null };
 
-describe('bodies that fail the schema (item 2)', () => {
+describe('bodies that fail the schema', () => {
   it('a category read with SCHEMA_MISMATCH is a retryable failure, never a crash', async () => {
     const dir = tempDir();
     const client = new FakeClient({ overrides: { [`getGraph:${CATEGORY}`]: [SCHEMA_MISMATCH] } });
@@ -573,7 +573,7 @@ describe('bodies that fail the schema (item 2)', () => {
   });
 });
 
-describe('stop reasons and reporting (item 3)', () => {
+describe('stop reasons and reporting', () => {
   it('stops with auth_failed on UNAUTHORIZED and exits non-zero', async () => {
     const dir = tempDir();
     const client = new FakeClient({
@@ -638,7 +638,7 @@ describe('stop reasons and reporting (item 3)', () => {
   });
 });
 
-describe('superseded target week (item 5)', () => {
+describe('superseded target week', () => {
   it('drops its stale category read once a newer week is the target, then seals it', async () => {
     const dir = tempDir();
     await prefetch(
@@ -666,7 +666,7 @@ describe('superseded target week (item 5)', () => {
   });
 });
 
-describe('sealed weeks during a run (item 6)', () => {
+describe('sealed weeks during a run', () => {
   it('a new curated category on a sealed week is skipped, not written', async () => {
     const dir = tempDir();
     await prefetch(new FakeClient(), dir).summary;
@@ -717,7 +717,7 @@ describe('budget during a run (items 8 and 9)', () => {
   });
 });
 
-describe('target sanity (item 12)', () => {
+describe('target sanity', () => {
   it('records a rankings body for another week as a retryable WEEK_MISMATCH', async () => {
     const dir = tempDir();
     const rankings = (await new FakeClient().getRankings(CATEGORY, { limit: 100 })).data;

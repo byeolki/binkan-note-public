@@ -1,10 +1,11 @@
 /**
- * Actionability labels for cited pages (design 2.4).
+ * Actionability labels for cited pages.
  *
- * The rules form one table. Host conditions run before GenRank's `citations[].type` (design 0.1:
- * blog.naver.com and tistory are typed `portal`, genrank.com `other`): the first rule whose host
- * condition matches wins; only when no host condition matches does the first rule whose type
- * condition matches win. Every page records the id of the rule that labelled it.
+ * The rules form one table. Host conditions run before GenRank's `citations[].type`, which
+ * mislabels some hosts (blog.naver.com and tistory are typed `portal`, genrank.com `other`): the
+ * first rule whose host condition matches wins; only when no host condition matches does the
+ * first rule whose type condition matches win. Every page records the id of the rule that
+ * labelled it.
  */
 import type { ActionabilityClass, BrandHostMap, Count, EntityId } from '@contracts/types.ts';
 import {

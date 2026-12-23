@@ -21,7 +21,7 @@ function entry(id: string, name: string, hosts: string[] = []): SearchEntry {
   };
 }
 
-// The brands of the earlier hand-made fixture the review tried the uncovered state on.
+// The brands of the earlier hand-made fixture, which exercise the uncovered state.
 const INDEX: SearchIndex = {
   entries: [
     entry('s1', '달빛제과', ['dalbit-bakery.co.kr']),
@@ -41,7 +41,7 @@ function nearestNames(query: string): string[] {
   return result.nearest.map((item) => item.name);
 }
 
-describe('uncovered state (D3)', () => {
+describe('uncovered state', () => {
   it.each(['이디야커피', '메가커피', '런던베이글'])(
     '%s suggests no brand that only shares a generic suffix',
     (query) => {
@@ -58,7 +58,7 @@ describe('uncovered state (D3)', () => {
   });
 });
 
-describe('category names and empty queries (C5)', () => {
+describe('category names and empty queries', () => {
   it.each(['카페', '베이커리', ' 카페 '])('"%s" names a covered category, not a brand', (query) => {
     expect(searchBrands(INDEX, query)).toEqual({
       kind: 'category',
@@ -70,7 +70,7 @@ describe('category names and empty queries (C5)', () => {
     expect(searchBrands(INDEX, '구름다방').kind).toBe('match');
   });
 
-  it('a brand match on a query that also names a category carries the category (F6)', () => {
+  it('a brand match on a query that also names a category carries the category', () => {
     const index: SearchIndex = { ...INDEX, entries: [...INDEX.entries, entry('s7', '카페온')] };
     const result = searchBrands(index, '카페');
     if (result.kind !== 'match') throw new Error(`expected match, got ${result.kind}`);
@@ -94,7 +94,7 @@ describe('category names and empty queries (C5)', () => {
   });
 });
 
-describe('host keys (V6)', () => {
+describe('host keys', () => {
   it('drops the public suffix from partial keys and keeps the full host for exact keys', () => {
     expect(hostLabels('www.gureum-dabang.co.kr')).toBe('gureum-dabang');
     expect(hostLabels('m.shop.example.com')).toBe('m.shop.example');

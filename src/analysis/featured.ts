@@ -1,5 +1,5 @@
 /**
- * The featured-case gate (design 3): the landing page's pre-baked case must show at least three
+ * The featured-case gate: the landing page's pre-baked case must show at least three
  * gap questions, a quote and a checklist worth reading.
  */
 import type { CuratedConfig, DerivedSite, EntityId, GapItem, Worklist } from '@contracts/types.ts';

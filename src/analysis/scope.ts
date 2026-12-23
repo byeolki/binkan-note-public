@@ -1,5 +1,5 @@
 /**
- * Question scope for one brand (design 2.3 as reduced by 0.1): a question is in scope when the
+ * Question scope for one brand: a question is in scope when the
  * brand was named on a current surface in any kept week. `topic` is null on every question, so
  * the topic clause never adds anything and is not implemented.
  */

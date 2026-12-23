@@ -223,7 +223,7 @@ function isNotACount(before: string, after: string): boolean {
 }
 
 function hasFloorMark(before: string): boolean {
-  // Sentences that write answers as "N개 중 적어도 K개" keep the plan's "적어도"; nowhere else.
+  // Sentences that write answers as "N개 중 적어도 K개" keep the "적어도" wording; nowhere else.
   return /(최소|중 적어도) $/u.test(before);
 }
 

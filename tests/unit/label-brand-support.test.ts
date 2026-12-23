@@ -244,7 +244,7 @@ function currentAudits(week: string): PageAudit[] {
   ];
 }
 
-/** The earlier edition as converted from the kill test: no brand mentions were captured. */
+/** The earlier edition as converted from the first page audit: no brand mentions were captured. */
 function convertedAudits(week: string): PageAudit[] {
   return currentAudits(week).map((record) => ({ ...record, brandMentions: null }));
 }

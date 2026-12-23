@@ -1,5 +1,5 @@
 /**
- * Gap detection for one brand in one in-scope question (design 2.3).
+ * Gap detection for one brand in one in-scope question.
  */
 import type { QuestionResult } from '@contracts/api-schemas.ts';
 import type { Count, EntityId, GapVerdict, Rate, SurfaceId, WeekStart } from '@contracts/types.ts';

@@ -1,5 +1,5 @@
 /**
- * Korean keyword lexicon for quote attribute tags (design 2.7), shown as "키워드 일치 (자체 분류)".
+ * Korean keyword lexicon for quote attribute tags, shown as "키워드 일치 (자체 분류)".
  * Tags are keyword hits in the quoted sentence, blind to polarity, not reasons for a
  * recommendation.
  *

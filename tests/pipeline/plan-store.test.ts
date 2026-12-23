@@ -252,7 +252,7 @@ describe('weeks', () => {
   });
 });
 
-describe('target run sanity (item 12)', () => {
+describe('target run sanity', () => {
   it('refuses a newest run with less than half the questions of the week before', () => {
     const runs = {
       meta: null,
@@ -271,7 +271,7 @@ describe('target run sanity (item 12)', () => {
   });
 });
 
-describe('sealed weeks in the plan (item 6)', () => {
+describe('sealed weeks in the plan', () => {
   it('lists requests into a sealed week as skipped and never schedules them', () => {
     const sealedBundle = (week: string) => ({
       schemaVersion: 1,
@@ -305,7 +305,7 @@ describe('sealed weeks in the plan (item 6)', () => {
   });
 });
 
-describe('superseded weeks (item 5)', () => {
+describe('superseded weeks', () => {
   const stale = '2026-12-07T06:30:00.000Z';
 
   function categoryRecord(kind: string, outcome: 'ok' | 'stale' | 'failed', errorCode = null) {
@@ -428,7 +428,7 @@ describe('superseded weeks (item 5)', () => {
   });
 });
 
-describe('entity files (item 2)', () => {
+describe('entity files', () => {
   it('writes no file for a 200 or 301 without a body, so the entity is read again', () => {
     const dir = tempDir();
     const writer = new RawStoreWriter(dir, () => MONDAY_RUN);

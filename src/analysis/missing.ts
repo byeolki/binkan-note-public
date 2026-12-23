@@ -1,5 +1,5 @@
 /**
- * Missing-data rules (design 2.2 with the 0.1 overrides), applied before any statistic.
+ * Missing-data rules, applied before any statistic.
  *
  * Counts come from stored responses only: n is the number of answered weeks, never `trials`,
  * and `cells_4w` is not read, so a brand absent from it has k = 0 and retired-surface cells

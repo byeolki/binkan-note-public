@@ -261,7 +261,7 @@ export function businessBlog(
 
 /**
  * Brands named in the citing answers that the page text names too, with the site's brand matcher
- * (design 2.6): a sure match only, not one resting on a stoplisted common word.
+ * (`src/analysis/mention.ts`): a sure match only, not one resting on a stoplisted common word.
  */
 export function brandMentions(
   text: string,

@@ -262,9 +262,9 @@ function auditSource(
 }
 
 /**
- * Display order of the source list (plan Decision 6 with review M7): pages with no text label
- * first, banner-image candidates after them, then the other classes in label order. Ties keep the
- * first-cited order.
+ * Display order of the source list, so the pages a buyer should check come first: pages with no
+ * text label first, banner-image candidates after them, then the other classes in label order.
+ * Ties keep the first-cited order.
  */
 function sourceRank(source: AuditSource): number {
   if (source.labelClass === 'no_text_label') return source.bannerImageCandidate ? 1 : 0;
@@ -525,7 +525,10 @@ function pairsOnDisclosedPages(edition: Edition): Count {
   return { k: pairs.filter((pair) => pair.pageDisclosed).length, n: pairs.length };
 }
 
-/** Whether any audit of the store captured brand mentions; converted kill-test records did not. */
+/**
+ * Whether any audit of the store captured brand mentions; records converted from the first page
+ * audit did not.
+ */
 function hasBrandMentions(store: PageAuditStore): boolean {
   return store.all().some((audit) => audit.brandMentions !== null);
 }

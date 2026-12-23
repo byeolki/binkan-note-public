@@ -31,7 +31,7 @@ function worklistWith(predicate: (worklist: Worklist) => boolean): Worklist {
   return worklist;
 }
 
-describe('audit rate base and no-gap state (C1)', () => {
+describe('audit rate base and no-gap state', () => {
   it('names the questions the rate pools and the category total', () => {
     expect(rateBaseLine('다른제과', 1, 6)).toBe(
       '다른제과가 기록된 주에 한 번이라도 나온 질문 1개 기준 (카테고리 질문 6개 중)',
@@ -67,7 +67,7 @@ describe('audit rate base and no-gap state (C1)', () => {
     );
   });
 
-  it('says they were left out when the worklist does not name them (F3)', () => {
+  it('says they were left out when the worklist does not name them', () => {
     expect(noGapFor('다른제과', 1, undefined, 5)).toBe(
       '다른제과가 나온 질문 1개에서는 격차가 없습니다. 한 번도 나오지 않은 질문 5개는 격차 판정에서 뺐습니다.',
     );
@@ -98,13 +98,13 @@ describe('audit rate base and no-gap state (C1)', () => {
   });
 });
 
-describe('hero (C3)', () => {
+describe('hero', () => {
   it('states in one line how many AIs the answers come from', () => {
     expect(subHeadline(6)).toBe('AI 6곳의 실제 답변에서 우리 브랜드만 빠진 질문을 찾아 드려요.');
   });
 });
 
-describe('search states (C5)', () => {
+describe('search states', () => {
   it('states why a brand is missing and picks the particle', () => {
     expect(uncoveredLead('스타벅스', 12, 30)).toBe(
       "'스타벅스'는 아직 다루지 않습니다. 12개 카테고리의 GenRank 순위 상위 30개 브랜드만 분석합니다. 다루는 카테고리에서 브랜드 고르기:",
@@ -115,7 +115,7 @@ describe('search states (C5)', () => {
   });
 });
 
-describe('scope labels (C9)', () => {
+describe('scope labels', () => {
   it('names the domain table as category-wide', () => {
     expect(graphFallbackTitle('테스트 카페', '구름다방')).toBe(
       '테스트 카페 전체 질문 기준: 경쟁사를 언급한 답변과 구름다방을 언급한 답변이 인용한 도메인',
@@ -128,7 +128,7 @@ describe('scope labels (C9)', () => {
   });
 });
 
-describe('checklist finding (C10)', () => {
+describe('checklist finding', () => {
   it('opens with brand, category, edition and the tiered result', () => {
     const worklist = worklistWith((w) => w.gaps.length > 0);
     const clear = worklist.gaps.filter((gap) => gap.verdict === 'clear').length;
@@ -145,7 +145,7 @@ describe('checklist finding (C10)', () => {
   });
 });
 
-describe('question page exits (C4)', () => {
+describe('question page exits', () => {
   const worklist = worklistWith((w) => w.gaps.length > 1 && w.actions.length > 0);
   const [first, second] = worklist.gaps;
 

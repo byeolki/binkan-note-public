@@ -1,5 +1,5 @@
 /**
- * Brand mention matching (design 2.6), shared by quotes and the page check. Deterministic: no
+ * Brand mention matching, shared by quotes and the page check. Deterministic: no
  * guessed transliterations, only the terms a brand's name and API aliases give.
  */
 import type { EntityId } from '@contracts/types.ts';
@@ -28,7 +28,7 @@ function collapseSpaces(text: string): string {
 }
 
 /**
- * The design 2.6 term list for a brand, before the length and stoplist filters: the name, the
+ * The term list for a brand, before the length and stoplist filters: the name, the
  * name without a parenthetical qualifier, the API aliases, and each of those without
  * 주식회사/㈜/(주). Deduplicated, name first.
  */

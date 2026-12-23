@@ -19,7 +19,7 @@ export interface ApiMeta {
   status: number;
   /** The API error `code` (WEEK_NOT_MEASURED, NOT_FOUND, RATE_LIMITED, QUOTA_EXCEEDED, ...); null on success. */
   errorCode: string | null;
-  /** Kept for the record only: repeat reads send no If-None-Match (design 0.1), so no logic reads it. */
+  /** Kept for the record only: repeat reads send no If-None-Match, so no logic reads it. */
   etag: string | null;
   staleAt: string | null;
   quotaRemaining: number | null;
@@ -31,7 +31,7 @@ export interface ApiResult<T> {
 }
 /**
  * `not_modified` stays in the enum for 304 responses, but the pipeline sends no If-None-Match
- * (design 0.1), so no code needs to produce or special-case it.
+ * so no code needs to produce or special-case it.
  */
 export type RequestOutcome = 'ok' | 'not_modified' | 'missing' | 'failed' | 'stale';
 /**
@@ -174,7 +174,7 @@ export interface BrandRef {
 }
 export interface BrandIndexEntry extends BrandRef {
   /**
-   * The design 2.6 term list for this brand (entity name, name without a parenthetical qualifier,
+   * The term list for this brand (entity name, name without a parenthetical qualifier,
    * API aliases, name without 주식회사/㈜), deduplicated, before the length and stoplist filters.
    * Always includes `name`, even a short one such as "CU". It is also the client search index.
    * The page check matches these terms through `src/analysis/mention.ts`, which applies the
@@ -435,7 +435,7 @@ export type PageFetchStatus = 'fetched' | 'unreachable' | 'not_checked';
  * `url` equals `CitedPage.url`, verbatim (not the m.blog.naver.com rewrite). For a URL the pipeline
  * evaluates every brand in `DerivedSite.brands` whose `categories` include the category of a
  * worklist that cites the page, passing that brand's `BrandIndexEntry.aliases` to the matcher in
- * `src/analysis/mention.ts` (imported, never copied), which applies the design 2.6 length and
+ * `src/analysis/mention.ts` (imported, never copied), which applies the length and
  * stoplist filters. A re-check merges new brand entries into the existing record and keeps the
  * earlier ones.
  *
@@ -466,7 +466,7 @@ export interface DeriveInputs {
   brandHosts: BrandHostMap;
 }
 /**
- * The analysis entry point (Part B). Pure: everything it reads arrives in `inputs`.
+ * The analysis entry point. Pure: everything it reads arrives in `inputs`.
  *
  * Order of work in the pipeline:
  * 1. derive once with an empty PageCheckStore;
@@ -578,9 +578,9 @@ export interface StoredCopiedPair {
  *
  * Text evidence (`disclosures`, `pairs`, `brandMentions`, blog-name seller matches, `businessBlog`,
  * `bannerImageCandidate`) exists only when `outcome` is `fetched`. A value that was not captured
- * (records converted from the kill test) is null, never guessed: `fetchedAt`, `textChars`,
- * `title`, `contentHash`, `language` and `brandMentions`. `stale` is true when `publishDate` lies
- * more than two years before `week`.
+ * (records converted from the first page audit, 2026-12-13 edition) is null, never guessed:
+ * `fetchedAt`, `textChars`, `title`, `contentHash`, `language` and `brandMentions`. `stale` is
+ * true when `publishDate` lies more than two years before `week`.
  */
 export interface PageAudit {
   schemaVersion: 2;
@@ -863,7 +863,7 @@ export interface HeadlinePrevious {
   week: WeekStart;
   answersCitingDisclosed: Count;
   copiedPairs: number;
-  /** Null when that edition captured no brand mentions (records converted from the kill test). */
+  /** Null when that edition captured no brand mentions (records converted from the first audit). */
   brandsAllNamingPagesDisclosed: Count | null;
   pairsOnDisclosedPages: Count;
 }

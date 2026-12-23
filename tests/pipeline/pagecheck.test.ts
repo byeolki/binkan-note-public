@@ -330,7 +330,7 @@ function htmlBytes(body: Uint8Array, contentType: string): Response {
   });
 }
 
-describe('page check robustness (item 7)', () => {
+describe('page check robustness', () => {
   it('reads out-of-range numeric entities as a space and decodes hex entities', () => {
     expect(() => htmlToText('<p>a &#99999999; b</p>')).not.toThrow();
     expect(htmlToText('<p>a &#99999999; b &#x110000; c</p>')).toBe(' a   b   c ');
@@ -469,7 +469,7 @@ describe('page check robustness (item 7)', () => {
   });
 });
 
-describe('page decoding (item 7)', () => {
+describe('page decoding', () => {
   const withoutMeta = new Uint8Array(
     Buffer.from(
       Buffer.from(EUC_KR_PAGE)
@@ -511,7 +511,7 @@ describe('page decoding (item 7)', () => {
   });
 });
 
-describe('page check matcher wiring (round 2, item 7)', () => {
+describe('page check matcher wiring', () => {
   it('leaves brands without usable terms out of the targets, and pages with none at all', () => {
     const site = loadDerivedSite('fixtures/snapshot/site.json');
     const [first, ...rest] = site.brands;
@@ -542,7 +542,7 @@ describe('page check matcher wiring (round 2, item 7)', () => {
   });
 });
 
-describe('page check schemes (round 2, item 8)', () => {
+describe('page check schemes', () => {
   it('fetches only http and https URLs and stores others as not_checked/policy', async () => {
     const env = setup({});
     const urls = ['ftp://files.example.com/a.html', 'file:///etc/hosts', 'data:text/html,hi'];

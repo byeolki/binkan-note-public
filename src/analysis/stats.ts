@@ -1,5 +1,5 @@
 /**
- * Statistics (design 2.3 reference intervals and 2.5 change versus noise).
+ * Statistics: reference intervals and change versus noise.
  */
 import type {
   ChangeResult,
@@ -113,7 +113,7 @@ function pooledWeek(questions: readonly QuestionWeeklyCounts[], week: WeekStart)
 }
 
 /**
- * Category change verdict over the last eight weeks (design 2.5): weeks are the unit, the latest
+ * Category change verdict over the last eight weeks: weeks are the unit, the latest
  * four against the previous four. Only questions answered in all eight weeks are pooled, so a
  * question that arrives or retires mid-test cannot shift the pool's make-up.
  *

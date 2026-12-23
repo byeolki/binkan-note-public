@@ -1,7 +1,7 @@
 /**
- * Korean sponsorship and affiliate disclosure rules for one cited page, at the kill test's round 3
- * behaviour: text rules with negation, context and post-level checks, Korean news-footer skips,
- * review-platform banners and affiliate link hosts.
+ * Korean sponsorship and affiliate disclosure rules for one cited page, as the first hand-run
+ * page audit (2026-12-13 edition) applied them: text rules with negation, context and post-level
+ * checks, Korean news-footer skips, review-platform banners and affiliate link hosts.
  */
 import {
   DISCLOSURE_QUOTE_MAX_CHARS,

@@ -1,5 +1,5 @@
 /**
- * Every analysis threshold in one place (design 2.3, 2.5, 2.6, 2.7). The values are fixed in
+ * Every analysis threshold in one place. The values are fixed in
  * advance and are not tuned on real data.
  */
 

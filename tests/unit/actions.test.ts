@@ -593,7 +593,7 @@ describe('checklist copy', () => {
     }
   });
 
-  it('uses the reviewed wording', () => {
+  it('uses the settled wording', () => {
     const text = allCopy.join(' ');
     expect(text).toContain('공식 채널 운영하기');
     expect(text).toContain('협업 콘텐츠에는 대가 관계를 표시합니다');

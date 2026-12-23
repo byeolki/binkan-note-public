@@ -1,5 +1,5 @@
 /**
- * Page audit (pivot slice): fetch every page cited in one edition's answers, once, politely, and
+ * Page audit: fetch every page cited in one edition's answers, once, politely, and
  * store what the audit detectors read from it (`pageaudit/{week}/{sha1(normalizedUrl)}.json`).
  * Page HTML lives only in memory while the detectors run and is never written anywhere.
  *

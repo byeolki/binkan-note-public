@@ -2,7 +2,7 @@
  * Request planning for one prefetch run. Pure: it reads a snapshot of the store and lists every
  * request still needed, with its quota cost, then trims to the budget. Latest-week reads come
  * first, then the one-off backfill, then entity details, so a short budget trims entity details
- * and backfill before it touches the latest week (design 3, prefetch pipeline).
+ * and backfill before it touches the latest week.
  */
 import {
   CATEGORY_KINDS,
@@ -47,7 +47,7 @@ export interface TargetRun {
 
 /**
  * The best completed run per week: a week can list several completed runs, and the one with
- * the most questions is the full weekly run (design 0.1).
+ * the most questions is the full weekly run.
  */
 export function completedRunsByWeek(runs: RunsResponse): Map<WeekStart, TargetRun> {
   return new Map([...bestRunsByWeek(runs)].map(([week, entry]) => [week, entry.run]));

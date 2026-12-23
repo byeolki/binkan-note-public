@@ -66,7 +66,8 @@ export function pageLabel(
       );
     case 'fetched':
       if (audit.scriptRendered) return notChecked('script_rendered', brandNames);
-      // Converted kill-test records carry no language; their text was read by the same rules.
+      // Records converted from the first page audit carry no language; their text was read by
+      // the same rules.
       if (audit.language === 'other') return notChecked('not_korean', brandNames);
       return checked('no_text_label', brandNames);
   }

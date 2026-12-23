@@ -77,7 +77,7 @@ export function publishDate(html: string): string | null {
   return null;
 }
 
-/** Stale: published more than two years before the edition's week (the kill test's rule). */
+/** Stale: published more than two years before the edition's week, as in the first page audit. */
 export function isStale(date: string | null, week: WeekStart): boolean {
   return date !== null && date < staleBefore(week);
 }

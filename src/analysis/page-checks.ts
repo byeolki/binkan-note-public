@@ -1,5 +1,5 @@
 /**
- * Page-check verdicts per brand and the site-wide page-check mode (design 2.6).
+ * Page-check verdicts per brand and the site-wide page-check mode.
  */
 import type {
   CitedPage,

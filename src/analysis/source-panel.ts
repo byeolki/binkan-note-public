@@ -1,5 +1,5 @@
 /**
- * The cited-source panel of one gap question (design 1 screen 5, 2.3, 2.6).
+ * The cited-source panel of one gap question.
  */
 import type { CategoryGraphResponse, QuestionResult } from '@contracts/api-schemas.ts';
 import type {

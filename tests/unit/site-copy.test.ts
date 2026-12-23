@@ -17,7 +17,7 @@ import {
 } from '../../src/components/copy.ts';
 import { isGapMark, printHref, rivalMarkState } from '../../src/components/site-data.ts';
 
-describe('change counts (V2)', () => {
+describe('change counts', () => {
   it('names the pool of questions answered in all eight weeks', () => {
     const week = (n: number) => ({ week: '2026-12-13', count: { k: 1, n } });
     expect(changeCountsLine({ current: [week(18), week(18)], previous: [week(18)] })).toBe(
@@ -29,7 +29,7 @@ describe('change counts (V2)', () => {
   });
 });
 
-describe('rank move (V4, V5)', () => {
+describe('rank move', () => {
   const series = (...ranks: (number | null)[]) => ranks.map((rank) => ({ rank }));
 
   it('uses the analysis rule and reads with direction', () => {
@@ -51,7 +51,7 @@ describe('rank move (V4, V5)', () => {
   });
 });
 
-describe('text mentions (B integration item 15)', () => {
+describe('text mentions', () => {
   it('reports the count without claiming evidence was removed', () => {
     const line = textMentionsLine(2);
     expect(line).toBe(
@@ -61,7 +61,7 @@ describe('text mentions (B integration item 15)', () => {
   });
 });
 
-describe('checklist print helpers (V7, D2)', () => {
+describe('checklist print helpers', () => {
   it('gives every actionable label one next step and none to the others', () => {
     expect(Object.keys(NEXT_STEP).sort()).toEqual([
       'community',
@@ -76,7 +76,7 @@ describe('checklist print helpers (V7, D2)', () => {
     expect(nextStepFor('unclassified')).toBeNull();
   });
 
-  it('splits the 왜 and 방법 labels off action text and keeps unlabelled text whole (C7)', () => {
+  it('splits the 왜 and 방법 labels off action text and keeps unlabelled text whole', () => {
     expect(actionTextBody('왜: 경쟁사만 나온 답변 3개가 이 페이지를 인용했습니다.', '왜')).toBe(
       '경쟁사만 나온 답변 3개가 이 페이지를 인용했습니다.',
     );
@@ -143,7 +143,7 @@ describe('grid rival side copy', () => {
   });
 });
 
-describe('readable url (D real-data item 2)', () => {
+describe('readable url', () => {
   it('decodes percent-encoded Korean paths for display', () => {
     expect(readableUrl('https://bluehournews.com/news/%EC%BD%94%EC%9B%8C%ED%82%B9')).toBe(
       'https://bluehournews.com/news/코워킹',
@@ -185,7 +185,7 @@ describe('readable url (D real-data item 2)', () => {
   });
 });
 
-describe('web url check for cited links (deploy path review D2)', () => {
+describe('web url check for cited links', () => {
   it('accepts http and https addresses', () => {
     expect(isWebUrl('https://a.example/path')).toBe(true);
     expect(isWebUrl('http://a.example/')).toBe(true);

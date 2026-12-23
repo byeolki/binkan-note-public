@@ -60,7 +60,7 @@ export type RecordSlot =
   | { section: 'categories'; categoryKey: string }
   | { section: 'questions'; slug: string };
 
-/** The requests a week needs before it can seal (design 2.2). */
+/** The requests a week needs before it can seal. */
 export interface WeekRequirements {
   globals: readonly string[];
   categories: Readonly<Record<string, readonly string[]>>;
@@ -286,7 +286,7 @@ export class RawStoreWriter {
 
   /**
    * Seals the week when every required request has a settled record and no record anywhere in
-   * the bundle is stale or retryable (design 2.2). Returns whether the week is sealed. Unsettled
+   * the bundle is stale or retryable. Returns whether the week is sealed. Unsettled
    * records of routes no longer fetched are dropped on sealing, since no run can settle them,
    * together with their response files so the data branch does not keep unreferenced bodies.
    */

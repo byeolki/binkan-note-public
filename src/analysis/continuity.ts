@@ -1,5 +1,5 @@
 /**
- * Methodology continuity (design 0 table) and the surface-alias map (design 0.1).
+ * Methodology continuity and the surface-alias map.
  */
 import type { ContinuityNote, SurfaceId, WeekStart } from '@contracts/types.ts';
 
@@ -94,7 +94,7 @@ function assertOneOldIdPerSurface(aliases: Readonly<Record<SurfaceId, SurfaceId>
 
 /**
  * Builds the surface-alias map from the model_ids seen in stored responses per week, never from
- * `/models` `effective_from` (unreliable, design 0.1).
+ * `/models` `effective_from`, which is unreliable.
  *
  * An old model id X becomes an alias of current surface C when both share the vendor prefix
  * (`google/`) and C first answered in the stored week directly after X's last week. An X with no

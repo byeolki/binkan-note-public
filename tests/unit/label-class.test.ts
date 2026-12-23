@@ -124,7 +124,7 @@ describe('classifyPage precedence (first match wins)', () => {
     );
   });
 
-  it('reads a page whose language was not captured (converted kill-test records)', () => {
+  it('reads a page whose language was not captured (records from the first page audit)', () => {
     expect(classifyPage(fetched({ language: null }), NONE, SAME).labelClass).toBe('no_text_label');
   });
 

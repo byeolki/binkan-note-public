@@ -1,5 +1,5 @@
 /**
- * The action checklist (design 1 screen 6, 2.7): a fixed template table keyed by (label,
+ * The action checklist: a fixed template table keyed by (label,
  * page-check state). Every item points at one cited page and carries the citations behind it.
  */
 import type {
@@ -14,7 +14,7 @@ import type {
   WeekStart,
 } from '@contracts/types.ts';
 
-/** Most items one worklist shows (design 2.7). */
+/** Most items one worklist shows, so the list stays short enough to act on. */
 export const MAX_ACTIONS = 5;
 /** Rivals named in an item's text before the rest are summarised as "외 n개 브랜드". */
 const MAX_RIVALS_NAMED = 3;
@@ -24,8 +24,8 @@ const MAX_CITATIONS_LISTED = 3;
 const MAX_SURFACES_NAMED = 2;
 
 /**
- * The "권하지 않는 방법" list shown under the checklist. Noun phrases only, never imperatives
- * (design 1 copy rule).
+ * The "권하지 않는 방법" list shown under the checklist. Noun phrases only, never imperatives,
+ * so no line reads as advice to do it.
  */
 export const NOT_RECOMMENDED_PRACTICES_KO: readonly string[] = [
   '가짜 후기',

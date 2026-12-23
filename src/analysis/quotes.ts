@@ -1,5 +1,5 @@
 /**
- * Quotes and attribute tags from answer text (design 2.7). A quote's `start`/`end` mark a raw span
+ * Quotes and attribute tags from answer text. A quote's `start`/`end` mark a raw span
  * of `response_text` and its text is that span with Markdown markup removed, so
  * `cleanQuote(source.slice(start, end)) === text` always holds.
  */

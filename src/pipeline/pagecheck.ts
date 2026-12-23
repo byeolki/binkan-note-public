@@ -1,5 +1,5 @@
 /**
- * Page check (design 2.6): fetch each cited page once, politely, and store how many characters
+ * Page check: fetch each cited page once, politely, and store how many characters
  * of each covered brand's terms it contains. Page text lives only in memory during matching and
  * is never written anywhere.
  */
@@ -302,7 +302,7 @@ export interface PageCheckSummary {
 export type CheckResult =
   { kind: 'cached' } | { kind: 'deferred' } | { kind: 'stored'; record: PageCheckRecord };
 
-/** Fetches pages under the design 2.6 rules; robots answers are cached per origin for a run. */
+/** Fetches pages under the page-check rules; robots answers are cached per origin for a run. */
 export class PageChecker {
   private readonly robots = new Map<string, RobotsAnswer>();
   private readonly lastHit = new Map<string, number>();

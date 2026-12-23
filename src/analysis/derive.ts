@@ -331,7 +331,7 @@ function shareOf(count: Count): number {
   return count.n === 0 ? -1 : count.k / count.n;
 }
 
-/** Design 2.3 order: verdict, then GenRank question score, then actionable share. */
+/** Gap order: verdict, then GenRank question score, then actionable share. */
 function compareGaps(a: GapItem, b: GapItem): number {
   const verdictRank = (gap: GapItem) => (gap.verdict === 'clear' ? 0 : 1);
   const score = (gap: GapItem) => gap.question.genrankQuestionScore ?? Number.NEGATIVE_INFINITY;

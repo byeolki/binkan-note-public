@@ -1,5 +1,5 @@
 /**
- * Host lists for the actionability rules (design 2.4). A listed host matches itself and its
+ * Host lists for the actionability rules. A listed host matches itself and its
  * subdomains (`tistory.com` matches `alltact.tistory.com`, `blog.naver.com` matches
  * `m.blog.naver.com`).
  */

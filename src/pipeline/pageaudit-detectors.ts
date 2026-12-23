@@ -59,9 +59,9 @@ function pageTitle(html: string, ogTitle: string | null): string | null {
 }
 
 /**
- * Reads one fetched page the way the kill test's round 3 did: the cited unit's post body, Naver's
- * header labels in front of its text, a video's description added, and copied pairs against
- * every citing answer.
+ * Reads one fetched page the way the first page audit (2026-12-13 edition) did: the cited unit's
+ * post body, Naver's header labels in front of its text, a video's description added, and copied
+ * pairs against every citing answer.
  */
 export function inspectFetched(page: FetchedPage, target: AuditTarget): FetchedFindings {
   const host = hostOf(page.url);

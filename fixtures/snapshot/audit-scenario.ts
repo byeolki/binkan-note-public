@@ -454,7 +454,7 @@ function cafeAudits(week: string): PageAudit[] {
   ];
 }
 
-/** The edition before, as converted from the kill test: brand mentions were not captured. */
+/** The edition before, as converted from the first page audit: brand mentions were not captured. */
 function previousAudits(week: string): PageAudit[] {
   return [
     fetched(week, {
