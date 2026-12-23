@@ -1,5 +1,5 @@
 /**
- * The label class of one cited page on a question's label (plan review M7): first match wins in
+ * The label class of one cited page on a question's label: first match wins in
  * `AUDIT_LABEL_CLASSES` order, and a page whose text the Korean rules could not read is never
  * reported as having no label.
  */
