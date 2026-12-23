@@ -593,3 +593,67 @@ describe('SiteAuditSchema lead pair and changed questions', () => {
     expect(SITE_AUDIT_FIXTURE.headline.previous?.brandsAllNamingPagesDisclosed).toBeNull();
   });
 });
+
+describe('SiteAuditSchema answers telling a disclosure', () => {
+  const TOLD_ANSWER = 1;
+
+  function withAnswer(patch: Partial<QuestionLabel['answers'][number]>): SiteAudit {
+    const question = questionAt(0);
+    const answers = question.answers.map((answer, i) =>
+      i === TOLD_ANSWER ? { ...answer, ...patch } : answer,
+    );
+    return withQuestion(0, { ...question, answers });
+  }
+
+  it('keeps a telling sentence that quotes its own sentence on an answer citing a disclosed page', () => {
+    const told = questionAt(0).answers[TOLD_ANSWER]?.disclosureTold;
+    expect(told).not.toBeNull();
+    expect(() => SiteAuditSchema.parse(SITE_AUDIT_FIXTURE)).not.toThrow();
+  });
+
+  it('rejects a quote that is not the sentence at its index', () => {
+    const told = {
+      sentenceIndex: 0,
+      quote: '일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다.',
+    };
+    expect(() => SiteAuditSchema.parse(withAnswer({ disclosureTold: told }))).toThrow();
+    const outside = { sentenceIndex: 99, quote: told.quote };
+    expect(() => SiteAuditSchema.parse(withAnswer({ disclosureTold: outside }))).toThrow();
+  });
+
+  it('rejects a telling sentence on an answer citing no disclosed page', () => {
+    const question = questionAt(0);
+    const naver = question.answers.findIndex((answer) => answer.surfaceId.includes('naver'));
+    const answers = question.answers.map((answer, i) =>
+      i === naver
+        ? {
+            ...answer,
+            disclosureTold: { sentenceIndex: 0, quote: answer.sentences[0]?.text ?? '' },
+          }
+        : answer,
+    );
+    expect(() => SiteAuditSchema.parse(withQuestion(0, { ...question, answers }))).toThrow();
+  });
+
+  it('checks the counts per category, overall and per surface against the answers', () => {
+    expect(() => SiteAuditSchema.parse(withAnswer({ disclosureTold: null }))).toThrow();
+    const { headline } = SITE_AUDIT_FIXTURE;
+    const shifted = headline.answersTellingDisclosureBySurface.map((surface, i) =>
+      i === 0
+        ? { ...surface, count: { k: 0, n: 1 } }
+        : i === 1
+          ? { ...surface, count: { k: 1, n: 1 } }
+          : surface,
+    );
+    expect(() =>
+      SiteAuditSchema.parse({
+        ...SITE_AUDIT_FIXTURE,
+        headline: { ...headline, answersTellingDisclosureBySurface: shifted },
+      }),
+    ).toThrow();
+    const categories = SITE_AUDIT_FIXTURE.categories.map((category, i) =>
+      i === 0 ? { ...category, answersTellingDisclosure: { k: 1, n: 3 } } : category,
+    );
+    expect(() => SiteAuditSchema.parse({ ...SITE_AUDIT_FIXTURE, categories })).toThrow();
+  });
+});

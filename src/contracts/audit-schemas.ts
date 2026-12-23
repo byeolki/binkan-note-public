@@ -13,6 +13,7 @@ import {
   PAIR_SENTENCE_MAX_CHARS,
   SCHEMA_VERSION,
   SPONSORSHIP_RULES,
+  type AnswerView,
   type AuditLabelClass,
   type AuditPageType,
   type BeforePayingItem,
@@ -20,6 +21,7 @@ import {
   type BrandPageClass,
   type BrandSupport,
   type ChangedQuestion,
+  type Count,
   type DisclosureClass,
   type LabelRow,
   type NotCheckedReason,
@@ -372,6 +374,9 @@ const AnswerViewSchema = z.strictObject({
   strike: z
     .strictObject({ kind: z.literal('all_cited_disclosed'), pages: z.number().int().positive() })
     .nullable(),
+  disclosureTold: z
+    .strictObject({ sentenceIndex: z.number().int().nonnegative(), quote: z.string().min(1) })
+    .nullable(),
 });
 
 /** Every pair id a sentence marks exists, and a struck sentence marks a pair on a disclosed page. */
@@ -397,6 +402,22 @@ function answerStrikesHold(label: QuestionLabel) {
       answer.citedUrls.every((url) => classOf.get(url) === 'disclosed');
     if (answer.strike === null) return !allDisclosed;
     return allDisclosed && answer.strike.pages === answer.citedUrls.length;
+  });
+}
+
+function citesDisclosed(answer: AnswerView, classOf: ReadonlyMap<string, AuditLabelClass>) {
+  return answer.citedUrls.some((url) => classOf.get(url) === 'disclosed');
+}
+
+/** A telling sentence is set only on an answer citing a disclosed page and quotes that sentence. */
+function disclosureToldHolds(label: QuestionLabel) {
+  const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
+  return label.answers.every((answer) => {
+    const told = answer.disclosureTold;
+    if (told === null) return true;
+    return (
+      citesDisclosed(answer, classOf) && answer.sentences[told.sentenceIndex]?.text === told.quote
+    );
   });
 }
 
@@ -731,6 +752,10 @@ const QuestionLabelSchema = z
     error:
       "pair ids must be unique and resolve to the answer's surface; a struck sentence needs a pair on a disclosed page",
   })
+  .refine(disclosureToldHolds, {
+    error:
+      'disclosureTold quotes its own sentence and is set only on answers citing a disclosed page',
+  })
   .refine(answerStrikesHold, {
     error: 'an answer is struck exactly when every page it cited is disclosed',
   })
@@ -773,18 +798,26 @@ const CategoryAuditSchema = z
     pagesCited: NonNegativeInt,
     rows: z.array(LabelRowSchema),
     answersCitingDisclosed: CountSchema,
+    answersTellingDisclosure: CountSchema,
     blogCommunityDisclosed: CountSchema,
     copiedPairs: NonNegativeInt,
     brandsAllNamingPagesDisclosed: CountSchema,
   })
   .refine((category) => rowsAreComplete(category.rows, category.pagesCited), {
     error: ROWS_MESSAGE,
+  })
+  .refine((category) => category.answersTellingDisclosure.n === category.answersCitingDisclosed.k, {
+    error: 'answersTellingDisclosure.n must equal answersCitingDisclosed.k',
   });
 
 const HeadlineSchema = z
   .strictObject({
     week: WeekStartSchema,
     answersCitingDisclosed: CountSchema,
+    answersTellingDisclosure: CountSchema,
+    answersTellingDisclosureBySurface: z.array(
+      z.strictObject({ surfaceId: z.string().min(1), count: CountSchema }),
+    ),
     byCategory: z.array(
       z.strictObject({
         categoryKey: z.string().min(1),
@@ -836,6 +869,18 @@ const HeadlineSchema = z
       )
       .nullable(),
   })
+  .refine(
+    (headline) =>
+      headline.answersTellingDisclosure.n === headline.answersCitingDisclosed.k &&
+      sumCounts(headline.answersTellingDisclosureBySurface.map((surface) => surface.count)).k ===
+        headline.answersTellingDisclosure.k &&
+      sumCounts(headline.answersTellingDisclosureBySurface.map((surface) => surface.count)).n ===
+        headline.answersTellingDisclosure.n,
+    {
+      error:
+        'answersTellingDisclosure.n must equal answersCitingDisclosed.k, and the per-surface counts must sum to it',
+    },
+  )
   .refine((headline) => headline.pairsOnDisclosedPages.n === headline.copiedPairs.total, {
     error: 'pairsOnDisclosedPages.n must equal copiedPairs.total',
   })
@@ -956,6 +1001,52 @@ function changedEntryHolds(entry: ChangedQuestion, label: QuestionLabel | undefi
   );
 }
 
+function sumCounts(counts: readonly Count[]): Count {
+  return counts.reduce((sum, count) => ({ k: sum.k + count.k, n: sum.n + count.n }), {
+    k: 0,
+    n: 0,
+  });
+}
+
+/** The tell count over some answers of the audit's questions: k told, n citing a disclosed page. */
+function tellingCount(labels: readonly QuestionLabel[], surfaceId?: string): Count {
+  let k = 0;
+  let n = 0;
+  for (const label of labels) {
+    const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
+    for (const answer of label.answers) {
+      if (surfaceId !== undefined && answer.surfaceId !== surfaceId) continue;
+      if (!citesDisclosed(answer, classOf)) continue;
+      n += 1;
+      if (answer.disclosureTold !== null) k += 1;
+    }
+  }
+  return { k, n };
+}
+
+function sameCount(a: Count, b: Count) {
+  return a.k === b.k && a.n === b.n;
+}
+
+/** Tell counts per category, overall and per surface all count the questions' answers. */
+function tellingCountsHold(audit: SiteAudit) {
+  const { headline } = audit;
+  const surfaces = headline.answersTellingDisclosureBySurface;
+  return (
+    audit.categories.every((category) =>
+      sameCount(
+        category.answersTellingDisclosure,
+        tellingCount(audit.questions.filter((q) => q.categoryKey === category.categoryKey)),
+      ),
+    ) &&
+    sameCount(headline.answersTellingDisclosure, tellingCount(audit.questions)) &&
+    new Set(surfaces.map((surface) => surface.surfaceId)).size === surfaces.length &&
+    surfaces.every((surface) =>
+      sameCount(surface.count, tellingCount(audit.questions, surface.surfaceId)),
+    )
+  );
+}
+
 function changedQuestionsHold(audit: SiteAudit) {
   const changed = audit.changedQuestions;
   if (audit.headline.previous === null) return changed.length === 0;
@@ -1026,6 +1117,10 @@ export const SiteAuditSchema = z
   .refine(leadPairHolds, {
     error:
       'leadPair is a pair of its question, on a disclosed page whenever a candidate there exists',
+  })
+  .refine(tellingCountsHold, {
+    error:
+      'answersTellingDisclosure must count the told answers among those citing a disclosed page, per category, overall and per surface',
   })
   .refine(changedQuestionsHold, {
     error:

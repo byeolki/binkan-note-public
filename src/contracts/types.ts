@@ -675,6 +675,15 @@ export interface AnswerStrike {
   kind: 'all_cited_disclosed';
   pages: number;
 }
+/**
+ * The answer's own sentence telling the reader that its sources are sponsored, affiliate or
+ * advertising, found by a strict phrase rule (our calculation; it can miss a paraphrase).
+ * `quote` is `sentences[sentenceIndex].text`, the first such sentence.
+ */
+export interface DisclosureTold {
+  sentenceIndex: number;
+  quote: string;
+}
 /** One AI surface's answer to the question in the label's week, sentence by sentence. */
 export interface AnswerView {
   surfaceId: SurfaceId;
@@ -684,6 +693,11 @@ export interface AnswerView {
   sentences: AnswerSentence[];
   citedUrls: string[];
   strike: AnswerStrike | null;
+  /**
+   * Set only when the answer cites a `disclosed` page and one of its sentences tells; null when it
+   * cites no `disclosed` page or no sentence tells.
+   */
+  disclosureTold: DisclosureTold | null;
 }
 /** One cited page as the question page lists it, with what was found on it. */
 export interface AuditSource {
@@ -853,6 +867,11 @@ export interface CategoryAudit {
   pagesCited: number;
   rows: LabelRow[];
   answersCitingDisclosed: Count;
+  /**
+   * k = answers whose `disclosureTold` is set, n = answers citing a `disclosed` page
+   * (`answersCitingDisclosed.k`). k is a lower bound: the phrase rule can miss a paraphrase.
+   */
+  answersTellingDisclosure: Count;
   blogCommunityDisclosed: Count;
   copiedPairs: number;
   /** k = flagged brand entries (`allNamingPagesDisclosedOrOwn`), n = brand entries (per question). */
@@ -875,6 +894,13 @@ export interface HeadlinePrevious {
 export interface Headline {
   week: WeekStart;
   answersCitingDisclosed: Count;
+  /** Summed over the categories' `answersTellingDisclosure`. */
+  answersTellingDisclosure: Count;
+  /**
+   * `answersTellingDisclosure` per surface, every surface in panel order; the counts sum to the
+   * total. Measured counts, not a ranking.
+   */
+  answersTellingDisclosureBySurface: { surfaceId: SurfaceId; count: Count }[];
   byCategory: { categoryKey: string; nameKo: string; purchase: boolean; count: Count }[];
   copiedPairs: { total: number; bySurface: { surfaceId: SurfaceId; pairs: number }[] };
   previous: HeadlinePrevious | null;

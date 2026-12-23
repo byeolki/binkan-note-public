@@ -40,6 +40,7 @@ const SENTENCE_FOAM = '메모리폼 상단층이 몸의 굴곡을 따라 눌려 
 const PAGE_FOAM = '메모리폼 상단층이 몸의 굴곡을 따라 눌리면서 허리 부담을 줄여 줍니다.';
 const SENTENCE_TRIAL = '100일 체험 기간 동안 써 보고 맞지 않으면 무료로 반품할 수 있습니다.';
 const PAGE_TRIAL = '100일 체험 기간 동안 써 보고 맞지 않으면 무료로 반품할 수 있어요.';
+const SENTENCE_TOLD = '일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다.';
 const SENTENCE_CAFE = '콘센트가 자리마다 있고 오후 시간에도 비교적 조용한 편입니다.';
 const PAGE_CAFE = '콘센트가 자리마다 있고 오후 시간에도 비교적 조용한 편이에요.';
 
@@ -274,6 +275,12 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
   headline: {
     week: AUDIT_FIXTURE_WEEK,
     answersCitingDisclosed: { k: 2, n: 4 },
+    answersTellingDisclosure: { k: 1, n: 2 },
+    answersTellingDisclosureBySurface: [
+      { surfaceId: GEMINI, count: { k: 1, n: 1 } },
+      { surfaceId: GPT, count: { k: 0, n: 1 } },
+      { surfaceId: NAVER, count: { k: 0, n: 0 } },
+    ],
     byCategory: [
       { categoryKey: MATTRESS, nameKo: '매트리스', purchase: true, count: { k: 2, n: 3 } },
       { categoryKey: CAFES, nameKo: '카페', purchase: false, count: { k: 0, n: 1 } },
@@ -332,6 +339,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
         not_checked: 2,
       }),
       answersCitingDisclosed: { k: 2, n: 3 },
+      answersTellingDisclosure: { k: 1, n: 2 },
       blogCommunityDisclosed: { k: 2, n: 4 },
       copiedPairs: 3,
       brandsAllNamingPagesDisclosed: { k: 1, n: 3 },
@@ -345,6 +353,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       pagesCited: 2,
       rows: rows({ no_text_label: 1, not_checked: 1 }),
       answersCitingDisclosed: { k: 0, n: 1 },
+      answersTellingDisclosure: { k: 0, n: 0 },
       blogCommunityDisclosed: { k: 0, n: 1 },
       copiedPairs: 1,
       brandsAllNamingPagesDisclosed: { k: 0, n: 0 },
@@ -393,6 +402,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           ],
           citedUrls: [URL_SPONSORED, URL_BANNER],
           strike: { kind: 'all_cited_disclosed', pages: 2 },
+          disclosureTold: null,
         },
         {
           surfaceId: GEMINI,
@@ -403,9 +413,11 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
             { text: '슬립랩 하이브리드가 자주 언급됩니다.', pairIds: [], strike: null },
             { text: SENTENCE_FOAM, pairIds: ['p2'], strike: 'paired_with_disclosed_page' },
             { text: SENTENCE_TRIAL, pairIds: ['p3'], strike: null },
+            { text: SENTENCE_TOLD, pairIds: [], strike: null },
           ],
           citedUrls: [URL_SPONSORED, URL_BRAND, URL_NO_LABEL],
           strike: null,
+          disclosureTold: { sentenceIndex: 4, quote: SENTENCE_TOLD },
         },
         {
           surfaceId: NAVER,
@@ -416,6 +428,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           ],
           citedUrls: [URL_LINK_ONLY, URL_GONE, URL_SCRIPT, URL_ENGLISH],
           strike: null,
+          disclosureTold: null,
         },
       ],
       sources: [
@@ -594,6 +607,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           sentences: [{ text: SENTENCE_CAFE, pairIds: ['p1'], strike: null }],
           citedUrls: [URL_CAFE_BLOG, URL_CAFE_POLICY],
           strike: null,
+          disclosureTold: null,
         },
       ],
       sources: [
