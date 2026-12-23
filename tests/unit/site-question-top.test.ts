@@ -70,11 +70,11 @@ describe("the '협찬 빼고 보기' step", () => {
 
   it('only folds pages when nothing is struck, and says no sentence is struck', () => {
     const copy = toggleStepCopy({ sentences: 0, answers: 0, pages: 3 });
-    expect(copy.what).toContain('이 질문의 인용 페이지 가운데 협찬·제휴 표시가 있는 3곳을');
+    expect(copy.what).toContain('이 질문의 인용 페이지 가운데 협찬·제휴 표시를 찾은 3곳을');
     expect(copy.what).not.toContain('답변마다');
     expect(copy.what).toContain('줄을 긋는 문장이 없어요');
-    expect(copy.off).toBe('꺼짐 · 켜면 아래 인용 페이지 목록에서 표시가 있는 3곳이 접혀요');
-    expect(copy.on).toBe('켜짐 · 아래 인용 페이지 목록에서 표시가 있는 3곳을 접었어요');
+    expect(copy.off).toBe('꺼짐 · 켜면 아래 인용 페이지 목록에서 표시를 찾은 3곳이 접혀요');
+    expect(copy.on).toBe('켜짐 · 아래 인용 페이지 목록에서 표시를 찾은 3곳을 접었어요');
     expect(copy.off).not.toMatch(STRIKE);
     expect(copy.on).not.toMatch(STRIKE);
   });
@@ -101,12 +101,12 @@ describe("the '협찬 빼고 보기' step", () => {
   it('names sentences and folded pages together', () => {
     const copy = toggleStepCopy({ sentences: 2, answers: 0, pages: 1 });
     expect(copy.what).toContain('거의 같은 문장 2개에 줄을 긋고');
-    expect(copy.what).toContain('표시가 있는 1곳을 접은 뒤');
+    expect(copy.what).toContain('표시를 찾은 1곳을 접은 뒤');
     expect(copy.off).toBe(
-      '꺼짐 · 켜면 아래 답변 문장 2개에 줄이 그어지고 표시가 있는 인용 페이지 1곳이 접혀요',
+      '꺼짐 · 켜면 아래 답변 문장 2개에 줄이 그어지고 표시를 찾은 인용 페이지 1곳이 접혀요',
     );
     expect(copy.on).toBe(
-      '켜짐 · 아래 답변 문장 2개에 줄을 긋고 표시가 있는 인용 페이지 1곳을 접었어요',
+      '켜짐 · 아래 답변 문장 2개에 줄을 긋고 표시를 찾은 인용 페이지 1곳을 접었어요',
     );
   });
 
@@ -115,7 +115,7 @@ describe("the '협찬 빼고 보기' step", () => {
     expect(copy.what).toContain('답변 1개 전체에 줄을 긋고');
     expect(copy.what).not.toContain('거의 같은');
     expect(copy.on).toBe(
-      '켜짐 · 아래 답변 1개 전체에 줄을 긋고 표시가 있는 인용 페이지 2곳을 접었어요',
+      '켜짐 · 아래 답변 1개 전체에 줄을 긋고 표시를 찾은 인용 페이지 2곳을 접었어요',
     );
   });
 
@@ -130,7 +130,7 @@ describe("the '협찬 빼고 보기' step", () => {
   it('names all three when the switch does all three', () => {
     const copy = toggleStepCopy({ sentences: 1, answers: 1, pages: 2 });
     expect(copy.off).toBe(
-      '꺼짐 · 켜면 아래 답변 1개 전체와 다른 답변의 문장 1개에 줄이 그어지고 표시가 있는 인용 페이지 2곳이 접혀요',
+      '꺼짐 · 켜면 아래 답변 1개 전체와 다른 답변의 문장 1개에 줄이 그어지고 표시를 찾은 인용 페이지 2곳이 접혀요',
     );
     expect(copy.on).toContain('2곳을 접었어요');
   });

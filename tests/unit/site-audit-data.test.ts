@@ -19,7 +19,9 @@ import {
 import { buildQuestionIndex, searchQuestions } from '../../src/components/question-search.ts';
 import {
   answerEvidenceLine,
+  foldedPagesLine,
   headlineFact,
+  pairsCount,
   staleLine,
   toggleEffectLine,
 } from '../../src/components/label-copy.ts';
@@ -93,8 +95,14 @@ describe('counts', () => {
     const gemini = mattress.answers[1];
     if (gemini === undefined) throw new Error('fixture lacks the second answer');
     expect(answerEvidenceLine(answerEvidence(mattress, gemini))).toBe(
-      '인용 페이지 3곳 중 협찬·제휴 표시 1곳을 빼면 2곳',
+      '인용 페이지 3곳 중 협찬·제휴 표시를 찾은 1곳을 빼면 2곳',
     );
+  });
+
+  it('writes pair counts as lower bounds and folded pages as the pages a label was found on', () => {
+    expect(pairsCount(5)).toBe('최소 5쌍');
+    expect(pairsCount(0)).toBe('0쌍');
+    expect(foldedPagesLine(2)).toBe('협찬·제휴 표시를 찾은 페이지 2곳을 접었어요.');
   });
 
   it('states the toggle effect and the headline with "적어도" and the denominator first', () => {

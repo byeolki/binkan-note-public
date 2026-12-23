@@ -231,11 +231,11 @@ test.describe("'협찬 빼고 보기' on a question where it only folds pages", 
       const status = step.locator('[data-filter-step-state]');
       const pages = String(source.toggleEffect.pages);
       await expect(step.locator('[data-toggle-what]')).toContainText(
-        `이 질문의 인용 페이지 가운데 협찬·제휴 표시가 있는 ${pages}곳을`,
+        `이 질문의 인용 페이지 가운데 협찬·제휴 표시를 찾은 ${pages}곳을`,
       );
       await expect(step.locator('[data-toggle-what]')).toContainText('줄을 긋는 문장이 없어요');
       await expect(status).toHaveText(
-        `꺼짐 · 켜면 아래 인용 페이지 목록에서 표시가 있는 ${pages}곳이 접혀요`,
+        `꺼짐 · 켜면 아래 인용 페이지 목록에서 표시를 찾은 ${pages}곳이 접혀요`,
       );
       const affectedLists = page.locator('details[data-fold-disclosed]');
       expect(await affectedLists.count()).toBeGreaterThan(0);
@@ -248,7 +248,7 @@ test.describe("'협찬 빼고 보기' on a question where it only folds pages", 
         await affectedLists.count(),
       );
       await expect(status).toHaveText(
-        `켜짐 · 아래 인용 페이지 목록에서 표시가 있는 ${pages}곳을 접었어요`,
+        `켜짐 · 아래 인용 페이지 목록에서 표시를 찾은 ${pages}곳을 접었어요`,
       );
       await expect(step).not.toContainText('줄을 그');
       await expect(page.locator('[data-disclosed-group]:visible')).toHaveCount(0);

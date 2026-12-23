@@ -24,6 +24,7 @@ import {
   PAIR_SOURCE_NOTE,
   PAIR_TITLE,
   SITE_NAME,
+  pairsCount,
   shortDate,
 } from '../../components/label-copy.ts';
 import { brandLines, questionChange, toDoCount } from '../../components/question-top.ts';
@@ -269,7 +270,7 @@ const crumbs = [
       {label.pairs.length > 0 && (
         <section class="record" id="pairs" aria-labelledby="pairs-hed" data-block="pairs">
           <h2 class="h2" id="pairs-hed">
-            {PAIR_TITLE} {label.pairs.length}쌍
+            {PAIR_TITLE} {pairsCount(label.pairs.length)}
           </h2>
           <p class="intro">
             답변 문장과 그 답변이 인용한 페이지의 문장을 글자 3개 단위로 비교해, 겹치는 비율이 0.5

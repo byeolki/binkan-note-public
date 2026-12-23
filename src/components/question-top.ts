@@ -378,9 +378,9 @@ export function toggleStepCopy(effect: ToggleEffect): ToggleStepCopy {
   }
   if (target === null) {
     return {
-      what: `이 질문의 인용 페이지 가운데 협찬·제휴 표시가 있는 ${pages}곳을 답변별 목록에서 접고, 남은 출처로 답변을 다시 읽어 보세요. 이 질문에서는 줄을 긋는 문장이 없어요.`,
-      off: `꺼짐 · 켜면 아래 인용 페이지 목록에서 표시가 있는 ${pages}곳이 접혀요`,
-      on: `켜짐 · 아래 인용 페이지 목록에서 표시가 있는 ${pages}곳을 접었어요`,
+      what: `이 질문의 인용 페이지 가운데 협찬·제휴 표시를 찾은 ${pages}곳을 답변별 목록에서 접고, 남은 출처로 답변을 다시 읽어 보세요. 이 질문에서는 줄을 긋는 문장이 없어요.`,
+      off: `꺼짐 · 켜면 아래 인용 페이지 목록에서 표시를 찾은 ${pages}곳이 접혀요`,
+      on: `켜짐 · 아래 인용 페이지 목록에서 표시를 찾은 ${pages}곳을 접었어요`,
     };
   }
   const reasons = [
@@ -401,8 +401,8 @@ export function toggleStepCopy(effect: ToggleEffect): ToggleStepCopy {
     };
   }
   return {
-    what: `${reasons}에 줄을 긋고, 인용 페이지 목록에서 협찬·제휴 표시가 있는 ${pages}곳을 접은 뒤 답변을 다시 읽어 보세요.`,
-    off: `꺼짐 · 켜면 아래 ${target}에 줄이 그어지고 표시가 있는 인용 페이지 ${pages}곳이 접혀요`,
-    on: `켜짐 · 아래 ${target}에 줄을 긋고 표시가 있는 인용 페이지 ${pages}곳을 접었어요`,
+    what: `${reasons}에 줄을 긋고, 인용 페이지 목록에서 협찬·제휴 표시를 찾은 ${pages}곳을 접은 뒤 답변을 다시 읽어 보세요.`,
+    off: `꺼짐 · 켜면 아래 ${target}에 줄이 그어지고 표시를 찾은 인용 페이지 ${pages}곳이 접혀요`,
+    on: `켜짐 · 아래 ${target}에 줄을 긋고 표시를 찾은 인용 페이지 ${pages}곳을 접었어요`,
   };
 }

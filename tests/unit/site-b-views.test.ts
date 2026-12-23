@@ -236,7 +236,7 @@ describe('answer view', () => {
       },
       { ...answer, citedUrls: ['https://a.example/1'], sentences: [] },
     );
-    expect(findings).toEqual(['제휴 링크만 1곳', '오래된 글 1곳']);
+    expect(findings).toEqual(['제휴 링크만 최소 1곳', '오래된 글 최소 1곳']);
   });
 
   it('stands short lines without a sentence ending on their own as headings', () => {

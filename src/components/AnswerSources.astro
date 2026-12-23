@@ -17,7 +17,7 @@ import {
 import { isWebUrl, readableUrl } from './copy.ts';
 import { bannerLinkText, disclosureView } from './disclosure-view.ts';
 import { PAGE_TYPE_KO, foldedPagesLine, koreanDate } from './label-copy.ts';
-import { labelRowName } from './label-view.ts';
+import { labelRowName, pageCount } from './label-view.ts';
 
 interface Props {
   label: QuestionLabel;
@@ -44,7 +44,7 @@ const nameOf = (source: AuditSource): string => labelRowName(source.labelClass);
       <summary class="sources__cap">
         {`인용한 페이지 ${String(rows.length)}곳 · 답변의 인용 순서`}
         <span class="sources__sum">
-          {disclosedCount > 0 ? `협찬·제휴 표시 ${String(disclosedCount)}곳` : '펼치기'}
+          {disclosedCount > 0 ? `협찬·제휴 표시 ${pageCount(disclosedCount, true)}` : '펼치기'}
         </span>
       </summary>
       {disclosedCount > 0 && (

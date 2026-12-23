@@ -98,8 +98,9 @@ export function pairsFact(total: number): string {
   return `답변 문장이 그 답변이 인용한 페이지의 문장과 거의 같은 경우는 ${String(total)}쌍이에요.`;
 }
 
+/** Pair counts are lower bounds: unread pages and images can hide more pairs. */
 export function pairsCount(pairs: number): string {
-  return `${String(pairs)}쌍`;
+  return pairs === 0 ? '0쌍' : `${MINIMUM} ${String(pairs)}쌍`;
 }
 
 export function previousHeadlineLine(input: {
@@ -142,9 +143,12 @@ export function publishedLine(date: string): string {
   return `${koreanDate(date)} 발행`;
 }
 
-/** The evidence line under each answer: what the toggle would leave of its cited pages. */
+/**
+ * The evidence line under each answer: what the toggle would leave of its cited pages. It names
+ * the pages where a label was found, since the remainder may still hold labels nobody could read.
+ */
 export function answerEvidenceLine(input: { cited: number; disclosed: number }): string {
-  return `인용 페이지 ${String(input.cited)}곳 중 협찬·제휴 표시 ${String(input.disclosed)}곳을 빼면 ${String(input.cited - input.disclosed)}곳`;
+  return `인용 페이지 ${String(input.cited)}곳 중 협찬·제휴 표시를 찾은 ${String(input.disclosed)}곳을 빼면 ${String(input.cited - input.disclosed)}곳`;
 }
 
 /** What the toggle hides on this question, stated before it is used. */
@@ -169,7 +173,7 @@ export function answerStrikeLine(pages: number): string {
 }
 
 export function foldedPagesLine(pages: number): string {
-  return `협찬·제휴 표시가 있는 페이지 ${String(pages)}곳을 접었어요.`;
+  return `협찬·제휴 표시를 찾은 페이지 ${String(pages)}곳을 접었어요.`;
 }
 
 export function similarityLine(jaccard: number): string {

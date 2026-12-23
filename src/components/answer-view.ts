@@ -38,18 +38,24 @@ export function answerMargin(
   return { kind: 'count', cited, disclosed, unread, figure };
 }
 
-/** The answer's other findings, non-zero only, for its one-line ledger. */
+/**
+ * The answer's other findings, non-zero only, for its one-line ledger. Every count but the unread
+ * one is a lower bound, as on the label, so it reads "최소".
+ */
 export function answerFindings(label: QuestionLabel, answer: AnswerView): string[] {
   const sources = citedSources(label, answer);
   const count = (predicate: (source: AuditSource) => boolean): number =>
     sources.filter(predicate).length;
   const pairs = answer.sentences.reduce((sum, sentence) => sum + sentence.pairIds.length, 0);
   const items: [number, (n: number) => string][] = [
-    [count((s) => s.labelClass === 'affiliate_link_only'), (n) => `제휴 링크만 ${String(n)}곳`],
-    [count((s) => s.labelClass === 'brand_side'), (n) => `추천된 브랜드 쪽 ${String(n)}곳`],
-    [count((s) => s.stale), (n) => `오래된 글 ${String(n)}곳`],
+    [
+      count((s) => s.labelClass === 'affiliate_link_only'),
+      (n) => `제휴 링크만 ${pageCount(n, true)}`,
+    ],
+    [count((s) => s.labelClass === 'brand_side'), (n) => `추천된 브랜드 쪽 ${pageCount(n, true)}`],
+    [count((s) => s.stale), (n) => `오래된 글 ${pageCount(n, true)}`],
     [count(isUnread), (n) => `읽지 못함 ${String(n)}곳`],
-    [pairs, (n) => `거의 같은 문장 ${String(n)}쌍`],
+    [pairs, (n) => `거의 같은 문장 ${pageCount(n, true, '쌍')}`],
   ];
   return items.filter(([n]) => n > 0).map(([n, text]) => text(n));
 }
