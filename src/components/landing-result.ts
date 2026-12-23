@@ -63,12 +63,12 @@ export function defaultQuestion(
   )[0];
 }
 
-/** One chip per purchase category that has a question, in the headline's category order. */
 /** What the polite status says when a chip switches the result in place. */
 export function chipSaidLine(chip: Pick<LandingChip, 'nameKo' | 'question'>): string {
   return `${chip.nameKo} 질문의 결과를 보여 줘요: ${chip.question.questionText}`;
 }
 
+/** One chip per purchase category that has a question, in the headline's category order. */
 export function landingChips(audit: SiteAudit): LandingChip[] {
   return orderedCategories(audit)
     .filter((category) => category.purchase)
