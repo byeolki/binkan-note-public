@@ -49,13 +49,14 @@ export interface CitedWeeksRecord {
   countLine: string;
   /** Text equivalent of the marks for screen readers. */
   marksText: string;
-  /**
-   * The line under the row: in which edition the label was seen, that a mark is the citation of its
-   * week only, and any kept week the store holds no edition for.
-   */
+  /** The line under the row: in which edition the label was seen, and what a mark stands for. */
   note: string;
   /** Panel-wide changes in the record's weeks; a list states them once, not per record. */
   continuityNotes: readonly ContinuityNote[];
+  /**
+   * The kept weeks the store holds no edition for, or null. Shown in its own element so the count
+   * and the note each read the same whatever the store holds.
+   */
   unmeasuredLine: string | null;
 }
 
@@ -70,9 +71,14 @@ export function recordWindow(week: WeekStart): WeekStart[] {
   return consecutiveWeeks(week, CHANGE_TEST_WEEKS);
 }
 
-/** "표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용 여부만 나타내요". */
+/** "표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용만 표시", short enough for one line. */
 export function readNote(readWeek: WeekStart): string {
-  return `표시는 ${shortDate(readWeek)} 에디션에서 확인 · 칸은 그 주 인용 여부만 나타내요`;
+  return `표시는 ${shortDate(readWeek)} 에디션에서 확인 · 칸은 그 주 인용만 표시`;
+}
+
+/** "표시는 12월 20일 에디션에서 확인했어요", for the category page, which draws no marks. */
+export function editionReadSentence(readWeek: WeekStart): string {
+  return `표시는 ${shortDate(readWeek)} 에디션에서 확인했어요`;
 }
 
 const NOTE_ORDER = Object.keys(NOTE_KO) as ContinuityNote[];
@@ -92,7 +98,7 @@ export function listNotesLine(
   records: readonly Pick<CitedWeeksRecord, 'continuityNotes'>[],
 ): string | null {
   return notesSentence(
-    '이 기록들',
+    records.length === 1 ? '이 기록' : '이 기록들',
     records.flatMap((record) => record.continuityNotes),
   );
 }
@@ -100,10 +106,6 @@ export function listNotesLine(
 /** The panel-wide changes in the weeks of one record standing alone, or null when there are none. */
 export function recordNotesLine(record: Pick<CitedWeeksRecord, 'continuityNotes'>): string | null {
   return notesSentence('이 기록', record.continuityNotes);
-}
-
-function joinNote(first: string, second: string | null): string {
-  return second === null ? first : `${first} · ${second}`;
 }
 
 function unmeasuredLine(marks: readonly WeekMark[]): string | null {
@@ -161,7 +163,7 @@ function buildRecord(input: {
       ? editionWeekOnlyLine(marks.length, input.readWeek, input.answers)
       : weeksCountLine(marks.length, weeksCited, input.answers),
     marksText: marksText(marks),
-    note: joinNote(readNote(input.readWeek), unmeasuredLine(marks)),
+    note: readNote(input.readWeek),
     continuityNotes: input.notes,
     unmeasuredLine: unmeasuredLine(marks),
   };
@@ -219,6 +221,35 @@ export function footprintSentence(
     return `${String(record.span)}주 중 ${last.date} 주에만 ${counts}`;
   }
   return `${String(record.span)}주 중 ${String(record.weeksCited)}주 동안 ${counts}`;
+}
+
+/**
+ * The note under the category sentence: the edition the label was read in, then any unmeasured
+ * kept week and the panel changes, each as its own sentence. No word about marks, since the
+ * category page draws none.
+ */
+export function footprintNote(
+  record: Pick<CitedWeeksRecord, 'unmeasuredLine' | 'continuityNotes'>,
+  categoryWeek: WeekStart,
+): string {
+  const sentences = [
+    `${editionReadSentence(categoryWeek)}.`,
+    record.unmeasuredLine === null ? null : `${record.unmeasuredLine}.`,
+    recordNotesLine(record),
+  ];
+  return sentences.filter((sentence) => sentence !== null).join(' ');
+}
+
+/**
+ * The text of the category link to the question page. A target without a row of marks gets "이
+ * 페이지 보기", so the link does not promise a week record the visitor will not find.
+ */
+export function footprintLinkText(
+  questionText: string | null,
+  target: Pick<CitedWeeksRecord, 'isEditionWeekOnly'> | null,
+): string {
+  const action = target !== null && !target.isEditionWeekOnly ? '주별 기록 보기' : '이 페이지 보기';
+  return questionText === null ? action : `‘${questionText}’ 질문에서 ${action}`;
 }
 
 const HANGUL_START = 0xac00;

@@ -73,21 +73,35 @@ describe('bareFloorCountsInText', () => {
     ]);
   });
 
-  it('reads the answers of a week record as exact, and only there', () => {
-    const text = [
-      '8주 중 6주 인용 · 답변 6개',
-      '8주 중 12월 20일 주에만 인용 · 답변 2개',
-      '8주 중 8주 동안 질문 5개의 답변 16개에 인용됐어요.',
-      '8주 중 12월 20일 주에만 질문 1개의 답변 3개에 인용됐어요.',
-      '답변 6개',
-    ].join(' · ');
-    expect(bareFloorCountsInText(text, floors({ answers: [2, 3, 6, 16] }))).toEqual([
-      expect.stringContaining('[6개]'),
-    ]);
-  });
-
   it("leaves numbers that are not this page's lower bounds alone", () => {
     expect(bareFloorCountsInText('거의 같은 문장 4쌍', floors({ pairs: [5] }))).toEqual([]);
+  });
+});
+
+describe('bareFloorCounts on week records', () => {
+  const recordFloors = floors({ answers: [2, 3, 6, 16] });
+
+  it('reads the counts inside the record elements as exact', () => {
+    const html = [
+      '<p class="cw__row"><span class="cw__count" data-cited-weeks-count>8주 중 6주 인용 · 답변 6개</span></p>',
+      '<p class="cw__note"><span data-cited-weeks-count>8주 중 12월 20일 주에만 인용 · 답변 2개</span> · <span data-cited-weeks-unmeasured>11월 15일에는 측정 기록이 없어요</span></p>',
+      '<li><span data-longest-sentence>8주 중 8주 동안 질문 5개의 답변 16개에 인용됐어요.</span></li>',
+      '<li><span data-longest-sentence>8주 중 12월 20일 주에만 질문 1개의 답변 3개에 인용됐어요.</span></li>',
+    ].join('');
+    expect(bareFloorCounts(html, recordFloors)).toEqual([]);
+  });
+
+  it('checks the same words outside the record elements', () => {
+    const html = [
+      '<p>8주 중 6주 인용 · 답변 6개</p>',
+      '<p data-cited-weeks-note>8주 중 12월 20일 주에만 인용 · 답변 2개</p>',
+      '<span data-cited-weeks-counts>8주 중 8주 동안 질문 5개의 답변 16개에 인용됐어요.</span>',
+    ].join('');
+    expect(bareFloorCounts(html, recordFloors)).toEqual([
+      expect.stringContaining('[2개]'),
+      expect.stringContaining('[6개]'),
+      expect.stringContaining('[16개]'),
+    ]);
   });
 });
 

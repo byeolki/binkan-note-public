@@ -25,10 +25,14 @@ const last = record.marks.at(-1);
   data-edition-week-only={record.isEditionWeekOnly ? '' : undefined}
 >
   {record.isEditionWeekOnly ? (
-    <p class="cw__note cw__note--only" data-cited-weeks-count>
-      {record.unmeasuredLine === null
-        ? record.countLine
-        : `${record.countLine} · ${record.unmeasuredLine}`}
+    <p class="cw__note cw__note--only">
+      <span data-cited-weeks-count>{record.countLine}</span>
+      {record.unmeasuredLine !== null && (
+        <>
+          {' · '}
+          <span data-cited-weeks-unmeasured>{record.unmeasuredLine}</span>
+        </>
+      )}
     </p>
   ) : (
     <>
@@ -55,8 +59,14 @@ const last = record.marks.at(-1);
           {record.countLine}
         </span>
       </p>
-      <p class="cw__note" data-cited-weeks-note>
-        {record.note}
+      <p class="cw__note">
+        <span data-cited-weeks-note>{record.note}</span>
+        {record.unmeasuredLine !== null && (
+          <>
+            {' · '}
+            <span data-cited-weeks-unmeasured>{record.unmeasuredLine}</span>
+          </>
+        )}
       </p>
     </>
   )}

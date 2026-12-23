@@ -210,9 +210,9 @@ export function pageFloors(
 /*
  * Counts the site states as exact even when the number equals a lower bound on the same page:
  * totals (pages cited, answers, questions, categories), unread pages, the rows of classes that
- * are not lower bounds, what the toggle hides, pages where a disclosure "was found" and the answers
- * of a week record. Each is
- * matched on the words right before the number.
+ * are not lower bounds, what the toggle hides and pages where a disclosure "was found". Each is
+ * matched on the words right before the number. Week records are exempt by element instead (see
+ * `WEEK_RECORD_COUNT`).
  */
 const EXACT_BEFORE: readonly RegExp[] = [
   // A brand's named pages ("이름이 나온 읽은 인용 페이지") are a floor, not the cited-page total.
@@ -225,10 +225,6 @@ const EXACT_BEFORE: readonly RegExp[] = [
   /빼면 $/u,
   /(질문|AI|AI 답변|분야|브랜드|이름이 나온 질문) $/u,
   /질문 \d+개 중 $/u,
-  // A week record counts stored citations, which nothing unread can raise: "8주 중 6주 인용 · 답변
-  // 6개", "8주 중 12월 20일 주에만 인용 · 답변 1개" and the category's "… 질문 5개의 답변 16개에".
-  /\d+주 중 (?:\d+주|\d+월 \d+일 주에만) 인용 · 답변 $/u,
-  /\d+주 중 (?:\d+주 동안|\d+월 \d+일 주에만) 질문 \d+개의 답변 $/u,
   /가려지는 것: (문장 \d+개, )?(문장|답변) $/u,
   /(따로 손으로 열어 보니|틀린|고른|글자|가운데|\(위) $/u,
 ];
@@ -419,10 +415,23 @@ function checkLeadBrands(html: string, hits: string[]): string {
   });
 }
 
+/*
+ * A week record counts stored citations, which nothing unread can raise, so its count line
+ * ("8주 중 6주 인용 · 답변 6개") and the category sentence ("8주 중 8주 동안 질문 5개의 답변 16개에
+ * 인용됐어요.") are exact. They are exempt by the elements that hold them, which hold text only, so
+ * the same words anywhere else on a page are still checked.
+ */
+const WEEK_RECORD_COUNT =
+  /<span\b[^>]*\s(?:data-cited-weeks-count|data-longest-sentence)(?=[\s=>])[^>]*>[^<]*<\/span>/g;
+
+function dropWeekRecordCounts(html: string): string {
+  return html.replace(WEEK_RECORD_COUNT, ' ');
+}
+
 /** Every lower-bound count of `floors` that `html` writes without '최소' or a '(최소)' column. */
 export function bareFloorCounts(html: string, floors: PageFloors): string[] {
   const hits: string[] = [];
-  const rest = checkTables(checkLeadBrands(html, hits), floors, hits);
+  const rest = checkTables(checkLeadBrands(dropWeekRecordCounts(html), hits), floors, hits);
   return [...hits, ...bareFloorCountsInText(pageText(rest), floors)];
 }
 

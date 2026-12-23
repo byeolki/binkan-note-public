@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AuditSource, DisclosedPageFootprint } from '../../src/contracts/types.ts';
 import {
+  footprintLinkText,
+  footprintNote,
   footprintRecord,
   footprintSentence,
   listNotesLine,
@@ -69,7 +71,7 @@ describe('sourceRecord', () => {
 
   it('says in which edition the label was seen and that a mark is the citation of its week only', () => {
     const record = sourceRecord(sixWeeks, WEEK, STORED);
-    expect(record?.note).toBe('표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용 여부만 나타내요');
+    expect(record?.note).toBe('표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용만 표시');
     expect(record?.isEditionWeekOnly).toBe(false);
   });
 
@@ -105,9 +107,7 @@ describe('sourceRecord', () => {
     const record = sourceRecord(sixWeeks, WEEK, stored);
     expect(record?.marks.find((mark) => mark.week === '2026-11-15')?.isMeasured).toBe(false);
     expect(record?.unmeasuredLine).toBe('11월 15일에는 측정 기록이 없어요');
-    expect(record?.note).toBe(
-      '표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용 여부만 나타내요 · 11월 15일에는 측정 기록이 없어요',
-    );
+    expect(record?.note).toBe('표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용만 표시');
     expect(record?.marksText).toContain('11월 15일 측정 없음');
     expect(sourceRecord(sixWeeks, WEEK, STORED)?.unmeasuredLine).toBeNull();
   });
@@ -132,6 +132,9 @@ describe('sourceRecord', () => {
       '이 기록들의 기간에 측정 조건이 바뀐 점이 있어요: AI 서비스 구성, 브랜드 이름 묶기, AI 서비스 한 곳의 모델.',
     );
     expect(listNotesLine([{ continuityNotes: [] }])).toBeNull();
+    expect(listNotesLine([first])).toBe(
+      '이 기록의 기간에 측정 조건이 바뀐 점이 있어요: 브랜드 이름 묶기.',
+    );
     expect(listNotesLine([])).toBeNull();
     expect(recordNotesLine(first)).toBe(
       '이 기록의 기간에 측정 조건이 바뀐 점이 있어요: 브랜드 이름 묶기.',
@@ -156,7 +159,7 @@ describe('footprintRecord and footprintSentence', () => {
       '8주 중 8주 동안 질문 5개의 답변 16개에 인용됐어요.',
     );
     expect(footprintSentence(footprint, record)).not.toContain('이 분야');
-    expect(record.note).toBe('표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용 여부만 나타내요');
+    expect(record.note).toBe('표시는 12월 20일 에디션에서 확인 · 칸은 그 주 인용만 표시');
   });
 
   it('names the edition week of a page cited in that week alone', () => {
@@ -164,6 +167,58 @@ describe('footprintRecord and footprintSentence', () => {
     expect(footprintSentence(single, footprintRecord(single, WEEK, STORED))).toBe(
       '8주 중 12월 20일 주에만 질문 1개의 답변 3개에 인용됐어요.',
     );
+  });
+});
+
+describe('footprintNote', () => {
+  const footprint: DisclosedPageFootprint = {
+    url: 'https://reviewpro.example/best-bed-mattress/',
+    questionSlug: 'home-mattresses-best-spring',
+    weeks: recordWindow(WEEK),
+    questions: 5,
+    answers: 16,
+    surfaces: ['claude-haiku-5.5'],
+    notes: [],
+  };
+
+  it('names the edition only, with no word about marks the category page does not draw', () => {
+    const note = footprintNote(footprintRecord(footprint, WEEK, STORED), WEEK);
+    expect(note).toBe('표시는 12월 20일 에디션에서 확인했어요.');
+    expect(note).not.toContain('칸');
+  });
+
+  it('adds the unmeasured weeks and the panel changes as sentences of their own', () => {
+    const stored = STORED.filter((week) => week !== '2026-11-15');
+    const record = footprintRecord(
+      {
+        ...footprint,
+        weeks: recordWindow(WEEK).filter((week) => week !== '2026-11-15'),
+        notes: ['panel_change'],
+      },
+      WEEK,
+      stored,
+    );
+    expect(footprintNote(record, WEEK)).toBe(
+      '표시는 12월 20일 에디션에서 확인했어요. 11월 15일에는 측정 기록이 없어요. 이 기록의 기간에 측정 조건이 바뀐 점이 있어요: AI 서비스 구성.',
+    );
+  });
+});
+
+describe('footprintLinkText', () => {
+  const question = '영화 많이 볼 수 있는 OTT 어디가 좋아?';
+
+  it('promises a week record only when the target row has marks', () => {
+    expect(footprintLinkText(question, { isEditionWeekOnly: false })).toBe(
+      `‘${question}’ 질문에서 주별 기록 보기`,
+    );
+    expect(footprintLinkText(question, { isEditionWeekOnly: true })).toBe(
+      `‘${question}’ 질문에서 이 페이지 보기`,
+    );
+    expect(footprintLinkText(question, null)).toBe(`‘${question}’ 질문에서 이 페이지 보기`);
+  });
+
+  it('drops the question when its text is unknown', () => {
+    expect(footprintLinkText(null, { isEditionWeekOnly: false })).toBe('주별 기록 보기');
   });
 });
 

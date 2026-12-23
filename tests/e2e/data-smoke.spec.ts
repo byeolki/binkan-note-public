@@ -6,10 +6,13 @@ import { loadSite } from '../../src/components/site-data.ts';
 import { editionLabelFor } from '../../src/components/copy.ts';
 import {
   editionWeekOnlyLine,
+  footprintLinkText,
+  footprintNote,
   footprintRecord,
   footprintSentence,
   readNote,
   recordWindow,
+  sourceRecord,
   sourceRowPath,
   weeksCountLine,
 } from '../../src/components/cited-weeks-view.ts';
@@ -377,7 +380,8 @@ test.describe('real-data smoke', () => {
   test('disclosed sources show their week record as the derived data counts it @data-smoke', async ({
     page,
   }) => {
-    const audit = resolveAudit(loadSite(process.env), process.env);
+    const site = loadSite(process.env);
+    const audit = resolveAudit(site, process.env);
     test.skip(audit === undefined, 'no audit in this build');
     if (audit === undefined) return;
     const labels = audit.questions
@@ -400,6 +404,8 @@ test.describe('real-data smoke', () => {
               marks: record.querySelectorAll('[data-week]').length,
               count: record.querySelector('[data-cited-weeks-count]')?.textContent?.trim() ?? '',
               note: record.querySelector('[data-cited-weeks-note]')?.textContent?.trim() ?? null,
+              unmeasured:
+                record.querySelector('[data-cited-weeks-unmeasured]')?.textContent?.trim() ?? null,
             },
           ];
         }),
@@ -414,7 +420,11 @@ test.describe('real-data smoke', () => {
         const answers = source.citedWeeks.reduce((sum, entry) => sum + entry.answers, 0);
         expect(rows.length, `${label.questionSlug} ${source.url}`).toBeGreaterThan(0);
         const isEditionWeekOnly = weeks.length === 1 && weeks[0] === label.week;
+        // A kept week missing from the store adds its own element; the count and note stay as is.
+        const unmeasured =
+          sourceRecord(source, label.week, site.manifest.weeks)?.unmeasuredLine ?? null;
         for (const row of rows) {
+          expect(row.unmeasured, source.url).toBe(unmeasured);
           if (isEditionWeekOnly) {
             expect(row.marks, source.url).toBe(0);
             expect(row.note, source.url).toBeNull();
@@ -423,7 +433,7 @@ test.describe('real-data smoke', () => {
           }
           expect(row.filled, source.url).toEqual(weeks);
           expect(row.count, source.url).toBe(weeksCountLine(span, weeks.length, answers));
-          expect(row.note, source.url).toContain(readNote(label.week));
+          expect(row.note, source.url).toBe(readNote(label.week));
         }
       }
     }
@@ -449,6 +459,15 @@ test.describe('real-data smoke', () => {
         footprintSentence(footprint, record),
       );
       const label = audit.questions.find((item) => item.questionSlug === footprint.questionSlug);
+      const target = label?.sources.find((item) => item.url === footprint.url);
+      await expect(line.locator('a')).toHaveText(
+        footprintLinkText(
+          label?.questionText ?? null,
+          label === undefined || target === undefined
+            ? null
+            : sourceRecord(target, label.week, site.manifest.weeks),
+        ),
+      );
       await expect(line.locator('a')).toHaveAttribute(
         'href',
         sourceRowPath(
@@ -457,7 +476,9 @@ test.describe('real-data smoke', () => {
           footprint.url,
         ),
       );
-      await expect(line.locator('[data-cited-weeks-note]')).toContainText(readNote(category.week));
+      await expect(line.locator('[data-cited-weeks-note]')).toHaveText(
+        footprintNote(record, category.week),
+      );
       await expect(page.locator('[data-block="category-facts"] [data-source-line]')).toContainText(
         editionLabelFor(category.week),
       );

@@ -11,9 +11,11 @@ import {
   getAudit,
 } from '../../components/audit-data.ts';
 import {
+  footprintLinkText,
+  footprintNote,
   footprintRecord,
   footprintSentence,
-  recordNotesLine,
+  sourceRecord,
   sourceRowPath,
   titleTopicParticle,
 } from '../../components/cited-weeks-view.ts';
@@ -61,13 +63,18 @@ const longest = (() => {
     title,
     particle: titleTopicParticle(title),
     domain: source?.domain ?? null,
-    questionText: label?.questionText ?? null,
+    linkText: footprintLinkText(
+      label?.questionText ?? null,
+      source === undefined || label === undefined
+        ? null
+        : sourceRecord(source, label.week, site.manifest.weeks),
+    ),
     href: sourceRowPath(
       footprint.questionSlug,
       label === undefined ? [] : answersByEvidence(label),
       footprint.url,
     ),
-    notes: recordNotesLine(record),
+    note: footprintNote(record, category.week),
   };
 })();
 ---
@@ -146,14 +153,10 @@ const longest = (() => {
                   {longest.particle === null ? ' 페이지는' : `\u2060${longest.particle}`}{' '}
                   <span data-longest-sentence>{longest.sentence}</span>{' '}
                   <a class="summary__link" href={longest.href}>
-                    {longest.questionText === null
-                      ? '주별 기록 보기'
-                      : `‘${longest.questionText}’ 질문에서 주별 기록 보기`}
+                    {longest.linkText}
                   </a>
                   <span class="summary__sub" data-cited-weeks-note>
-                    {longest.notes === null
-                      ? longest.record.note
-                      : `${longest.record.note}. ${longest.notes}`}
+                    {longest.note}
                   </span>
                 </li>
               )}
