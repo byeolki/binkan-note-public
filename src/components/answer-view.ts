@@ -62,10 +62,17 @@ export interface SentenceBlock {
 
 const SENTENCE_END = /[.!?。…)”"』」]$|[다요죠까네]$/u;
 const HEADING_MAX_CHARS = 40;
+// The answer's own list shape: numbered or bulleted items ("2. 소재별 특징", "- 메모리폼 …"),
+// items that open with a short label ("폼 매트리스 선호: 이케아 …") and lines that end in a colon.
+const LIST_ITEM_START = /^(?:\d{1,2}[.)]|[-*•·])\s/u;
+const LABEL_LEAD = /^[^.!?:：]{1,24}[:：]\s/u;
+const LEAD_IN_END = /[:：]$/u;
 
 /**
  * Short lines without a sentence ending ("1. 예산별 대표 모델") are the answer's own headings; they
- * start a new paragraph and stand on their own line. Everything else joins the running paragraph.
+ * start a new paragraph and stand on their own line. A list item, a labelled item or a line ending
+ * in a colon starts a new paragraph too, so the answer keeps its list shape; everything else joins
+ * the running paragraph.
  */
 export function sentenceBlocks(
   sentences: readonly Pick<AnswerSentence, 'text'>[],
@@ -79,7 +86,8 @@ export function sentenceBlocks(
       return;
     }
     const last = blocks.at(-1);
-    if (last?.kind === 'paragraph') last.sentences.push(index);
+    const startsBlock = [LIST_ITEM_START, LABEL_LEAD, LEAD_IN_END].some((rule) => rule.test(text));
+    if (last?.kind === 'paragraph' && !startsBlock) last.sentences.push(index);
     else blocks.push({ kind: 'paragraph', sentences: [index] });
   });
   return blocks;

@@ -36,9 +36,11 @@ interface Props {
   isUnaddressable?: boolean;
   /** The page's description and share card, from src/og/page-meta.ts. */
   meta: Pick<PageMeta, 'route' | 'description' | 'imagePath' | 'imageAlt'>;
+  /** Whether the page shows label data, so it ends with what the label cannot tell. */
+  showsLabelData?: boolean;
 }
 
-const { title, meta, crumbs, isUnaddressable = false } = Astro.props;
+const { title, meta, crumbs, isUnaddressable = false, showsLabelData = true } = Astro.props;
 const INDEX_PATH = `/#${QUESTION_INDEX_ANCHOR}`;
 const { manifest } = getSite();
 const { provenance } = manifest;
@@ -49,7 +51,8 @@ const absolute = (path: string): string =>
 const pageUrl = absolute(meta.route);
 const shareUrl = isUnaddressable ? absolute('/') : pageUrl;
 const imageUrl = absolute(meta.imagePath);
-// Decided from when the site data was made, never from the visitor's clock (design 2.8).
+// Decided from when the site data was made, never from the visitor's clock, so every visitor of one
+// build sees the same banner.
 const madeAt = new Date(manifest.generatedAt);
 const isOverdue =
   manifest.newerRunAtBuild === null && isEditionOverdue(manifest.latestWeek, madeAt);
@@ -147,16 +150,18 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     <main id="main">
       <slot />
     </main>
-    <aside class="container limits" aria-labelledby="limits-title" data-testid="limits">
-      <h2 id="limits-title" class="limits__hed">
-        {LIMITS_TITLE}
-      </h2>
-      <ul class="limits__list">
-        {LIMITS.map((line) => (
-          <li>{line}</li>
-        ))}
-      </ul>
-    </aside>
+    {showsLabelData && (
+      <aside class="container limits" aria-labelledby="limits-title" data-testid="limits">
+        <h2 id="limits-title" class="limits__hed">
+          {LIMITS_TITLE}
+        </h2>
+        <ul class="limits__list">
+          {LIMITS.map((line) => (
+            <li>{line}</li>
+          ))}
+        </ul>
+      </aside>
+    )}
     <footer class="site-footer" data-testid="provenance">
       <div class="container grid site-footer__grid">
         <div class="site-footer__col">
@@ -182,12 +187,9 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
         </div>
         <div class="site-footer__end">
           <p>{FOOTER_NOTE}</p>
-          {/* The submission check reads the edition from the element marked header-edition. */}
           <p class="site-footer__source" data-testid="footer-source">
-            <span data-testid="header-edition">
-              <span class="nowrap">출처: GenRank.com</span> ·{' '}
-              <span class="nowrap">{manifest.editionLabel}</span>
-            </span>
+            <span class="nowrap">출처: GenRank.com</span> ·{' '}
+            <span class="nowrap">{manifest.editionLabel}</span>
           </p>
           <dl class="site-footer__run">
             <div>

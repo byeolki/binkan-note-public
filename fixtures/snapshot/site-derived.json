@@ -155,9 +155,9 @@
     {
       "id": "ent-sleeplab",
       "slug": "sleeplab",
-      "name": "슬립랩",
+      "name": "슬립랩하이브리드스프링매트리스공방",
       "genrankUrl": "https://www.genrank.com/ko-kr/e/sleeplab",
-      "aliases": ["슬립랩"],
+      "aliases": ["슬립랩하이브리드스프링매트리스공방"],
       "websiteHosts": ["sleeplab.example"],
       "categories": [
         {
@@ -10734,7 +10734,7 @@
       "brand": {
         "id": "ent-sleeplab",
         "slug": "sleeplab",
-        "name": "슬립랩",
+        "name": "슬립랩하이브리드스프링매트리스공방",
         "genrankUrl": "https://www.genrank.com/ko-kr/e/sleeplab"
       },
       "category": {
@@ -11150,7 +11150,7 @@
         "week": "2026-12-13",
         "purchase": true,
         "questions": 3,
-        "pagesCited": 11,
+        "pagesCited": 12,
         "rows": [
           {
             "labelClass": "disclosed",
@@ -11166,7 +11166,7 @@
           },
           {
             "labelClass": "no_text_label",
-            "pages": 3
+            "pages": 4
           },
           {
             "labelClass": "unreachable",
@@ -11183,7 +11183,7 @@
         },
         "blogCommunityDisclosed": {
           "k": 3,
-          "n": 7
+          "n": 8
         },
         "copiedPairs": 5,
         "brandsAllNamingPagesDisclosed": {
@@ -11420,7 +11420,7 @@
                 "strike": null
               },
               {
-                "text": "슬립랩 하이브리드가 자주 언급됩니다.",
+                "text": "슬립랩하이브리드스프링매트리스공방 하이브리드가 자주 언급됩니다.",
                 "pairIds": [],
                 "strike": null
               },
@@ -11524,7 +11524,7 @@
               {
                 "rule": "platform_revu",
                 "class": "banner",
-                "quote": "레뷰를 통해 슬립랩 제품을 제공받았습니다"
+                "quote": "레뷰를 통해 슬립랩하이브리드스프링매트리스공방 제품을 제공받았습니다"
               }
             ],
             "brandNames": [],
@@ -11534,14 +11534,14 @@
           {
             "url": "https://www.sleeplab.example/mattress/hybrid",
             "domain": "sleeplab.example",
-            "title": "슬립랩 하이브리드 매트리스",
+            "title": "슬립랩하이브리드스프링매트리스공방 하이브리드 매트리스",
             "labelClass": "brand_side",
             "notCheckedReason": null,
             "pageType": "official",
             "publishDate": null,
             "stale": false,
             "disclosures": [],
-            "brandNames": ["슬립랩"],
+            "brandNames": ["슬립랩하이브리드스프링매트리스공방"],
             "bannerImageCandidate": false,
             "citedBy": ["google/gemini-new"]
           },
@@ -11640,7 +11640,7 @@
         "brandSupport": [
           {
             "entityId": "ent-sleeplab",
-            "nameKo": "슬립랩",
+            "nameKo": "슬립랩하이브리드스프링매트리스공방",
             "genrankUrl": "https://www.genrank.com/ko-kr/e/sleeplab",
             "namedBy": ["openai/gpt", "google/gemini-new"],
             "counts": {
@@ -11662,7 +11662,7 @@
                 "pageClass": "disclosed",
                 "namedInDisclosure": {
                   "rule": "platform_revu",
-                  "quote": "레뷰를 통해 슬립랩 제품을 제공받았습니다"
+                  "quote": "레뷰를 통해 슬립랩하이브리드스프링매트리스공방 제품을 제공받았습니다"
                 }
               },
               {
@@ -11964,7 +11964,7 @@
         "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-queen-size",
         "categoryKey": "products-home-mattresses",
         "week": "2026-12-13",
-        "pagesCited": 1,
+        "pagesCited": 2,
         "rows": [
           {
             "labelClass": "disclosed",
@@ -11980,7 +11980,7 @@
           },
           {
             "labelClass": "no_text_label",
-            "pages": 1
+            "pages": 2
           },
           {
             "labelClass": "unreachable",
@@ -12009,7 +12009,7 @@
           },
           "disclosedPages": {
             "k": 0,
-            "n": 1
+            "n": 2
           }
         },
         "previous": null,
@@ -12030,7 +12030,10 @@
                 "strike": null
               }
             ],
-            "citedUrls": ["https://blog.naver.com/sample-room/224000000007"],
+            "citedUrls": [
+              "https://blog.naver.com/sample-room/224000000007",
+              "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen"
+            ],
             "strike": null
           }
         ],
@@ -12043,6 +12046,20 @@
             "notCheckedReason": null,
             "pageType": "blog",
             "publishDate": "2026-11-11",
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-mode"]
+          },
+          {
+            "url": "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen",
+            "domain": "xn--2e0b17hq4brr3c9vbxzhn2dsample.example",
+            "title": "퀸사이즈매트리스크기비교-슈퍼싱글vs퀸vs킹vs라지킹vs패밀리침대사이즈총정리",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": "2026-11-20",
             "stale": false,
             "disclosures": [],
             "brandNames": [],
@@ -12065,7 +12082,10 @@
         "beforePaying": [
           {
             "kind": "most_cited_pages",
-            "urls": ["https://blog.naver.com/sample-room/224000000007"],
+            "urls": [
+              "https://blog.naver.com/sample-room/224000000007",
+              "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen"
+            ],
             "notRead": 0
           },
           {
@@ -12074,7 +12094,10 @@
           },
           {
             "kind": "no_disclosure_sources",
-            "urls": ["https://blog.naver.com/sample-room/224000000007"]
+            "urls": [
+              "https://blog.naver.com/sample-room/224000000007",
+              "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen"
+            ]
           }
         ]
       },

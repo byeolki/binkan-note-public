@@ -1,7 +1,8 @@
 ---
 /*
  * An inline name (brand, category, question or "GenRank.com" itself) that opens its GenRank.com
- * page. Like every GenRank link on the site it opens a new tab; the arrow marks it as leaving.
+ * page. Like every GenRank link on the site it opens a new tab; the arrow marks it as leaving. The
+ * text variation selector after the arrow keeps phones from drawing it as a colour emoji.
  */
 interface Props {
   href: string;
@@ -15,7 +16,7 @@ const { href, label } = Astro.props;
 <a class="genrank-name" href={href} target="_blank" rel="noopener" data-genrank-link>
   <slot />
   <span class="out-mark" aria-hidden="true">
-    ↗
+    ↗&#xFE0E;
   </span>
-  <span class="sr-only">{label === undefined ? ' (새 탭)' : ` (${label}, 새 탭)`}</span>
+  <span class="sr">{label === undefined ? ' (새 탭)' : ` (${label}, 새 탭)`}</span>
 </a>

@@ -242,7 +242,7 @@ export function shortWeek(week: WeekStart): string {
 
 /** Shown when the edition was already overdue when the site data was made. */
 export function overdueBanner(editionLabel: string, ageDays: number): string {
-  return `이 화면은 ${editionLabel} 기준입니다. 사이트 데이터를 만든 시점에 이미 ${String(ageDays)}일 지난 주라, 새 주 데이터가 아직 확정되지 않았을 수 있습니다.`;
+  return `이 화면은 ${editionLabel} 기준이에요. 사이트 데이터를 만든 시점에 이미 ${String(ageDays)}일 지난 주라, 새 주 데이터가 아직 확정되지 않았을 수 있어요.`;
 }
 
 export const STATUS_TITLE = '데이터 상태';
@@ -253,7 +253,7 @@ export function runRequestsLine(requestCount: number): string {
 export const STATUS_LINK = '데이터 상태 보기';
 
 export function staleBanner(editionLabel: string): string {
-  return `이 화면은 ${editionLabel} 기준입니다. 빌드 시점에 더 새로운 에디션이 있었지만 아직 반영하지 않았습니다.`;
+  return `이 화면은 ${editionLabel} 기준이에요. 빌드 시점에 더 새로운 에디션이 있었지만 아직 반영하지 않았어요.`;
 }
 
 function percent(fraction: number): string {

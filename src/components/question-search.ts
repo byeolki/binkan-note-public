@@ -1,6 +1,6 @@
 /*
  * The client search index of the 404 page: questions and categories only, never answer text or
- * brands (plan review M5, M10). Matching is a plain substring test on normalized text, shared by
+ * brands, so no answer text leaves the HTML. Matching is a plain substring test on normalized text, shared by
  * the build-time tests and the page script.
  */
 import { z } from 'zod';

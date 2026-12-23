@@ -6,7 +6,12 @@ import Base from '../layouts/Base.astro';
 import { notFoundMeta } from '../og/page-meta.ts';
 ---
 
-<Base title="페이지를 찾을 수 없음" meta={notFoundMeta(getSite(), getAudit())} isUnaddressable>
+<Base
+  title="페이지를 찾을 수 없음"
+  meta={notFoundMeta(getSite(), getAudit())}
+  isUnaddressable
+  showsLabelData={false}
+>
   <section class="page container not-found" aria-labelledby="not-found-title">
     <h1 id="not-found-title" class="masthead__hed">
       페이지를 찾을 수 없어요

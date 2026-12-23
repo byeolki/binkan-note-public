@@ -25,6 +25,28 @@ function treeText(node: unknown): string {
   return Array.isArray(children) ? children.map(treeText).join(' ') : treeText(children);
 }
 
+/** The text of every box the card draws as one unbreakable word. */
+function unbreakableWords(node: unknown): string[] {
+  if (node === null || typeof node !== 'object') return [];
+  const props = (node as { props?: { style?: Record<string, unknown>; children?: unknown } }).props;
+  const children = props?.children;
+  if (props?.style?.['whiteSpace'] === 'nowrap' && typeof children === 'string') return [children];
+  return Array.isArray(children) ? children.flatMap(unbreakableWords) : unbreakableWords(children);
+}
+
+describe('share card line breaks', () => {
+  it('keeps a closing mark with its word and a number with its counter', () => {
+    const label = site.audit?.questions.find((question) => question.questionText.endsWith('?'));
+    if (label === undefined) throw new Error('fixture has no question ending in a question mark');
+    const card = questionLabelMeta(label, site.audit?.categories[0]).card;
+    const words = unbreakableWords(cardTree(card, 'square'));
+    const lastWord = label.questionText.split(' ').at(-1) ?? '';
+    expect(words).toContain(lastWord);
+    expect(words.some((word) => /^\d+개가$/u.test(word))).toBe(true);
+    expect(words.filter((word) => /^[?.,!·]/u.test(word))).toEqual([]);
+  });
+});
+
 describe('share card paths', () => {
   it('maps each page route to one PNG under /og/', () => {
     expect(ogImagePath('/')).toBe('/og/index.png');

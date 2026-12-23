@@ -34,6 +34,7 @@ const EDITION = /\d{4}년 \d{1,2}월 \d{1,2}일 에디션/;
 const BANNED_ANYWHERE = /가짜|광고글|표절|베낌/;
 const BANNED_IN_TITLES = /감사|점검|진단|리포트|노출|가시성|언급률/;
 const MATRIX_PROJECT = 'desktop-1280';
+const PINNED_BAR_MAX_PX = 56;
 
 const effectQuestion = audit.questions.find(
   (label) => label.toggleEffect.sentences + label.toggleEffect.answers > 0,
@@ -117,10 +118,13 @@ test.describe('narrow screens', () => {
   test('no route scrolls sideways at 320', async ({ browser }, testInfo) => {
     test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
     const { page, close } = await openPage(browser, { viewport: NARROW });
+    const overflowing: string[] = [];
     for (const route of [...ROUTES, '/no-such-page/']) {
       await page.goto(route);
-      expect(await sidewaysOverflow(page), route).toBeLessThanOrEqual(0);
+      const overflow = await sidewaysOverflow(page);
+      if (overflow > 0) overflowing.push(`${route} +${String(overflow)}px`);
     }
+    expect(overflowing).toEqual([]);
     await close();
   });
 });
@@ -268,7 +272,9 @@ test.describe('협찬 빼고 보기', () => {
     test.skip(effectQuestion === undefined, 'no question with a toggle effect');
     await page.goto(`/q/${effectQuestion?.questionSlug ?? ''}/`);
     const button = page.locator('[data-filter-toggle]');
-    await expect(page.locator('#filter-effect')).toContainText('이 질문에서 가려지는 것');
+    await expect(page.locator('[data-filter-effect]:visible')).toContainText(
+      '이 질문에서 가려지는 것',
+    );
     await expect(button).toBeVisible();
     await expect(page.locator('[data-strike-reason]:visible')).toHaveCount(0);
     await expect(page.locator('[data-disclosed-group]').first()).toBeVisible();
@@ -284,10 +290,25 @@ test.describe('협찬 빼고 보기', () => {
     await expect(page.locator('[data-disclosed-group]:visible')).toHaveCount(0);
     await expect(page.locator('[data-folded-note]').first()).toBeVisible();
     await expect(page.locator('[data-strike-reason]:visible').first()).toContainText('자체 표시');
+    // The reason explains the strike, so it must not be struck itself.
+    await expect(page.locator('.s [data-strike-reason]')).toHaveCount(0);
 
     await button.click();
     await expect(page.locator('[data-strike-reason]:visible')).toHaveCount(0);
     await expect(page.locator('[data-disclosed-group]').first()).toBeVisible();
+  });
+
+  test('on a phone the pinned bar is one button row and the effect line scrolls away', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+    test.skip(effectQuestion === undefined, 'no question with a toggle effect');
+    const { page, close } = await openPage(browser, { viewport: PHONE });
+    await page.goto(`/q/${effectQuestion?.questionSlug ?? ''}/`);
+    await expect(page.locator('[data-filter-lead]')).toContainText('이 질문에서 가려지는 것');
+    const bar = await page.locator('[data-filter-control]').boundingBox();
+    expect(bar?.height ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(PINNED_BAR_MAX_PX);
+    await close();
   });
 
   test('with JavaScript off every sentence and its marks are in the first HTML', async ({
@@ -304,6 +325,7 @@ test.describe('협찬 빼고 보기', () => {
     await expect(page.locator('[data-filter-toggle]')).toBeHidden();
     await expect(page.locator('[data-filter-control]')).toBeHidden();
     await expect(page.locator('#filter-effect')).toBeHidden();
+    await expect(page.locator('[data-filter-lead]')).toBeHidden();
     await expect(page.locator('[data-filter-noscript]')).toContainText('자바스크립트');
     await expect(page.locator('[data-disclosed-group]').first()).toBeVisible();
     await close();

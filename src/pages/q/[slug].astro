@@ -1,5 +1,5 @@
 ---
-import { AUDIT_LABEL_TEXT_KO, type QuestionLabel } from '@contracts/types.ts';
+import type { QuestionLabel } from '@contracts/types.ts';
 import AnswerBlock from '../../components/AnswerBlock.astro';
 import AuditSourceLine from '../../components/AuditSourceLine.astro';
 import FilterToggle from '../../components/FilterToggle.astro';
@@ -24,7 +24,7 @@ import {
   shortDate,
 } from '../../components/label-copy.ts';
 import { questionCount } from '../../components/landing-view.ts';
-import { splitQualifier, unreadPages } from '../../components/label-view.ts';
+import { labelRowName, unreadPages } from '../../components/label-view.ts';
 import { getSite } from '../../components/site-data.ts';
 import Base from '../../layouts/Base.astro';
 import { ogImagePath, ogSquarePath, questionLabelMeta } from '../../og/page-meta.ts';
@@ -60,7 +60,7 @@ const previousRows =
   label.previous === null
     ? []
     : label.rows.map((row) => ({
-        name: splitQualifier(AUDIT_LABEL_TEXT_KO[row.labelClass]).name,
+        name: labelRowName(row.labelClass),
         now: row.pages,
         before: label.previous?.rows.find((item) => item.labelClass === row.labelClass)?.pages ?? 0,
       }));
@@ -128,32 +128,35 @@ const previousRows =
               </p>
             )}
             {label.previous !== null && (
-              <table class="small summary__prev">
-                <caption>
-                  지난 에디션({shortDate(label.previous.week)})과 견주기, 인용 페이지{' '}
-                  {label.previous.pagesCited}곳 → {label.pagesCited}곳
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">줄</th>
-                    <th scope="col" class="r">
-                      지난 에디션
-                    </th>
-                    <th scope="col" class="r">
-                      이번 에디션
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {previousRows.map((row) => (
+              <details class="summary__prev-wrap">
+                <summary>지난 에디션과 견주기</summary>
+                <table class="small summary__prev">
+                  <caption>
+                    지난 에디션({shortDate(label.previous.week)})과 견주기, 인용 페이지{' '}
+                    {label.previous.pagesCited}곳 → {label.pagesCited}곳
+                  </caption>
+                  <thead>
                     <tr>
-                      <th scope="row">{row.name}</th>
-                      <td class="r">{row.before}곳</td>
-                      <td class="r">{row.now}곳</td>
+                      <th scope="col">줄</th>
+                      <th scope="col" class="r">
+                        지난 에디션
+                      </th>
+                      <th scope="col" class="r">
+                        이번 에디션
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {previousRows.map((row) => (
+                      <tr>
+                        <th scope="row">{row.name}</th>
+                        <td class="r">{row.before}곳</td>
+                        <td class="r">{row.now}곳</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
             )}
             <p class="summary__images">
               성분표 이미지:{' '}

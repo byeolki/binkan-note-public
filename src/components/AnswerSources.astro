@@ -16,7 +16,7 @@ import {
 import { isWebUrl, readableUrl } from './copy.ts';
 import { bannerLinkText, disclosureView } from './disclosure-view.ts';
 import { PAGE_TYPE_KO, foldedPagesLine, koreanDate } from './label-copy.ts';
-import { splitQualifier } from './label-view.ts';
+import { labelRowName } from './label-view.ts';
 
 interface Props {
   label: QuestionLabel;
@@ -29,12 +29,11 @@ const { label, answer, answerId, surfaceName } = Astro.props;
 const byUrl = new Map(label.sources.map((source) => [source.url, source]));
 const rows = answer.citedUrls.map((url) => ({ url, source: byUrl.get(url) }));
 const disclosedCount = rows.filter((row) => row.source?.labelClass === 'disclosed').length;
-const nameOf = (source: AuditSource): string =>
-  splitQualifier(AUDIT_LABEL_TEXT_KO[source.labelClass]).name;
+const nameOf = (source: AuditSource): string => labelRowName(source.labelClass);
 ---
 
 {rows.length > 0 && (
-  <div class="col-side sources" aria-label={`${surfaceName}가 인용한 페이지`}>
+  <section class="col-side sources" aria-label={`${surfaceName}가 인용한 페이지`}>
     <p class="sources__cap">인용한 페이지 {rows.length}곳 · 답변의 인용 순서</p>
     {disclosedCount > 0 && (
       <p class="sources__folded" data-folded-note hidden>
@@ -65,11 +64,14 @@ const nameOf = (source: AuditSource): string =>
             )}
             {source !== undefined && (
               <p class="srow__meta">
-                {source.domain} · {PAGE_TYPE_KO[source.pageType]}
-                {source.publishDate !== null && (
-                  <span class="nowrap"> · {koreanDate(source.publishDate)} 발행</span>
-                )}
-                {source.stale && <span class="nowrap"> · 오래된 글</span>}
+                <span class="src__in">
+                  <span>{source.domain}</span>
+                  <span>{PAGE_TYPE_KO[source.pageType]}</span>
+                  {source.publishDate !== null && (
+                    <span>{koreanDate(source.publishDate)} 발행</span>
+                  )}
+                  {source.stale && <span>오래된 글</span>}
+                </span>
               </p>
             )}
             {source?.labelClass === 'disclosed' &&
@@ -126,5 +128,5 @@ const nameOf = (source: AuditSource): string =>
         );
       })}
     </ol>
-  </div>
+  </section>
 )}

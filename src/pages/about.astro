@@ -1,6 +1,5 @@
 ---
 import {
-  AUDIT_LABEL_TEXT_KO,
   BANNER_IMAGE_CANDIDATE_TEXT_KO,
   COPIED_PAIR_MIN_JACCARD,
   DISCLOSURE_QUOTE_MAX_CHARS,
@@ -12,6 +11,7 @@ import AuditSourceLine from '../components/AuditSourceLine.astro';
 import { getAudit, surfaceLabel } from '../components/audit-data.ts';
 import { STATUS_TITLE, kstDateTime } from '../components/copy.ts';
 import { SITE_NAME, TOGGLE_LABEL, pairsCount } from '../components/label-copy.ts';
+import { labelRowName } from '../components/label-view.ts';
 import { ABOUT_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
 import { aboutMeta } from '../og/page-meta.ts';
@@ -104,6 +104,7 @@ const sections = [
   title="계산 방법과 데이터 출처"
   meta={aboutMeta(site, audit)}
   crumbs={[{ href: ABOUT_PATH, text: '계산 방법과 데이터 출처' }]}
+  showsLabelData={false}
 >
   <div class="page">
     <div class="container">
@@ -133,8 +134,10 @@ const sections = [
             <h2 id="sources-title">두 가지 데이터</h2>
             <ul>
               <li>
-                GenRank.com: 정해진 질문에 AI 서비스 {site.surfaces.length}곳이 한 답변과, 답변마다
-                인용한 페이지 주소. 미리 받아 둔 응답을 쓰고, 화면을 열 때 외부 API를 부르지 않아요.
+                AI 답변과 인용 주소: 정해진 질문에 AI 서비스 {site.surfaces.length}곳이 한 답변과,
+                답변마다 인용한 페이지 주소. 미리 받아 둔 응답을 쓰고, 화면을 열 때 외부 API를
+                부르지 않아요.
+                <AuditSourceLine week={manifest.latestWeek} note="AI 답변과 인용 주소" />
               </li>
               <li>
                 인용 페이지: 그 주소를 이 사이트가 직접 열어 읽은 결과. 협찬·제휴 표시와 답변 문장과
@@ -163,12 +166,12 @@ const sections = [
             <dl class="about-defs">
               {AUDIT_LABEL_CLASSES.map((labelClass) => (
                 <div>
-                  <dt>{AUDIT_LABEL_TEXT_KO[labelClass]}</dt>
+                  <dt>{labelRowName(labelClass)}</dt>
                   <dd>{LABEL_MEANING[labelClass]}</dd>
                 </div>
               ))}
             </dl>
-            <p>'{AUDIT_LABEL_TEXT_KO.not_checked}'의 이유:</p>
+            <p>'{labelRowName('not_checked')}'의 이유:</p>
             <ul>
               {NOT_CHECKED_REASONS.map((reason) => (
                 <li>{NOT_CHECKED_REASON_TEXT_KO[reason]}</li>
@@ -215,15 +218,14 @@ const sections = [
             <h2 id="not-counted-title">세지 않는 것과 읽지 못하는 것</h2>
             <ul>
               <li>
-                이미지는 읽지 않아요. 표시를 이미지로만 넣은 글은 '
-                {AUDIT_LABEL_TEXT_KO.no_text_label}'에 들어가서, 표시가 있는 페이지 수는 언제나
-                최소예요. 글 처음이나 끝에 배너 모양 이미지가 있으면 '
-                {BANNER_IMAGE_CANDIDATE_TEXT_KO}'로 따로 적지만 세지는 않아요.
+                이미지는 읽지 않아요. 표시를 이미지로만 넣은 글은 '{labelRowName('no_text_label')}
+                '에 들어가서, 표시가 있는 페이지 수는 언제나 최소예요. 글 처음이나 끝에 배너 모양
+                이미지가 있으면 '{BANNER_IMAGE_CANDIDATE_TEXT_KO}'로 따로 적지만 세지는 않아요.
               </li>
               <li>제휴 링크만 있는 페이지는 헤드라인 숫자와 '{TOGGLE_LABEL}'에 넣지 않아요.</li>
               <li>
                 규칙은 한국어 문구만 알아요. 한국어가 아닌 페이지와 스크립트로 그리는 페이지는 '찾지
-                못함'이 아니라 '{AUDIT_LABEL_TEXT_KO.not_checked}'로 둬요.
+                못함'이 아니라 '{labelRowName('not_checked')}'로 둬요.
               </li>
               <li>표시를 찾지 못한 페이지를 협찬이 없는 페이지라고 부르지 않아요.</li>
             </ul>
@@ -392,7 +394,7 @@ const sections = [
               페이지 주인이거나 잘못 분류된 페이지를 보셨다면{' '}
               <a href={CORRECTION_URL} target="_blank" rel="noopener noreferrer">
                 공개 저장소의 이슈 페이지
-                <span class="sr-only"> (새 탭)</span>
+                <span class="sr"> (새 탭)</span>
               </a>
               에 주소와 내용을 남겨 주세요. 다음 에디션에 반영해요.
             </p>

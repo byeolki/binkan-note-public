@@ -1,5 +1,5 @@
 /**
- * Covered-brand search (design 2.8). Pure functions shared by the build, which writes the index,
+ * Covered-brand search. Pure functions shared by the build, which writes the index,
  * and the browser script on `/` and `/brands`, which reads it. No live lookup.
  */
 import { normalizeForMatch } from '../analysis/mention.ts';
@@ -91,7 +91,7 @@ export function canonicalHost(text: string): string {
   return host.replace(LEADING_WWW, '');
 }
 
-/** The search normalization: hosts lose scheme, path and www.; then design 2.6 normalization. */
+/** The search normalization: hosts lose scheme, path and www.; then the brand-name normalization. */
 export function normalizeQuery(text: string): string {
   const host = canonicalHost(text);
   return normalizeForMatch(HOST_LIKE.test(host) ? host : text);

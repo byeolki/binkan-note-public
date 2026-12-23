@@ -57,7 +57,7 @@ const hasCategoryLabel = audit?.categories.some(
           <span class="nowrap masthead__date">{editionLabelFor(week)}</span>
         </p>
         <p class="lede">
-          {worklist.category.nameKo} 질문 가운데 AI 답변에 {worklist.brand.name}의 이름이 나온 질문
+          {worklist.category.nameKo} 질문 가운데 AI 답변에 {worklist.brand.name}의 이름이 나온 질문{' '}
           {rows.length}개예요. 질문마다 그 답변들이 인용한 페이지의 협찬 성분표를 붙였어요. 이름이
           나온 순서나 횟수는 품질을 뜻하지 않아요.
         </p>
@@ -69,7 +69,7 @@ const hasCategoryLabel = audit?.categories.some(
             rel="noopener"
             data-genrank-link
           >
-            원 브랜드<span aria-hidden="true"> ↗</span>
+            원 브랜드<span aria-hidden="true"> ↗&#xFE0E;</span>
             <span class="sr"> (GenRank.com의 {worklist.brand.name}, 새 탭)</span>
           </a>
         </p>

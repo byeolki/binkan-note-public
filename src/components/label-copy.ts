@@ -10,7 +10,7 @@ import { editionLabelFor, withObject } from './copy.ts';
 export const SITE_NAME = '협찬 성분표';
 export const HEADLINE =
   'AI 추천을 따르기 전에, 그 답변이 인용한 페이지에 협찬·제휴 표시가 있는지 질문마다 매주 보여 주는 협찬 성분표';
-/** The landing's lede: what a buyer gets and when (plan review S4). */
+/** The landing's lede: what a buyer gets and when. */
 export const HEADLINE_LEDE =
   '협찬 성분표는 AI 추천을 따르기 전에, 그 답변이 인용한 페이지에 협찬·제휴 표시가 있는지 질문마다 매주 보여 줘요. 추천된 브랜드 쪽 페이지, 제휴 링크, 오래된 글, 열리지 않는 페이지, 답변 문장과 거의 같은 문장도 함께 적어요.';
 export const DERIVED_SOURCE = '자체 계산 · 출처: GenRank.com 답변과 인용 페이지';
@@ -45,10 +45,10 @@ export const FOOTER_NOTE =
   'AI 답변과 인용 목록은 GenRank.com에서 받았고, 페이지 판정과 모든 비율은 자체 계산이에요. 협찬·제휴 표시는 페이지에 적힌 문구를 그대로 옮긴 것이고, 그 페이지나 답변의 품질에 대한 판단이 아니에요.';
 export const LIMITS_TITLE = '이 성분표가 알려 주지 못하는 것';
 export const LIMITS = [
-  '이미지로 넣은 협찬·제휴 표시는 읽지 않아서, 표시가 있는 페이지 수는 최소입니다.',
-  '표시를 찾지 못했다고 협찬이 없었다는 뜻은 아닙니다.',
-  '원 데이터는 답변마다 인용 페이지를 알려 주지만 문장마다 알려 주지는 않아서, 문장의 근거는 거의 같은 문장으로만 보여 줍니다.',
-  'AI가 답변에 놓은 순서는 품질 순서가 아닙니다.',
+  '이미지로 넣은 협찬·제휴 표시는 읽지 않아서, 표시가 있는 페이지 수는 최소예요.',
+  '표시를 찾지 못했다고 협찬이 없었다는 뜻은 아니에요.',
+  '원 데이터는 답변마다 인용 페이지를 알려 주지만 문장마다 알려 주지는 않아서, 문장의 근거는 거의 같은 문장으로만 보여 줘요.',
+  'AI가 답변에 놓은 순서는 품질 순서가 아니에요.',
 ] as const;
 
 export const PAGE_TYPE_KO: Readonly<Record<AuditPageType, string>> = {
@@ -120,7 +120,7 @@ function atLeastCount(count: number): string {
   return count === 0 ? '0개' : `${MINIMUM} ${String(count)}개`;
 }
 
-/** Share of category pages with a disclosure, with n and "최소" (Amendment 5). */
+/** Share of category pages with a disclosure, with n and "최소", since unread pages could raise it. */
 export function pageShareLine(count: Count): string {
   return `${String(count.n)}개 중 ${atLeastCount(count.k)}`;
 }
@@ -130,14 +130,19 @@ export function pagesCitedLine(pages: number): string {
 }
 
 export function staleLine(week: WeekStart): string {
-  return `오래된 글 (발행 ${String(STALE_MONTHS)}개월 넘음, ${koreanDate(staleBefore(week))} 이전)`;
+  return `오래된 글 (발행 ${String(STALE_MONTHS)}개월 넘음, ${staleBeforeDate(week)} 이전)`;
+}
+
+/** The publish date before which a page counts as stale in this edition, e.g. "2024년 12월 20일". */
+export function staleBeforeDate(week: WeekStart): string {
+  return koreanDate(staleBefore(week));
 }
 
 export function publishedLine(date: string): string {
   return `${koreanDate(date)} 발행`;
 }
 
-/** The evidence line under each answer (plan review M1). */
+/** The evidence line under each answer: what the toggle would leave of its cited pages. */
 export function answerEvidenceLine(input: { cited: number; disclosed: number }): string {
   return `인용 페이지 ${String(input.cited)}개 중 협찬·제휴 표시 ${String(input.disclosed)}개를 빼면 ${String(input.cited - input.disclosed)}개`;
 }

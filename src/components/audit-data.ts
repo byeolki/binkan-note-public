@@ -140,7 +140,7 @@ export function answersByEvidence(label: QuestionLabel): AnswerView[] {
 }
 
 export interface SourceGroups {
-  /** Read in Korean, no text label found; the first group a buyer looks at (Decision 6). */
+  /** Read in Korean, no text label found; the first group a buyer looks at. */
   noTextLabel: AuditSource[];
   /** The same class, with a banner-shaped image the rules cannot read; listed after them. */
   bannerCandidates: AuditSource[];
@@ -280,4 +280,29 @@ export function nextEditionWeek(week: string): string {
   const next = new Date(`${week}T00:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 7);
   return next.toISOString().slice(0, 10);
+}
+
+/** How the edition's cited pages went when this site read them, each distinct page once. */
+export interface PageReads {
+  cited: number;
+  /** Opened and read: every class but unreachable and not checked. */
+  read: number;
+  unreachable: number;
+  notChecked: number;
+}
+
+export function pageReads(audit: Pick<SiteAudit, 'questions'>): PageReads {
+  const classByUrl = new Map<string, AuditLabelClass>();
+  for (const label of audit.questions) {
+    for (const source of label.sources) classByUrl.set(source.url, source.labelClass);
+  }
+  const classes = [...classByUrl.values()];
+  const unreachable = classes.filter((labelClass) => labelClass === 'unreachable').length;
+  const notChecked = classes.filter((labelClass) => labelClass === 'not_checked').length;
+  return {
+    cited: classes.length,
+    read: classes.length - unreachable - notChecked,
+    unreachable,
+    notChecked,
+  };
 }

@@ -1,9 +1,12 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 /*
  * Data-agnostic smoke checks: they run against any build, fixture or real store, so they read
- * routes and labels from the served pages instead of from a site.json or hard-coded slugs. The
- * refresh workflow selects them with `--grep @data-smoke` before each deploy.
+ * routes and labels from the served pages (or the built dist/ they are served from) instead of
+ * from a site.json or hard-coded slugs. The refresh workflow selects them with
+ * `--grep @data-smoke` before each deploy.
  */
 
 const ATTRIBUTION = '출처: GenRank.com';
@@ -11,6 +14,22 @@ const EDITION_PATTERN = /\d{4}년 \d{1,2}월 \d{1,2}일 에디션/;
 const DERIVED_SOURCE = '자체 계산';
 const MISSING_PATH = '/no-such-page-for-smoke/';
 const PHONE = { width: 390, height: 844 };
+const NARROW = { width: 320, height: 720 };
+const DIST = 'dist';
+const SWEEP_TIMEOUT_MS = 600_000;
+
+/** Directories under `dist/<root>` that hold an index.html, as routes, `depth` levels down. */
+function builtRoutes(root: string, depth: number): string[] {
+  const walk = (dir: string, level: number): string[] => {
+    if (level === 0) return existsSync(join(DIST, dir, 'index.html')) ? [`/${dir}/`] : [];
+    const full = join(DIST, dir);
+    if (!existsSync(full)) return [];
+    return readdirSync(full, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .flatMap((entry) => walk(`${dir}/${entry.name}`, level - 1));
+  };
+  return walk(root, depth);
+}
 
 function trackForeignRequests(page: Page, baseURL: string | undefined): string[] {
   const origin = new URL(baseURL ?? 'http://127.0.0.1').origin;
@@ -82,6 +101,26 @@ test.describe('real-data smoke', () => {
     await expectSourcedPage(page, '/about/');
     await expect(page.locator('#rules')).toBeVisible();
     await expect(page.locator('#provenance')).toContainText('API 요청 수');
+  });
+
+  // Titles, hosts and brand names come from third-party data, so every built question and brand
+  // page is swept, not a sample: one long word is enough to push a phone page sideways.
+  test('no question or brand page scrolls sideways at 320 @data-smoke', async ({ browser }) => {
+    test.setTimeout(SWEEP_TIMEOUT_MS);
+    const routes = [...builtRoutes('q', 1), ...builtRoutes('b', 2)];
+    expect(routes.length).toBeGreaterThan(0);
+    const context = await browser.newContext({ viewport: NARROW });
+    const page = await context.newPage();
+    const overflowing: string[] = [];
+    for (const route of routes) {
+      await page.goto(route, { waitUntil: 'load' });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      if (overflow > 0) overflowing.push(`${route} +${String(overflow)}px`);
+    }
+    await context.close();
+    expect(overflowing).toEqual([]);
   });
 
   test('unknown address shows the not-found page @data-smoke', async ({ page }) => {

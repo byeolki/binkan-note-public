@@ -48,8 +48,9 @@ const LAYOUTS: Readonly<Record<CardShape, Layout>> = {
     labelWidth: 356,
     titleSize: 27.65,
     leadSize: 39.81,
-    rowSize: 16,
-    rowPad: 3,
+    // Shown about 600px wide in a feed, so rows stay near the form's portrait shape and readable.
+    rowSize: 17,
+    rowPad: 6,
   },
   square: {
     width: OG_SQUARE,
@@ -94,6 +95,24 @@ function clip(text: string, max: number): string {
 
 function box(style: Record<string, string | number>, children: (Node | string)[] | string): Node {
   return { type: 'div', props: { style: { display: 'flex', ...style }, children } };
+}
+
+/** The width of a space between Korean words, as a share of the font size. */
+const WORD_GAP_EM = 0.28;
+
+/*
+ * Text that breaks only between words. satori's keep-all still breaks before a closing mark and
+ * between a number and its counter ("매트리스는 / ?", "적어도 2 / 개가"), so each word is its own
+ * unbreakable box and the line wraps between boxes.
+ */
+function words(style: Record<string, string | number>, text: string, fontSize: number): Node {
+  return box(
+    { flexWrap: 'wrap', columnGap: fontSize * WORD_GAP_EM, ...style, fontSize },
+    text
+      .split(/\s+/u)
+      .filter((word) => word !== '')
+      .map((word) => box({ whiteSpace: 'nowrap' }, word)),
+  );
 }
 
 /** The ingredient label at `width`, with the site label's proportions (shares of the width). */
@@ -194,32 +213,32 @@ export function cardTree(card: OgCard, shape: CardShape = 'wide'): Node {
   const source = `출처: GenRank.com · ${card.editionLabel}${card.isDerived ? ` · ${DERIVED_LABEL}` : ''}`;
   const text = box({ flexDirection: 'column', flex: 1, minWidth: 0 }, [
     box({ fontSize: 19.2, fontWeight: 400, color: META }, clip(card.kicker, 48)),
-    box(
+    words(
       {
         marginTop: 6,
         fontFamily: SERIF,
-        fontSize: layout.titleSize,
         fontWeight: 900,
         lineHeight: 1.2,
         letterSpacing: '-0.02em',
         color: INK,
       },
       clip(card.title, TITLE_MAX_CHARS),
+      layout.titleSize,
     ),
     box(
       { flexDirection: 'column', marginTop: 19.2, borderTop: `1px solid ${RULE}` },
       card.leads.map((lead) =>
-        box(
+        words(
           {
             padding: '11px 0 13px',
             borderBottom: `1px solid ${RULE}`,
-            fontSize: layout.leadSize,
             fontWeight: 700,
             lineHeight: 1.2,
             letterSpacing: '-0.02em',
             color: INK,
           },
           clip(lead, LEAD_MAX_CHARS),
+          layout.leadSize,
         ),
       ),
     ),

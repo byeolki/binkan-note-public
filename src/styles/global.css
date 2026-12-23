@@ -1,9 +1,10 @@
 /*
- * Direction B: the measured type, colour and table system of ProPublica's Nonprofit Explorer
- * (docs are private), with the ingredient label drawn on the proportions of the Korean 영양정보
- * form. Every size is a step of the base's 1.2 type scale or 1.44 spacing scale, in rem, and rem
- * jumps from 16px to 19.2px at 60em, as on the base. The web fonts load from their own style
- * sheets under /fonts/.
+ * The site reads like a public record: counts in plain ledger tables, one ink, one link blue, one
+ * bar grey and no status colours, so no number looks like a verdict. The ingredient label is drawn
+ * on the proportions of the Korean 영양정보 form, which a buyer already knows how to read. Every
+ * size is a step of one 1.2 type scale or one 1.44 spacing scale, in rem, and rem grows from 16px
+ * to 19.2px at 60em, so wide screens get larger type without a second set of values. The web
+ * fonts load from their own style sheets under /fonts/.
  */
 
 /*
@@ -28,11 +29,6 @@
   line-gap-override: 0%;
 }
 
-/*
-  Base system: ProPublica Nonprofit Explorer, measured in tokens-propublica.md.
-  Every size is a step of its 1.2 type scale or 1.44 spacing scale, in rem, and rem jumps from
-  16px to 19.2px at 60em, as on the base.
-*/
 :root {
   font-size: 100%;
 
@@ -45,9 +41,9 @@
   --scale4: 2.0736rem;
   --scale5: 2.4883rem;
 
-  /* Three text roles, as on the base: small (labels, meta, buttons, source lines) is 13.33px at every
-     width; the base drops it to 11.11px on phones, where Hangul loses inner strokes, so it stays 13.33.
-     Tables are 13.33px on phones and 16px from 60em. Running prose is 16px at every width. */
+  /* Three text roles: small (labels, meta, buttons, source lines) is 13.33px at every width, the
+     smallest size at which Hangul keeps its inner strokes on a phone. Tables are 13.33px on phones
+     and 16px from 60em. Running prose is 16px at every width. */
   --small: var(--scale-1);
   --table: var(--scale-1);
   --text: var(--scale0);
@@ -153,19 +149,13 @@ button {
   color: inherit;
 }
 
-.sr,
-.sr-only,
-.sr-head {
+.sr {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.num {
-  font-variant-numeric: tabular-nums;
 }
 
 .nowrap {
@@ -189,7 +179,7 @@ button {
   }
 }
 
-/* The base's period grid: 14 columns, 1.44rem gap. */
+/* One 14-column grid for every page, so the margin labels, the tables and the label share edges. */
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -212,10 +202,6 @@ button {
 
   .col-wide {
     grid-column: 3 / 15;
-  }
-
-  .col-lead {
-    grid-column: 1 / 11;
   }
 
   /* Lines 1 to 10: the label is 412px and sits flush right in lines 10 to 15. */
@@ -316,6 +302,13 @@ button {
   flex: none;
 }
 
+/* A brand name can be one long word that keep-all will not break; as a flex item the link would
+   keep its full width and push the page sideways. */
+.crumbs li:last-child a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .crumbs a {
   text-decoration: none;
 }
@@ -379,8 +372,9 @@ button {
   line-height: 1.2;
 }
 
-/* Section heads: the base's Brut 700 roles (filings h2 33.18/39.81, landing h2 23.04/27.65). The serif is
-   kept for the h1, its second line, the wordmark and the breadcrumb home, as on the base. */
+/* Section heads in the sans at 700 (33.18/39.81 on record pages, 23.04/27.65 on the landing). The serif
+   is kept for the h1, its second line, the wordmark and the breadcrumb home, so it marks only names
+   and findings. */
 .h2 {
   font-size: var(--scale3);
   font-weight: 700;
@@ -393,8 +387,8 @@ button {
   font-size: var(--scale1);
 }
 
-/* The blank mark: the base's small grey box (radius 1px) left empty but for 빈, so a page we could not
-   read reads as an empty cell, not as a clean page. */
+/* The blank mark: a small grey box (radius 1px) left empty but for 빈, so a page we could not read
+   reads as an empty cell, not as a clean page. */
 .bin {
   display: inline-block;
   min-width: 1.5em;
@@ -414,6 +408,7 @@ button {
 .intro {
   max-width: 39em;
   margin-top: var(--spacing-1);
+  font-size: var(--text);
   text-wrap: pretty;
 }
 
@@ -437,8 +432,7 @@ button {
 }
 
 .btn:focus-visible,
-.toggle:focus-visible,
-.fold__open:focus-visible {
+.toggle:focus-visible {
   outline: 2px solid var(--gray-90);
   outline-offset: 2px;
 }
@@ -450,23 +444,13 @@ button {
   font-weight: 600;
 }
 
-.examples {
-  color: var(--text-meta);
-  font-size: var(--small);
-  line-height: 1.728;
-}
-
-.examples a {
-  white-space: nowrap;
-}
-
 /* ---- the label (협찬 성분표) ----
    Proportions from the official 영양정보 form (식품등의 표시기준 [도 3], 기본형), measured as shares of
    the label width: frame 2.2%, band 24% including the frame, title 42.5%, two-line column head 16%,
    row pitch 10.4%, closing bar 1.76%, inner inset 2.6%. Two rule weights: dark group rules frame to
    frame, and a 1px light rule from the inset for a sub-row. Rule widths and the title follow the label
-   width (cqi); row type follows the base scale. Figures are proportional in names and counts, as the
-   form sets them; only the percentage column is tabular, as the base sets number cells. */
+   width (cqi); row type follows the site scale. Figures are proportional in names and counts, as the
+   form sets them; only the percentage column is tabular, so the shares line up for comparison. */
 .facts-wrap {
   container-type: inline-size;
 }
@@ -605,16 +589,6 @@ button {
   white-space: nowrap;
 }
 
-/* The contract wording's own qualifier, "(이미지는 읽지 않음)", under the name in small type. */
-.facts__q {
-  display: block;
-  margin-top: 0.15em;
-  color: var(--gray-60);
-  font-size: var(--small);
-  font-weight: 400;
-  letter-spacing: 0;
-}
-
 .facts__row--zero .facts__count,
 .facts__row--zero .facts__pct {
   color: var(--text-meta);
@@ -674,7 +648,7 @@ button {
   text-wrap: balance;
 }
 
-/* The base's record second line: Feature Headline at 23.04/39.81 under the h1. */
+/* The finding's second fact, in the headline serif at 23.04px so it reads as part of the headline. */
 .hero__sub {
   margin-top: var(--spacing-1);
   font-family: var(--font-hed);
@@ -708,17 +682,17 @@ button {
   margin-bottom: var(--spacing-1);
 }
 
+/* The one filled button on the page: the worked label's way into its question. */
 .hero__label .more {
-  display: inline-block;
-  margin-top: var(--spacing-1);
-  color: var(--blue-70);
-  font-size: var(--small);
-  font-weight: 600;
-  text-decoration: none;
+  margin-top: var(--spacing0);
 }
 
-.hero__label .more:hover {
-  text-decoration: underline;
+@media (width < 60em) {
+  .hero__label .more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 .hero__ledger {
@@ -784,7 +758,7 @@ button {
   border: var(--rule);
   background: #fff;
   color: var(--gray-60);
-  font-size: var(--small);
+  font-size: var(--text);
   line-height: 1.44;
   text-wrap: pretty;
 }
@@ -829,7 +803,7 @@ button {
   color: var(--gray-80);
 }
 
-/* ---- ledger tables (the base's table--small) ---- */
+/* ---- ledger tables ---- */
 
 .ledger__hed {
   padding-bottom: var(--spacing-2);
@@ -895,9 +869,9 @@ button {
   display: block;
 }
 
-/* The base's ledger bar: #9eadb6 with a 1px edge in the same colour, so 0% still shows a hairline.
-   One scale on the whole site: a 250px track, 2.5px per percentage point, the base's longest bar.
-   `--v` is the share as a fraction of 1. */
+/* The ledger bar: #9eadb6 with a 1px edge in the same colour, so 0% still shows a hairline. One
+   scale on the whole site, a 250px track at 2.5px per percentage point, so bars in two tables can
+   be compared by eye. `--v` is the share as a fraction of 1. */
 .track {
   --track: 250px;
   display: inline-block;
@@ -918,7 +892,7 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* The value follows the end of the bar, as on the base's landing table, so it is read with the bar. */
+/* The value follows the end of the bar, so it is read with the bar. */
 .barcell .track {
   width: auto;
 }
@@ -1028,6 +1002,18 @@ button {
   font-weight: 600;
 }
 
+/* Category names such as "학습지 및 스마트 학습" keep one line where the column is narrowest. */
+@media (60em <= width < 78em) {
+  .purchase th:nth-child(1) {
+    width: 40%;
+  }
+
+  .purchase th:nth-child(2),
+  .purchase th:nth-child(3) {
+    width: 20%;
+  }
+}
+
 @media (width < 30em) {
   .purchase th:nth-child(1) {
     width: 38%;
@@ -1054,10 +1040,6 @@ button {
 }
 
 .zero {
-  color: var(--text-meta);
-}
-
-.muted {
   color: var(--text-meta);
 }
 
@@ -1088,8 +1070,8 @@ button {
   font-size: var(--small);
 }
 
-/* The base's landing table across grid lines 3 to 15: question 440px, count 64px, then a 300px bar
-   track 16px after the count, pairs at the right edge (at 1440). */
+/* Across grid lines 3 to 15 the question takes 40%, wide enough for most questions on one line, and
+   the counts sit close to it so a row reads left to right without a long jump. */
 .qindex {
   table-layout: fixed;
 }
@@ -1103,8 +1085,8 @@ button {
   width: 15%;
 }
 
-/* A question with a label page takes the base's table-link style; one that only leaves the site
-   takes its running-text style, ink with an underline. */
+/* A question with a label page takes the blue table-link style; one that only leaves the site takes
+   the running-text style, ink with an underline, so the two kinds of link never look alike. */
 .qindex tbody th a {
   display: inline;
 }
@@ -1121,11 +1103,6 @@ button {
   word-break: keep-all;
 }
 
-.small .qindex__n,
-.small .qindex__p {
-  padding-right: 0;
-}
-
 .qindex .qindex__bh {
   padding-left: var(--spacing0);
 }
@@ -1139,7 +1116,7 @@ button {
   display: block;
 }
 
-/* Wide screens: the base's ledger table (13.33/19.2, 30px rows) for 86 rows. */
+/* Wide screens: 13.33/19.2 with 30px rows, so all of an edition's questions scan as one list. */
 @media (width >= 60em) {
   .qindex {
     font-size: var(--small);
@@ -1150,7 +1127,9 @@ button {
   }
 }
 
-/* Phones: the question takes its own full line at 16px; the counts and the bar share a second line. */
+/* Phones: the question takes its own full line at 16px; the counts and the bar share a second line
+   under one head row. The question head is evident from the rows, so it is kept for screen readers
+   only, and the long share head gives way to "비율" the same way. */
 @media (width < 60em) {
   .qindex,
   .qindex tbody,
@@ -1160,8 +1139,7 @@ button {
 
   .qindex tr {
     display: grid;
-    grid-template-columns: 3.5rem 3.5rem minmax(0, 1fr);
-    column-gap: var(--spacing-1);
+    grid-template-columns: 4.5rem 6.5rem minmax(0, 1fr);
     align-items: center;
   }
 
@@ -1181,18 +1159,18 @@ button {
     padding-top: 0;
   }
 
-  .qindex thead th:first-child {
-    grid-column: 1 / -1;
-    padding-bottom: 0;
+  .qindex thead th {
+    white-space: nowrap;
   }
 
-  .qindex thead th:not(:first-child) {
-    padding-top: 0;
-    padding-right: var(--spacing0);
-  }
-
+  .qindex thead th:first-child,
   .qindex .qindex__long {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .small .qindex__bar,
@@ -1203,9 +1181,21 @@ button {
   .qindex__bar .track {
     --track: 150px;
   }
+
+  /* The whole row is the link's target, so a thumb need not find the question's one line. */
+  .qindex tbody tr {
+    position: relative;
+  }
+
+  .qindex tbody th a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
 }
 
-/* Categories outside the purchase group: the base's "About this data" accordion, one row per category. */
+/* Categories outside the purchase group: an accordion, one row per category, so the purchase
+   categories a buyer came for stay at the top. */
 .acc {
   border: 1px solid var(--gray-20);
   background: #fff;
@@ -1286,6 +1276,14 @@ button {
   padding: 0 var(--spacing0) var(--spacing0);
 }
 
+/* On narrow phones the meta takes its own line in every row, so all rows share one height. */
+@media (width < 30em) {
+  .acc summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 .acc + .source-line {
   margin-top: var(--spacing-1);
 }
@@ -1315,6 +1313,7 @@ button {
   max-width: 39em;
   margin-top: var(--spacing-2);
   color: var(--gray-60);
+  font-size: var(--text);
   text-wrap: pretty;
 }
 
@@ -1369,6 +1368,13 @@ button {
 
 .site-footer a:hover {
   color: #c8c6c0;
+}
+
+@media (width < 60em) {
+  .site-footer li a {
+    display: inline-block;
+    padding-block: 10px;
+  }
 }
 
 .site-footer__end {
@@ -1436,7 +1442,7 @@ button {
   white-space: nowrap;
 }
 
-/* The base's examples line under the masthead: the GenRank.com question page first, re-ask links after. */
+/* Under the masthead: the GenRank question page first, then the services to ask again. */
 .q-links {
   margin-top: var(--spacing-1);
   color: var(--text-meta);
@@ -1456,12 +1462,39 @@ button {
   text-decoration: underline;
 }
 
-.q-links__re {
-  display: inline-block;
-}
-
 .q-links__re a {
   white-space: nowrap;
+}
+
+/* A thumb needs a 44px target; on phones each service is an outline button on its own line of
+   buttons, and the comma list gives way to the boxes. */
+@media (width < 60em) {
+  .q-links__lead {
+    display: block;
+  }
+
+  .q-links__re {
+    margin-top: var(--spacing-2);
+  }
+
+  .q-links__re a,
+  .q-links__re .q-links__copy {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: var(--spacing-2) var(--spacing-2) 0 0;
+    padding: 0 var(--spacing-1);
+    border: 1px solid var(--gray-40);
+    border-radius: var(--radius-btn);
+    background: #fff;
+    color: var(--gray-80);
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .q-links__sep {
+    display: none;
+  }
 }
 
 .summary {
@@ -1533,6 +1566,18 @@ button {
   max-width: 36em;
   color: var(--gray-60);
   text-wrap: pretty;
+}
+
+/* A 100px term column leaves a phone definition six lines of a few words each. */
+@media (width < 30em) {
+  .howto__list > div {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--spacing-2);
+  }
+
+  .howto__list dd {
+    font-size: var(--text);
+  }
 }
 
 @media (width >= 60em) {
@@ -1617,16 +1662,35 @@ button {
   text-overflow: ellipsis;
 }
 
-/* Narrow phones: the off-state status may take two lines beside the 44px button instead of being cut. */
-@media (width < 30em) {
-  .toolbar__status {
-    white-space: normal;
-    text-wrap: pretty;
+.filter-lead {
+  max-width: 39em;
+  margin-top: var(--spacing0);
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+/* A pinned bar taller than one button row costs every screen of a long answer list on a phone. */
+@media (width < 60em) {
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .toolbar__effect {
+    display: none;
   }
 }
 
 @media (width >= 60em) {
-  /* The base's button height on wide screens: 13.33px text with 11.11px padding, 35.5px. */
+  .filter-lead {
+    display: none;
+  }
+}
+
+@media (width >= 60em) {
+  /* A mouse needs no 44px target: on wide screens the button is 13.33px text with 11.11px padding. */
   .toggle {
     min-height: 0;
     padding: var(--spacing-1) var(--spacing0);
@@ -1747,24 +1811,6 @@ button {
   width: 1.6em;
   color: var(--gray-40);
   text-align: center;
-}
-
-.fold {
-  padding-top: var(--spacing0);
-  color: var(--gray-80);
-  font-size: var(--text);
-  line-height: 1.6;
-}
-
-.fold__open {
-  margin-left: var(--spacing-2);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--blue-70);
-  font-size: var(--small);
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .doc {
@@ -1933,14 +1979,6 @@ a.srow__title:hover {
   text-decoration: underline;
 }
 
-.srow__title--url {
-  overflow-wrap: anywhere;
-}
-
-.srow__title--group {
-  color: var(--gray-80);
-}
-
 .srow__n {
   margin-right: 0.45em;
   color: var(--text-meta);
@@ -1951,7 +1989,37 @@ a.srow__title:hover {
 
 .srow__meta {
   margin-top: 0.15rem;
+  overflow: hidden;
   color: var(--text-meta);
+}
+
+.srow__meta .src__in > span {
+  white-space: nowrap;
+}
+
+/* The host can be one long punycode word; it may break anywhere rather than be cut. */
+.srow__meta .src__in > span:first-child {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (width < 60em) {
+  .srow__title {
+    padding-block: 6px;
+    font-size: var(--text);
+    line-height: 1.44;
+  }
+
+  .srow__find {
+    color: var(--gray-80);
+    font-size: var(--text);
+  }
+
+  .ledger__links a {
+    display: inline-block;
+    padding-block: 12px;
+  }
 }
 
 .srow__meta a {
@@ -2097,8 +2165,18 @@ a.srow__title:hover {
 
 /* ---- clean pages table ---- */
 
-.clean .host {
-  white-space: nowrap;
+/* Hosts and page titles come from third-party pages: a punycode host or a long title with no
+   spaces would set the table wider than a phone under keep-all, so narrow cells may break
+   anywhere and only wide screens keep a host on one line. */
+.clean th,
+.clean td {
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 60em) {
+  .clean .host {
+    white-space: nowrap;
+  }
 }
 
 @media (width < 30em) {
@@ -2113,7 +2191,7 @@ a.srow__title:hover {
   }
 }
 
-/* ---- site parts beyond the mockup pages ---- */
+/* ---- shared parts ---- */
 
 /* The hidden attribute wins over the display of the classes it sits on (toolbar, folded rows). */
 [hidden] {
@@ -2162,9 +2240,15 @@ a.srow__title:hover {
   color: #fff;
 }
 
-/* Links in running text: the base's ink with an underline; table and action links stay blue. */
+/* Links in running text: ink with an underline; table and action links stay blue. */
 .hero__sub a {
   color: inherit;
+  text-decoration: none;
+}
+
+.hero__sub a:hover,
+.hero__sub a:focus-visible {
+  text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
   text-decoration-color: var(--gray-40);
@@ -2239,7 +2323,7 @@ a.srow__title:hover {
   }
 }
 
-/* The per-question finding in the base's lede role (19.2/27.65 at 500), its count in bold. */
+/* The per-question finding in the lede role (19.2/27.65 at 500), its count in bold. */
 .summary__lead {
   max-width: 36rem;
   margin-top: var(--spacing-1);
@@ -2266,9 +2350,28 @@ a.srow__title:hover {
   margin-top: var(--spacing-1);
 }
 
-.summary__prev {
-  margin-top: var(--spacing0);
+.summary__prev-wrap {
   max-width: 30rem;
+  margin-top: var(--spacing0);
+}
+
+.summary__prev-wrap summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-size: var(--small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.summary__prev-wrap summary:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 1px;
+}
+
+.summary__prev {
+  margin-top: var(--spacing-1);
   background: #fff;
 }
 
@@ -2283,10 +2386,6 @@ a.srow__title:hover {
   margin-top: var(--spacing-1);
   color: var(--text-meta);
   font-size: var(--small);
-}
-
-.q-links__copy {
-  margin-left: var(--spacing-1);
 }
 
 /* ---- answers: text, marks and strikes ---- */
@@ -2312,8 +2411,9 @@ a.srow__title:hover {
   margin-top: 0;
 }
 
-/* Amendment 6 strikes: a sentence paired with a disclosed page, or every sentence of an answer whose
-   cited pages all carry a disclosure. The line is a background so it crosses every line of the text. */
+/* The strikes of "협찬 빼고 보기": a sentence paired with a disclosed page, or every sentence of an
+   answer whose cited pages all carry a disclosure. The line is a background so it crosses every line
+   of the text. */
 .s[data-strike],
 [data-answer-strike] .s {
   background: linear-gradient(var(--gray-80), var(--gray-80)) no-repeat 0 54% / 0 1px;
@@ -2341,6 +2441,8 @@ a.srow__title:hover {
 }
 
 .strike-reason {
+  display: block;
+  margin-top: var(--spacing-2);
   color: var(--gray-60);
   font-size: var(--small);
   font-weight: 500;
@@ -2472,6 +2574,13 @@ a.srow__title:hover {
 
 .record__table {
   margin-top: var(--spacing0);
+}
+
+/* Question titles are short; across the full width the counts would sit 500px from their rows. */
+@media (width >= 60em) {
+  .record__table .qindex {
+    max-width: 50rem;
+  }
 }
 
 /* ---- method pages: about and status ---- */
@@ -2793,7 +2902,8 @@ a.srow__title:hover {
 }
 
 .site-footer__run dt {
-  color: #6f6d68;
+  /* 12px labels need 4.5:1 on the footer ground; the link grey reaches 5.9:1. */
+  color: #92908b;
   font-size: 12px;
   font-weight: 800;
 }

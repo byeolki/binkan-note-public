@@ -6,6 +6,9 @@
 // disclosure line naming it, a rival page for it), 포근침대 has another brand's page and pages
 // without a label on one question, and a disclosed page and one without a label on another. The edition
 // before is a converted one (no brand mentions captured), so its brand count is null.
+// The flagged brand's name is one long word, and the size question cites a page with a long
+// punycode host and a long title without spaces, so narrow screens meet text that cannot wrap
+// at a space.
 // Every page, name and sentence here is made up.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -36,7 +39,11 @@ const CLAUDE = 'anthropic/claude';
 const GEMINI = 'google/gemini-new';
 const NAVER_TAB = 'serpapi/naver-ai-mode';
 
-export const SLEEPLAB = { id: 'ent-sleeplab', slug: 'sleeplab', name: '슬립랩' };
+export const SLEEPLAB = {
+  id: 'ent-sleeplab',
+  slug: 'sleeplab',
+  name: '슬립랩하이브리드스프링매트리스공방',
+};
 export const CLOUDBED = { id: 'ent-cloudbed', slug: 'cloudbed', name: '포근침대' };
 export const AUDIT_ENTITIES: EntitySpec[] = [SLEEPLAB, CLOUDBED];
 
@@ -70,6 +77,7 @@ const PAGE = {
   connect: 'https://blog.naver.com/sample-back/224000000005',
   backDiary: 'https://blog.naver.com/sample-posture/224000000006',
   sizeGuide: 'https://blog.naver.com/sample-room/224000000007',
+  longTitle: 'https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen',
 };
 
 const ANSWER = {
@@ -146,7 +154,7 @@ function latestAnswers(slug: string): AnswerSpec[] | null {
         model: NAVER_TAB,
         entities: [],
         text: `${ANSWER.queen} 방 크기를 먼저 재 보세요.`,
-        citations: cite(PAGE.sizeGuide),
+        citations: cite(PAGE.sizeGuide, PAGE.longTitle),
       },
     ];
   }
@@ -409,6 +417,12 @@ function latestAudits(week: string): PageAudit[] {
           page: PAGE_TEXT.queen,
         }),
       ],
+    }),
+    fetched(week, {
+      url: PAGE.longTitle,
+      pageType: 'blog',
+      title: '퀸사이즈매트리스크기비교-슈퍼싱글vs퀸vs킹vs라지킹vs패밀리침대사이즈총정리',
+      publishDate: '2026-11-20',
     }),
     ...cafeAudits(week),
   ];

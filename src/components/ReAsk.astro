@@ -1,12 +1,12 @@
 ---
 /*
- * The examples line under the question masthead: the GenRank.com question page first, then
- * "다시 묻기" links that open the same question on each AI service, with the GenRank question text
- * as it is and nothing appended. A service without a prefilled-query address gets its home page
- * and the copy button.
+ * The line under the question masthead: the GenRank question page first, then the same question on
+ * each AI service, once per service. A service that takes the question in its address opens with
+ * it, the GenRank question text as it is and nothing appended; a service that does not is listed
+ * after the copy button, to paste into. On phones each link is a 44px outline button.
  */
 import type { AnswerView, Surface } from '@contracts/types.ts';
-import { reAskLink } from './audit-data.ts';
+import { reAskLink, type ReAskLink } from './audit-data.ts';
 import { COPIED, COPY_QUESTION } from './label-copy.ts';
 
 interface Props {
@@ -17,48 +17,64 @@ interface Props {
 }
 
 const { questionText, genrankUrl, answers } = Astro.props;
-const seen = new Set<string>();
-const links = answers.flatMap((answer) => {
+const byDestination = new Map<string, ReAskLink>();
+for (const answer of answers) {
   const link = reAskLink(answer);
-  if (link === null || seen.has(link.href)) return [];
-  seen.add(link.href);
-  return [link];
-});
-const needsCopy = links.some((link) => link.kind === 'home');
+  if (link === null) continue;
+  const known = byDestination.get(link.destination);
+  if (known === undefined || (known.kind === 'home' && link.kind === 'prefilled')) {
+    byDestination.set(link.destination, link);
+  }
+}
+const prefilled = [...byDestination.values()].filter((link) => link.kind === 'prefilled');
+const homes = [...byDestination.values()].filter((link) => link.kind === 'home');
+// A home page is not a search page, so it is named by its service alone.
+const homeName = (link: ReAskLink): string => link.destination.replace(/ 검색$/u, '');
 ---
 
-<p class="q-links" data-block="reask">
+<div class="q-links" data-block="reask">
   <a class="q-links__gr" href={genrankUrl} target="_blank" rel="noopener" data-genrank-link>
-    원 질문<span aria-hidden="true"> ↗</span>
+    원 질문<span aria-hidden="true"> ↗&#xFE0E;</span>
     <span class="sr"> (GenRank.com의 {questionText}, 새 탭)</span>
   </a>
-  {links.length > 0 && (
-    <span class="q-links__re">
-      같은 질문 다시 묻기(지금 답변은 여기와 다를 수 있어요):{' '}
-      {links.map((link, index) => (
+  {prefilled.length > 0 && (
+    <p class="q-links__re">
+      <span class="q-links__lead">같은 질문 다시 묻기(지금 답변은 여기와 다를 수 있어요):</span>{' '}
+      {prefilled.map((link, index) => (
         <>
           <a href={link.href} target="_blank" rel="noopener noreferrer" data-reask={link.kind}>
             {link.destination}
-            {link.kind === 'home' && ' 열기'}
             <span class="sr"> (새 탭)</span>
           </a>
-          {index < links.length - 1 && ', '}
+          {index < prefilled.length - 1 && <span class="q-links__sep">, </span>}
         </>
       ))}
-    </span>
+    </p>
   )}
-  {needsCopy && (
-    <button
-      type="button"
-      class="btn q-links__copy"
-      data-copy-question={questionText}
-      data-copied-text={COPIED}
-      hidden
-    >
-      {COPY_QUESTION}
-    </button>
+  {homes.length > 0 && (
+    <p class="q-links__re">
+      <span class="q-links__lead">붙여 넣어 묻기:</span>{' '}
+      <button
+        type="button"
+        class="btn q-links__copy"
+        data-copy-question={questionText}
+        data-copied-text={COPIED}
+        hidden
+      >
+        {COPY_QUESTION}
+      </button>{' '}
+      {homes.map((link, index) => (
+        <>
+          <a href={link.href} target="_blank" rel="noopener noreferrer" data-reask={link.kind}>
+            {homeName(link)}
+            <span class="sr"> (새 탭)</span>
+          </a>
+          {index < homes.length - 1 && <span class="q-links__sep">, </span>}
+        </>
+      ))}
+    </p>
   )}
-</p>
+</div>
 
 <script>
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-question]')) {

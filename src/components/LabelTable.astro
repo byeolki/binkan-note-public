@@ -7,8 +7,8 @@
  */
 import type { AuditSource, LabelRow, WeekStart } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
-import { IMAGE_LIMIT, SITE_NAME } from './label-copy.ts';
-import { FACTS_NOTE_REST, factsLines, factsNoteLead } from './label-view.ts';
+import { SITE_NAME } from './label-copy.ts';
+import { factsLines, factsNoteLead, factsNoteRest } from './label-view.ts';
 
 interface Props {
   id: string;
@@ -79,7 +79,6 @@ const lines = factsLines({ week, pagesCited, rows, copiedPairs, stalePages, sour
           >
             <th scope="row" class="facts__name" colspan={line.percent === null ? 2 : undefined}>
               {line.name} <span class="facts__count">{line.count}</span>
-              {line.qualifier !== null && <small class="facts__q">{line.qualifier}</small>}
             </th>
             {line.percent !== null && (
               <td class="facts__pct">
@@ -92,9 +91,7 @@ const lines = factsLines({ week, pagesCited, rows, copiedPairs, stalePages, sour
       </tbody>
     </table>
     <p class="facts__note">
-      <b>{factsNoteLead(pagesCited)}</b>
-      {IMAGE_LIMIT}
-      {FACTS_NOTE_REST}
+      <b>{factsNoteLead(pagesCited)}</b> {factsNoteRest(lines, week)}
     </p>
   </div>
   <figcaption>

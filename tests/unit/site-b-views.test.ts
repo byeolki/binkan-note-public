@@ -4,10 +4,13 @@ import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import { answerFindings, answerMargin, sentenceBlocks } from '../../src/components/answer-view.ts';
 import {
   factsLines,
+  factsNoteRest,
+  labelRowName,
   pageCount,
   percentOf,
   splitQualifier,
 } from '../../src/components/label-view.ts';
+import { pageReads } from '../../src/components/audit-data.ts';
 import {
   byShare,
   pairTotals,
@@ -82,6 +85,54 @@ describe('label view', () => {
     const sub = lines.filter((line) => line.isSub);
     expect(sub).toHaveLength(1);
     expect(sub[0]?.count).toBe('2곳');
+  });
+});
+
+describe('label rows and footnote', () => {
+  it('names each row in one short line and the affiliate row as links only', () => {
+    expect(labelRowName('affiliate_link_only')).toBe('제휴 링크만 있음');
+    expect(labelRowName('brand_side')).toBe('추천된 브랜드 쪽 페이지');
+    expect(labelRowName('no_text_label')).toBe('글자로 된 표시를 찾지 못함');
+    const lines = factsLines({
+      week: label.week,
+      pagesCited: 4,
+      rows: [row('affiliate_link_only', 1), row('not_checked', 1)],
+      stalePages: 1,
+      copiedPairs: 0,
+      sources: [{ notCheckedReason: 'robots' }],
+    });
+    expect(lines.map((line) => line.name).filter((name) => name.includes('('))).toEqual([]);
+  });
+
+  it('says in the footnote what the short row names leave out, for the rows shown only', () => {
+    const rest = factsNoteRest(
+      [{ key: 'affiliate_link_only' }, { key: 'stale' }, { key: 'not_checked:robots' }],
+      label.week,
+    );
+    expect(rest).toContain('이미지는 읽지 않아서, 표시 수는 최소예요. 읽지 못한 페이지도');
+    expect(rest).toContain('‘제휴 링크만 있음’은 글자로 된 표시를 찾지 못한 페이지예요.');
+    expect(rest).toContain('robots.txt');
+    expect(rest).not.toContain('브랜드 쪽');
+    // Sentences are joined with a space, never glued ("최소예요.읽지").
+    expect(rest).not.toMatch(/요\.\S/u);
+  });
+});
+
+describe('page reads', () => {
+  it('counts each cited page once, split into read, unreachable and not checked', () => {
+    const a = source('https://a.example/1', { labelClass: 'disclosed' });
+    const b = source('https://a.example/2', { labelClass: 'unreachable' });
+    const c = source('https://a.example/3', {
+      labelClass: 'not_checked',
+      notCheckedReason: 'robots',
+    });
+    const reads = pageReads({
+      questions: [
+        { ...label, sources: [a, b] },
+        { ...label, sources: [a, c] },
+      ],
+    });
+    expect(reads).toEqual({ cited: 3, read: 1, unreachable: 1, notChecked: 1 });
   });
 });
 
@@ -192,5 +243,21 @@ describe('answer view', () => {
       { kind: 'heading', sentences: [0] },
       { kind: 'paragraph', sentences: [1, 2] },
     ]);
+  });
+
+  it('starts a paragraph at each list item, labelled item and colon lead-in', () => {
+    const blocks = sentenceBlocks([
+      { text: '가성비만 보면 하이브리드가 무난해요.' },
+      { text: '단단한 스프링 선호: 이케아 모델이 무난한 선택이에요.' },
+      { text: '퀸은 150×200cm예요.' },
+      { text: '폼 매트리스 선호: 다른 모델이 단단한 편이에요.' },
+      { text: '1. 예산별 대표 모델 (쿠팡 기준 가격)' },
+      { text: '10만 원대 초반: 25cm 모델은 설치가 간편해요.' },
+      {
+        text: '매트리스를 고를 때는 경도와 소재, 체험 기간, 배송과 설치 조건까지 차례로 확인할 것:',
+      },
+      { text: '경도를 먼저 보세요.' },
+    ]);
+    expect(blocks.map((block) => block.sentences)).toEqual([[0], [1, 2], [3], [4], [5], [6, 7]]);
   });
 });

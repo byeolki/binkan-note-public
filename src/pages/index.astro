@@ -157,7 +157,7 @@ const periodId = (key: string): string => `cat-${key}`;
               genrankUrl={example.genrankUrl}
             />
             <a
-              class="more"
+              class="btn btn--primary more"
               href={questionLabelPath(example.questionSlug)}
               data-testid="example-link"
             >
@@ -197,8 +197,8 @@ const periodId = (key: string): string => `cat-${key}`;
       <div class="col-main">
         <p class="pairs-total__lead">
           답변 문장 적어도 {totals.sentences}개가 그 답변이 인용한 페이지 {totals.pages}곳의 문장과
-          거의 같았어요. 답변 {totals.answers}개에서 나왔고
-          {totals.identical > 0 ? `, 그중 ${String(totals.identical)}쌍은 글자까지 같았어요` : ''}.
+          거의 같았어요. 답변 {totals.answers}개에서 나왔어요.{' '}
+          {totals.identical > 0 && `그중 ${String(totals.identical)}쌍은 글자까지 같았어요. `}
           아래는 그 가운데 가장 비슷한 한 쌍이에요. 질문:{' '}
           <a href={questionLabelPath(closest.label.questionSlug)}>{closest.label.questionText}</a>
         </p>
@@ -240,7 +240,7 @@ const periodId = (key: string): string => `cat-${key}`;
           <p class="intro">
             {editionLabelFor(audit.week)}의 질문 전체예요. ‘답변’은 인용이 있는 답변 가운데
             협찬·제휴 표시가 있는 페이지를 인용한 답변의 수(최소)이고, ‘거의 같은 문장’은 쌍의
-            수이며 쌍이 없으면 비워 둬요. 분야와 질문 모두 그 비율이 높은 순이고, 구매 분야
+            수이며 쌍이 없으면 비워 둬요. 분야와 질문 모두 그 비율이 높은 순이고, 구매 분야{' '}
             {purchase.length}곳을 먼저 놓았어요. 질문을 누르면 답변과 인용 페이지, 협찬 빼고 보기가
             나와요.
           </p>

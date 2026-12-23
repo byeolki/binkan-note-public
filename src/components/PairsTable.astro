@@ -5,17 +5,12 @@
  * wording only: the two sentences are "almost the same". The AI name sits on each pair row, as
  * measured; the rows are never ranked by service.
  */
-import {
-  AUDIT_LABEL_TEXT_KO,
-  type CopiedPair,
-  type QuestionLabel,
-  type Surface,
-} from '@contracts/types.ts';
+import type { CopiedPair, QuestionLabel, Surface } from '@contracts/types.ts';
 import { pairAnchor, questionLabelPath, surfaceLabel } from './audit-data.ts';
 import { isWebUrl } from './copy.ts';
 import { diffParts } from './pair-diff.ts';
 import { PAIR_ANSWER_SIDE, PAIR_PAGE_SIDE } from './label-copy.ts';
-import { splitQualifier } from './label-view.ts';
+import { labelRowName } from './label-view.ts';
 
 interface Props {
   label: Pick<QuestionLabel, 'sources' | 'pairs' | 'questionSlug' | 'questionText'>;
@@ -30,7 +25,7 @@ const number = (pair: CopiedPair): number =>
   label.pairs.findIndex((item) => item.id === pair.id) + 1;
 const pageClass = (pair: CopiedPair): string => {
   const source = label.sources.find((item) => item.url === pair.url);
-  return source === undefined ? '' : splitQualifier(AUDIT_LABEL_TEXT_KO[source.labelClass]).name;
+  return source === undefined ? '' : labelRowName(source.labelClass);
 };
 const domainOf = (pair: CopiedPair): string =>
   label.sources.find((item) => item.url === pair.url)?.domain ??

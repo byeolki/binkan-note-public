@@ -3,7 +3,8 @@
  * One AI surface's answer as a record: the margin states how many of its cited pages carry a
  * visible disclosure (denominator first), the ledger quotes the answer sentence by sentence from
  * GenRank.com, and the side column lists the pages it cited in its own order. Every sentence is in
- * the first HTML; the toggle only shows the strike reasons and draws the strike (Amendment 6).
+ * the first HTML; the toggle only shows the strike reasons and draws the strike. A reason sits after
+ * its sentence, outside the struck span, so the one line that says why stays readable.
  */
 import type { AnswerView, QuestionLabel, Surface } from '@contracts/types.ts';
 import AnswerSources from './AnswerSources.astro';
@@ -112,12 +113,12 @@ const reAsk = reAskLink(answer);
                         ≈{pairNumber(pairId)}
                       </a>
                     ))}
-                    {sentence.strike !== null && (
-                      <span class="strike-reason" data-strike-reason hidden>
-                        ({SENTENCE_STRIKE_REASON}, {SELF_MARK})
-                      </span>
-                    )}
-                  </span>{' '}
+                  </span>
+                  {sentence.strike !== null && (
+                    <span class="strike-reason" data-strike-reason hidden>
+                      ({SENTENCE_STRIKE_REASON}, {SELF_MARK})
+                    </span>
+                  )}{' '}
                 </>
               ),
             );
@@ -147,7 +148,7 @@ const reAsk = reAskLink(answer);
               rel="noopener"
               data-genrank-link
             >
-              원 답변<span aria-hidden="true"> ↗</span>
+              원 답변<span aria-hidden="true"> ↗&#xFE0E;</span>
               <span class="sr"> (GenRank.com의 {name} 답변, 새 탭)</span>
             </a>
           </p>
