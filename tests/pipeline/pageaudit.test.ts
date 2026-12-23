@@ -18,11 +18,13 @@ import {
   countPageAudits,
   pageAuditUserAgent,
   runPageAudit,
+  selectAuditTargets,
   type AuditTarget,
   type FetchedFindings,
   type FetchedPage,
   type PageAuditDetectors,
 } from '../../src/pipeline/pageaudit.ts';
+import { readUrlList } from '../../scripts/pageaudit.ts';
 import { readJson, tempDir } from './helpers.ts';
 
 const WEEK = '2026-12-20';
@@ -488,6 +490,59 @@ describe('page audit targets and counts', () => {
     expect(result.run).toMatchObject({ targets, written: targets, failed: [] });
     expect(result.counts.pages).toBe(targets);
     expect(loadPageAudits(join(dataDir, 'pageaudit'), '2026-12-13').all()).toHaveLength(targets);
+  });
+
+  it('fetches only the listed URLs again and replaces their records', async () => {
+    const dataDir = tempDir('bn-pageaudit-subset-');
+    const week = '2026-12-13';
+    const all = auditTargetsForWeek(store, week);
+    const [first, second] = all;
+    if (first === undefined || second === undefined) throw new Error('fixture needs two pages');
+    const base = {
+      store,
+      dataDir,
+      siteUrl: SITE_URL,
+      now: () => new Date(START),
+      sleep: () => Promise.resolve(),
+    };
+    await auditEdition({
+      ...base,
+      detectors: fakeDetectors().detectors,
+      fetch: () => Promise.resolve(text('not found', 404)),
+    });
+    const requested: string[] = [];
+    const result = await auditEdition({
+      ...base,
+      detectors: fakeDetectors().detectors,
+      urls: [first.url],
+      fetch: (input) => {
+        requested.push(String(input));
+        return Promise.resolve(
+          String(input).endsWith('/robots.txt') ? text('', 404) : html(PAGE_HTML),
+        );
+      },
+    });
+    expect(result.run).toMatchObject({ targets: 1, written: 1, kept: 0 });
+    expect(requested.filter((url) => !url.endsWith('/robots.txt'))).toEqual([first.url]);
+    const audits = loadPageAudits(join(dataDir, 'pageaudit'), week);
+    expect(audits.get(first.url)?.outcome).toBe('fetched');
+    expect(audits.get(second.url)?.outcome).toBe('unreachable');
+    expect(result.counts.pages).toBe(all.length);
+  });
+
+  it('reads the URL list file of the CLI, one URL per line', () => {
+    const file = join(tempDir('bn-pageaudit-urls-'), 'urls.txt');
+    writeFileSync(file, '# pages to fetch again\nhttps://a.example/1\n\n  https://b.example/2  \n');
+    expect(readUrlList(file)).toEqual(['https://a.example/1', 'https://b.example/2']);
+    writeFileSync(file, '\n# nothing\n');
+    expect(() => readUrlList(file)).toThrow(/no URL/);
+  });
+
+  it('refuses a listed URL the edition does not cite', () => {
+    const targets = auditTargetsForWeek(store, '2026-12-13');
+    expect(() => selectAuditTargets(targets, ['https://not-cited.example/'], '2026-12-13')).toThrow(
+      /not cited/,
+    );
   });
 
   it('refuses a week that is not sealed in the store', async () => {

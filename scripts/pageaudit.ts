@@ -2,12 +2,13 @@
  * Page audit CLI: fetches every page cited in one sealed edition and stores its audit under
  * `<data-dir>/pageaudit/{week}/`. Sends no GenRank request; page text is never written.
  *
- *   npm run pageaudit -- --data-dir data [--week YYYY-MM-DD] [--host-workers N]
+ *   npm run pageaudit -- --data-dir data [--week YYYY-MM-DD] [--host-workers N] [--urls FILE]
  *
  * SITE_URL (the deployed site) is required: the user agent names its /about page. Re-running for
- * the same week resumes and keeps the records already stored for it.
+ * the same week resumes and keeps the records already stored for it. `--urls` names a file with
+ * one cited URL per line; only those pages are fetched, and their stored records are replaced.
  */
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -34,6 +35,16 @@ function timerSleep(ms: number): Promise<void> {
   return new Promise((done) => setTimeout(done, ms));
 }
 
+/** One URL per line; blank lines and lines starting with `#` are skipped. */
+export function readUrlList(file: string): string[] {
+  const urls = readFileSync(file, 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'));
+  if (urls.length === 0) throw new Error(`${file} lists no URL`);
+  return urls;
+}
+
 function positiveInt(value: string | undefined, flag: string): number | null {
   if (value === undefined) return null;
   const parsed = Number(value);
@@ -50,6 +61,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
       'data-dir': { type: 'string', default: 'data' },
       week: { type: 'string' },
       'host-workers': { type: 'string' },
+      urls: { type: 'string' },
     },
     strict: true,
   });
@@ -62,6 +74,7 @@ export async function main(argv: readonly string[], deps: CliDeps): Promise<numb
     dataDir,
     siteUrl,
     ...(week !== undefined && { week }),
+    ...(values.urls !== undefined && { urls: readUrlList(values.urls) }),
     detectors: deps.detectors ?? AUDIT_DETECTORS,
     fetch: deps.fetch ?? ((input, init) => fetch(input, init)),
     now: deps.now,

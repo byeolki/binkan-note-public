@@ -9,7 +9,7 @@
  * policy and robots checked again on every redirect hop, and a user agent that names the site's
  * /about page.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   MAX_PAIRS_PER_PAGE_ANSWER,
@@ -726,6 +726,32 @@ export interface AuditEditionOptions extends Omit<
   siteUrl: string;
   /** Defaults to the manifest's latest sealed week. */
   week?: WeekStart;
+  /**
+   * Audit only these cited URLs of the edition, fetching them again: their stored records are
+   * removed before the run. An interrupted subset run is completed by a run without `urls`.
+   */
+  urls?: readonly string[];
+}
+
+/**
+ * The targets of `urls`, matched by the stored file name so any spelling that normalizes to the
+ * same URL works. Throws on a URL the edition does not cite, which would otherwise be skipped
+ * silently.
+ */
+export function selectAuditTargets(
+  targets: readonly AuditTarget[],
+  urls: readonly string[],
+  week: WeekStart,
+): AuditTarget[] {
+  const byPath = new Map(targets.map((item) => [pageAuditPath(week, item.url), item]));
+  const selected = new Map<string, AuditTarget>();
+  for (const url of urls) {
+    const path = pageAuditPath(week, url);
+    const found = byPath.get(path);
+    if (found === undefined) throw new Error(`${url} is not cited in edition ${week}`);
+    selected.set(path, found);
+  }
+  return [...selected.values()];
 }
 
 /** Audits one sealed edition of the raw store and returns the run summary and the stored counts. */
@@ -738,8 +764,14 @@ export async function auditEdition(
     throw new Error(`week ${week} is not a sealed week of the store`);
   }
   const dir = join(options.dataDir, 'pageaudit');
-  const run = await runPageAudit(auditTargetsForWeek(options.store, week), {
-    ...options,
+  const { urls, ...runOptions } = options;
+  const all = auditTargetsForWeek(options.store, week);
+  const targets = urls === undefined ? all : selectAuditTargets(all, urls, week);
+  if (urls !== undefined) {
+    for (const item of targets) rmSync(join(dir, pageAuditPath(week, item.url)), { force: true });
+  }
+  const run = await runPageAudit(targets, {
+    ...runOptions,
     dir,
     week,
     userAgent: pageAuditUserAgent(options.siteUrl),
