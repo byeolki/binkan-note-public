@@ -105,6 +105,7 @@ describe('page meta', () => {
     if (finding === undefined) throw new Error('the fixture has a finding');
     expect(card.title).toBe('협찬 성분표');
     expect(card.leads).toEqual([finding.sentence, finding.partSentence]);
+    expect(finding.partSentence).not.toBeNull();
     expect(card.isDerived).toBe(true);
     expect(card.editionLabel).toBe(editionLabelFor(audit.week));
     expect(card.facts).toBeUndefined();

@@ -221,13 +221,13 @@ describe('the landing finding and two-brand line', () => {
     expect(bareFloorCounts(`<p>${finding.sentence}</p>`, landing)).toEqual([]);
   });
 
-  it('flags a no-label count written with 최소 in the two-brand line and reads the rest as exact', () => {
+  it('flags a no-label count written with 최소 in the two-brand row and reads the rest as exact', () => {
     const line = (text: string): string =>
-      `<p class="result__brands" data-lead-brands>두 브랜드, 글자로 된 표시를 못 찾은 <span class="result__brand" data-lead-brand-item>곳 <a href="/q/x/#b=a,b" data-lead-brand data-no-label="3">템퍼 ${text}</a></span></p>`;
+      `<div class="result__brands" data-lead-brands><p class="result__brands-row"><span class="result__brands-k">남는 인용 페이지</span> <span class="result__brand" data-lead-brand-item><a href="/q/x/#b=a,b" data-lead-brand data-no-label="3"><span class="result__brand-name">템퍼</span> <span class="result__brand-n">${text}</span></a></span></p><p class="result__brands-note" data-lead-caution>표시를 못 찾았다고 협찬이 없던 건 아니에요</p></div>`;
     const page = floors({ pages: [3] });
     expect(bareFloorCounts(line('3곳'), page)).toEqual([]);
     expect(bareFloorCounts(line('최소 3곳'), page)).toEqual([
-      'no-label count written as a lower bound: [곳 템퍼 최소 3곳]',
+      'no-label count written as a lower bound: [템퍼 최소 3곳]',
     ]);
   });
 });

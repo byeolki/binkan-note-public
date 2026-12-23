@@ -33,7 +33,12 @@ import { ABOUT_PATH, SEARCH_INDEX_PATH, getSite } from '../components/site-data.
 import type { WatchData } from '../components/watch.ts';
 import Base from '../layouts/Base.astro';
 import { landingMeta } from '../og/page-meta.ts';
-import { LANDING_HED, LANDING_SUB, landingFinding } from '../components/landing-finding.ts';
+import {
+  LANDING_HED,
+  LANDING_HED_TERM,
+  LANDING_SUB,
+  landingFinding,
+} from '../components/landing-finding.ts';
 
 const site = getSite();
 const audit = getAudit();
@@ -78,6 +83,9 @@ const watchData: WatchData | undefined =
           ]),
         ),
       };
+// The product's key term never breaks at its middle dot in the first screen's two statements:
+// each text is split around it and the term is set in a no-wrap span.
+const termParts = (text: string): string[] => text.split(LANDING_HED_TERM);
 // "<" is escaped so no question text can close the script element it sits in.
 const watchJson =
   watchData === undefined ? '' : JSON.stringify(watchData).replaceAll('<', '\\u003c');
@@ -91,7 +99,16 @@ const watchJson =
           <div class="first__lead">
             <div class="first__hed" data-block="h1">
               <h1 id="first-hed" class="hero__hed">
-                {LANDING_HED}
+                {termParts(LANDING_HED).map((part, index) =>
+                  index === 0 ? (
+                    part
+                  ) : (
+                    <>
+                      <span class="nowrap">{LANDING_HED_TERM}</span>
+                      {part}
+                    </>
+                  ),
+                )}
               </h1>
               <p class="hero__sub" data-block="sub">
                 {LANDING_SUB}
@@ -108,11 +125,21 @@ const watchJson =
                 data-testid="landing-finding"
               >
                 <p class="finding__line" data-finding-sentence>
-                  {finding.sentence}
+                  {termParts(finding.sentence).map((part, index) =>
+                    index === 0 ? (
+                      part
+                    ) : (
+                      <>
+                        <span class="nowrap">{LANDING_HED_TERM}</span>
+                        {part}
+                      </>
+                    ),
+                  )}
                 </p>
                 <p class="finding__more">
-                  {finding.partSentence}{' '}
+                  {finding.partSentence !== null && <>{finding.partSentence} </>}
                   <span class="finding__src">
+                    <span class="finding__part">출처: GenRank.com</span>{' '}
                     <span class="finding__part">
                       <GenrankDeepLink
                         href={genrankCategoryUrl(site, finding.categoryKey)}

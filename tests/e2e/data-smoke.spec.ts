@@ -287,7 +287,7 @@ test.describe('real-data smoke', () => {
     }
     const block = page.locator('[data-block="finding"]');
     await expect(block.locator('[data-finding-sentence]')).toHaveText(finding.sentence);
-    await expect(block).toContainText(finding.partSentence);
+    if (finding.partSentence !== null) await expect(block).toContainText(finding.partSentence);
     await expect(block).toContainText(editionLabelFor(audit.week));
     await expect(block).toContainText(DERIVED_SOURCE);
     await expect(block.locator('a.gr[data-deep-link="category"]')).toHaveAttribute(

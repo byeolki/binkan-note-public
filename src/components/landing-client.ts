@@ -12,6 +12,7 @@ import {
   openStorage,
   readWatches,
   removeWatch,
+  watchReason,
   watchRows,
   type StorageLike,
   type WatchData,
@@ -88,7 +89,10 @@ function selectChip(chip: HTMLAnchorElement, chips: readonly HTMLAnchorElement[]
   if (status !== null) status.textContent = chip.dataset['chipSaid'] ?? '';
 }
 
-/** Kept in step with CHIP_HASH_PREFIX in landing-result.ts, which this browser module cannot import. */
+/*
+ * Kept in step with CHIP_HASH_PREFIX in landing-result.ts. Importing it would pull that module and
+ * its data helpers into the browser bundle for one string.
+ */
 const CHIP_HASH = /^#c=([\w-]+)$/u;
 
 function mountChips(): void {
@@ -125,6 +129,11 @@ function said(button: HTMLElement, text: string): void {
   if (line != null) line.textContent = text;
 }
 
+function showWatchReason(button: HTMLButtonElement, data: WatchData, isOn: boolean): void {
+  const why = button.closest('[data-block="actions"]')?.querySelector('[data-watch-why]');
+  if (why != null) why.textContent = watchReason(data.nextEdition, isOn);
+}
+
 function showWatchState(button: HTMLButtonElement, isOn: boolean): void {
   // aria-pressed alone carries the state; changing the text too would announce it twice.
   button.setAttribute('aria-pressed', String(isOn));
@@ -134,7 +143,9 @@ function mountWatch(data: WatchData): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-watch-button]')) {
     const slug = button.dataset['slug'];
     if (slug === undefined) continue;
-    showWatchState(button, isWatching(storage(), slug));
+    const isOn = isWatching(storage(), slug);
+    showWatchState(button, isOn);
+    if (isOn) showWatchReason(button, data, true);
     button.addEventListener('click', () => {
       const wasOn = button.getAttribute('aria-pressed') === 'true';
       const stored = wasOn
@@ -145,13 +156,9 @@ function mountWatch(data: WatchData): void {
         return;
       }
       showWatchState(button, !wasOn);
-      said(
-        button,
-        wasOn
-          ? '지켜보기를 그만뒀어요.'
-          : `지켜보는 중이에요. ${shortDate(data.nextEdition)} 새 에디션에서 바뀌면 첫 화면에 알려 줘요. 이 기기에만 저장돼요.`,
-      );
-      renderStrip(data);
+      // The strip waits for the next visit: drawn now above the finding, it would push the pressed
+      // button out of the screen, so the line under the button carries the confirmation.
+      showWatchReason(button, data, !wasOn);
     });
   }
 }

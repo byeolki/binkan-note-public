@@ -189,7 +189,7 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
           `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
           `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`,
         ]
-      : [finding.sentence, finding.partSentence];
+      : [finding.sentence, ...(finding.partSentence === null ? [] : [finding.partSentence])];
   return {
     ...meta('/', `${LANDING_DEFINITION} ${leads.join(' ')} ${DERIVED_SUFFIX}`, {
       kicker: LANDING_KICKER,

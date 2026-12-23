@@ -146,7 +146,7 @@ export function pairExcerpt(label: QuestionLabel, pair: CopiedPair): PairExcerpt
  * question page is stated apart, on toggleEffect's basis: answers struck whole, then sentences in
  * the other answers, so the two numbers never count one sentence twice.
  */
-export const SWITCH_OFF_LINE = '켜면 이 문장에 줄을 그어요.';
+export const SWITCH_OFF_LINE = '켜면 답변 속에서도 이 문장에 줄을 그어요.';
 export const SWITCH_ON_LINE = '켰어요. 이 문장에 줄을 그었어요.';
 
 /**

@@ -3,7 +3,7 @@
  * unit test reproduces every number. The finding names the purchase category with the highest
  * share of answers citing a disclosed page, then attaches a count only this site makes: answer
  * sentences almost the same as a sentence on a disclosed page, or, when the category has no such
- * pair, cited pages that are the recommended brand's own.
+ * pair, cited pages that are the recommended brand's own (left out when that count is zero).
  */
 import type { Count, SiteAudit } from '@contracts/types.ts';
 import { floorCount } from './label-copy.ts';
@@ -11,15 +11,18 @@ import { disclosedSentenceCount } from './landing-result.ts';
 
 /** The first screen's one-line result definition, the landing h1. */
 export const LANDING_HED =
-  'AI가 추천한 두 브랜드, 협찬·제휴 글과 자기 페이지를 빼면 남는 인용 페이지를 보세요';
+  'AI가 추천한 두 브랜드, 협찬·제휴 표시가 있는 글과 자기 페이지를 빼면 남는 인용 페이지를 보세요';
 
-/** Who opens the site and when, with the rest of the result definition. */
+/** The key term of the h1 and the finding, which must not break at its middle dot. */
+export const LANDING_HED_TERM = '협찬·제휴';
+
+/** Who opens the site and when; the h1 already says what they see. */
 export const LANDING_SUB =
-  '내일 매트리스를 결제할 사람이 오늘 밤, 둘 중 하나를 고르기 직전에 각 브랜드 이름이 남는 인용 페이지가 몇 곳이고 어디인지 보는 곳이에요';
+  '내일 매트리스를 결제할 사람이 오늘 밤, 두 브랜드 중 하나를 고르기 직전에 보는 곳이에요';
 
 /** The landing's page title, before the site name. */
 export const LANDING_TITLE =
-  'AI가 추천한 두 브랜드, 협찬·제휴 글과 자기 페이지를 빼면 남는 인용 페이지';
+  'AI가 추천한 두 브랜드, 협찬·제휴 표시가 있는 글과 자기 페이지를 빼면 남는 인용 페이지';
 
 /** The whole definition in one sentence, for the landing description. */
 export const LANDING_DEFINITION =
@@ -37,8 +40,8 @@ export interface LandingFinding {
   part: FindingPart;
   /** The finding, one sentence. */
   sentence: string;
-  /** The attached count, one sentence. */
-  partSentence: string;
+  /** The attached count, one sentence; null when it would be a zero of a lower bound. */
+  partSentence: string | null;
 }
 
 function findingPart(
@@ -57,10 +60,12 @@ function findingPart(
   };
 }
 
-function partSentence(part: FindingPart): string {
+function partSentence(part: FindingPart): string | null {
   if (part.kind === 'disclosed_sentences') {
     return `그 답변들의 문장 ${floorCount(part.sentences, '개')}는 표시가 있는 페이지의 문장과 거의 같아요.`;
   }
+  // Brand-side pages are a lower bound, so "0곳" would state an absence the matcher cannot know.
+  if (part.pages === 0) return null;
   return `답변들이 인용한 페이지 ${String(part.pagesCited)}곳 중 ${floorCount(part.pages, '곳')}은 추천된 브랜드 쪽 페이지예요.`;
 }
 
@@ -86,7 +91,7 @@ export function landingFinding(
     nameKo: top.nameKo,
     answers: top.count,
     part,
-    sentence: `인용이 있는 ${top.nameKo} AI 답변 ${String(top.count.n)}개 중 ${floorCount(top.count.k, '개')}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
+    sentence: `인용이 있는 ${top.nameKo} 답변 ${String(top.count.n)}개 중 ${floorCount(top.count.k, '개')}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
     partSentence: partSentence(part),
   };
 }

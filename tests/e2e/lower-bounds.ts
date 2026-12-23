@@ -134,7 +134,7 @@ function addHeadline(floors: PageFloors, audit: SiteAudit): void {
     addNumber(floors, '개', finding.answers.k);
     if (finding.part.kind === 'disclosed_sentences')
       addNumber(floors, '개', finding.part.sentences);
-    else addNumber(floors, '곳', finding.part.pages);
+    else if (finding.part.pages > 0) addNumber(floors, '곳', finding.part.pages);
   }
   addNumber(floors, '개', headline.answersCitingDisclosed.k);
   for (const entry of headline.byCategory) addNumber(floors, '개', entry.count.k);
@@ -390,18 +390,16 @@ export function questionRowSlugs(html: string): string[] {
 }
 
 /*
- * The landing's two-brand line holds only no-label counts (M), which are never floors: its links
- * must not carry '최소', and the line is then left out of the floor check, where an M equal to a
- * floor of the page would read as a bare floor.
+ * The landing's two-brand row holds only no-label counts (M), which are never floors: its links
+ * must not carry '최소', and the row is then left out of the floor check, where an M equal to a
+ * floor of the page would read as a bare floor. The block holds paragraphs only, no nested div.
  */
-const LEAD_BRANDS = /<p\b[^>]*\bdata-lead-brands\b[^>]*>[\s\S]*?<\/p>/g;
+const LEAD_BRANDS = /<div\b[^>]*\bdata-lead-brands\b[^>]*>[\s\S]*?<\/div>/g;
 
 function checkLeadBrands(html: string, hits: string[]): string {
-  return html.replace(LEAD_BRANDS, (line) => {
-    for (const item of line.matchAll(
-      /<span\b[^>]*\bdata-lead-brand-item\b[^>]*>([\s\S]*?)<\/span>/g,
-    )) {
-      const text = cellText(item[1] ?? '');
+  return html.replace(LEAD_BRANDS, (block) => {
+    for (const link of block.matchAll(/<a\b[^>]*\bdata-lead-brand\b[^>]*>([\s\S]*?)<\/a>/g)) {
+      const text = cellText(link[1] ?? '');
       if (/최소|적어도/u.test(text))
         hits.push(`no-label count written as a lower bound: [${text}]`);
     }

@@ -47,6 +47,7 @@ import {
   watchRows,
   type StorageLike,
   type WatchData,
+  watchReason,
 } from '../../src/components/watch.ts';
 
 const audit: SiteAudit = SITE_AUDIT_FIXTURE;
@@ -418,7 +419,7 @@ describe('landing result', () => {
   });
 
   it('says the landing switch strikes the one sentence it shows', () => {
-    expect(SWITCH_OFF_LINE).toContain('이 문장에 줄을 그어요');
+    expect(SWITCH_OFF_LINE).toContain('답변 속에서도 이 문장에 줄을 그어요');
     expect(SWITCH_ON_LINE).toContain('이 문장에 줄을 그었어요');
   });
 
@@ -478,5 +479,16 @@ describe('landing result', () => {
       (q) => !audit.changedQuestions.some((c) => c.questionSlug === q.questionSlug),
     );
     if (unchanged !== undefined) expect(watchChangeText(audit, unchanged)).toBeNull();
+  });
+});
+
+describe('watchReason', () => {
+  it('says what watching does before a press and confirms in the same place after it', () => {
+    expect(watchReason('2026-12-27', false)).toBe(
+      '지켜보면 12월 27일 에디션에서 바뀔 때 알려 줘요',
+    );
+    expect(watchReason('2026-12-27', true)).toBe(
+      '지켜보는 중 · 12월 27일 에디션에서 바뀌면 첫 화면 맨 위에 알려 줘요 · 이 기기에만 저장',
+    );
   });
 });

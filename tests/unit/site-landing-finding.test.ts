@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
-import { leadBrands } from '../../src/components/landing-brands.ts';
+import {
+  LEAD_BRANDS_CAUTION,
+  LEAD_BRANDS_LABEL,
+  leadBrands,
+} from '../../src/components/landing-brands.ts';
 import {
   LANDING_DEFINITION,
   LANDING_HED,
+  LANDING_HED_TERM,
   LANDING_SUB,
   LANDING_TITLE,
   landingFinding,
@@ -40,7 +45,7 @@ describe('landingFinding', () => {
       true,
     );
     expect(finding.sentence).toBe(
-      `인용이 있는 ${finding.nameKo} AI 답변 ${String(finding.answers.n)}개 중 최소 ${String(finding.answers.k)}개가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
+      `인용이 있는 ${finding.nameKo} 답변 ${String(finding.answers.n)}개 중 최소 ${String(finding.answers.k)}개가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
     );
     expect(finding.part.kind).toBe('disclosed_sentences');
     if (finding.part.kind !== 'disclosed_sentences') return;
@@ -61,10 +66,25 @@ describe('landingFinding', () => {
       pages: brandSide,
       pagesCited: category?.pagesCited,
     });
-    const pages = brandSide === 0 ? '0곳' : `최소 ${String(brandSide)}곳`;
     expect(finding.partSentence).toBe(
-      `답변들이 인용한 페이지 ${String(category?.pagesCited)}곳 중 ${pages}은 추천된 브랜드 쪽 페이지예요.`,
+      brandSide === 0
+        ? null
+        : `답변들이 인용한 페이지 ${String(category?.pagesCited)}곳 중 최소 ${String(brandSide)}곳은 추천된 브랜드 쪽 페이지예요.`,
     );
+  });
+
+  it('omits the brand side part rather than writing a zero of a lower bound', () => {
+    const edge = withoutDisclosedPairs(audit);
+    for (const category of edge.categories) {
+      category.rows = category.rows.map((row) =>
+        row.labelClass === 'brand_side' ? { ...row, pages: 0 } : row,
+      );
+    }
+    const finding = landingFinding(edge);
+    if (finding === undefined) throw new Error('the edge case still has a category to name');
+    expect(finding.part).toMatchObject({ kind: 'brand_side', pages: 0 });
+    expect(finding.partSentence).toBeNull();
+    expect(finding.sentence).toContain('최소');
   });
 
   it('never names a category outside the purchase ones, and is absent when none qualifies', () => {
@@ -104,6 +124,14 @@ describe('landing copy', () => {
     expect(LANDING_DEFINITION).toContain('몇 곳이고 어디인지');
     expect(LANDING_SUB).toMatch(/^내일 매트리스를 결제할 사람이 오늘 밤/);
   });
+
+  it('says the removed pages are the ones with a disclosure found, as the count does', () => {
+    for (const text of [LANDING_HED, LANDING_TITLE]) {
+      expect(text).toContain(`${LANDING_HED_TERM} 표시가 있는 글`);
+    }
+    expect(LANDING_HED.split(LANDING_HED_TERM)).toHaveLength(2);
+    expect(LANDING_HED).toContain(LEAD_BRANDS_LABEL);
+  });
 });
 
 describe('leadBrands', () => {
@@ -117,15 +145,18 @@ describe('leadBrands', () => {
       const lines = brandLines(label, () => null);
       const shown = defaultBrands(lines).shown;
       expect(line.brands.map((brand) => brand.name)).toEqual(shown.map((brand) => brand.name));
-      expect(line.leadHead.endsWith(' ')).toBe(true);
-      expect(`${line.leadHead}${line.brands[0]?.before ?? ''}`).toBe(line.lead);
+      expect(line.label).toBe(LEAD_BRANDS_LABEL);
+      expect(line.caution).toBe(LEAD_BRANDS_CAUTION);
       for (const [index, brand] of line.brands.entries()) {
         const row = shown[index];
         if (row === undefined) throw new Error('one row per brand');
         expect(brand.noTextLabel).toBe(row.counts.noTextLabel);
-        expect(brand.count).not.toContain('최소');
-        expect(brand.text).toBe(`${brand.name}\u00a0${brand.count}`);
-        expect(brand.before).toBe(index === 0 ? line.lead.slice(line.leadHead.length) : '·');
+        if (row.counts.named > 0) {
+          expect(brand.count).toBe(`${String(row.counts.noTextLabel)}곳`);
+          expect(brand.note).toBeNull();
+        } else {
+          expect(brand.count).toBeNull();
+        }
         const [path, hash = ''] = brand.href.split('#');
         expect(path).toBe(`/q/${label.questionSlug}/`);
         const picked = pickedFromHash(
@@ -147,7 +178,34 @@ describe('leadBrands', () => {
       counts: { ...brand.counts, named: 0, disclosed: 0, own: 0, otherBrand: 0, noTextLabel: 0 },
     }));
     const line = leadBrands(zeroed);
-    expect(line?.brands.every((brand) => brand.count === '이름이 나온 곳 못 찾음')).toBe(true);
+    for (const brand of line?.brands ?? []) {
+      expect(brand.count).toBeNull();
+      expect(brand.note).toBe(
+        brand.notRead > 0
+          ? `읽은 곳엔 이름 없음 · 못 읽은 곳 ${String(brand.notRead)}`
+          : '이름 나온 곳 없음',
+      );
+    }
+  });
+
+  it('says the pages were not read when a brand has unread pages and no named one', () => {
+    const label = labels[0];
+    if (label === undefined) throw new Error('fixture has a question with brands');
+    const unread: QuestionLabel = structuredClone(label);
+    unread.brandSupport = unread.brandSupport.map((brand) => ({
+      ...brand,
+      counts: {
+        ...brand.counts,
+        named: 0,
+        disclosed: 0,
+        own: 0,
+        otherBrand: 0,
+        noTextLabel: 0,
+        notRead: 3,
+      },
+    }));
+    const notes = leadBrands(unread)?.brands.map((brand) => brand.note);
+    expect(notes?.every((note) => note === '읽은 곳엔 이름 없음 · 못 읽은 곳 3')).toBe(true);
   });
 
   it('is absent for a question whose answers name no brand', () => {
@@ -161,7 +219,7 @@ describe('leadBrands', () => {
     if (label === undefined) return;
     const tied: QuestionLabel = structuredClone(label);
     tied.brandSupport = tied.brandSupport.map((brand) => ({ ...brand, namedBy: ['chatgpt'] }));
-    expect(leadBrands(tied)?.lead).toContain('가장 많이 말한 브랜드 가운데 두 곳');
+    expect(leadBrands(tied)?.which).toContain('가장 많이 말한 브랜드 가운데 두 곳');
   });
 });
 

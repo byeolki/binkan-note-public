@@ -17,8 +17,11 @@ export const SELF_MARK = '자체 표시';
 export const MINIMUM = '최소';
 /** Marks a table column whose counts are lower bounds, in its head and in the note above it. */
 export const FLOOR_COLUMN = `(${MINIMUM})`;
-/** What the two count columns of a question table hold; every question table carries it. */
-export const QUESTION_TABLE_NOTE = `‘답변’은 인용이 있는 답변 가운데 협찬·제휴 표시가 있는 페이지를 인용한 답변의 수${FLOOR_COLUMN}이고, ‘거의 같은 문장’은 쌍의 수${FLOOR_COLUMN}이며 쌍이 없으면 비워 둬요.`;
+/**
+ * What the two count columns of a question table hold; every question table carries it. A word
+ * joiner keeps each particle on the line of its closing quote.
+ */
+export const QUESTION_TABLE_NOTE = `‘답변’\u2060은 인용이 있는 답변 가운데 협찬·제휴 표시가 있는 페이지를 인용한 답변의 수${FLOOR_COLUMN}이고, ‘거의 같은 문장’\u2060은 쌍의 수${FLOOR_COLUMN}이며 쌍이 없으면 비워 둬요.`;
 export const IMAGE_LIMIT = '이미지는 읽지 않아서, 표시 수는 최소예요.';
 export const ABOUT_LINK = '계산 방법';
 export const INDEX_LINK = '질문 목록';

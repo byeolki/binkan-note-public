@@ -1,8 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DerivedSite, SiteAudit } from '../../src/contracts/types.ts';
+import { LEAD_BRANDS_CAUTION } from '../../src/components/landing-brands.ts';
+import { landingChips } from '../../src/components/landing-result.ts';
+import { buildSite } from './astro-build.ts';
 import { buildPrintsEditionBanner } from './edition-notice.ts';
+import { serveFrom } from './serve-dir.ts';
 
 /*
  * The landing's first screen on the fixture build: the question search in each of its states (the
@@ -17,6 +23,7 @@ const PROJECT = 'mobile-390';
 const INDEX = '**/search-index.json';
 const MIN_TARGET_PX = 44;
 const SLOW_RESPONSE_MS = 4500;
+const LONG_VARIANT_TIMEOUT_MS = 180_000;
 const firstWord = (audit.questions[0]?.questionText ?? '').split(' ')[0] ?? '';
 
 async function newPage(
@@ -221,13 +228,20 @@ test.describe('first-screen result', () => {
     await context.close();
   });
 
-  test('the return reason is beside the watch button before any press', async ({ browser }) => {
+  test('the return reason is under the watch button before any press, and names only the date without scripts', async ({
+    browser,
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-result]:visible [data-watch-why]')).toHaveText(
+      /^지켜보면 \d{1,2}월 \d{1,2}일 에디션에서 바뀔 때 알려 줘요$/,
+      { useInnerText: true },
+    );
     const off = await newPage(browser, { javaScriptEnabled: false });
     await off.page.goto('/');
     const why = off.page.locator('[data-result]:visible [data-watch-why]');
-    await expect(why).toHaveText(
-      /^다음 에디션 \d{1,2}월 \d{1,2}일 · 지켜보면 수가 바뀔 때 첫 화면 맨 위에 알려 줘요$/,
-    );
+    await expect(why).toBeVisible();
+    expect(await why.innerText()).toMatch(/^다음 에디션 \d{1,2}월 \d{1,2}일$/);
     await off.close();
   });
 
@@ -240,6 +254,9 @@ test.describe('first-screen result', () => {
     for (const item of await page.locator('[data-result]:visible [data-lead-brand-item]').all()) {
       expect(await item.innerText()).not.toContain('최소');
     }
+    await expect(page.locator('[data-result]:visible [data-lead-caution]')).toHaveText(
+      LEAD_BRANDS_CAUTION,
+    );
     await links.first().click();
     await expect(page).toHaveURL((url) => `${url.pathname}${url.hash}` === href);
     const picked = page.locator('[data-brand-chip][aria-pressed="true"]');
@@ -248,78 +265,200 @@ test.describe('first-screen result', () => {
 });
 
 /*
- * The 390x844 first screen holds, without scrolling: the header, the h1 in at most three lines, the
- * who/when line, the finding, the chips, the result question with its count line, the struck
- * sentence with its page's disclosure line, and the action row with the watch reason. A late
- * edition notice above the page is taken out of the sum, since it appears only on a late build.
+ * The 390x844 first screen holds, without scrolling, for every chip: the header, the h1 in at most
+ * three lines, the who/when line, the finding, the chips, the result question with its count row,
+ * the two-brand row with its caution, the struck sentence with its page's disclosure line, the
+ * primary action and the watch button, and the watch reason under them. A late edition notice
+ * and the fixture build's sample-data bar above the page are taken out of the sum, since neither
+ * appears on an on-time real build. The question,
+ * the struck sentence and its caption are clamped on phones and long brand names are cut inside
+ * their links, so the budget holds for any data; the long-text variant proves it with the longest
+ * texts.
  */
-test.describe('first screen budget @data-smoke', () => {
-  test('every named block ends at or above 844px at 390x844', async ({ browser }, testInfo) => {
+interface ScreenBlock {
+  name: string;
+  isRequired: boolean;
+  bottom: number | null;
+}
+
+/** Block bottoms of the shown result's first screen, in the page's own coordinates. */
+function firstScreenBlocks(): { h1Lines: number; blocks: ScreenBlock[] } {
+  const isShown = (el: Element | null): el is HTMLElement =>
+    el instanceof HTMLElement && el.getClientRects().length > 0;
+  const notices = [
+    ...document.querySelectorAll(
+      '[data-edition-age], [data-testid="stale-banner"], [data-testid="overdue-banner"], [data-testid="sample-banner"]',
+    ),
+  ].filter(isShown);
+  const offset = notices.reduce((sum, el) => sum + el.getBoundingClientRect().height, 0);
+  const result = document.querySelector('[data-result]:not([hidden])');
+  const inResult = (selector: string): Element | null => result?.querySelector(selector) ?? null;
+  const parts: [string, Element | null, boolean][] = [
+    ['header', document.querySelector('.site-header'), true],
+    ['h1', document.querySelector('[data-block="h1"] h1'), true],
+    ['who/when', document.querySelector('[data-block="sub"]'), true],
+    ['finding', document.querySelector('[data-block="finding"]'), true],
+    ['chips', document.querySelector('[data-block="chips"]'), true],
+    ['result question and count', inResult('[data-block="count"]'), true],
+    ['two brands', inResult('[data-block="brands"]'), inResult('[data-lead-brands]') !== null],
+    ['struck sentence', inResult('[data-block="scene"]'), inResult('[data-scene]') !== null],
+    ['action buttons', inResult('[data-todo-link]'), true],
+    ['watch button', inResult('[data-watch-button]'), true],
+    ['watch reason', inResult('[data-watch-why]'), true],
+  ];
+  const h1 = document.querySelector('[data-block="h1"] h1');
+  return {
+    h1Lines:
+      h1 === null
+        ? 0
+        : Math.round(
+            h1.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(h1).lineHeight),
+          ),
+    blocks: parts.map(([name, el, isRequired]) => ({
+      name,
+      isRequired,
+      bottom: isShown(el)
+        ? Math.round((el.getBoundingClientRect().bottom - offset) * 10) / 10
+        : null,
+    })),
+  };
+}
+
+type ChipScreen = { chip: string } & ReturnType<typeof firstScreenBlocks>;
+
+/** Opens `url` at 390x844 and measures the first screen once per chip. */
+async function measureEveryChip(page: Page, url: string): Promise<ChipScreen[]> {
+  await page.goto(url);
+  await page.evaluate(() => document.fonts.ready);
+  const screens: ChipScreen[] = [];
+  for (const chip of await page.locator('[data-chip]').all()) {
+    await chip.click();
+    const key = (await chip.getAttribute('data-chip')) ?? '';
+    screens.push({ chip: key, ...(await page.evaluate(firstScreenBlocks)) });
+  }
+  return screens;
+}
+
+function expectWithinBudget(screens: readonly ChipScreen[]): void {
+  expect(screens.length).toBeGreaterThan(0);
+  for (const screen of screens) {
+    expect(screen.h1Lines, `${screen.chip} h1 lines`).toBeLessThanOrEqual(3);
+    for (const block of screen.blocks) {
+      const name = `${screen.chip} ${block.name}`;
+      if (block.isRequired) expect(block.bottom, `${name} is shown`).not.toBeNull();
+      if (block.bottom !== null) expect(block.bottom, name).toBeLessThanOrEqual(PHONE.height);
+    }
+  }
+}
+
+const LONG_QUESTION =
+  '자취방에 둘 저렴하고 허리에 좋은 슈퍼싱글 매트리스 브랜드를 가격대별로 추천해 줘';
+const LONG_SENTENCE =
+  '하이브리드 스프링 매트리스는 포켓 스프링 위에 메모리폼과 라텍스를 겹겹이 쌓아 체압을 고르게 나누고, 허리와 어깨가 닿는 부분의 밀도를 다르게 만들어 옆으로 누워 자는 사람도 편안하며, 통기성이 좋아 여름에도 덥지 않고 가격 대비 내구성이 뛰어나 자취생에게 가장 많이 추천되는 제품입니다.';
+const LONG_DOMAIN = 'very-long-review-subdomain.example-blog-platform.co.kr';
+const LONG_BRAND = '그리팅 (Greating - 현대이지웰/현대백화점) 프리미엄 하이브리드 스프링 매트리스';
+const LONG_BRAND_UNBROKEN = '슬립랩하이브리드스프링매트리스공방본점직영온라인스토어';
+// The longest name among the purchase categories the finding can name.
+const LONG_CATEGORY = '여행사 및 예약 플랫폼';
+
+/** The fixture with every chip's first-screen text at its longest. */
+function withLongFirstScreen(source: DerivedSite): DerivedSite {
+  const sourceAudit = source.audit ?? SITE_AUDIT_FIXTURE;
+  const chipSlugs = new Set(landingChips(sourceAudit).map((chip) => chip.question.questionSlug));
+  const questions = sourceAudit.questions.map((label) =>
+    !chipSlugs.has(label.questionSlug)
+      ? label
+      : {
+          ...label,
+          questionText: LONG_QUESTION,
+          // The contract ties the copy item to the question text.
+          beforePaying: label.beforePaying.map((item) =>
+            item.kind === 'copy_question' ? { ...item, text: LONG_QUESTION } : item,
+          ),
+          answers: label.answers.map((answer) => ({
+            ...answer,
+            sentences: answer.sentences.map((sentence) =>
+              sentence.pairIds.length === 0 ? sentence : { ...sentence, text: LONG_SENTENCE },
+            ),
+          })),
+          sources: label.sources.map((item) => ({ ...item, domain: LONG_DOMAIN })),
+          brandSupport: label.brandSupport.map((brand, index) => ({
+            ...brand,
+            nameKo: index % 2 === 0 ? LONG_BRAND : LONG_BRAND_UNBROKEN,
+          })),
+        },
+  );
+  const byCategory = sourceAudit.headline.byCategory.map((entry) =>
+    entry.purchase ? { ...entry, nameKo: LONG_CATEGORY } : entry,
+  );
+  const { leadPair } = sourceAudit.headline;
+  const lead =
+    leadPair !== null && chipSlugs.has(leadPair.questionSlug)
+      ? { ...leadPair, questionText: LONG_QUESTION }
+      : leadPair;
+  return {
+    ...source,
+    audit: {
+      ...sourceAudit,
+      questions,
+      headline: { ...sourceAudit.headline, byCategory, leadPair: lead },
+    },
+  };
+}
+
+test.describe('first screen budget', () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+  });
+
+  test('every named block of every chip ends at or above 844px at 390x844', async ({ browser }) => {
+    const { page, close } = await newPage(browser);
+    expectWithinBudget(await measureEveryChip(page, '/'));
+    await close();
+  });
+
+  test('the budget holds with the longest texts in every variable part', async ({ browser }) => {
+    test.setTimeout(LONG_VARIANT_TIMEOUT_MS);
+    const dir = mkdtempSync(join(tmpdir(), 'bn-long-first-screen-'));
+    try {
+      const siteJson = join(dir, 'site.json');
+      writeFileSync(siteJson, JSON.stringify(withLongFirstScreen(site)));
+      const outDir = join(dir, 'dist');
+      buildSite(siteJson, outDir);
+      const { page, close } = await newPage(browser);
+      await serveFrom(page, outDir);
+      const screens = await measureEveryChip(page, 'http://long-first-screen.test/');
+      await expect(page.locator('[data-finding-sentence]')).toContainText(LONG_CATEGORY);
+      await expect(page.locator('[data-result]:visible .result__q-text')).toHaveText(LONG_QUESTION);
+      expectWithinBudget(screens);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+/*
+ * The same measurement on the deployed data, logged and never asserted: the weekly refresh runs
+ * the smoke tests before it deploys, and one edition's longer text must not hold the site back on
+ * the previous edition. The hard check runs on the fixture and the long-text variant above.
+ */
+test.describe('first screen measurement @data-smoke', () => {
+  test('logs every block bottom of every chip at 390x844', async ({ browser }, testInfo) => {
     test.skip(testInfo.project.name !== PROJECT, 'phone only');
     const { page, close } = await newPage(browser);
-    await page.goto('/');
-    await page.evaluate(() => document.fonts.ready);
-    const measured = await page.evaluate(() => {
-      const visible = (el: Element | null): el is HTMLElement =>
-        el instanceof HTMLElement && el.getClientRects().length > 0;
-      const notices = [
-        ...document.querySelectorAll(
-          '[data-edition-age], [data-testid="stale-banner"], [data-testid="overdue-banner"]',
-        ),
-      ].filter(visible);
-      const offset = notices.reduce((sum, el) => sum + el.getBoundingClientRect().height, 0);
-      const result = document.querySelector('[data-result]:not([hidden])');
-      const blocks: [string, Element | null][] = [
-        ['header', document.querySelector('.site-header')],
-        ['h1', document.querySelector('[data-block="h1"] h1')],
-        ['who/when', document.querySelector('[data-block="sub"]')],
-        ['finding', document.querySelector('[data-block="finding"]')],
-        ['chips', document.querySelector('[data-block="chips"]')],
-        ['result question and count', result?.querySelector('[data-block="count"]') ?? null],
-        ['two brands', result?.querySelector('[data-block="brands"]') ?? null],
-        ['struck sentence', result?.querySelector('[data-block="scene"]') ?? null],
-        ['action buttons', result?.querySelector('[data-todo-link]') ?? null],
-        ['watch and reason', result?.querySelector('[data-block="watch"]') ?? null],
-      ];
-      const h1 = document.querySelector('[data-block="h1"] h1');
-      const h1Lines =
-        h1 === null
-          ? 0
-          : Math.round(
-              h1.getBoundingClientRect().height /
-                Number.parseFloat(getComputedStyle(h1).lineHeight),
-            );
-      return {
-        offset,
-        h1Lines,
-        bottoms: blocks.map(([name, el]) => ({
-          name,
-          present: visible(el),
-          bottom: visible(el)
-            ? Math.round((el.getBoundingClientRect().bottom - offset) * 10) / 10
-            : null,
-        })),
-      };
-    });
-    testInfo.annotations.push({
-      type: 'first-screen-390x844',
-      description: JSON.stringify(measured),
-    });
-    console.log(`first-screen-390x844 ${JSON.stringify(measured)}`);
-    expect(measured.h1Lines).toBeLessThanOrEqual(3);
-    for (const name of [
-      'header',
-      'h1',
-      'who/when',
-      'finding',
-      'chips',
-      'result question and count',
-    ]) {
-      expect(measured.bottoms.find((block) => block.name === name)?.present, name).toBe(true);
-    }
-    for (const block of measured.bottoms) {
-      if (block.bottom !== null) expect(block.bottom, block.name).toBeLessThanOrEqual(844);
-    }
+    const screens = await measureEveryChip(page, '/');
+    const worst = Math.max(
+      ...screens.flatMap((screen) => screen.blocks.map((block) => block.bottom ?? 0)),
+    );
+    const report = JSON.stringify({ worst, budget: PHONE.height, screens });
+    testInfo.annotations.push({ type: 'first-screen-390x844', description: report });
+    console.log(`first-screen-390x844 ${report}`);
     await close();
   });
 });
@@ -333,14 +472,25 @@ test.describe('watching a question', () => {
     const requests: string[] = [];
     page.on('request', (request) => requests.push(request.url()));
     const button = page.locator('[data-result]:visible [data-watch-button]');
+    // Page coordinates, since the click itself may scroll the button into view.
+    const pageTop = (): Promise<number> =>
+      button.evaluate((node) => node.getBoundingClientRect().top + window.scrollY);
+    const before = await pageTop();
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-watch-strip]')).toBeVisible();
+    // The press confirms in the line under the button and leaves the button where it was.
+    const why = page.locator('[data-result]:visible [data-watch-why]');
+    await expect(why).toHaveText(
+      /^지켜보는 중 · \d{1,2}월 \d{1,2}일 에디션에서 바뀌면 첫 화면 맨 위에/,
+    );
+    await expect(page.locator('[data-watch-strip]')).toBeHidden();
+    expect(await pageTop()).toBe(before);
     await page.waitForTimeout(300);
     expect(requests).toEqual([]);
 
     await page.reload();
     await expect(page.locator('[data-watch-strip] .watch__row')).toHaveCount(1);
+    await expect(why).toHaveText(/^지켜보는 중 · /);
     const slug = await button.getAttribute('data-slug');
     await expect(page.locator('[data-watch-strip] a')).toHaveAttribute('href', `/q/${slug ?? ''}/`);
 
@@ -426,6 +576,7 @@ test.describe('deep links and phone widths', () => {
           'main .change summary',
           'main .qindex__g .gr',
           'main .watch__row a',
+          'main .result__brands a',
         ].join(', ');
         return [...document.querySelectorAll<HTMLElement>(selector)]
           .filter((node) => node.offsetParent !== null)
