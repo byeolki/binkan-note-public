@@ -1454,9 +1454,11 @@ button {
   letter-spacing: -0.02em;
 }
 
+/* Clipped sideways only, to hide the separator a wrapped line starts with; clipping up and down
+   would also cut the 44px hit area of the deep link on its last line. */
 .meta {
   margin-top: var(--spacing-1);
-  overflow: hidden;
+  overflow-x: clip;
   font-weight: 500;
 }
 
@@ -1731,9 +1733,8 @@ button {
 }
 
 @media (width >= 60em) {
-  /* A mouse needs no 44px target: on wide screens the button is 13.33px text with 11.11px padding. */
+  /* Wide screens can be touch screens too, so the button keeps its 44px height with less padding. */
   .toggle {
-    min-height: 0;
     padding: var(--spacing-1) var(--spacing0);
   }
 }
@@ -2266,6 +2267,9 @@ a.srow__title:hover {
   top: -100px;
   left: var(--spacing0);
   z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: var(--spacing-1) var(--spacing0);
   background: #fff;
   color: var(--gray-90);
@@ -4694,8 +4698,9 @@ html.js [data-noscript-only] {
 }
 
 /* ---- phone type and targets ----
-   Terms are not smaller than their definitions and prose is 16px. Small inline links get a hit
-   area of 44px from a pseudo element, so the line and its neighbours do not move. */
+   Terms are not smaller than their definitions and prose is 16px. Small links get a hit area at
+   least 44px high from a pseudo element centred on the link, so the line and its neighbours do not
+   move; a link taller than that keeps its own height. */
 @media (width < 60em) {
   .method dt,
   .limits__list li {
@@ -4704,20 +4709,74 @@ html.js [data-noscript-only] {
 
   .crumbs a,
   .pm__ref,
-  .period__name a {
+  .period__name a,
+  .gr,
+  .brand__name > a,
+  .result__q > a:first-child,
+  .result__sum a,
+  .site-footer__routes summary {
     position: relative;
   }
 
   .crumbs a::after,
   .pm__ref::after,
-  .period__name a::after {
+  .period__name a::after,
+  .gr::after,
+  .brand__name > a::after,
+  .result__sum a::after,
+  .site-footer__routes summary::after {
     position: absolute;
-    inset: -13px -6px;
+    top: 50%;
+    right: -6px;
+    left: -6px;
+    height: max(100%, 44px);
+    translate: 0 -50%;
     content: '';
   }
 
-  .toc a {
+  /* The deep link already sits on its own row on phones, so the question link can be a block: a
+     wrapped question is then one target as wide as the row. */
+  .result__q > a:first-child {
     display: block;
+  }
+
+  /* A heading link with its deep link on the row below grows its hit area upwards only, so the
+     two areas do not overlap. */
+  .result__q > a:first-child::after,
+  .period__name a::after {
+    position: absolute;
+    right: -6px;
+    bottom: 0;
+    left: -6px;
+    height: max(100%, 44px);
+    content: '';
+  }
+
+  .period__name a::after {
+    top: auto;
+    translate: none;
+  }
+
+  /* A brand row's links grow downwards, over the row's own text, so a fold's toggle right above
+     the row keeps its full height. */
+  .brand__name > a::after {
+    top: 0;
+    translate: none;
+  }
+
+  /* Wrapped crumbs sit on 44px rows, so the hit areas of two rows never overlap. */
+  .crumbs {
+    row-gap: 0;
+  }
+
+  .crumbs li {
+    min-height: 44px;
+  }
+
+  .toc a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
     padding-block: 12px;
   }
 
