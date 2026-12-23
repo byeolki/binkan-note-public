@@ -1,6 +1,6 @@
 # 협찬 성분표
 
-2026년 12월 20일 에디션에서 인용이 있는 매트리스 AI 답변 48개 중 최소 25개가 협찬·제휴 표시가 있는 페이지를 인용했고, 그 답변들의 문장 최소 6개는 표시가 있는 페이지의 문장과 거의 같았습니다(자체 계산, 출처: GenRank.com 답변과 이 사이트가 읽은 인용 페이지). 협찬 성분표는 AI가 추천한 브랜드로 결제하기 직전인 사람에게, 그 답변이 인용한 페이지에서 협찬·제휴 표시를 찾은 글과 그 브랜드 자기 페이지를 빼면 브랜드마다 남는 인용 페이지가 몇 곳이고 어디인지 보여 주는 정적 사이트입니다. 저장해 둔 GenRank.com API v2 응답과 이 사이트가 인용 페이지를 직접 읽은 결과로 빌드하고, 화면을 열 때는 GenRank API를 부르지 않습니다.
+2026년 12월 20일 에디션에서 인용이 있는 매트리스 AI 답변 48개 중 최소 25개가 협찬·제휴 표시가 있는 페이지를 인용했고, 그 답변들의 문장 최소 6개는 표시가 있는 페이지의 문장과 거의 같았습니다(자체 계산, 출처: GenRank.com 답변과 이 사이트가 읽은 인용 페이지). 협찬 성분표는 내일 매트리스를 결제할 사람이 오늘 밤, AI가 추천한 브랜드 둘 가운데 하나를 고르기 직전에 여는 정적 사이트로, 그 답변이 인용한 페이지에서 협찬·제휴 표시를 찾은 글과 그 브랜드 자기 페이지를 빼면 브랜드마다 남는 인용 페이지가 몇 곳이고 어디인지 보여 줍니다. 저장해 둔 GenRank.com API v2 응답과 이 사이트가 인용 페이지를 직접 읽은 결과로 빌드하고, 화면을 열 때는 GenRank API를 부르지 않습니다.
 
 - 배포 주소: https://binkan-note.pages.dev
 - 저장소: https://github.com/byeolki/binkan-note-public
@@ -34,7 +34,7 @@ set -a; . ./.env; set +a; npm run prefetch -- --data-dir ./data && npm run pagea
 
 범위를 정할 때 한 번 쓴 조사 도구 `scripts/probe.ts`는 이 밖에 `/categories`, `/categories/{key}`, `/categories/{key}/matrix`, `/categories/{key}/citations`, `/sources`, `/methodology`, `/entities/search`도 읽었고, 수집과 화면 계산에는 쓰지 않습니다.
 
-새 에디션 확인: `.github/workflows/refresh.yml`이 월요일부터 토요일까지 매일 05:10(KST)에 'Prefetch' 단계를 돌려 `PrefetchRun.readRuns`(`src/pipeline/prefetch.ts`)가 `/runs`로 새로 끝난 에디션을 확인하고 그 주의 응답을 받아 저장하며, 원본이 바뀐 날에는 'Decide whether to publish' 단계가 다시 계산(`npm run derive`)과 빌드를 켜서, 뒤의 검사를 통과하면 가장 최근의 닫힌 주로 다시 배포합니다(예약 실행은 저장소 변수 `REFRESH_ENABLED`가 켜져 있을 때, 자세히는 [주간 갱신](#주간-갱신)).
+새 에디션 확인: `.github/workflows/refresh.yml`이 월요일부터 토요일까지 매일 05:10(KST)에 'Prefetch' 단계를 돌려 `PrefetchRun.readRuns`(`src/pipeline/prefetch.ts`)가 `/runs`로 새로 끝난 에디션을 확인하고 그 주의 응답을 받아 저장합니다. 원본이 바뀐 날에는 'Decide whether to publish' 단계가 다시 계산(`npm run derive`)과 빌드를 켜서, 뒤의 검사를 통과하면 가장 최근의 닫힌 주로 다시 배포합니다(예약 실행은 저장소 변수 `REFRESH_ENABLED`가 켜져 있을 때, 자세히는 [주간 갱신](#주간-갱신)).
 
 검색 노출: 페이지마다 제목, 설명, og:image(1200x630 PNG)를 따로 답니다. 문구는 `src/og/page-meta.ts`(`landingMeta`, `questionLabelMeta`, `categoryMeta`, `brandMeta`, `changesMeta` 등)가 만들고 `src/layouts/Base.astro`가 머리에 넣으며, 그림은 `src/pages/og/[...path].png.ts`가 빌드 때 그 화면의 성분표로 그립니다(검사: `tests/e2e/share-meta.spec.ts`).
 
@@ -70,9 +70,10 @@ set -a; . ./.env; set +a; npm run prefetch -- --data-dir ./data && npm run pagea
 
 ## 디자인
 
-- 글꼴: 명조(Noto Serif KR 900)는 사이트 이름, 화면 제목, 성분표 머리에만, 나머지는 Pretendard. 읽는 글 16px, 작은 글 13.33px, 1.2배 단계. 수는 자릿수가 맞는 숫자(tabular)로 오른쪽 정렬합니다.
+- 순서: 결과를 먼저, 근거를 뒤에 둡니다. 첫 화면은 제목, 누가 언제 쓰는지, 발견, 결제할 것 고르기, 결과, 할 일과 다시 올 이유 순이고, 질문 화면은 질문, 바뀐 줄, 할 일 버튼, 성분표 뒤에 답변, 거의 같은 문장, 인용 페이지가 옵니다. 결제를 앞둔 사람이 처음 묻는 것('이 추천을 믿고 결제해도 되나')에 답하는 줄이 위에 옵니다.
+- 글꼴: 명조(Noto Serif KR 900)는 사이트 이름, 화면 제목, 성분표 머리에만, 나머지는 Pretendard. 읽는 글 16px, 작은 글은 한글 획이 뭉개지지 않는 가장 작은 크기인 13.33px, 1.2배 단계. 수는 자릿수가 맞는 숫자(tabular)로 오른쪽 정렬합니다.
 - 여백: 1.44배 단계(4.6, 9.3, 16, 23, 33, 48px) 하나만 씁니다.
-- 색: 글자 #303030, 바탕 #f9fafa, 머리띠와 성분표 틀은 검정, 링크와 버튼은 파랑 #006997, 보조 글 #707070(바탕 위 4.5:1 이상). 상태 색, 그라데이션, 그림자, 이모지는 쓰지 않고, 협찬 표시는 색이 아니라 표시 문구 원문과 줄 긋기로 드러냅니다.
+- 색: 글자 #303030, 바탕 #f9fafa, 머리띠와 성분표 틀은 검정, 링크와 버튼은 파랑 #006997, 보조 글 #707070(#777777은 바탕 위 4.28:1이라 4.5:1을 넘는 가장 가까운 회색). 상태 색, 그라데이션, 그림자, 이모지는 쓰지 않고, 협찬 표시는 색이 아니라 표시 문구 원문과 줄 긋기로 드러냅니다.
 - 끊는 지점: 340, 360, 376, 480, 768, 960(두 칸 배치), 1248, 1408px.
 
 너비별 측정 (실제 데이터 빌드, `tests/e2e/width-audit.spec.ts`, headless Chromium). 측정한 화면: `/`, `/q/affordable-mattresses-ko/`, `/c/places-cafes/`, `/changes/`, `/about/`, 접힌 내용을 모두 펼친 화면까지. 문장 안 링크는 WCAG 2.5.8의 예외로 빼고, 높이는 `elementFromPoint`로 실제로 눌리는 높이를 잽니다.
