@@ -12,7 +12,12 @@ import {
   surfaceLabel,
 } from '../../../../components/audit-data.ts';
 import { editionLabelFor } from '../../../../components/copy.ts';
-import { brandPageTitle } from '../../../../components/label-copy.ts';
+import {
+  FLOOR_COLUMN,
+  QUESTION_TABLE_NOTE,
+  brandPageTitle,
+  pairsCount,
+} from '../../../../components/label-copy.ts';
 import { questionCount, shareOf } from '../../../../components/landing-view.ts';
 import { getSite } from '../../../../components/site-data.ts';
 import Base from '../../../../layouts/Base.astro';
@@ -84,6 +89,9 @@ const hasCategoryLabel = audit?.categories.some(
         {rows.length === 0 ? (
           <p class="intro">이번 에디션에는 이름이 나온 질문이 없어요.</p>
         ) : (
+          <p class="intro">{QUESTION_TABLE_NOTE}</p>
+        )}
+        {rows.length > 0 && (
           <div class="record__table">
             <table class="small qindex qindex--brand">
               <colgroup>
@@ -96,7 +104,7 @@ const hasCategoryLabel = audit?.categories.some(
                 <tr>
                   <th scope="col">질문 · 이름이 나온 답변</th>
                   <th scope="col" class="r">
-                    답변
+                    답변 <span class="qindex__floor">{FLOOR_COLUMN}</span>
                   </th>
                   <th scope="col" class="r">
                     거의 같은 문장
@@ -139,7 +147,7 @@ const hasCategoryLabel = audit?.categories.some(
                       </td>
                       <td class="qindex__p r">
                         {row.label !== undefined && row.label.copiedPairs > 0 ? (
-                          `${String(row.label.copiedPairs)}쌍`
+                          pairsCount(row.label.copiedPairs)
                         ) : (
                           <span class="sr">없음</span>
                         )}

@@ -14,7 +14,13 @@ import {
 } from '../components/audit-data.ts';
 import type { Count } from '@contracts/types.ts';
 import { editionLabelFor, withSubject } from '../components/copy.ts';
-import { ABOUT_LINK, koreanDate, shortDate } from '../components/label-copy.ts';
+import {
+  ABOUT_LINK,
+  QUESTION_TABLE_NOTE,
+  koreanDate,
+  pairsCount,
+  shortDate,
+} from '../components/label-copy.ts';
 import {
   categorySpread,
   chipSaidLine,
@@ -222,11 +228,9 @@ const watchJson =
             질문 {questionTotal}개
           </h2>
           <p class="intro">
-            {editionLabelFor(audit.week)}의 질문 전체예요. ‘답변’은 인용이 있는 답변 가운데
-            협찬·제휴 표시가 있는 페이지를 인용한 답변의 수(최소)이고, ‘거의 같은 문장’은 쌍의
-            수이며 쌍이 없으면 비워 둬요. 분야와 질문 모두 그 비율이 높은 순이고, 구매 분야{' '}
-            {purchase.length}곳을 먼저 놓았어요. 질문을 누르면 답변과 인용 페이지, 협찬 빼고 보기가
-            나와요.
+            {editionLabelFor(audit.week)}의 질문 전체예요. {QUESTION_TABLE_NOTE} 분야와 질문 모두 그
+            비율이 높은 순이고, 구매 분야 {purchase.length}곳을 먼저 놓았어요. 질문을 누르면 답변과
+            인용 페이지, 협찬 빼고 보기가 나와요.
           </p>
         </div>
         {purchase.map((category) => (
@@ -284,7 +288,7 @@ const watchJson =
                         답변 {category.answersCitingDisclosed.n}개 중{' '}
                         {atLeast(category.answersCitingDisclosed.k)}
                       </span>
-                      <span>{category.copiedPairs}쌍</span>
+                      <span>{pairsCount(category.copiedPairs)}</span>
                     </span>
                   </summary>
                   <div class="acc__body">

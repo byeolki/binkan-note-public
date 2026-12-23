@@ -6,7 +6,14 @@ import LabelTable from '../../components/LabelTable.astro';
 import QuestionIndexTable from '../../components/QuestionIndexTable.astro';
 import { categoryPath, genrankCategoryUrl, getAudit } from '../../components/audit-data.ts';
 import { editionLabelFor } from '../../components/copy.ts';
-import { IMAGE_LIMIT, SITE_NAME, answersLine, pageShareLine } from '../../components/label-copy.ts';
+import {
+  IMAGE_LIMIT,
+  QUESTION_TABLE_NOTE,
+  SITE_NAME,
+  answersLine,
+  pageShareLine,
+  pairsCount,
+} from '../../components/label-copy.ts';
 import { questionsByShare } from '../../components/landing-view.ts';
 import { getSite } from '../../components/site-data.ts';
 import Base from '../../layouts/Base.astro';
@@ -88,7 +95,7 @@ const genrankUrl = genrankCategoryUrl(site, category.categoryKey);
                 협찬·제휴 표시가 있어요.
               </li>
               <li data-derived>
-                답변 문장과 거의 같은 인용 페이지 문장은 {category.copiedPairs}쌍이에요.
+                답변 문장과 거의 같은 인용 페이지 문장은 {pairsCount(category.copiedPairs)}이에요.
               </li>
             </ul>
             <p class="summary__more">{IMAGE_LIMIT}</p>
@@ -101,10 +108,7 @@ const genrankUrl = genrankCategoryUrl(site, category.categoryKey);
         <h2 class="h2" id="category-questions">
           질문 {questions.length}개
         </h2>
-        <p class="intro">
-          ‘답변’은 인용이 있는 답변 가운데 협찬·제휴 표시가 있는 페이지를 인용한 답변의
-          수(최소)이고, ‘거의 같은 문장’은 쌍의 수예요. 그 비율이 높은 순이에요.
-        </p>
+        <p class="intro">{QUESTION_TABLE_NOTE} 그 비율이 높은 순이에요.</p>
         <div class="record__table">
           <QuestionIndexTable questions={questions} week={category.week} genrankUrl={genrankUrl} />
         </div>

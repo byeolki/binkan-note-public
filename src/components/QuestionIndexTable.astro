@@ -9,6 +9,7 @@ import type { QuestionLabel, WeekStart } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
 import GenrankDeepLink from './GenrankDeepLink.astro';
 import { questionLabelPath } from './audit-data.ts';
+import { FLOOR_COLUMN, pairsCount } from './label-copy.ts';
 import { questionCount, shareOf } from './landing-view.ts';
 
 interface Props {
@@ -32,7 +33,7 @@ const { questions, week, genrankUrl } = Astro.props;
     <tr>
       <th scope="col">질문</th>
       <th scope="col" class="r">
-        답변
+        답변 <span class="qindex__floor">{FLOOR_COLUMN}</span>
       </th>
       <th scope="col" class="r">
         거의 같은 문장
@@ -60,11 +61,7 @@ const { questions, week, genrankUrl } = Astro.props;
             {count.k}/{count.n}
           </td>
           <td class="qindex__p r">
-            {label.copiedPairs > 0 ? (
-              `${String(label.copiedPairs)}쌍`
-            ) : (
-              <span class="sr">없음</span>
-            )}
+            {label.copiedPairs > 0 ? pairsCount(label.copiedPairs) : <span class="sr">없음</span>}
           </td>
           <td class="qindex__bar">
             <span class="track">

@@ -1194,6 +1194,11 @@ button {
     white-space: nowrap;
   }
 
+  /* The answers column is 4.5rem wide, so its "(최소)" takes a second line instead of widening it. */
+  .qindex .qindex__floor {
+    display: block;
+  }
+
   .qindex thead th:first-child,
   .qindex .qindex__long {
     position: absolute;
