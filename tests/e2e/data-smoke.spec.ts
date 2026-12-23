@@ -147,9 +147,12 @@ test.describe('real-data smoke', () => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
     // Seen on the edition's own day, so the edition age line does not take part of the screen.
-    const week = await page.locator('[data-edition-age]').getAttribute('data-week');
-    await page.clock.setFixedTime(new Date(`${week ?? ''}T12:00:00+09:00`));
-    await page.reload();
+    const band = page.locator('[data-edition-age]');
+    if ((await band.count()) > 0) {
+      const week = await band.getAttribute('data-week');
+      await page.clock.setFixedTime(new Date(`${week ?? ''}T12:00:00+09:00`));
+      await page.reload();
+    }
     const actions = await page
       .locator('[data-result]:visible [data-block="actions"]')
       .boundingBox();

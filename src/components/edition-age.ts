@@ -9,6 +9,8 @@
  * build-time banner and the /status page all read this one number.
  */
 export const STALE_AFTER_DAYS = 9;
+/** The opening sentence of every notice that the newer edition is late, in the band and the banners. */
+export const COLLECTION_LATE = '새 에디션 수집이 늦어지거나 실패했어요.';
 const DAY_MS = 86_400_000;
 // Edition weeks are Sundays in KST; counting from KST midnight keeps the day count the same for
 // visitors in any time zone.
@@ -31,5 +33,5 @@ function monthDay(week: string): string {
 export function staleEditionLine(week: string, now: Date): string | null {
   const days = editionAgeDays(week, now);
   if (days === null || days <= STALE_AFTER_DAYS) return null;
-  return `새 에디션 수집이 늦어지거나 실패했어요. 마지막으로 성공한 ${monthDay(week)} 에디션(${String(days)}일 전)을 보여 주고 있어요.`;
+  return `${COLLECTION_LATE} 마지막으로 성공한 ${monthDay(week)} 에디션(${String(days)}일 전)을 보여 주고 있어요.`;
 }

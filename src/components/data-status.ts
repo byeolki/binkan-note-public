@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { WeekStart } from '@contracts/types.ts';
+import type { Manifest, WeekStart } from '@contracts/types.ts';
 import { STALE_AFTER_DAYS } from './edition-age.ts';
 import type { BuildEnv } from './site-data.ts';
 
@@ -131,4 +131,22 @@ export function editionAgeDays(latestWeek: WeekStart, at: Date): number {
 /** Past the same day count as the browser's edition age line, so both say "late" together. */
 export function isEditionOverdue(latestWeek: WeekStart, at: Date): boolean {
   return editionAgeDays(latestWeek, at) > STALE_AFTER_DAYS;
+}
+
+/** The notice about a late edition a page carries; see `editionNotice`. */
+export type EditionNotice = 'stale' | 'overdue' | 'band';
+
+/**
+ * Which one notice about a late edition a page carries. A build that already knew the edition was
+ * behind ('stale': GenRank.com had a newer run; 'overdue': the edition was past the threshold when
+ * the site data was made) prints its banner in the HTML, so visitors without scripts see it too;
+ * only a build that knew of neither leaves the visitor's browser to decide ('band'). Two notices
+ * with the same meaning never share a screen.
+ */
+export function editionNotice(
+  manifest: Pick<Manifest, 'latestWeek' | 'generatedAt' | 'newerRunAtBuild'>,
+): EditionNotice {
+  if (manifest.newerRunAtBuild !== null) return 'stale';
+  if (isEditionOverdue(manifest.latestWeek, new Date(manifest.generatedAt))) return 'overdue';
+  return 'band';
 }

@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { overdueBanner, staleBanner } from '../../src/components/copy.ts';
 import {
   editionAgeDays,
+  editionNotice,
   isEditionOverdue,
   missingWeeks,
   parseLedger,
   summarizeLedger,
 } from '../../src/components/data-status.ts';
-import { STALE_AFTER_DAYS } from '../../src/components/edition-age.ts';
+import {
+  COLLECTION_LATE,
+  STALE_AFTER_DAYS,
+  staleEditionLine,
+} from '../../src/components/edition-age.ts';
+import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
+import { STALE_SITE_FIXTURE } from '../contracts/helpers.ts';
 
 function line(status: number, time: string, stale = false): string {
   return JSON.stringify({
@@ -68,5 +76,43 @@ describe('weeks and edition age', () => {
     expect(editionAgeDays(week, atLimit)).toBe(STALE_AFTER_DAYS);
     expect(isEditionOverdue(week, atLimit)).toBe(false);
     expect(isEditionOverdue(week, pastLimit)).toBe(true);
+  });
+});
+
+describe('one notice about a late edition', () => {
+  const current = {
+    latestWeek: '2026-12-20',
+    generatedAt: '2026-12-21T02:00:00Z',
+    newerRunAtBuild: null,
+  } as const;
+
+  it('leaves a current build to the browser band', () => {
+    expect(editionNotice(current)).toBe('band');
+  });
+
+  it('prints the stale banner, and no band, for the stale snapshot', () => {
+    const { manifest } = loadDerivedSite(STALE_SITE_FIXTURE);
+    expect(manifest.newerRunAtBuild).not.toBeNull();
+    expect(editionNotice(manifest)).toBe('stale');
+  });
+
+  it('prints the overdue banner, and no band, for data made past the threshold', () => {
+    const late = new Date(Date.parse('2026-12-20T00:00:00Z') + (STALE_AFTER_DAYS + 1) * 86_400_000);
+    expect(editionNotice({ ...current, generatedAt: late.toISOString() })).toBe('overdue');
+    expect(
+      editionNotice({ ...current, generatedAt: late.toISOString(), newerRunAtBuild: '2026-12-27' }),
+    ).toBe('stale');
+  });
+
+  it('words every notice as a late or failed collection with the last good edition', () => {
+    const label = '2026년 12월 20일 에디션';
+    for (const text of [
+      staleBanner(label),
+      overdueBanner(label, STALE_AFTER_DAYS + 1),
+      staleEditionLine('2026-12-20', new Date('2027-01-02T00:00:00Z')) ?? '',
+    ]) {
+      expect(text.startsWith(COLLECTION_LATE)).toBe(true);
+      expect(text).toMatch(/마지막으로 성공한 (2026년 )?12월 20일 에디션/);
+    }
   });
 });

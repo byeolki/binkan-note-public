@@ -1,15 +1,21 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { STALE_AFTER_DAYS } from '../../src/components/edition-age.ts';
+import { COLLECTION_LATE, STALE_AFTER_DAYS } from '../../src/components/edition-age.ts';
 
 /*
  * Result states that depend on the data rather than on the network: a landing result whose
  * answers hold no sentence close to a page with a visible disclosure, the pages a question's
- * label could not read, and a weekly GenRank collection that failed, which leaves the last good
- * edition on screen. Routes come from dist/, so the checks run on the fixture and real builds.
+ * label could not read, and an edition that is late because a weekly GenRank collection was late
+ * or failed, which leaves the last good edition on screen under one notice. Routes come from
+ * dist/, so the checks run on the fixture and real builds.
  */
 const DAY_MS = 86_400_000;
+const BUILD_BANNER_IDS = ['stale-banner', 'overdue-banner'] as const;
+const EDITION_NOTICES = [
+  ...BUILD_BANNER_IDS.map((id) => `[data-testid="${id}"]`),
+  '[data-edition-age]:visible',
+].join(', ');
 
 const PROJECT = 'mobile-390';
 const DIST = 'dist';
@@ -62,24 +68,57 @@ test.describe('result states', () => {
     }
   });
 
-  test('a failed GenRank collection keeps the last good edition and says so in the band', async ({
+  test('an edition past the stale threshold shows the band with the last good edition', async ({
     page,
   }) => {
     const band = page.locator('[data-edition-age]');
     await page.goto('/');
+    test.skip((await band.count()) === 0, 'this build prints a build-time banner instead');
     const week = String(await band.getAttribute('data-week'));
     const editionDay = new Date(`${week}T12:00:00+09:00`);
     const [year, month, day] = week.split('-').map(Number);
     await page.clock.setFixedTime(new Date(editionDay.getTime() + (STALE_AFTER_DAYS + 1) * DAY_MS));
     await page.reload();
     await expect(band).toBeVisible();
-    await expect(band).toContainText('새 에디션 수집이 늦어지거나 실패했어요');
+    await expect(band).toContainText(COLLECTION_LATE);
     await expect(band).toContainText(
       `마지막으로 성공한 ${String(month)}월 ${String(day)}일 에디션`,
     );
     await expect(page.locator('[data-source-line]:visible [data-edition]').first()).toHaveText(
       `${String(year)}년 ${String(month)}월 ${String(day)}일 에디션`,
     );
+  });
+
+  test('a build that knew its edition was behind shows one notice, with or without scripts', async ({
+    browser,
+    page,
+  }) => {
+    const html = readFileSync(join(DIST, 'index.html'), 'utf8');
+    test.skip(
+      !BUILD_BANNER_IDS.some((id) => html.includes(`data-testid="${id}"`)),
+      'this build was made from an edition that was current',
+    );
+    const noScript = await browser.newContext({ javaScriptEnabled: false });
+    const noScriptPage = await noScript.newPage();
+    // Past the threshold on the visitor's clock as well, where the band would otherwise show.
+    const late = new Date(Date.now() + (STALE_AFTER_DAYS + 30) * DAY_MS);
+    await page.clock.setFixedTime(late);
+    for (const view of [page, noScriptPage]) {
+      for (const route of ['/', '/about/', '/status/']) {
+        await view.goto(route);
+        const notices = view.locator(EDITION_NOTICES);
+        await expect(notices, route).toHaveCount(1);
+        await expect(notices, route).toBeVisible();
+        await expect(notices, route).toContainText(COLLECTION_LATE);
+        const edition = await view
+          .getByTestId('footer-source')
+          .locator('.nowrap')
+          .nth(1)
+          .textContent();
+        await expect(notices, route).toContainText(`마지막으로 성공한 ${String(edition)}`);
+      }
+    }
+    await noScript.close();
   });
 
   test('/status prints the same day count the band waits for', async ({ page }) => {

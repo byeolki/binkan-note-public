@@ -41,12 +41,15 @@ const others = audit === undefined ? [] : byShare(audit.categories.filter((c) =>
 const headline = audit?.headline;
 const chips = audit === undefined ? [] : landingChips(audit);
 const spread = headline === undefined ? undefined : categorySpread(headline);
-// GenRank.com has no page for all twelve categories together, so the headline's source line opens
-// the category the block names first.
-const headlineSourceKey =
-  spread?.highest.categoryKey ?? purchase[0]?.categoryKey ?? audit?.categories[0]?.categoryKey;
-const headlineSourceUrl =
-  headlineSourceKey === undefined ? undefined : genrankCategoryUrl(site, headlineSourceKey);
+// GenRank.com has no page for all categories together, so the headline's source line opens the
+// category the block names first; without that category line it stays plain text.
+const headlineSource =
+  spread === undefined
+    ? undefined
+    : {
+        href: genrankCategoryUrl(site, spread.highest.categoryKey),
+        label: `${spread.highest.nameKo} 카테고리 페이지`,
+      };
 const questionTotal = audit?.questions.length ?? 0;
 const otherQuestions = others.reduce((sum, category) => sum + category.questions, 0);
 const periodId = (key: string): string => `cat-${key}`;
@@ -209,7 +212,8 @@ const watchJson =
             </p>
             <AuditSourceLine
               week={audit.week}
-              href={headlineSourceUrl}
+              href={headlineSource?.href}
+              label={headlineSource?.label}
               note="수치는 자체 계산, 모두 최소값"
             />
           </aside>

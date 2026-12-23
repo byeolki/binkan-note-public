@@ -1,4 +1,5 @@
 import type { WeekStart } from '@contracts/types.ts';
+import { COLLECTION_LATE } from './edition-age.ts';
 
 export const GENRANK_HOME = 'https://www.genrank.com/ko-kr';
 export const SAMPLE_BANNER = '샘플 데이터 (실제 최신 데이터 아님)';
@@ -54,9 +55,12 @@ export function editionLabelFor(week: WeekStart): string {
   return `${String(year)}년 ${String(month)}월 ${String(day)}일 에디션`;
 }
 
-/** Shown when the edition was already overdue when the site data was made. */
+/**
+ * Shown when the edition was already overdue when the site data was made. The day count is fixed
+ * at that moment, so it says so instead of counting from the visitor's clock.
+ */
 export function overdueBanner(editionLabel: string, ageDays: number): string {
-  return `이 화면은 ${editionLabel} 기준이에요. 사이트 데이터를 만든 시점에 이미 ${String(ageDays)}일 지난 주라, 새 주 데이터가 아직 확정되지 않았을 수 있어요.`;
+  return `${COLLECTION_LATE} 마지막으로 성공한 ${editionLabel}을 보여 주고 있어요. 사이트 데이터를 만든 시점에 이미 ${String(ageDays)}일 지난 에디션이에요.`;
 }
 
 export const STATUS_TITLE = '데이터 상태';
@@ -66,8 +70,12 @@ export function runRequestsLine(requestCount: number): string {
 }
 export const STATUS_LINK = '데이터 상태 보기';
 
+/**
+ * Shown when GenRank.com had a newer run at build time that the collection did not finish, for
+ * example after a 429 or 503 part way through the week's requests.
+ */
 export function staleBanner(editionLabel: string): string {
-  return `이 화면은 ${editionLabel} 기준이에요. 빌드 시점에 더 새로운 에디션이 있었지만 아직 반영하지 않았어요.`;
+  return `${COLLECTION_LATE} GenRank.com에는 더 새로운 에디션이 있지만, 마지막으로 성공한 ${editionLabel}을 보여 주고 있어요.`;
 }
 
 const HANGUL_START = 0xac00;

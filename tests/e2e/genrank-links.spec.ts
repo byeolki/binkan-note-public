@@ -71,7 +71,7 @@ test.describe('GenRank.com links @data-smoke', () => {
     }
   });
 
-  test('the landing headline block links GenRank.com from its source line', () => {
+  test('the landing headline block links GenRank.com from its source line and names the category page', () => {
     const landing = pages.find(({ name }) => name === 'index.html');
     expect(landing).toBeDefined();
     const block = /<aside\b[^>]*data-block="headline"[\s\S]*?<\/aside>/.exec(landing?.html ?? '');
@@ -79,6 +79,8 @@ test.describe('GenRank.com links @data-smoke', () => {
     const href = /\bhref="([^"]+)"/.exec(sourceLine)?.[1];
     expect(href).toMatch(SPECIFIC_PAGE);
     expect(href).toMatch(/\/ko-kr\/c\//);
+    // The block counts every category, so the link names the one category page it opens.
+    expect(sourceLine).toMatch(/\([^()<>]+ 카테고리 페이지, 새 탭\)/);
   });
 
   test('every answer block of a question page links that answer on GenRank.com', () => {
