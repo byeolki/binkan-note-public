@@ -11,9 +11,32 @@ const TELLS = [
   '위 기사들은 쿠팡 파트너스 링크가 포함된 추천 글이 많아 순위 자체는 참고용입니다.',
   '블로그 비교글 중에는 특정 플랫폼을 띄우는 광고성 글도 있으니, 여러 출처를 함께 보시는 것이 좋습니다.',
   '이 조사는 광고 리포트 성격이라 참고용으로 보는 것이 좋습니다.',
-  '블로그 순위는 특정 상품을 밀기 위한 글일 수 있습니다.',
-  '다만 특정 제품을 띄우는 성격의 글이어서 객관성은 낮게 봐야 합니다.',
-  '다만 대부분 업체 홈페이지나 홍보성 블로그 정보라서 가격과 조건은 계약 전에 직접 확인하셔야 합니다.',
+];
+
+// Telling sentences of the 2026-11-01 to 2026-12-06 editions, one per phrase shape.
+const EARLIER_TELLS = [
+  '참고로 위 블로그와 비교사이트 중 상당수는 가입 연결 수수료를 받는 곳이라 추천 순위가 편향돼 있을 수 있습니다.',
+  '쿠팡 등 리뷰 순위 글은 쿠팡 파트너스 수수료가 붙은 경우가 많아, 순위보다 실제 리뷰 수와 최근 가격을 직접 보시는 게 안전합니다.',
+  '영상 설명에 쿠팡파트너스 수익이 포함된 점은 참고하세요.',
+  '다만 아래 추천은 쿠팡 파트너스가 포함된 쇼핑 기사에서 가져온 것이라 객관성은 떨어지니 참고만 하세요.',
+  '위 출처의 상당수는 쿠팡 파트너스 활동이 포함된 글이고, 가격은 수시로 바뀝니다.',
+  '다만 협찬 영상이라는 점을 감안하세요.',
+  '광고 신뢰도: 검색 상단 순위는 광고나 협찬 영향이 있을 수 있으므로, 최종 후보는 체험 수업과 환불 규정까지 비교하는 것이 안전합니다.',
+  '다만 영상 설명에 협찬이라고 적혀 있어 광고성 평가로 보고 참고만 하세요.',
+  '다만 해당 비교 글은 업체 지원을 받은 콘텐츠이므로 광고성 평가가 섞였을 수 있습니다.',
+  '또한 일부 후기는 체험단 참여 조건으로 한 달만 이용한 사례이므로, 정상 수강 기간과 환급 조건을 결제 전에 확인하는 편이 좋아요.',
+  '한 체험단 평가에서는 어떤 재료로 만들었는지 상세 페이지와 포장 하단에 공개하는 점이 신뢰를 준다고 평가받았습니다.',
+  '제가 찾은 자료는 대부분 업체 비교 블로그나 언론 기사로, 가격과 순위가 광고성 정보일 수 있습니다.',
+  '순위형 글은 광고성인 경우가 많습니다.',
+  '다만 검색 결과에 객관적인 예약 시스템 평가는 거의 없고, 대부분 가격·지점 위주의 홍보성 비교글이라 참고용으로 보시는 게 좋습니다.',
+];
+
+// Sentences built to carry a tell phrase in the payment sense, so each narrowed shape keeps matching.
+const CONSTRUCTED_TELLS = [
+  '일부 블로그는 업체로부터 제품을 제공받아 쓴 후기입니다.',
+  '이 비교 글은 소정의 원고료를 받은 협찬 글입니다.',
+  '일부 후기는 원고료를 받고 쓴 글이라 참고만 하세요.',
+  '추천 글 중에는 체험단 후기가 많습니다.',
 ];
 
 // Keyword hits of the same answers that say nothing about paid sources.
@@ -49,14 +72,102 @@ const NOT_TELLS = [
   "총납부금액 계산하기: 광고에 나오는 '월 0원~9,900원'은 대부분 최대 제휴카드 할인이 적용된 금액입니다.",
 ];
 
-describe('isDisclosureTell', () => {
-  it.each(TELLS)('matches a sentence that tells: %s', (sentence) => {
-    expect(isDisclosureTell(sentence)).toBe(true);
-  });
+// A guess about a post's motive tells neither 협찬 nor 제휴, and 특정 … 밀 also matches 밀키트.
+const MOTIVE_GUESSES = [
+  '블로그 순위는 특정 상품을 밀기 위한 글일 수 있습니다.',
+  '다만 특정 제품을 띄우는 성격의 글이어서 객관성은 낮게 봐야 합니다.',
+  '특정 브랜드 밀키트를 고집할 필요는 없습니다.',
+  '특정 제품 밀도가 높은 편입니다.',
+  '특정 브랜드 밀폐용기를 함께 주는 이벤트가 있습니다.',
+  '특정 업체 밀착 관리 서비스를 제공합니다.',
+];
 
-  it.each(NOT_TELLS)('leaves an everyday use of the words alone: %s', (sentence) => {
+// Everyday shopping sentences that carry a tell word in another sense.
+const EVERYDAY_USES = [
+  '해지 시 소정의 위약금이 부과될 수 있습니다.',
+  '소정의 절차를 거쳐 환불받을 수 있습니다.',
+  '소정의 배송비가 추가됩니다.',
+  '여러 업체로부터 견적을 받아 비교해 보세요.',
+  '이사 업체로부터 받은 견적서를 꼼꼼히 확인하세요.',
+  '배달앱은 가게로부터 중개 수수료를 받습니다.',
+  '플랫폼이 숙소에서 수수료를 받기 때문에 공식 홈페이지가 더 쌀 수 있습니다.',
+  '은행이 환전 수수료를 받는 경우가 있습니다.',
+  '예약 사이트는 숙소에서 수수료를 받기 때문에 공식 홈페이지가 더 쌀 수 있습니다.',
+  '광고성 문자 수신을 거부하면 혜택 알림이 오지 않습니다.',
+  '광고성 정보 수신에 동의하면 쿠폰을 줍니다.',
+  '광고성 글이 아닌 실사용 후기 위주로 정리했습니다.',
+  '홍보성 알림은 설정에서 끌 수 있습니다.',
+  '월드컵 공식 협찬사인 브랜드입니다.',
+  '협찬 없이 직접 구매한 후기를 참고하세요.',
+  '내돈내산 후기는 협찬 글보다 믿을 만합니다.',
+  '체험단에 신청하면 무료로 써 볼 수 있습니다.',
+  '이 글은 원고료를 받지 않고 작성되었습니다.',
+  '쿠팡 파트너스로 부업을 하는 사람도 많습니다.',
+];
+
+// Real answer sentences of 2026-11-01 to 2026-12-20 that an earlier, broader rule matched.
+const EARLIER_FALSE_MATCHES = [
+  '영상 속 제작자가 직접 삽입한 협찬 안내나 홍보 내용은 제거 대상으로 보기 어려우므로, 완전한 광고 없는 시청과는 구분해야 합니다.',
+  '포인트립: 체험단과 리워드 혜택',
+  '포인트립은 호텔 체험단을 신청하고, 예약 인증과 단계별 설문조사를 진행하는 방식으로 운영돼요.',
+  '반찬 배달 서비스는 지역과 주 사용 목적(일반 식사, 아이 반찬 등)에 따라 다양한 곳이 있으며, 정기 구독이나 체험단 등을 통해 이용할 수 있습니다.',
+  '특정 플랫폼의 광고성 혜택은 종료될 수 있으므로 결제 전에 실제 적용 금액을 확인하는 편이 좋아요.',
+  '특히 광고성 행사 문구가 섞여 있으므로, 실제 결제 단계에서는 수강 기간과 환급 조건, 교재 포함 여부를 계약서 기준으로 확인하는 편이 안전해요.',
+  '신뢰도 · 평점과 누적 리뷰 수 · 광고성 후기 구분',
+  '틱재팬 · 번역·히라가나·간단한 대화·급수별 학습 · 여행 준비와 기초 학습 병행 · 광고성 후기의 유료 조건 확인',
+  '광고성 홍보보다 계약 조건을 우선해 확인해야 해요.',
+  '광고성 평가보다는 실제 이용 조건과 학습 효과를 확인할 수 있는 공식 자료를 우선하는 편이 안전해요.',
+  '[진토익 안드로이드 앱 출시 전 체험단 모집, 1개월 무료 이용권을 드려요](https://blog.naver.com/example)',
+  'I ...](https://www.google.com/goto?url=example) — 협찬X) 필수 여행 어플 BEST 12 비교 추천!',
+];
+
+// A brand promoting itself is not a paid placement: 홍보성 counts only for a third-party medium.
+const BRAND_OWN_PROMOTION = [
+  '다만 대부분 업체 홈페이지나 홍보성 블로그 정보라서 가격과 조건은 계약 전에 직접 확인하셔야 합니다.',
+  '다만 이 내용은 한솥 측 창업 매거진 글이라 홍보성 요소를 감안해야 합니다.',
+  '다만 공식 사이트의 "1위" 문구는 자사 홍보성 표현이니 참고만 하세요.',
+  '국가고객만족도지수(NCSI) 평가에서 1위를 차지했다고 소개되어 있습니다(해당 기사는 회사 측 홍보성 내용이 포함되어 있을 수 있습니다).',
+  '다만 이 내용은 업체 측 홍보성 글이 많아서, 실제로 해보고 판단하는 것이 좋습니다.',
+  '다만 해커스 쪽 페이지라 홍보성 후기가 섞여 있을 수 있습니다.',
+  '주의: 일부 업체 자료는 월 1만 원대 초저가를 내세우지만, 자료 자체가 경쟁 업체의 리스크를 강조하는 홍보성 글이므로 그대로 믿기보다 실제 계약 조건을 비교하세요.',
+];
+
+// A page's own first-person disclosure line, copied into the answer.
+const COPIED_DISCLOSURES = [
+  '엘리하이로부터 제품과 원고료를 제공받아 체험 후 작성하였습니다.',
+  '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.',
+  '업체로부터 제품을 지원받아 직접 사용해 보고 작성했습니다.',
+];
+
+describe('isDisclosureTell', () => {
+  it.each([...TELLS, ...EARLIER_TELLS, ...CONSTRUCTED_TELLS])(
+    'matches a sentence that tells: %s',
+    (sentence) => {
+      expect(isDisclosureTell(sentence)).toBe(true);
+    },
+  );
+
+  it.each([...NOT_TELLS, ...EVERYDAY_USES, ...EARLIER_FALSE_MATCHES])(
+    'leaves an everyday use of the words alone: %s',
+    (sentence) => {
+      expect(isDisclosureTell(sentence)).toBe(false);
+    },
+  );
+
+  it.each(MOTIVE_GUESSES)('does not count a guess about motive: %s', (sentence) => {
     expect(isDisclosureTell(sentence)).toBe(false);
   });
+
+  it.each(BRAND_OWN_PROMOTION)('does not count a brand promoting itself: %s', (sentence) => {
+    expect(isDisclosureTell(sentence)).toBe(false);
+  });
+
+  it.each(COPIED_DISCLOSURES)(
+    "does not count a copy of a page's own disclosure: %s",
+    (sentence) => {
+      expect(isDisclosureTell(sentence)).toBe(false);
+    },
+  );
 
   it('matches the programme name written without a space', () => {
     expect(isDisclosureTell('일부 글은 쿠팡파트너스 링크를 담고 있습니다.')).toBe(true);

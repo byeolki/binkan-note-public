@@ -872,10 +872,10 @@ const HeadlineSchema = z
   .refine(
     (headline) =>
       headline.answersTellingDisclosure.n === headline.answersCitingDisclosed.k &&
-      sumCounts(headline.answersTellingDisclosureBySurface.map((surface) => surface.count)).k ===
-        headline.answersTellingDisclosure.k &&
-      sumCounts(headline.answersTellingDisclosureBySurface.map((surface) => surface.count)).n ===
-        headline.answersTellingDisclosure.n,
+      sameCount(
+        sumCounts(headline.answersTellingDisclosureBySurface.map((surface) => surface.count)),
+        headline.answersTellingDisclosure,
+      ),
     {
       error:
         'answersTellingDisclosure.n must equal answersCitingDisclosed.k, and the per-surface counts must sum to it',
@@ -1008,7 +1008,10 @@ function sumCounts(counts: readonly Count[]): Count {
   });
 }
 
-/** The tell count over some answers of the audit's questions: k told, n citing a disclosed page. */
+/**
+ * The tell count over some answers of the audit's questions: k told, n citing a disclosed page.
+ * It repeats the count in site-audit on purpose, so the schema checks derive's output on its own.
+ */
 function tellingCount(labels: readonly QuestionLabel[], surfaceId?: string): Count {
   let k = 0;
   let n = 0;
