@@ -717,6 +717,37 @@ export interface AuditSource {
   brandNames: string[];
   bannerImageCandidate: boolean;
   citedBy: SurfaceId[];
+  /**
+   * Kept weeks up to the label's week in which an answer to the same question cited this URL,
+   * oldest first, each with its citing answers (one per current surface; retired surfaces left
+   * out) and their surfaces in panel order; set only on `disclosed` pages, null otherwise. The
+   * disclosure was read only in audited editions: earlier weeks show the citation, not the label.
+   */
+  citedWeeks: CitedWeek[] | null;
+  /** Continuity notes for the weeks of `citedWeeks`; null exactly when `citedWeeks` is null. */
+  citedWeeksNotes: ContinuityNote[] | null;
+}
+/** One kept week in which answers to a question cited a page. */
+export interface CitedWeek {
+  week: WeekStart;
+  answers: number;
+  surfaces: SurfaceId[];
+}
+/**
+ * A category's `disclosed` page cited in the most kept weeks by any answer to any curated
+ * question (then most answers, most questions, URL). `weeks`, `questions`, `answers` and
+ * `surfaces` count those answers across every curated question, current surfaces only;
+ * `questionSlug` is the category's question listing the page whose `citedWeeks` is longest
+ * (then most answers, slug). `notes` are the continuity notes for `weeks`.
+ */
+export interface DisclosedPageFootprint {
+  url: string;
+  questionSlug: string;
+  weeks: WeekStart[];
+  questions: number;
+  answers: number;
+  surfaces: SurfaceId[];
+  notes: ContinuityNote[];
 }
 /**
  * What the "협찬 빼고 보기" control hides on one question: struck sentences (not counting those inside
@@ -881,6 +912,8 @@ export interface CategoryAudit {
   copiedPairs: number;
   /** k = flagged brand entries (`allNamingPagesDisclosedOrOwn`), n = brand entries (per question). */
   brandsAllNamingPagesDisclosed: Count;
+  /** Null when no question of the category cites a `disclosed` page this edition. */
+  longestRunningDisclosed: DisclosedPageFootprint | null;
 }
 /** The headline numbers of an earlier edition, for the change line. */
 export interface HeadlinePrevious {

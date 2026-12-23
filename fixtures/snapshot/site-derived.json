@@ -11241,6 +11241,15 @@
         "brandsAllNamingPagesDisclosed": {
           "k": 1,
           "n": 3
+        },
+        "longestRunningDisclosed": {
+          "url": "https://blog.naver.com/sample-sleeper/224000000001",
+          "questionSlug": "mattress-best-value",
+          "weeks": ["2026-12-06", "2026-12-13"],
+          "questions": 1,
+          "answers": 3,
+          "surfaces": ["openai/gpt", "google/gemini-new"],
+          "notes": ["entity_merge"]
         }
       },
       {
@@ -11292,7 +11301,8 @@
         "brandsAllNamingPagesDisclosed": {
           "k": 0,
           "n": 14
-        }
+        },
+        "longestRunningDisclosed": null
       },
       {
         "categoryKey": "test-desserts",
@@ -11343,7 +11353,8 @@
         "brandsAllNamingPagesDisclosed": {
           "k": 0,
           "n": 4
-        }
+        },
+        "longestRunningDisclosed": null
       }
     ],
     "questions": [
@@ -11569,7 +11580,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": true,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/sample-sleeper/224000000001",
@@ -11589,7 +11602,20 @@
             ],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt", "google/gemini-new"]
+            "citedBy": ["openai/gpt", "google/gemini-new"],
+            "citedWeeks": [
+              {
+                "week": "2026-12-06",
+                "answers": 1,
+                "surfaces": ["openai/gpt"]
+              },
+              {
+                "week": "2026-12-13",
+                "answers": 2,
+                "surfaces": ["openai/gpt", "google/gemini-new"]
+              }
+            ],
+            "citedWeeksNotes": ["entity_merge"]
           },
           {
             "url": "https://sample-bed.tistory.com/12",
@@ -11609,7 +11635,15 @@
             ],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "citedWeeks": [
+              {
+                "week": "2026-12-13",
+                "answers": 1,
+                "surfaces": ["openai/gpt"]
+              }
+            ],
+            "citedWeeksNotes": []
           },
           {
             "url": "https://www.sleeplab.example/mattress/hybrid",
@@ -11623,7 +11657,9 @@
             "disclosures": [],
             "brandNames": ["슬립랩하이브리드스프링매트리스공방"],
             "bannerImageCandidate": false,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/sample-deals/224000000002",
@@ -11643,7 +11679,9 @@
             ],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://old-review.example/mattress-2021",
@@ -11657,7 +11695,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://app.sample-compare.example/mattress",
@@ -11671,7 +11711,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://mattress-review.example/best-hybrid",
@@ -11685,7 +11727,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [
@@ -11941,7 +11985,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt", "anthropic/claude"]
+            "citedBy": ["openai/gpt", "anthropic/claude"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/sample-back/224000000005",
@@ -11961,7 +12007,15 @@
             ],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "citedWeeks": [
+              {
+                "week": "2026-12-13",
+                "answers": 1,
+                "surfaces": ["openai/gpt"]
+              }
+            ],
+            "citedWeeksNotes": []
           }
         ],
         "pairs": [
@@ -12133,7 +12187,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-mode"]
+            "citedBy": ["serpapi/naver-ai-mode"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen",
@@ -12147,7 +12203,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-mode"]
+            "citedBy": ["serpapi/naver-ai-mode"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [
@@ -12389,7 +12447,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"]
+            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/someone/2230001",
@@ -12403,7 +12463,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
@@ -12417,7 +12479,9 @@
             "disclosures": [],
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://n.news.naver.com/article/001/0001",
@@ -12431,7 +12495,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://gureum.example/menu",
@@ -12445,7 +12511,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
@@ -12459,7 +12527,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://www.hwahae.co.kr/reviews/1",
@@ -12473,7 +12543,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://unknown.example/page",
@@ -12487,7 +12559,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
@@ -12501,7 +12575,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
@@ -12515,7 +12591,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [],
@@ -12897,7 +12975,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"]
+            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/someone/2230001",
@@ -12911,7 +12991,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
@@ -12925,7 +13007,9 @@
             "disclosures": [],
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://n.news.naver.com/article/001/0001",
@@ -12939,7 +13023,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://gureum.example/menu",
@@ -12953,7 +13039,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
@@ -12967,7 +13055,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://www.hwahae.co.kr/reviews/1",
@@ -12981,7 +13071,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://unknown.example/page",
@@ -12995,7 +13087,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
@@ -13009,7 +13103,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
@@ -13023,7 +13119,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [],
@@ -13400,7 +13498,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"]
+            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/someone/2230001",
@@ -13414,7 +13514,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
@@ -13428,7 +13530,9 @@
             "disclosures": [],
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://n.news.naver.com/article/001/0001",
@@ -13442,7 +13546,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://gureum.example/menu",
@@ -13456,7 +13562,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
@@ -13470,7 +13578,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://www.hwahae.co.kr/reviews/1",
@@ -13484,7 +13594,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://unknown.example/page",
@@ -13498,7 +13610,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
@@ -13512,7 +13626,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
@@ -13526,7 +13642,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [],
@@ -13944,7 +14062,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://ranking.example/cafe-top10",
@@ -13958,7 +14078,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
@@ -13972,7 +14094,9 @@
             "disclosures": [],
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
@@ -13986,7 +14110,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
@@ -14000,7 +14126,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
@@ -14014,7 +14142,9 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [],

@@ -266,6 +266,8 @@ function source(
     disclosures: [],
     brandNames: [],
     bannerImageCandidate: false,
+    citedWeeks: null,
+    citedWeeksNotes: null,
     ...fields,
   };
 }
@@ -343,6 +345,15 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       blogCommunityDisclosed: { k: 2, n: 4 },
       copiedPairs: 3,
       brandsAllNamingPagesDisclosed: { k: 1, n: 3 },
+      longestRunningDisclosed: {
+        url: URL_SPONSORED,
+        questionSlug: Q_MATTRESS,
+        weeks: ['2026-12-06', AUDIT_FIXTURE_PREVIOUS_WEEK, AUDIT_FIXTURE_WEEK],
+        questions: 1,
+        answers: 4,
+        surfaces: [GEMINI, GPT],
+        notes: ['entity_merge'],
+      },
     },
     {
       categoryKey: CAFES,
@@ -357,6 +368,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       blogCommunityDisclosed: { k: 0, n: 1 },
       copiedPairs: 1,
       brandsAllNamingPagesDisclosed: { k: 0, n: 0 },
+      longestRunningDisclosed: null,
     },
   ],
   questions: [
@@ -450,6 +462,12 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           publishDate: '2026-11-30',
           disclosures: [DISCLOSURE_SPONSORED],
           citedBy: [GPT, GEMINI],
+          citedWeeks: [
+            { week: '2026-12-06', answers: 1, surfaces: [GPT] },
+            { week: AUDIT_FIXTURE_PREVIOUS_WEEK, answers: 1, surfaces: [GEMINI] },
+            { week: AUDIT_FIXTURE_WEEK, answers: 2, surfaces: [GEMINI, GPT] },
+          ],
+          citedWeeksNotes: ['entity_merge'],
         }),
         source(URL_BANNER, {
           labelClass: 'disclosed',
@@ -458,6 +476,8 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           publishDate: '2026-10-02',
           disclosures: [DISCLOSURE_BANNER],
           citedBy: [GPT],
+          citedWeeks: [{ week: AUDIT_FIXTURE_WEEK, answers: 1, surfaces: [GPT] }],
+          citedWeeksNotes: [],
         }),
         source(URL_BRAND, {
           labelClass: 'brand_side',

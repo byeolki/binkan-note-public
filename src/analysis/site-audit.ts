@@ -17,9 +17,12 @@ import type {
   AuditSource,
   CategoryAudit,
   ChangedQuestion,
+  CitedWeek,
+  ContinuityNote,
   CopiedPair,
   Count,
   CuratedConfig,
+  DisclosedPageFootprint,
   DisclosureItem,
   EntityId,
   Headline,
@@ -35,6 +38,15 @@ import type {
 } from '@contracts/types.ts';
 import { findDisclosureWords } from './answer-disclosure.ts';
 import { findPairedSentence, answerSentences } from './answer-sentences.ts';
+import {
+  answersOver,
+  citationIndex,
+  citedWeeksOf,
+  compareFootprints,
+  pageFootprint,
+  type CitationIndex,
+} from './cited-weeks.ts';
+import { continuityNotes } from './continuity.ts';
 import { buildBeforePaying, buildBrandSupport, type QuoteNames } from './brand-support.ts';
 import { PURCHASE_CATEGORY_KEYS } from './data/purchase-categories.ts';
 import { genrankUrl } from './genrank-url.ts';
@@ -85,6 +97,8 @@ interface EditionContext {
   keeperOf: (id: EntityId) => EntityId;
   aliasesOf: (id: EntityId) => readonly string[];
   options: SiteAuditOptions;
+  /** Citations of every curated question over the kept weeks up to `week`, by slug. */
+  citations: ReadonlyMap<string, CitationIndex>;
 }
 
 interface QuestionEdition {
@@ -237,13 +251,38 @@ function citationTitle(answers: readonly CitingAnswer[], url: string): string | 
   return null;
 }
 
+function notesFor(context: EditionContext, weeks: readonly WeekStart[]): ContinuityNote[] {
+  return continuityNotes(weeks, context.view.methodologyVersions, context.view.surfaceMap);
+}
+
+function citedWeeksFor(
+  context: EditionContext,
+  slug: string,
+  url: string,
+): { citedWeeks: CitedWeek[]; citedWeeksNotes: ContinuityNote[] } {
+  const index = context.citations.get(slug) ?? new Map<string, readonly CitedWeek[]>();
+  const citedWeeks = citedWeeksOf(index, url);
+  return {
+    citedWeeks,
+    citedWeeksNotes: notesFor(
+      context,
+      citedWeeks.map((entry) => entry.week),
+    ),
+  };
+}
+
 function auditSource(
   context: EditionContext,
+  slug: string,
   answers: readonly CitingAnswer[],
   url: string,
   pageClass: PageLabel,
 ): AuditSource {
   const audit = auditOf(context, url);
+  const record =
+    pageClass.labelClass === 'disclosed'
+      ? citedWeeksFor(context, slug, url)
+      : { citedWeeks: null, citedWeeksNotes: null };
   return {
     url,
     domain: domainOf(url),
@@ -259,6 +298,7 @@ function auditSource(
     citedBy: answers
       .filter((answer) => answer.citedUrls.includes(url))
       .map((answer) => answer.surfaceId),
+    ...record,
   };
 }
 
@@ -385,7 +425,7 @@ function buildQuestion(
     markAnswer(context, { slug: question.slug, text }, answer, classes, nextPairId),
   );
   const sources = [...classes]
-    .map(([url, pageClass]) => auditSource(context, answers, url, pageClass))
+    .map(([url, pageClass]) => auditSource(context, question.slug, answers, url, pageClass))
     .map((source, index) => ({ source, index }))
     .sort((a, b) => sourceRank(a.source) - sourceRank(b.source) || a.index - b.index)
     .map(({ source }) => source);
@@ -528,9 +568,45 @@ function buildCategory(
       brandsAllNamingPagesDisclosed: brandsAllNamingPagesDisclosed(
         questions.map((question) => question.label),
       ),
+      longestRunningDisclosed: longestRunningDisclosed(
+        context,
+        questions.map((question) => question.label),
+      ),
     },
     questions,
   };
+}
+
+/** The question listing `url` as disclosed with the longest record, then most answers, slug. */
+function recordQuestion(labels: readonly QuestionLabel[], url: string): string | null {
+  const candidates = labels.flatMap((label) => {
+    const weeks = label.sources.find(
+      (source) => source.url === url && source.labelClass === 'disclosed',
+    )?.citedWeeks;
+    return weeks === null || weeks === undefined
+      ? []
+      : [{ slug: label.questionSlug, weeks: weeks.length, answers: answersOver(weeks) }];
+  });
+  candidates.sort(
+    (a, b) => b.weeks - a.weeks || b.answers - a.answers || compareText(a.slug, b.slug),
+  );
+  return candidates[0]?.slug ?? null;
+}
+
+function longestRunningDisclosed(
+  context: EditionContext,
+  labels: readonly QuestionLabel[],
+): DisclosedPageFootprint | null {
+  const urls = new Set(labels.flatMap((label) => [...disclosedSourceUrls(label)]));
+  const surfaceIds = context.surfaces.map((surface) => surface.id);
+  const footprints = [...urls]
+    .map((url) => pageFootprint(context.citations.values(), url, surfaceIds))
+    .sort(compareFootprints);
+  const best = footprints[0];
+  if (best === undefined) return null;
+  const questionSlug = recordQuestion(labels, best.url);
+  if (questionSlug === null) return null;
+  return { ...best, questionSlug, notes: notesFor(context, best.weeks) };
 }
 
 function brandsAllNamingPagesDisclosed(labels: readonly QuestionLabel[]): Count {
@@ -570,6 +646,20 @@ function headlineOrder(a: CategoryAudit, b: CategoryAudit): number {
   return share(b.answersCitingDisclosed) - share(a.answersCitingDisclosed);
 }
 
+/** Each curated question once, indexed over the kept weeks up to `week`. */
+function curatedCitations(inputs: SiteAuditInputs, week: WeekStart): Map<string, CitationIndex> {
+  const weeks = inputs.view.keptWeeks.filter((kept) => kept <= week);
+  const surfaceIds = inputs.view.surfaces.map((surface) => surface.id);
+  const indexes = new Map<string, CitationIndex>();
+  for (const config of inputs.categories) {
+    for (const question of inputs.view.categories.get(config.key)?.answers ?? []) {
+      if (indexes.has(question.slug)) continue;
+      indexes.set(question.slug, citationIndex(question, weeks, surfaceIds));
+    }
+  }
+  return indexes;
+}
+
 function buildEdition(
   inputs: SiteAuditInputs,
   week: WeekStart,
@@ -585,6 +675,7 @@ function buildEdition(
     keeperOf: inputs.keeperOf,
     aliasesOf: inputs.aliasesOf ?? (() => []),
     options,
+    citations: curatedCitations(inputs, week),
   };
   const claimed = new Set<string>();
   const categories = inputs.categories

@@ -661,3 +661,72 @@ describe('SiteAuditSchema answers silent on disclosure', () => {
     expect(() => SiteAuditSchema.parse({ ...SITE_AUDIT_FIXTURE, categories })).toThrow();
   });
 });
+
+describe('SiteAuditSchema cited weeks of disclosed pages', () => {
+  const SPONSORED_SOURCE = 1;
+
+  function withSource(patch: Partial<QuestionLabel['sources'][number]>): SiteAudit {
+    const question = questionAt(0);
+    const sources = question.sources.map((source, i) =>
+      i === SPONSORED_SOURCE ? { ...source, ...patch } : source,
+    );
+    return withQuestion(0, { ...question, sources });
+  }
+
+  function withFootprint(
+    patch: Partial<NonNullable<SiteAudit['categories'][number]['longestRunningDisclosed']>> | null,
+  ): SiteAudit {
+    const categories = SITE_AUDIT_FIXTURE.categories.map((category, i) => {
+      if (i !== 0) return category;
+      const footprint = category.longestRunningDisclosed;
+      if (patch === null || footprint === null)
+        return { ...category, longestRunningDisclosed: null };
+      return { ...category, longestRunningDisclosed: { ...footprint, ...patch } };
+    });
+    return { ...SITE_AUDIT_FIXTURE, categories };
+  }
+
+  it('sets the record exactly on disclosed pages', () => {
+    const sources = questionAt(0).sources;
+    expect(sources[SPONSORED_SOURCE]?.labelClass).toBe('disclosed');
+    for (const source of sources) {
+      expect(source.citedWeeks === null).toBe(source.labelClass !== 'disclosed');
+    }
+    expect(() => SiteAuditSchema.parse(withSource({ citedWeeks: null }))).toThrow();
+    expect(() => SiteAuditSchema.parse(withSource({ citedWeeksNotes: null }))).toThrow();
+    const question = questionAt(0);
+    const noLabel = question.sources.map((source, i) =>
+      i === 0 ? { ...source, citedWeeks: [], citedWeeksNotes: [] } : source,
+    );
+    expect(() =>
+      SiteAuditSchema.parse(withQuestion(0, { ...question, sources: noLabel })),
+    ).toThrow();
+  });
+
+  it('keeps weeks oldest first, one answer per surface, ending in this edition', () => {
+    const weeks = questionAt(0).sources[SPONSORED_SOURCE]?.citedWeeks ?? [];
+    expect(() => SiteAuditSchema.parse(withSource({ citedWeeks: [...weeks].reverse() }))).toThrow();
+    expect(() => SiteAuditSchema.parse(withSource({ citedWeeks: weeks.slice(0, -1) }))).toThrow();
+    const miscounted = weeks.map((entry, i) => (i === 0 ? { ...entry, answers: 2 } : entry));
+    expect(() => SiteAuditSchema.parse(withSource({ citedWeeks: miscounted }))).toThrow();
+    const otherSurfaces = weeks.map((entry, i) =>
+      i === weeks.length - 1 ? { ...entry, answers: 1, surfaces: ['openai/gpt-5.5'] } : entry,
+    );
+    expect(() => SiteAuditSchema.parse(withSource({ citedWeeks: otherSurfaces }))).toThrow();
+  });
+
+  it('points each category with a disclosed page at its longest record', () => {
+    expect(SITE_AUDIT_FIXTURE.categories[1]?.longestRunningDisclosed).toBeNull();
+    expect(() => SiteAuditSchema.parse(withFootprint(null))).toThrow();
+    expect(() =>
+      SiteAuditSchema.parse(
+        withFootprint({ url: 'https://blog.naver.com/sample-diary/224000000003' }),
+      ),
+    ).toThrow();
+    expect(() => SiteAuditSchema.parse(withFootprint({ weeks: ['2026-12-20'] }))).toThrow();
+    expect(() => SiteAuditSchema.parse(withFootprint({ answers: 3 }))).toThrow();
+    expect(() =>
+      SiteAuditSchema.parse(withFootprint({ questionSlug: 'cafe-study-quiet' })),
+    ).toThrow();
+  });
+});

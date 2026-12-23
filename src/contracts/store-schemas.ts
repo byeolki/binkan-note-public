@@ -12,7 +12,6 @@ import {
   type BrandHostMap,
   type CellState,
   type ChangeVerdict,
-  type ContinuityNote,
   type CuratedConfig,
   type DerivedSite,
   type GapVerdict,
@@ -32,7 +31,7 @@ import {
   type RequestOutcome,
   type Worklist,
 } from './types.ts';
-import { WeekStartSchema } from './schema-primitives.ts';
+import { ContinuityNoteSchema, WeekStartSchema } from './schema-primitives.ts';
 import { SiteAuditSchema } from './audit-schemas.ts';
 
 export { WeekStartSchema };
@@ -100,11 +99,7 @@ export const QUESTION_STATES = [
   'new_question',
   'retired',
 ] as const satisfies readonly QuestionState[];
-export const CONTINUITY_NOTES = [
-  'panel_change',
-  'entity_merge',
-  'surface_model_change',
-] as const satisfies readonly ContinuityNote[];
+export { CONTINUITY_NOTES } from './schema-primitives.ts';
 export const PAGE_CHECK_MODES = [
   'headline',
   'secondary',
@@ -374,7 +369,6 @@ const BrandIndexEntrySchema = BrandRefSchema.extend({
 });
 
 const WeeklyRateSchema = z.strictObject({ week: WeekStartSchema, count: CountSchema });
-const ContinuityNoteSchema = z.enum(CONTINUITY_NOTES);
 const ActionabilityClassSchema = z.enum(ACTIONABILITY_CLASSES);
 const QuestionStateSchema = z.enum(QUESTION_STATES);
 const WindowSchema = z.strictObject({ fromWeek: WeekStartSchema, toWeek: WeekStartSchema });

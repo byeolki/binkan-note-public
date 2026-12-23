@@ -88,6 +88,25 @@ describe('derive with page audits (fixture snapshot store)', () => {
     }
   });
 
+  it('records the weeks each disclosed page was cited by its question, current surfaces only', () => {
+    const audit = siteAudit();
+    const sources = audit.questions.flatMap((question) => question.sources);
+    const disclosed = sources.filter((source) => source.labelClass === 'disclosed');
+    expect(disclosed.length).toBeGreaterThan(0);
+    for (const source of sources) {
+      expect(source.citedWeeks === null).toBe(source.labelClass !== 'disclosed');
+    }
+    const sleeper = disclosed.find((source) => source.url.includes('sample-sleeper'));
+    expect(sleeper?.citedWeeks?.map((entry) => entry.week)).toEqual(['2026-12-06', AUDIT_WEEK]);
+    expect(sleeper?.citedWeeksNotes).toEqual(['entity_merge']);
+    const mattress = audit.categories.find((category) => category.purchase);
+    expect(mattress?.longestRunningDisclosed).toMatchObject({
+      url: sleeper?.url,
+      weeks: ['2026-12-06', AUDIT_WEEK],
+      notes: ['entity_merge'],
+    });
+  });
+
   it('commits the snapshot with that audit', () => {
     const committed = JSON.parse(readFileSync('fixtures/snapshot/site-derived.json', 'utf8')) as {
       audit?: unknown;

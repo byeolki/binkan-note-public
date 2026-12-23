@@ -20,7 +20,9 @@ import {
   type BeforePayingKind,
   type BrandPageClass,
   type BrandSupport,
+  type CategoryAudit,
   type ChangedQuestion,
+  type CitedWeek,
   type Count,
   type DisclosureClass,
   type LabelRow,
@@ -37,7 +39,7 @@ import {
   type SiteAudit,
   type WeekStart,
 } from './types.ts';
-import { WeekStartSchema } from './schema-primitives.ts';
+import { ContinuityNoteSchema, WeekStartSchema } from './schema-primitives.ts';
 
 export const AUDIT_PAGE_TYPES = [
   'blog',
@@ -324,6 +326,24 @@ function rowPages(rows: readonly LabelRow[], labelClass: AuditLabelClass): numbe
   return rows.find((row) => row.labelClass === labelClass)?.pages ?? 0;
 }
 
+function strictlyAscending(weeks: readonly WeekStart[]): boolean {
+  return weeks.every((week, i) => i === 0 || (weeks[i - 1] ?? week) < week);
+}
+
+function isUnique(values: readonly string[]): boolean {
+  return new Set(values).size === values.length;
+}
+
+const CitedWeekSchema = z
+  .strictObject({
+    week: WeekStartSchema,
+    answers: z.number().int().positive(),
+    surfaces: z.array(z.string().min(1)).min(1),
+  })
+  .refine((entry) => isUnique(entry.surfaces) && entry.answers === entry.surfaces.length, {
+    error: 'a cited week lists each citing surface once, one answer per surface',
+  });
+
 const AuditSourceSchema = z
   .strictObject({
     url: z.string().min(1),
@@ -338,7 +358,22 @@ const AuditSourceSchema = z
     brandNames: z.array(z.string().min(1)),
     bannerImageCandidate: z.boolean(),
     citedBy: z.array(z.string().min(1)),
+    citedWeeks: z.array(CitedWeekSchema).nullable(),
+    citedWeeksNotes: z.array(ContinuityNoteSchema).nullable(),
   })
+  .refine(
+    (source) =>
+      (source.citedWeeks === null) === (source.labelClass !== 'disclosed') &&
+      (source.citedWeeksNotes === null) === (source.citedWeeks === null),
+    { error: 'citedWeeks and citedWeeksNotes are set exactly on disclosed pages' },
+  )
+  .refine(
+    (source) =>
+      source.citedWeeks === null ||
+      (strictlyAscending(source.citedWeeks.map((entry) => entry.week)) &&
+        isUnique(source.citedWeeksNotes ?? [])),
+    { error: 'citedWeeks run oldest first, one entry per week, and notes are unique' },
+  )
   .refine(
     (source) => (source.notCheckedReason !== null) === (source.labelClass === 'not_checked'),
     {
@@ -452,6 +487,20 @@ function toggleEffectMatches(label: QuestionLabel) {
     effect.sentences === struckSentences.length &&
     effect.pages === rowPages(label.rows, 'disclosed')
   );
+}
+
+function sameMembers(a: readonly string[], b: readonly string[]): boolean {
+  const left = new Set(a);
+  return left.size === new Set(b).size && b.every((value) => left.has(value));
+}
+
+/** A disclosed page's record ends in the label's week, cited by exactly the surfaces citing it. */
+function citedWeeksEndThisWeek(label: QuestionLabel) {
+  return label.sources.every((source) => {
+    if (source.citedWeeks === null) return true;
+    const last: CitedWeek | undefined = source.citedWeeks.at(-1);
+    return last?.week === label.week && sameMembers(last.surfaces, source.citedBy);
+  });
 }
 
 function sourcesMatchRows(label: QuestionLabel) {
@@ -757,6 +806,9 @@ const QuestionLabelSchema = z
   .refine(sourcesMatchRows, {
     error: 'sources must list every cited page once, matching the label rows',
   })
+  .refine(citedWeeksEndThisWeek, {
+    error: "a disclosed page's citedWeeks end in the label's week, with the surfaces citing it",
+  })
   .refine((label) => label.stalePages === label.sources.filter((source) => source.stale).length, {
     error: 'stalePages must count the stale sources',
   })
@@ -806,6 +858,28 @@ const QuestionLabelSchema = z
       'beforePaying ends with copy_question, one re_ask per re-ask link and the no-disclosure filter',
   });
 
+const DisclosedPageFootprintSchema = z
+  .strictObject({
+    url: z.string().min(1),
+    questionSlug: z.string().min(1),
+    weeks: z.array(WeekStartSchema).min(1),
+    questions: z.number().int().positive(),
+    answers: z.number().int().positive(),
+    surfaces: z.array(z.string().min(1)).min(1),
+    notes: z.array(ContinuityNoteSchema),
+  })
+  .refine(
+    (footprint) =>
+      strictlyAscending(footprint.weeks) &&
+      footprint.answers >= footprint.weeks.length &&
+      isUnique(footprint.surfaces) &&
+      isUnique(footprint.notes),
+    {
+      error:
+        'a footprint lists weeks oldest first, at least one answer per week, unique surfaces and notes',
+    },
+  );
+
 const CategoryAuditSchema = z
   .strictObject({
     categoryKey: z.string().min(1),
@@ -820,6 +894,7 @@ const CategoryAuditSchema = z
     blogCommunityDisclosed: CountSchema,
     copiedPairs: NonNegativeInt,
     brandsAllNamingPagesDisclosed: CountSchema,
+    longestRunningDisclosed: DisclosedPageFootprintSchema.nullable(),
   })
   .refine((category) => rowsAreComplete(category.rows, category.pagesCited), {
     error: ROWS_MESSAGE,
@@ -1072,6 +1147,34 @@ function silentCountsHold(audit: SiteAudit) {
   );
 }
 
+function answersOver(weeks: readonly CitedWeek[]): number {
+  return weeks.reduce((sum, entry) => sum + entry.answers, 0);
+}
+
+/**
+ * The pointer names a disclosed page of its own question in the category, covers that question's
+ * record, and is at least as long as every disclosed page's record in the category.
+ */
+function footprintHolds(audit: SiteAudit, category: CategoryAudit) {
+  const labels = audit.questions.filter((label) => label.categoryKey === category.categoryKey);
+  const records = labels.flatMap((label) =>
+    label.sources.flatMap((source) => (source.citedWeeks === null ? [] : [source.citedWeeks])),
+  );
+  const footprint = category.longestRunningDisclosed;
+  if (footprint === null) return records.length === 0;
+  const own = labels
+    .find((label) => label.questionSlug === footprint.questionSlug)
+    ?.sources.find((source) => source.url === footprint.url)?.citedWeeks;
+  if (own === null || own === undefined) return false;
+  const weeks = new Set(footprint.weeks);
+  return (
+    weeks.has(audit.week) &&
+    own.every((entry) => weeks.has(entry.week)) &&
+    answersOver(own) <= footprint.answers &&
+    records.every((record) => record.length <= footprint.weeks.length)
+  );
+}
+
 function changedQuestionsHold(audit: SiteAudit) {
   const changed = audit.changedQuestions;
   if (audit.headline.previous === null) return changed.length === 0;
@@ -1146,6 +1249,10 @@ export const SiteAuditSchema = z
   .refine(silentCountsHold, {
     error:
       'answersSilentOnDisclosure must count the answers with no word mention among those citing a disclosed page, per category, overall and per surface',
+  })
+  .refine((audit) => audit.categories.every((category) => footprintHolds(audit, category)), {
+    error:
+      "longestRunningDisclosed names a disclosed page of the category's question, covers its record and is the longest record there",
   })
   .refine(changedQuestionsHold, {
     error:

@@ -550,6 +550,9 @@ function directSource(url: string, labelClass: AuditLabelClass): AuditSource {
     brandNames: [],
     bannerImageCandidate: false,
     citedBy: [GPT],
+    citedWeeks:
+      labelClass === 'disclosed' ? [{ week: '2026-12-20', answers: 1, surfaces: [GPT] }] : null,
+    citedWeeksNotes: labelClass === 'disclosed' ? [] : null,
   };
 }
 
