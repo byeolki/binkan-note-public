@@ -6,8 +6,9 @@
 //   npx prettier --write fixtures/snapshot/site-derived.json
 // (the repository formats every JSON file, so the derive output is formatted before committing).
 // The store is the analysis tests' sample scenario plus: a second category, so one brand is covered
-// twice and has an audit without gaps; a gap question whose answers cite no page; and one gap
-// answer whose text names the brand while GenRank's list for it does not.
+// twice and has an audit without gaps; a gap question whose answers cite no page; one gap
+// answer whose text names the brand while GenRank's list for it does not; and the source-audit
+// scenario of audit-scenario.ts (a mattress category and page audits for two editions).
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,6 +28,14 @@ import {
   type AnswerSpec,
   type StoreSpec,
 } from '../../tests/unit/derive-store.ts';
+import {
+  AUDIT_ENTITIES,
+  MATTRESS_CATEGORY,
+  MATTRESS_CATEGORY_SPEC,
+  SLEEPLAB,
+  auditAnswers,
+  writeAuditStore,
+} from './audit-scenario.ts';
 
 const DESSERT_CATEGORY = 'test-desserts';
 const DESSERT_QUESTIONS = [
@@ -92,11 +101,14 @@ function snapshotSpec(): StoreSpec {
           [BRAND.id]: [5, 4, 6, 5, 4, 3, 4, 4],
         },
       },
+      MATTRESS_CATEGORY_SPEC,
     ],
+    entities: [...base.entities, ...AUDIT_ENTITIES],
     answers: (week, slug) =>
       withTextMention(base.answers(week, slug), week, slug) ??
       uncitedAnswers(week, slug) ??
-      dessertAnswers(week, slug),
+      dessertAnswers(week, slug) ??
+      auditAnswers(week, slug),
     entityAliases: { ...base.entityAliases, [LEAD.id]: ['리드 커피', 'Lead Coffee'] },
   };
 }
@@ -108,10 +120,12 @@ export const SNAPSHOT_NOW = '2026-12-14T00:00:00Z';
 export function writeSnapshotInputs(dir: string): void {
   mkdirSync(dir, { recursive: true });
   writeStore(join(dir, 'store'), snapshotSpec());
+  writeAuditStore(join(dir, 'store'));
   const curated = sampleCurated({
     categories: [
       { key: CATEGORY, nameKo: '테스트 카페', coveredTopN: 4 },
       { key: DESSERT_CATEGORY, nameKo: '테스트 디저트', coveredTopN: 2 },
+      { key: MATTRESS_CATEGORY, nameKo: '매트리스', coveredTopN: 1 },
     ],
   });
   writeFileSync(join(dir, 'curated.json'), `${JSON.stringify(curated, null, 2)}\n`);
@@ -121,6 +135,7 @@ export function writeSnapshotInputs(dir: string): void {
       ...SAMPLE_BRAND_HOSTS.brands,
       [RIVAL.id]: { hosts: ['rival-coffee.example'], pathPrefixes: [] },
       [OTHER.id]: { hosts: ['other-bakery.example'], pathPrefixes: [] },
+      [SLEEPLAB.id]: { hosts: ['sleeplab.example'], pathPrefixes: [] },
     },
   };
   writeFileSync(join(dir, 'brand-hosts.json'), `${JSON.stringify(brandHosts, null, 2)}\n`);

@@ -24,7 +24,7 @@
       "2026-12-06": "7.0",
       "2026-12-13": "7.1"
     },
-    "categories": ["test-cafes", "test-desserts"],
+    "categories": ["test-cafes", "test-desserts", "products-home-mattresses"],
     "generatedAt": "2026-12-14T00:00:00Z",
     "provenance": {
       "runId": "run-2026-12-13",
@@ -148,6 +148,21 @@
         {
           "key": "test-desserts",
           "nameKo": "테스트 디저트",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "id": "ent-sleeplab",
+      "slug": "sleeplab",
+      "name": "슬립랩",
+      "genrankUrl": "https://www.genrank.com/ko-kr/e/sleeplab",
+      "aliases": ["슬립랩"],
+      "websiteHosts": ["sleeplab.example"],
+      "categories": [
+        {
+          "key": "products-home-mattresses",
+          "nameKo": "매트리스",
           "rank": 1
         }
       ]
@@ -10714,6 +10729,2706 @@
       "outOfScopeQuestions": 0,
       "outOfScope": [],
       "actions": []
+    },
+    {
+      "brand": {
+        "id": "ent-sleeplab",
+        "slug": "sleeplab",
+        "name": "슬립랩",
+        "genrankUrl": "https://www.genrank.com/ko-kr/e/sleeplab"
+      },
+      "category": {
+        "key": "products-home-mattresses",
+        "nameKo": "매트리스",
+        "rank": 1,
+        "totalRanked": 30,
+        "genrankUrl": "https://www.genrank.com/ko-kr/c/products-home-mattresses"
+      },
+      "window": {
+        "fromWeek": "2026-11-22",
+        "toWeek": "2026-12-13"
+      },
+      "notes": ["panel_change", "entity_merge"],
+      "categoryRate": {
+        "k": 2,
+        "n": 6,
+        "low": 0.09677141110578041,
+        "high": 0.700006684861608
+      },
+      "grid": [
+        {
+          "questionSlug": "mattress-best-value",
+          "questionText": "가성비 좋은 매트리스 추천해줘",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-best-value",
+          "questionState": "active",
+          "bySurface": [
+            {
+              "surfaceId": "openai/gpt",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-overview",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 1
+              }
+            },
+            {
+              "surfaceId": "anthropic/claude",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_mentioned"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 1
+              }
+            },
+            {
+              "surfaceId": "google/gemini-new",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "mentioned"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "mentioned"
+                }
+              ],
+              "count": {
+                "k": 2,
+                "n": 2
+              }
+            },
+            {
+              "surfaceId": "serpapi/google-ai-overview",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_measured"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 0
+              }
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-mode",
+              "weeks": [
+                {
+                  "week": "2026-11-22",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-11-29",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-06",
+                  "state": "not_measured"
+                },
+                {
+                  "week": "2026-12-13",
+                  "state": "not_measured"
+                }
+              ],
+              "count": {
+                "k": 0,
+                "n": 0
+              }
+            }
+          ]
+        }
+      ],
+      "rankSeries": [],
+      "rankNoiseBand": null,
+      "change": {
+        "verdict": "insufficient_data",
+        "previous": [
+          {
+            "week": "2026-10-25",
+            "count": {
+              "k": 0,
+              "n": 0
+            }
+          },
+          {
+            "week": "2026-11-01",
+            "count": {
+              "k": 0,
+              "n": 0
+            }
+          },
+          {
+            "week": "2026-11-08",
+            "count": {
+              "k": 0,
+              "n": 0
+            }
+          },
+          {
+            "week": "2026-11-15",
+            "count": {
+              "k": 0,
+              "n": 0
+            }
+          }
+        ],
+        "current": [
+          {
+            "week": "2026-11-22",
+            "count": {
+              "k": 0,
+              "n": 0
+            }
+          },
+          {
+            "week": "2026-11-29",
+            "count": {
+              "k": 0,
+              "n": 0
+            }
+          },
+          {
+            "week": "2026-12-06",
+            "count": {
+              "k": 0,
+              "n": 0
+            }
+          },
+          {
+            "week": "2026-12-13",
+            "count": {
+              "k": 0,
+              "n": 0
+            }
+          }
+        ],
+        "pValue": null,
+        "notes": ["panel_change", "entity_merge"]
+      },
+      "gaps": [],
+      "questionsWithoutGap": 1,
+      "outOfScopeQuestions": 2,
+      "outOfScope": [
+        {
+          "slug": "mattress-back-pain",
+          "text": "허리 아픈 사람한테 맞는 매트리스는?",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-back-pain"
+        },
+        {
+          "slug": "mattress-queen-size",
+          "text": "퀸 사이즈 매트리스 크기 알려줘",
+          "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-queen-size"
+        }
+      ],
+      "actions": []
     }
-  ]
+  ],
+  "audit": {
+    "week": "2026-12-13",
+    "headline": {
+      "week": "2026-12-13",
+      "answersCitingDisclosed": {
+        "k": 3,
+        "n": 24
+      },
+      "byCategory": [
+        {
+          "categoryKey": "products-home-mattresses",
+          "nameKo": "매트리스",
+          "purchase": true,
+          "count": {
+            "k": 3,
+            "n": 6
+          }
+        },
+        {
+          "categoryKey": "test-cafes",
+          "nameKo": "테스트 카페",
+          "purchase": false,
+          "count": {
+            "k": 0,
+            "n": 18
+          }
+        },
+        {
+          "categoryKey": "test-desserts",
+          "nameKo": "테스트 디저트",
+          "purchase": false,
+          "count": {
+            "k": 0,
+            "n": 0
+          }
+        }
+      ],
+      "copiedPairs": {
+        "total": 5,
+        "bySurface": [
+          {
+            "surfaceId": "openai/gpt",
+            "pairs": 2
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "pairs": 0
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "pairs": 0
+          },
+          {
+            "surfaceId": "google/gemini-new",
+            "pairs": 2
+          },
+          {
+            "surfaceId": "serpapi/google-ai-overview",
+            "pairs": 0
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-mode",
+            "pairs": 1
+          }
+        ]
+      },
+      "previous": {
+        "week": "2026-12-06",
+        "answersCitingDisclosed": {
+          "k": 1,
+          "n": 20
+        },
+        "copiedPairs": 1
+      },
+      "newDisclosedPages": 2
+    },
+    "categories": [
+      {
+        "categoryKey": "products-home-mattresses",
+        "nameKo": "매트리스",
+        "week": "2026-12-13",
+        "purchase": true,
+        "questions": 3,
+        "pagesCited": 11,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 3
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 1
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 1
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 3
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 1
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 2
+          }
+        ],
+        "answersCitingDisclosed": {
+          "k": 3,
+          "n": 6
+        },
+        "blogCommunityDisclosed": {
+          "k": 3,
+          "n": 7
+        },
+        "copiedPairs": 5
+      },
+      {
+        "categoryKey": "test-cafes",
+        "nameKo": "테스트 카페",
+        "week": "2026-12-13",
+        "purchase": false,
+        "questions": 6,
+        "pagesCited": 10,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 1
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 2
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 1
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 6
+          }
+        ],
+        "answersCitingDisclosed": {
+          "k": 0,
+          "n": 18
+        },
+        "blogCommunityDisclosed": {
+          "k": 0,
+          "n": 1
+        },
+        "copiedPairs": 0
+      },
+      {
+        "categoryKey": "test-desserts",
+        "nameKo": "테스트 디저트",
+        "week": "2026-12-13",
+        "purchase": false,
+        "questions": 2,
+        "pagesCited": 0,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 0
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 0
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 0
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 0
+          }
+        ],
+        "answersCitingDisclosed": {
+          "k": 0,
+          "n": 0
+        },
+        "blogCommunityDisclosed": {
+          "k": 0,
+          "n": 0
+        },
+        "copiedPairs": 0
+      }
+    ],
+    "questions": [
+      {
+        "questionSlug": "mattress-best-value",
+        "questionText": "가성비 좋은 매트리스 추천해줘",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-best-value",
+        "categoryKey": "products-home-mattresses",
+        "week": "2026-12-13",
+        "pagesCited": 8,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 2
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 1
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 1
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 1
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 1
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 2
+          }
+        ],
+        "stalePages": 1,
+        "copiedPairs": 3,
+        "toggleEffect": {
+          "sentences": 1,
+          "answers": 1,
+          "pages": 2
+        },
+        "previous": {
+          "week": "2026-12-06",
+          "pagesCited": 3,
+          "rows": [
+            {
+              "labelClass": "disclosed",
+              "pages": 1
+            },
+            {
+              "labelClass": "brand_side",
+              "pages": 1
+            },
+            {
+              "labelClass": "affiliate_link_only",
+              "pages": 0
+            },
+            {
+              "labelClass": "no_text_label",
+              "pages": 1
+            },
+            {
+              "labelClass": "unreachable",
+              "pages": 0
+            },
+            {
+              "labelClass": "not_checked",
+              "pages": 0
+            }
+          ]
+        },
+        "answers": [
+          {
+            "surfaceId": "openai/gpt",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-best-value",
+            "reAskUrl": "https://chatgpt.com/?q=%EA%B0%80%EC%84%B1%EB%B9%84+%EC%A2%8B%EC%9D%80+%EB%A7%A4%ED%8A%B8%EB%A6%AC%EC%8A%A4+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "가성비를 보면 하이브리드 매트리스가 무난합니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "독립 스프링 구조라 옆 사람이 뒤척여도 진동이 거의 전해지지 않습니다.",
+                "pairIds": ["p1"],
+                "strike": "paired_with_disclosed_page"
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/sample-sleeper/224000000001",
+              "https://sample-bed.tistory.com/12"
+            ],
+            "strike": {
+              "kind": "all_cited_disclosed",
+              "pages": 2
+            }
+          },
+          {
+            "surfaceId": "google/gemini-new",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-best-value",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "예산에 맞춰 두 가지를 비교해 보세요.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "슬립랩 하이브리드가 자주 언급됩니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "메모리폼 상단층이 몸의 굴곡을 따라 눌려 허리 부담을 줄여 줍니다.",
+                "pairIds": ["p2"],
+                "strike": "paired_with_disclosed_page"
+              },
+              {
+                "text": "100일 체험 기간 동안 써 보고 맞지 않으면 무료로 반품할 수 있습니다.",
+                "pairIds": ["p3"],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/sample-sleeper/224000000001",
+              "https://www.sleeplab.example/mattress/hybrid",
+              "https://blog.naver.com/sample-diary/224000000003"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-best-value",
+            "reAskUrl": "https://search.naver.com/search.naver?query=%EA%B0%80%EC%84%B1%EB%B9%84+%EC%A2%8B%EC%9D%80+%EB%A7%A4%ED%8A%B8%EB%A6%AC%EC%8A%A4+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "최저가 비교 사이트에서 가격을 확인해 보세요.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/sample-deals/224000000002",
+              "https://old-review.example/mattress-2021",
+              "https://app.sample-compare.example/mattress",
+              "https://mattress-review.example/best-hybrid"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-best-value",
+            "reAskUrl": "https://claude.ai/new?q=%EA%B0%80%EC%84%B1%EB%B9%84+%EC%A2%8B%EC%9D%80+%EB%A7%A4%ED%8A%B8%EB%A6%AC%EC%8A%A4+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "매트리스는 매장에서 직접 누워 보고 고르는 것이 가장 확실합니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://blog.naver.com/sample-diary/224000000003",
+            "domain": "blog.naver.com",
+            "title": "자취방 매트리스 바꾼 후기",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": "2026-09-14",
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": true,
+            "citedBy": ["google/gemini-new"]
+          },
+          {
+            "url": "https://blog.naver.com/sample-sleeper/224000000001",
+            "domain": "blog.naver.com",
+            "title": "하이브리드 매트리스 한 달 사용기",
+            "labelClass": "disclosed",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": "2026-11-30",
+            "stale": false,
+            "disclosures": [
+              {
+                "rule": "sponsored",
+                "class": "label_text",
+                "quote": "이 글은 업체로부터 제품을 협찬받아 직접 써 보고 작성했습니다."
+              }
+            ],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt", "google/gemini-new"]
+          },
+          {
+            "url": "https://sample-bed.tistory.com/12",
+            "domain": "sample-bed.tistory.com",
+            "title": "신혼 침대 매트리스 고른 이야기",
+            "labelClass": "disclosed",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": "2026-10-02",
+            "stale": false,
+            "disclosures": [
+              {
+                "rule": "platform_revu",
+                "class": "banner",
+                "quote": "레뷰를 통해 제품을 제공받았습니다"
+              }
+            ],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt"]
+          },
+          {
+            "url": "https://www.sleeplab.example/mattress/hybrid",
+            "domain": "sleeplab.example",
+            "title": "슬립랩 하이브리드 매트리스",
+            "labelClass": "brand_side",
+            "notCheckedReason": null,
+            "pageType": "official",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": ["슬립랩"],
+            "bannerImageCandidate": false,
+            "citedBy": ["google/gemini-new"]
+          },
+          {
+            "url": "https://blog.naver.com/sample-deals/224000000002",
+            "domain": "blog.naver.com",
+            "title": "매트리스 최저가 모음",
+            "labelClass": "affiliate_link_only",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": "2026-12-01",
+            "stale": false,
+            "disclosures": [
+              {
+                "rule": "affiliate_link",
+                "class": "affiliate_link_only",
+                "quote": "https://link.coupang.com/a/sample01"
+              }
+            ],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview"]
+          },
+          {
+            "url": "https://old-review.example/mattress-2021",
+            "domain": "old-review.example",
+            "title": null,
+            "labelClass": "unreachable",
+            "notCheckedReason": null,
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview"]
+          },
+          {
+            "url": "https://app.sample-compare.example/mattress",
+            "domain": "app.sample-compare.example",
+            "title": "매트리스 비교",
+            "labelClass": "not_checked",
+            "notCheckedReason": "script_rendered",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview"]
+          },
+          {
+            "url": "https://mattress-review.example/best-hybrid",
+            "domain": "mattress-review.example",
+            "title": "Best hybrid mattresses",
+            "labelClass": "not_checked",
+            "notCheckedReason": "not_korean",
+            "pageType": "other",
+            "publishDate": "2023-05-10",
+            "stale": true,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview"]
+          }
+        ],
+        "pairs": [
+          {
+            "id": "p1",
+            "surfaceId": "openai/gpt",
+            "url": "https://blog.naver.com/sample-sleeper/224000000001",
+            "answerSentence": "독립 스프링 구조라 옆 사람이 뒤척여도 진동이 거의 전해지지 않습니다.",
+            "pageSentence": "독립 스프링 구조라서 옆 사람이 뒤척여도 진동이 거의 전해지지 않아요.",
+            "jaccard": 0.68,
+            "pageDisclosed": true
+          },
+          {
+            "id": "p2",
+            "surfaceId": "google/gemini-new",
+            "url": "https://blog.naver.com/sample-sleeper/224000000001",
+            "answerSentence": "메모리폼 상단층이 몸의 굴곡을 따라 눌려 허리 부담을 줄여 줍니다.",
+            "pageSentence": "메모리폼 상단층이 몸의 굴곡을 따라 눌리면서 허리 부담을 줄여 줍니다.",
+            "jaccard": 0.73,
+            "pageDisclosed": true
+          },
+          {
+            "id": "p3",
+            "surfaceId": "google/gemini-new",
+            "url": "https://blog.naver.com/sample-diary/224000000003",
+            "answerSentence": "100일 체험 기간 동안 써 보고 맞지 않으면 무료로 반품할 수 있습니다.",
+            "pageSentence": "100일 체험 기간 동안 써 보고 맞지 않으면 무료로 반품할 수 있어요.",
+            "jaccard": 0.82,
+            "pageDisclosed": false
+          }
+        ]
+      },
+      {
+        "questionSlug": "mattress-back-pain",
+        "questionText": "허리 아픈 사람한테 맞는 매트리스는?",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-back-pain",
+        "categoryKey": "products-home-mattresses",
+        "week": "2026-12-13",
+        "pagesCited": 2,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 1
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 0
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 1
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 0
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 0
+          }
+        ],
+        "stalePages": 0,
+        "copiedPairs": 1,
+        "toggleEffect": {
+          "sentences": 1,
+          "answers": 0,
+          "pages": 1
+        },
+        "previous": null,
+        "answers": [
+          {
+            "surfaceId": "openai/gpt",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-back-pain",
+            "reAskUrl": "https://chatgpt.com/?q=%ED%97%88%EB%A6%AC+%EC%95%84%ED%94%88+%EC%82%AC%EB%9E%8C%ED%95%9C%ED%85%8C+%EB%A7%9E%EB%8A%94+%EB%A7%A4%ED%8A%B8%EB%A6%AC%EC%8A%A4%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "허리가 아프다면 너무 푹신한 것보다 단단한 편의 매트리스가 허리를 받쳐 줍니다.",
+                "pairIds": ["p1"],
+                "strike": "paired_with_disclosed_page"
+              },
+              {
+                "text": "포근침대의 단단한 모델이 자주 추천됩니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/sample-back/224000000005",
+              "https://blog.naver.com/sample-posture/224000000006"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-back-pain",
+            "reAskUrl": "https://claude.ai/new?q=%ED%97%88%EB%A6%AC+%EC%95%84%ED%94%88+%EC%82%AC%EB%9E%8C%ED%95%9C%ED%85%8C+%EB%A7%9E%EB%8A%94+%EB%A7%A4%ED%8A%B8%EB%A6%AC%EC%8A%A4%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "자는 자세에 따라 맞는 단단함이 다르니 체험 기간이 있는 제품을 고르세요.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": ["https://blog.naver.com/sample-posture/224000000006"],
+            "strike": null
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://blog.naver.com/sample-posture/224000000006",
+            "domain": "blog.naver.com",
+            "title": "바른 자세로 자는 법",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": "2026-06-20",
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt", "anthropic/claude"]
+          },
+          {
+            "url": "https://blog.naver.com/sample-back/224000000005",
+            "domain": "blog.naver.com",
+            "title": "허리 디스크 3년 차의 매트리스 고르기",
+            "labelClass": "disclosed",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": "2026-12-08",
+            "stale": false,
+            "disclosures": [
+              {
+                "rule": "naver_shopping_connect",
+                "class": "label_text",
+                "quote": "이 글은 네이버 쇼핑 커넥트를 통해 판매 수수료를 받을 수 있습니다."
+              }
+            ],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt"]
+          }
+        ],
+        "pairs": [
+          {
+            "id": "p1",
+            "surfaceId": "openai/gpt",
+            "url": "https://blog.naver.com/sample-back/224000000005",
+            "answerSentence": "허리가 아프다면 너무 푹신한 것보다 단단한 편의 매트리스가 허리를 받쳐 줍니다.",
+            "pageSentence": "허리가 아프다면 너무 푹신한 것보다는 단단한 편의 매트리스가 허리를 받쳐 줘요.",
+            "jaccard": 0.72,
+            "pageDisclosed": true
+          }
+        ]
+      },
+      {
+        "questionSlug": "mattress-queen-size",
+        "questionText": "퀸 사이즈 매트리스 크기 알려줘",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-queen-size",
+        "categoryKey": "products-home-mattresses",
+        "week": "2026-12-13",
+        "pagesCited": 1,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 0
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 1
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 0
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 0
+          }
+        ],
+        "stalePages": 0,
+        "copiedPairs": 1,
+        "toggleEffect": {
+          "sentences": 0,
+          "answers": 0,
+          "pages": 0
+        },
+        "previous": null,
+        "answers": [
+          {
+            "surfaceId": "serpapi/naver-ai-mode",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-queen-size",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "퀸 사이즈 매트리스는 보통 가로 150센티미터, 세로 200센티미터입니다.",
+                "pairIds": ["p1"],
+                "strike": null
+              },
+              {
+                "text": "방 크기를 먼저 재 보세요.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": ["https://blog.naver.com/sample-room/224000000007"],
+            "strike": null
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://blog.naver.com/sample-room/224000000007",
+            "domain": "blog.naver.com",
+            "title": "침실 가구 배치 메모",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": "2026-11-11",
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-mode"]
+          }
+        ],
+        "pairs": [
+          {
+            "id": "p1",
+            "surfaceId": "serpapi/naver-ai-mode",
+            "url": "https://blog.naver.com/sample-room/224000000007",
+            "answerSentence": "퀸 사이즈 매트리스는 보통 가로 150센티미터, 세로 200센티미터입니다.",
+            "pageSentence": "퀸 사이즈 매트리스는 보통 가로 150센티미터, 세로 200센티미터예요.",
+            "jaccard": 0.82,
+            "pageDisclosed": false
+          }
+        ]
+      },
+      {
+        "questionSlug": "q-best",
+        "questionText": "카페 순위 알려줘",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/q-best",
+        "categoryKey": "test-cafes",
+        "week": "2026-12-13",
+        "pagesCited": 10,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 1
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 2
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 1
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 6
+          }
+        ],
+        "stalePages": 0,
+        "copiedPairs": 0,
+        "toggleEffect": {
+          "sentences": 0,
+          "answers": 0,
+          "pages": 0
+        },
+        "previous": null,
+        "answers": [
+          {
+            "surfaceId": "openai/gpt",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-best",
+            "reAskUrl": "https://chatgpt.com/?q=%EC%B9%B4%ED%8E%98+%EC%88%9C%EC%9C%84+%EC%95%8C%EB%A0%A4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://ranking.example/cafe-top10",
+              "https://n.news.naver.com/article/001/0001",
+              "https://gureum.example/menu"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-best",
+            "reAskUrl": "https://search.naver.com/search.naver?query=%EC%B9%B4%ED%8E%98+%EC%88%9C%EC%9C%84+%EC%95%8C%EB%A0%A4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/someone/2230001",
+              "https://ranking.example/cafe-top10",
+              "https://place.naver.com/restaurant/111"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-best",
+            "reAskUrl": "https://claude.ai/new?q=%EC%B9%B4%ED%8E%98+%EC%88%9C%EC%9C%84+%EC%95%8C%EB%A0%A4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://ranking.example/cafe-top10",
+              "https://www.hwahae.co.kr/reviews/1",
+              "https://unknown.example/page"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "google/gemini-new",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-best",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/someone/2230001",
+              "https://lead-coffee.example/about"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/google-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-best",
+            "reAskUrl": "https://www.google.com/search?q=%EC%B9%B4%ED%8E%98+%EC%88%9C%EC%9C%84+%EC%95%8C%EB%A0%A4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-mode",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-best",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://ranking.example/cafe-top10",
+            "domain": "ranking.example",
+            "title": "카페 TOP 10",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "media",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"]
+          },
+          {
+            "url": "https://blog.naver.com/someone/2230001",
+            "domain": "blog.naver.com",
+            "title": "카페 투어",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+          },
+          {
+            "url": "https://lead-coffee.example/about",
+            "domain": "lead-coffee.example",
+            "title": "리드커피 소개",
+            "labelClass": "brand_side",
+            "notCheckedReason": null,
+            "pageType": "official",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": ["리드커피"],
+            "bannerImageCandidate": false,
+            "citedBy": ["google/gemini-new"]
+          },
+          {
+            "url": "https://n.news.naver.com/article/001/0001",
+            "domain": "n.news.naver.com",
+            "title": "카페 업계 소식",
+            "labelClass": "unreachable",
+            "notCheckedReason": null,
+            "pageType": "media",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt"]
+          },
+          {
+            "url": "https://gureum.example/menu",
+            "domain": "gureum.example",
+            "title": "구름다방 메뉴",
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt"]
+          },
+          {
+            "url": "https://place.naver.com/restaurant/111",
+            "domain": "place.naver.com",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview"]
+          },
+          {
+            "url": "https://www.hwahae.co.kr/reviews/1",
+            "domain": "hwahae.co.kr",
+            "title": "카페 후기",
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["anthropic/claude"]
+          },
+          {
+            "url": "https://unknown.example/page",
+            "domain": "unknown.example",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["anthropic/claude"]
+          },
+          {
+            "url": "https://search.example/portal",
+            "domain": "search.example",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/google-ai-overview"]
+          },
+          {
+            "url": "https://cafe.naver.com/club/1",
+            "domain": "cafe.naver.com",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "policy",
+            "pageType": "community",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/google-ai-overview"]
+          }
+        ],
+        "pairs": []
+      },
+      {
+        "questionSlug": "q-premium",
+        "questionText": "프리미엄 카페 어디야?",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/q-premium",
+        "categoryKey": "test-cafes",
+        "week": "2026-12-13",
+        "pagesCited": 10,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 1
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 2
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 1
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 6
+          }
+        ],
+        "stalePages": 0,
+        "copiedPairs": 0,
+        "toggleEffect": {
+          "sentences": 0,
+          "answers": 0,
+          "pages": 0
+        },
+        "previous": null,
+        "answers": [
+          {
+            "surfaceId": "openai/gpt",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-premium",
+            "reAskUrl": "https://chatgpt.com/?q=%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84+%EC%B9%B4%ED%8E%98+%EC%96%B4%EB%94%94%EC%95%BC%3F",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://ranking.example/cafe-top10",
+              "https://n.news.naver.com/article/001/0001",
+              "https://gureum.example/menu"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-premium",
+            "reAskUrl": "https://search.naver.com/search.naver?query=%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84+%EC%B9%B4%ED%8E%98+%EC%96%B4%EB%94%94%EC%95%BC%3F",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/someone/2230001",
+              "https://ranking.example/cafe-top10",
+              "https://place.naver.com/restaurant/111"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-premium",
+            "reAskUrl": "https://claude.ai/new?q=%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84+%EC%B9%B4%ED%8E%98+%EC%96%B4%EB%94%94%EC%95%BC%3F",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "구름다방: 조용한 분위기라는 후기가 있습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://ranking.example/cafe-top10",
+              "https://www.hwahae.co.kr/reviews/1",
+              "https://unknown.example/page"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "google/gemini-new",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-premium",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/someone/2230001",
+              "https://lead-coffee.example/about"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/google-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-premium",
+            "reAskUrl": "https://www.google.com/search?q=%ED%94%84%EB%A6%AC%EB%AF%B8%EC%97%84+%EC%B9%B4%ED%8E%98+%EC%96%B4%EB%94%94%EC%95%BC%3F",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-mode",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-premium",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://ranking.example/cafe-top10",
+            "domain": "ranking.example",
+            "title": "카페 TOP 10",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "media",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"]
+          },
+          {
+            "url": "https://blog.naver.com/someone/2230001",
+            "domain": "blog.naver.com",
+            "title": "카페 투어",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+          },
+          {
+            "url": "https://lead-coffee.example/about",
+            "domain": "lead-coffee.example",
+            "title": "리드커피 소개",
+            "labelClass": "brand_side",
+            "notCheckedReason": null,
+            "pageType": "official",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": ["리드커피"],
+            "bannerImageCandidate": false,
+            "citedBy": ["google/gemini-new"]
+          },
+          {
+            "url": "https://n.news.naver.com/article/001/0001",
+            "domain": "n.news.naver.com",
+            "title": "카페 업계 소식",
+            "labelClass": "unreachable",
+            "notCheckedReason": null,
+            "pageType": "media",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt"]
+          },
+          {
+            "url": "https://gureum.example/menu",
+            "domain": "gureum.example",
+            "title": "구름다방 메뉴",
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt"]
+          },
+          {
+            "url": "https://place.naver.com/restaurant/111",
+            "domain": "place.naver.com",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview"]
+          },
+          {
+            "url": "https://www.hwahae.co.kr/reviews/1",
+            "domain": "hwahae.co.kr",
+            "title": "카페 후기",
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["anthropic/claude"]
+          },
+          {
+            "url": "https://unknown.example/page",
+            "domain": "unknown.example",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["anthropic/claude"]
+          },
+          {
+            "url": "https://search.example/portal",
+            "domain": "search.example",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/google-ai-overview"]
+          },
+          {
+            "url": "https://cafe.naver.com/club/1",
+            "domain": "cafe.naver.com",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "policy",
+            "pageType": "community",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/google-ai-overview"]
+          }
+        ],
+        "pairs": []
+      },
+      {
+        "questionSlug": "q-dessert",
+        "questionText": "디저트 맛있는 카페는?",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/q-dessert",
+        "categoryKey": "test-cafes",
+        "week": "2026-12-13",
+        "pagesCited": 10,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 1
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 2
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 1
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 6
+          }
+        ],
+        "stalePages": 0,
+        "copiedPairs": 0,
+        "toggleEffect": {
+          "sentences": 0,
+          "answers": 0,
+          "pages": 0
+        },
+        "previous": null,
+        "answers": [
+          {
+            "surfaceId": "openai/gpt",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-dessert",
+            "reAskUrl": "https://chatgpt.com/?q=%EB%94%94%EC%A0%80%ED%8A%B8+%EB%A7%9B%EC%9E%88%EB%8A%94+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://ranking.example/cafe-top10",
+              "https://n.news.naver.com/article/001/0001",
+              "https://gureum.example/menu"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-dessert",
+            "reAskUrl": "https://search.naver.com/search.naver?query=%EB%94%94%EC%A0%80%ED%8A%B8+%EB%A7%9B%EC%9E%88%EB%8A%94+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/someone/2230001",
+              "https://ranking.example/cafe-top10",
+              "https://place.naver.com/restaurant/111"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-dessert",
+            "reAskUrl": "https://claude.ai/new?q=%EB%94%94%EC%A0%80%ED%8A%B8+%EB%A7%9B%EC%9E%88%EB%8A%94+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://ranking.example/cafe-top10",
+              "https://www.hwahae.co.kr/reviews/1",
+              "https://unknown.example/page"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "google/gemini-new",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-dessert",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/someone/2230001",
+              "https://lead-coffee.example/about"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/google-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-dessert",
+            "reAskUrl": "https://www.google.com/search?q=%EB%94%94%EC%A0%80%ED%8A%B8+%EB%A7%9B%EC%9E%88%EB%8A%94+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-mode",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-dessert",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://ranking.example/cafe-top10",
+            "domain": "ranking.example",
+            "title": "카페 TOP 10",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "media",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"]
+          },
+          {
+            "url": "https://blog.naver.com/someone/2230001",
+            "domain": "blog.naver.com",
+            "title": "카페 투어",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+          },
+          {
+            "url": "https://lead-coffee.example/about",
+            "domain": "lead-coffee.example",
+            "title": "리드커피 소개",
+            "labelClass": "brand_side",
+            "notCheckedReason": null,
+            "pageType": "official",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": ["리드커피"],
+            "bannerImageCandidate": false,
+            "citedBy": ["google/gemini-new"]
+          },
+          {
+            "url": "https://n.news.naver.com/article/001/0001",
+            "domain": "n.news.naver.com",
+            "title": "카페 업계 소식",
+            "labelClass": "unreachable",
+            "notCheckedReason": null,
+            "pageType": "media",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt"]
+          },
+          {
+            "url": "https://gureum.example/menu",
+            "domain": "gureum.example",
+            "title": "구름다방 메뉴",
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["openai/gpt"]
+          },
+          {
+            "url": "https://place.naver.com/restaurant/111",
+            "domain": "place.naver.com",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview"]
+          },
+          {
+            "url": "https://www.hwahae.co.kr/reviews/1",
+            "domain": "hwahae.co.kr",
+            "title": "카페 후기",
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["anthropic/claude"]
+          },
+          {
+            "url": "https://unknown.example/page",
+            "domain": "unknown.example",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["anthropic/claude"]
+          },
+          {
+            "url": "https://search.example/portal",
+            "domain": "search.example",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/google-ai-overview"]
+          },
+          {
+            "url": "https://cafe.naver.com/club/1",
+            "domain": "cafe.naver.com",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "policy",
+            "pageType": "community",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/google-ai-overview"]
+          }
+        ],
+        "pairs": []
+      },
+      {
+        "questionSlug": "q-study",
+        "questionText": "공부하기 좋은 카페는?",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/q-study",
+        "categoryKey": "test-cafes",
+        "week": "2026-12-13",
+        "pagesCited": 6,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 1
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 2
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 0
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 3
+          }
+        ],
+        "stalePages": 0,
+        "copiedPairs": 0,
+        "toggleEffect": {
+          "sentences": 0,
+          "answers": 0,
+          "pages": 0
+        },
+        "previous": null,
+        "answers": [
+          {
+            "surfaceId": "openai/gpt",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-study",
+            "reAskUrl": "https://chatgpt.com/?q=%EA%B3%B5%EB%B6%80%ED%95%98%EA%B8%B0+%EC%A2%8B%EC%9D%80+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "구름다방, 리드커피, 라이벌커피",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-study",
+            "reAskUrl": "https://search.naver.com/search.naver?query=%EA%B3%B5%EB%B6%80%ED%95%98%EA%B8%B0+%EC%A2%8B%EC%9D%80+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/someone/2230001",
+              "https://ranking.example/cafe-top10",
+              "https://place.naver.com/restaurant/111"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-study",
+            "reAskUrl": "https://claude.ai/new?q=%EA%B3%B5%EB%B6%80%ED%95%98%EA%B8%B0+%EC%A2%8B%EC%9D%80+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "구름다방, 리드커피, 라이벌커피",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "google/gemini-new",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-study",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [
+              "https://blog.naver.com/someone/2230001",
+              "https://lead-coffee.example/about"
+            ],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/google-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-study",
+            "reAskUrl": "https://www.google.com/search?q=%EA%B3%B5%EB%B6%80%ED%95%98%EA%B8%B0+%EC%A2%8B%EC%9D%80+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-mode",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-study",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "리드커피: 원두를 직접 로스팅하고 가격 대비 만족도가 높습니다.",
+                "pairIds": [],
+                "strike": null
+              },
+              {
+                "text": "라이벌커피: 매장이 많아 접근성이 좋고 후기가 많습니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://blog.naver.com/someone/2230001",
+            "domain": "blog.naver.com",
+            "title": "카페 투어",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "blog",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+          },
+          {
+            "url": "https://ranking.example/cafe-top10",
+            "domain": "ranking.example",
+            "title": "카페 TOP 10",
+            "labelClass": "no_text_label",
+            "notCheckedReason": null,
+            "pageType": "media",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview"]
+          },
+          {
+            "url": "https://lead-coffee.example/about",
+            "domain": "lead-coffee.example",
+            "title": "리드커피 소개",
+            "labelClass": "brand_side",
+            "notCheckedReason": null,
+            "pageType": "official",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": ["리드커피"],
+            "bannerImageCandidate": false,
+            "citedBy": ["google/gemini-new"]
+          },
+          {
+            "url": "https://place.naver.com/restaurant/111",
+            "domain": "place.naver.com",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/naver-ai-overview"]
+          },
+          {
+            "url": "https://search.example/portal",
+            "domain": "search.example",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/google-ai-overview"]
+          },
+          {
+            "url": "https://cafe.naver.com/club/1",
+            "domain": "cafe.naver.com",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "policy",
+            "pageType": "community",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["serpapi/google-ai-overview"]
+          }
+        ],
+        "pairs": []
+      },
+      {
+        "questionSlug": "q-out",
+        "questionText": "빵집 추천해줘",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/q-out",
+        "categoryKey": "test-cafes",
+        "week": "2026-12-13",
+        "pagesCited": 0,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 0
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 0
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 0
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 0
+          }
+        ],
+        "stalePages": 0,
+        "copiedPairs": 0,
+        "toggleEffect": {
+          "sentences": 0,
+          "answers": 0,
+          "pages": 0
+        },
+        "previous": null,
+        "answers": [
+          {
+            "surfaceId": "openai/gpt",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-out",
+            "reAskUrl": "https://chatgpt.com/?q=%EB%B9%B5%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-out",
+            "reAskUrl": "https://search.naver.com/search.naver?query=%EB%B9%B5%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-out",
+            "reAskUrl": "https://claude.ai/new?q=%EB%B9%B5%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "google/gemini-new",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-out",
+            "reAskUrl": null,
+            "sentences": [],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/google-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-out",
+            "reAskUrl": "https://www.google.com/search?q=%EB%B9%B5%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-mode",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-out",
+            "reAskUrl": null,
+            "sentences": [],
+            "citedUrls": [],
+            "strike": null
+          }
+        ],
+        "sources": [],
+        "pairs": []
+      },
+      {
+        "questionSlug": "q-quiet",
+        "questionText": "조용한 카페 알려줘",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
+        "categoryKey": "test-cafes",
+        "week": "2026-12-13",
+        "pagesCited": 0,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 0
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 0
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 0
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 0
+          }
+        ],
+        "stalePages": 0,
+        "copiedPairs": 0,
+        "toggleEffect": {
+          "sentences": 0,
+          "answers": 0,
+          "pages": 0
+        },
+        "previous": null,
+        "answers": [
+          {
+            "surfaceId": "openai/gpt",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
+            "reAskUrl": "https://chatgpt.com/?q=%EC%A1%B0%EC%9A%A9%ED%95%9C+%EC%B9%B4%ED%8E%98+%EC%95%8C%EB%A0%A4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "리드커피와 라이벌커피이 조용한 편입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
+            "reAskUrl": "https://search.naver.com/search.naver?query=%EC%A1%B0%EC%9A%A9%ED%95%9C+%EC%B9%B4%ED%8E%98+%EC%95%8C%EB%A0%A4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "리드커피와 라이벌커피이 조용한 편입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
+            "reAskUrl": "https://claude.ai/new?q=%EC%A1%B0%EC%9A%A9%ED%95%9C+%EC%B9%B4%ED%8E%98+%EC%95%8C%EB%A0%A4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "리드커피와 라이벌커피이 조용한 편입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "google/gemini-new",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "리드커피와 라이벌커피이 조용한 편입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/google-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
+            "reAskUrl": "https://www.google.com/search?q=%EC%A1%B0%EC%9A%A9%ED%95%9C+%EC%B9%B4%ED%8E%98+%EC%95%8C%EB%A0%A4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "리드커피와 라이벌커피이 조용한 편입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-mode",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-quiet",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "리드커피와 라이벌커피이 조용한 편입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          }
+        ],
+        "sources": [],
+        "pairs": []
+      },
+      {
+        "questionSlug": "q-gelato",
+        "questionText": "젤라또 맛집 추천해줘",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/q-gelato",
+        "categoryKey": "test-desserts",
+        "week": "2026-12-13",
+        "pagesCited": 0,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 0
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 0
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 0
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 0
+          }
+        ],
+        "stalePages": 0,
+        "copiedPairs": 0,
+        "toggleEffect": {
+          "sentences": 0,
+          "answers": 0,
+          "pages": 0
+        },
+        "previous": null,
+        "answers": [
+          {
+            "surfaceId": "openai/gpt",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-gelato",
+            "reAskUrl": "https://chatgpt.com/?q=%EC%A0%A4%EB%9D%BC%EB%98%90+%EB%A7%9B%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-gelato",
+            "reAskUrl": "https://search.naver.com/search.naver?query=%EC%A0%A4%EB%9D%BC%EB%98%90+%EB%A7%9B%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-gelato",
+            "reAskUrl": "https://claude.ai/new?q=%EC%A0%A4%EB%9D%BC%EB%98%90+%EB%A7%9B%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "google/gemini-new",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-gelato",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/google-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-gelato",
+            "reAskUrl": "https://www.google.com/search?q=%EC%A0%A4%EB%9D%BC%EB%98%90+%EB%A7%9B%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-mode",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-gelato",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          }
+        ],
+        "sources": [],
+        "pairs": []
+      },
+      {
+        "questionSlug": "q-cake",
+        "questionText": "케이크 예쁜 카페는?",
+        "genrankUrl": "https://www.genrank.com/ko-kr/q/q-cake",
+        "categoryKey": "test-desserts",
+        "week": "2026-12-13",
+        "pagesCited": 0,
+        "rows": [
+          {
+            "labelClass": "disclosed",
+            "pages": 0
+          },
+          {
+            "labelClass": "brand_side",
+            "pages": 0
+          },
+          {
+            "labelClass": "affiliate_link_only",
+            "pages": 0
+          },
+          {
+            "labelClass": "no_text_label",
+            "pages": 0
+          },
+          {
+            "labelClass": "unreachable",
+            "pages": 0
+          },
+          {
+            "labelClass": "not_checked",
+            "pages": 0
+          }
+        ],
+        "stalePages": 0,
+        "copiedPairs": 0,
+        "toggleEffect": {
+          "sentences": 0,
+          "answers": 0,
+          "pages": 0
+        },
+        "previous": null,
+        "answers": [
+          {
+            "surfaceId": "openai/gpt",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-cake",
+            "reAskUrl": "https://chatgpt.com/?q=%EC%BC%80%EC%9D%B4%ED%81%AC+%EC%98%88%EC%81%9C+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-cake",
+            "reAskUrl": "https://search.naver.com/search.naver?query=%EC%BC%80%EC%9D%B4%ED%81%AC+%EC%98%88%EC%81%9C+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-cake",
+            "reAskUrl": "https://claude.ai/new?q=%EC%BC%80%EC%9D%B4%ED%81%AC+%EC%98%88%EC%81%9C+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "google/gemini-new",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-cake",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/google-ai-overview",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-cake",
+            "reAskUrl": "https://www.google.com/search?q=%EC%BC%80%EC%9D%B4%ED%81%AC+%EC%98%88%EC%81%9C+%EC%B9%B4%ED%8E%98%EB%8A%94%3F",
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          },
+          {
+            "surfaceId": "serpapi/naver-ai-mode",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/q-cake",
+            "reAskUrl": null,
+            "sentences": [
+              {
+                "text": "다른제과와 구름다방의 디저트가 인기입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": [],
+            "strike": null
+          }
+        ],
+        "sources": [],
+        "pairs": []
+      }
+    ]
+  }
 }
