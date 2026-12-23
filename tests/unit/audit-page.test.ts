@@ -129,11 +129,31 @@ describe('readability', () => {
   });
 
   it('tells Korean text from other text', () => {
-    expect(pageLanguage('샘플 Hybrid 매트리스는 Memory Foam 층이 두껍습니다.')).toBe('ko');
-    expect(pageLanguage('The best hybrid mattress of 2026, reviewed by our team. 메뉴')).toBe(
-      'other',
+    expect(pageLanguage('샘플 Hybrid 매트리스는 Memory Foam 층이 두껍습니다.\n'.repeat(8))).toBe(
+      'ko',
     );
-    expect(pageLanguage('12345 !!!')).toBe('other');
+    expect(
+      pageLanguage('The best hybrid mattress of 2026, reviewed by our team. 메뉴\n'.repeat(5)),
+    ).toBe('other');
+    expect(pageLanguage('12345 !!! '.repeat(30))).toBe('other');
+  });
+
+  it('stores no language for a script-rendered page', () => {
+    expect(pageLanguage('The best hybrid mattress of 2026.')).toBeNull();
+    expect(pageLanguage('')).toBeNull();
+  });
+
+  it('reads the language of the body text, not of code or a hidden option list', () => {
+    const korean =
+      '<p>라텍스 매트리스는 통기성이 좋아 여름에도 덥지 않게 쓸 수 있습니다.</p>'.repeat(12);
+    const code = 'var timer = setInterval(function () { updateClock(); }, 1000);\n'.repeat(40);
+    const options = '<option value="GH">SHIPPING TO : 가나(GHANA)</option>'.repeat(60);
+    // The script holds a body marker in a string, which used to start the body slice inside it.
+    const html = `<html><body><script>var frame = '<article class="x">'; ${code}</script>${korean}<select>${options}</select></body></html>`;
+    const text = pageText(contentHtml(html));
+    expect(text).not.toContain('setInterval');
+    expect(text).not.toContain('SHIPPING');
+    expect(pageLanguage(text)).toBe('ko');
   });
 
   it('hashes normalized text', () => {

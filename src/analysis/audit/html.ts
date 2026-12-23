@@ -6,7 +6,15 @@ import { htmlToText } from '../../pipeline/pagecheck.ts';
 
 const BLOCK_TAG =
   /<\/?(?:br|p|div|li|ul|ol|h[1-6]|tr|td|section|article|blockquote|figure)\b[^>]*>/gi;
-export const NON_CONTENT_ELEMENT = /<(nav|header|footer|aside|form|noscript|svg)\b[\s\S]*?<\/\1>/gi;
+/** A `<select>` holds every option at once; a shop's country list is not text a reader sees. */
+export const NON_CONTENT_ELEMENT =
+  /<(nav|header|footer|aside|form|noscript|svg|select)\b[\s\S]*?<\/\1>/gi;
+/**
+ * Code and templates. Removed before the body is located: a script that holds markup in a string
+ * ('<article ...>') would otherwise start the body slice inside the script, and its code would
+ * read as page text.
+ */
+const NON_RENDERED_ELEMENT = /<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi;
 /** Naver link-preview cards quote another page's summary, including that page's disclosure. */
 const LINK_PREVIEW = /<div class="se-oglink-info-container">[\s\S]*?<\/div>/gi;
 /** Where a post's own body starts on the blog engines that dominate the citations. */
@@ -29,13 +37,14 @@ const CONTENT_END = [
   'class="another_category',
 ];
 
-/** The post-body slice of an HTML page, else the whole page. */
+/** The post-body slice of an HTML page without scripts and styles, else the whole page. */
 export function contentHtml(html: string): string {
-  const starts = CONTENT_START.map((marker) => html.indexOf(marker)).filter((i) => i >= 0);
-  if (starts.length === 0) return html;
+  const page = html.replace(NON_RENDERED_ELEMENT, ' ');
+  const starts = CONTENT_START.map((marker) => page.indexOf(marker)).filter((i) => i >= 0);
+  if (starts.length === 0) return page;
   const start = Math.min(...starts);
-  const ends = CONTENT_END.map((marker) => html.indexOf(marker, start)).filter((i) => i > start);
-  return html.slice(start, ends.length > 0 ? Math.min(...ends) : html.length);
+  const ends = CONTENT_END.map((marker) => page.indexOf(marker, start)).filter((i) => i > start);
+  return page.slice(start, ends.length > 0 ? Math.min(...ends) : page.length);
 }
 
 /** Visible text with block boundaries kept as newlines, so sentences do not run together. */

@@ -120,10 +120,32 @@ describe('Naver 쇼핑 커넥트 header label', () => {
 });
 
 describe('review platforms and affiliate links', () => {
-  it('reads a platform name in the text as a banner', () => {
-    expect(detectDisclosures(`${BODY}\n레뷰 체험단 리뷰`, '')).toEqual([
-      { rule: 'platform_revu', class: 'banner', quote: '레뷰 체험단 리뷰' },
+  it('reads a platform name beside a sponsorship word as a banner', () => {
+    expect(detectDisclosures(`${BODY}\n레뷰 협찬 리뷰`, '')).toEqual([
+      { rule: 'platform_revu', class: 'banner', quote: '레뷰 협찬 리뷰' },
     ]);
+    expect(rules(`${BODY}\n이 글은 레뷰를 통해 제품을 제공받아 작성했습니다.`)).toContain(
+      'platform_revu',
+    );
+    expect(rules(`${BODY}\n협찬: 리뷰노트`)).toEqual(['platform_reviewnote']);
+    expect(rules(`${BODY}\n강남맛집 체험단 협찬으로 방문했어요`)).toEqual([
+      'platform_gangnam_matzip',
+    ]);
+  });
+
+  it('does not take a platform name without a sponsorship word after it', () => {
+    // A sidebar ad card of the platform itself: 협찬 comes before the name, as an invitation.
+    expect(rules(`${BODY}\n추천 클래스\n협찬의 즐거움, 레뷰로 초대합니다.\n${BODY}`)).toEqual([]);
+    // An anime title that contains the platform name, on an encyclopedia page.
+    expect(
+      rules(`${BODY}\n행사 부스에서 레뷰스타, 소드 아트 온라인 등을 상영했다.\n${BODY}`),
+    ).toEqual([]);
+    expect(rules(`${BODY}\n레뷰 체험단 리뷰`)).toEqual([]);
+  });
+
+  it('does not take a platform name inside a hashtag', () => {
+    expect(rules(`${BODY}\n#강남맛집 #강남마라탕 #마라탕맛집`)).toEqual([]);
+    expect(rules(`${BODY}\n#강남맛집협찬 #레뷰협찬`)).toEqual([]);
   });
 
   it('reads a platform link or banner image link in the markup', () => {

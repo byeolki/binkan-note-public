@@ -102,8 +102,15 @@ const LATIN_LETTERS = /[A-Za-z]/g;
  */
 const KOREAN_MIN_HANGUL_SHARE = 0.3;
 
-/** `ko` when Hangul makes up enough of the letters for the Korean rules to apply. */
-export function pageLanguage(text: string): PageLanguage {
+/**
+ * `ko` when Hangul makes up enough of the letters for the Korean rules to apply.
+ *
+ * @param text the same cited-unit text the disclosure rules read (`pageText(contentHtml(...))`).
+ * @returns null when the text is too short to read (script-rendered): that page is already set
+ *   aside as script-rendered and must not count as not Korean as well.
+ */
+export function pageLanguage(text: string): PageLanguage | null {
+  if (isScriptRendered(visibleChars(text))) return null;
   const hangul = text.match(HANGUL_SYLLABLES)?.length ?? 0;
   const latin = text.match(LATIN_LETTERS)?.length ?? 0;
   if (hangul === 0) return 'other';

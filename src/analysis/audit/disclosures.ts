@@ -115,7 +115,10 @@ const TEXT_RULES: readonly Rule[] = [
   },
 ];
 
-/** Review platforms that recruit sponsored posts; their banner text or link marks such a post. */
+/**
+ * Review platforms that recruit sponsored posts. Their link or campaign image marks such a post;
+ * the bare name does not, since it also turns up in ad cards, unrelated titles and hashtags.
+ */
 const REVIEW_PLATFORMS: readonly { name: string; text: RegExp; link: RegExp }[] = [
   { name: 'revu', text: /레뷰/g, link: /revu\.net/i },
   { name: 'reviewnote', text: /리뷰노트/g, link: /reviewnote\.co\.kr/i },
@@ -249,14 +252,54 @@ function textHits(text: string, rules: readonly Rule[]): DisclosureItem[] {
   return hits;
 }
 
+/** A sponsorship word that makes a platform name a disclosure when it follows the name. */
+const PLATFORM_SPONSOR_AFTER = /협찬|제공(?:을|를)?받|지원(?:을|를)?받/;
+/** Or a sponsor field right before the name, as in "협찬: 레뷰". */
+const PLATFORM_SPONSOR_BEFORE = /(?:협찬|제공|지원)[:：]$/;
+const PLATFORM_SPONSOR_WINDOW = 30;
+
+/** Whether the word holding `index` starts with `#`, so the match sits inside a hashtag. */
+function isInHashtag(text: string, index: number): boolean {
+  let start = index;
+  while (start > 0 && !/\s/.test(text[start - 1] ?? '')) start -= 1;
+  return text.slice(start, index + 1).includes('#');
+}
+
+/**
+ * A platform name in the text counts only beside a sponsorship word on the same line, never in a
+ * hashtag: "레뷰를 통해 제품을 제공받아" is a disclosure, a Revu ad card ("협찬의 즐거움, 레뷰로
+ * 초대합니다"), an anime title (레뷰스타) and "#강남맛집" are not.
+ */
+function platformTextHit(text: string, name: string, pattern: RegExp): DisclosureItem | null {
+  const { flat, origin } = compact(text);
+  for (const match of flat.matchAll(pattern)) {
+    const at = match.index;
+    const length = match[0].length;
+    const textIndex = origin[at] ?? 0;
+    if (isInHashtag(text, textIndex)) continue;
+    const window = flat.slice(Math.max(0, at - NEGATION_WINDOW), at + length + NEGATION_WINDOW);
+    if (NEGATION.test(window)) continue;
+    const line = lineSpan(text, textIndex);
+    const before = text.slice(line.start, textIndex).replace(/\s/g, '');
+    const after = text
+      .slice(textIndex, line.end)
+      .replace(/\s/g, '')
+      .slice(length, length + PLATFORM_SPONSOR_WINDOW);
+    if (!PLATFORM_SPONSOR_AFTER.test(after) && !PLATFORM_SPONSOR_BEFORE.test(before)) continue;
+    const quote = disclosureQuote(text, textIndex);
+    if (quote !== '') return item(name, quote);
+  }
+  return null;
+}
+
 function platformHit(
   text: string,
   markup: string,
   platform: (typeof REVIEW_PLATFORMS)[number],
 ): DisclosureItem | null {
   const name = `${PLATFORM_RULE_PREFIX}${platform.name}`;
-  const inText = textHits(text, [{ name, pattern: platform.text }])[0];
-  if (inText !== undefined) return inText;
+  const inText = platformTextHit(text, name, platform.text);
+  if (inText !== null) return inText;
   const link = platform.link.exec(markup);
   if (link === null) return null;
   const quote = disclosureQuote(markup, link.index);
