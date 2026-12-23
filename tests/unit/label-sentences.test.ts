@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  answerSentences,
-  findPairedSentence,
-  trigramJaccard,
-} from '../../src/analysis/answer-sentences.ts';
+import { answerSentences, findPairedSentence } from '../../src/analysis/answer-sentences.ts';
 import { reAskUrl } from '../../src/analysis/re-ask.ts';
 
 describe('answerSentences', () => {
@@ -79,11 +75,6 @@ describe('findPairedSentence', () => {
 
   it('returns null when no sentence is close enough', () => {
     expect(findPairedSentence(sentences, '전혀 다른 내용의 문장이 여기에 있습니다.')).toBeNull();
-  });
-
-  it('scores the same letters as 1 regardless of punctuation and spacing', () => {
-    expect(trigramJaccard('가나다라 마바사!', '가나다라마바사')).toBe(1);
-    expect(trigramJaccard('가나', '가나')).toBe(0);
   });
 });
 

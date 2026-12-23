@@ -3,19 +3,18 @@
  * stored copied pair on one of those sentences.
  */
 import { COPIED_PAIR_MIN_JACCARD } from '@contracts/types.ts';
+import { normalizeSentence, trigramJaccard } from './audit/sentences.ts';
 import { cleanQuote, isLinkOnlyLine, segmentAnswerWhole, stripScraperTokens } from './quotes.ts';
 
 const CITATION_MARKER = /\s*\[\d+(?:\s*,\s*\d+)*\]/gu;
 const EMPTY_PARENS = /\(\s*\)/gu;
 const TABLE_CELL = /\|/u;
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
-const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]/gu;
 const RUN_OF_SPACES = /\s{2,}/gu;
 const AFTER_SENTENCE_END = /(?<=[.!?。])\s+/u;
 const ORDINAL_ONLY = /^\d{1,2}[.)]$/u;
 /** A source name in brackets left over from an inline citation link, such as "(example.com)". */
 const BRACKETED_DOMAIN = /^\(\s*[\w.-]+\.[a-z]{2,}\s*\)$/iu;
-const TRIGRAM = 3;
 /** Shorter normalized pair sentences are too generic to place by containment alone. */
 const MIN_CONTAINED_CHARS = 10;
 
@@ -68,23 +67,7 @@ function joinOrdinals(pieces: readonly string[]): string[] {
 }
 
 function normalized(text: string): string {
-  return text.normalize('NFKC').toLowerCase().replace(NOT_LETTER_OR_DIGIT, '');
-}
-
-function trigrams(text: string): Set<string> {
-  const grams = new Set<string>();
-  for (let i = 0; i + TRIGRAM <= text.length; i += 1) grams.add(text.slice(i, i + TRIGRAM));
-  return grams;
-}
-
-/** Character-trigram Jaccard of the letters and digits of two texts. */
-export function trigramJaccard(a: string, b: string): number {
-  const left = trigrams(normalized(a));
-  const right = trigrams(normalized(b));
-  if (left.size === 0 || right.size === 0) return 0;
-  let shared = 0;
-  for (const gram of left) if (right.has(gram)) shared += 1;
-  return shared / (left.size + right.size - shared);
+  return normalizeSentence(text.normalize('NFKC'));
 }
 
 function placementScore(sentence: string, pairSentence: string): number {

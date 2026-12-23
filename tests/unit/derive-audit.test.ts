@@ -80,6 +80,21 @@ describe('derive with page audits (fixture snapshot store)', () => {
     expect(audit.headline.byCategory[0]?.purchase).toBe(true);
   });
 
+  it('links every question and answer to its real GenRank question page', () => {
+    for (const question of siteAudit().questions) {
+      const expected = `https://www.genrank.com/ko-kr/q/${encodeURIComponent(question.questionSlug)}`;
+      expect(question.genrankUrl).toBe(expected);
+      for (const answer of question.answers) expect(answer.genrankUrl).toBe(expected);
+    }
+  });
+
+  it('commits the snapshot with that audit', () => {
+    const committed = JSON.parse(readFileSync('fixtures/snapshot/site-derived.json', 'utf8')) as {
+      audit?: unknown;
+    };
+    expect(SiteAuditSchema.parse(committed.audit)).toEqual(siteAudit());
+  });
+
   it('reads the store and writes only the output file', () => {
     const store = join(root, 'store');
     const before = filesUnder(store);

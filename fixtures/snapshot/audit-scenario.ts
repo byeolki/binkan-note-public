@@ -13,7 +13,8 @@ import {
   type PageAudit,
   type StoredCopiedPair,
 } from '@contracts/index.ts';
-import { answerSentences, trigramJaccard } from '../../src/analysis/answer-sentences.ts';
+import { answerSentences } from '../../src/analysis/answer-sentences.ts';
+import { trigramJaccard } from '../../src/analysis/audit/sentences.ts';
 import {
   URLS,
   type AnswerSpec,

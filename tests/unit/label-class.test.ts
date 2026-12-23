@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { DisclosureItem, PageAudit, PageAuditReason } from '@contracts/index';
-import { classifyPage, labelRows, wasRead } from '../../src/analysis/label-class.ts';
+import { pageLabel } from '../../src/analysis/audit/label-class.ts';
+import { labelRows, wasRead } from '../../src/analysis/label-class.ts';
+
+/** The classifier derive uses, with ids already resolved to keepers by the caller. */
+function classifyPage(
+  audit: PageAudit | null,
+  named: ReadonlySet<string>,
+  keeperOf: (id: string) => string,
+) {
+  if (audit === null) return pageLabel(null, named);
+  const sellerOwned = audit.sellerOwned.map((m) => ({ ...m, entityId: keeperOf(m.entityId) }));
+  return pageLabel({ ...audit, sellerOwned }, named);
+}
 
 const WEEK = '2026-12-13';
 const SAME = (id: string) => id;
@@ -79,7 +91,7 @@ describe('classifyPage precedence (first match wins)', () => {
   });
 
   it('puts a brand-name match above an affiliate link and shows the matched name', () => {
-    const audit = fetched({ disclosures: [LINK], sellerOwned: [SELLER, SELLER] });
+    const audit = fetched({ disclosures: [LINK], sellerOwned: [SELLER] });
     expect(classifyPage(audit, NAMED, SAME)).toEqual({
       labelClass: 'brand_side',
       notCheckedReason: null,

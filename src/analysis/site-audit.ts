@@ -25,7 +25,9 @@ import type {
 import { findPairedSentence, answerSentences } from './answer-sentences.ts';
 import { PURCHASE_CATEGORY_KEYS } from './data/purchase-categories.ts';
 import { genrankUrl } from './genrank-url.ts';
-import { classifyPage, labelRows, wasRead, type PageClass } from './label-class.ts';
+import { pageLabel, type PageLabel } from './audit/label-class.ts';
+import { normalizeCitedUrl } from './cited-url.ts';
+import { labelRows, wasRead } from './label-class.ts';
 import type { QuestionWeeks, SurfaceAnswer } from './missing.ts';
 import type { CategoryView, RawView } from './raw-view.ts';
 import { reAskUrl } from './re-ask.ts';
@@ -126,15 +128,31 @@ function namedBrandsByUrl(answers: readonly CitingAnswer[]): Map<string, Set<Ent
   return byUrl;
 }
 
+/**
+ * The audit of a cited URL. Records are stored at `pageAuditPath(week, normalizeCitedUrl(url).url)`
+ * and `PageAuditStore.get` hashes the same normalized form.
+ */
+function auditOf(context: EditionContext, url: string): PageAudit | null {
+  return context.store.get(normalizeCitedUrl(url).url);
+}
+
+/** `pageLabel` compares seller matches with the citing answers' brands after id merges. */
+function labelOf(context: EditionContext, url: string, named: ReadonlySet<EntityId>): PageLabel {
+  const audit = auditOf(context, url);
+  if (audit === null) return pageLabel(null, named);
+  const sellerOwned = audit.sellerOwned.map((match) => ({
+    ...match,
+    entityId: context.keeperOf(match.entityId),
+  }));
+  return pageLabel({ ...audit, sellerOwned }, named);
+}
+
 function classify(
   context: EditionContext,
   answers: readonly CitingAnswer[],
-): Map<string, PageClass> {
+): Map<string, PageLabel> {
   return new Map(
-    [...namedBrandsByUrl(answers)].map(([url, named]) => [
-      url,
-      classifyPage(context.store.get(url), named, context.keeperOf),
-    ]),
+    [...namedBrandsByUrl(answers)].map(([url, named]) => [url, labelOf(context, url, named)]),
   );
 }
 
@@ -154,9 +172,9 @@ function auditSource(
   context: EditionContext,
   answers: readonly CitingAnswer[],
   url: string,
-  pageClass: PageClass,
+  pageClass: PageLabel,
 ): AuditSource {
-  const audit = context.store.get(url);
+  const audit = auditOf(context, url);
   return {
     url,
     domain: domainOf(url),
@@ -189,7 +207,7 @@ function sourceRank(source: AuditSource): number {
 function storedPairsOf(context: EditionContext, slug: string, answer: CitingAnswer) {
   const surfaces = new Set([answer.surfaceId, answer.response.model_id]);
   return answer.citedUrls.flatMap((url) =>
-    (context.store.get(url)?.pairs ?? [])
+    (auditOf(context, url)?.pairs ?? [])
       .filter((pair) => pair.questionSlug === slug && surfaces.has(pair.surfaceId))
       .map((pair) => ({ url, pair })),
   );
@@ -204,7 +222,7 @@ function markAnswer(
   context: EditionContext,
   question: { slug: string; text: string },
   answer: CitingAnswer,
-  classes: ReadonlyMap<string, PageClass>,
+  classes: ReadonlyMap<string, PageLabel>,
   nextPairId: () => string,
 ): MarkedAnswer {
   const texts = answerSentences(answer.response.response_text ?? '');
@@ -323,7 +341,7 @@ function buildQuestion(
     sources,
     pairs,
   };
-  const audited = [...classes.keys()].some((url) => context.store.get(url) !== null);
+  const audited = [...classes.keys()].some((url) => auditOf(context, url) !== null);
   return { label, answers, audited };
 }
 
@@ -343,12 +361,12 @@ function answersCitingDisclosed(questions: readonly QuestionEdition[]): Count {
 
 function blogCommunityDisclosed(
   context: EditionContext,
-  classes: ReadonlyMap<string, PageClass>,
+  classes: ReadonlyMap<string, PageLabel>,
 ): Count {
   let k = 0;
   let n = 0;
   for (const [url, pageClass] of classes) {
-    const audit = context.store.get(url);
+    const audit = auditOf(context, url);
     if (audit === null || !wasRead(audit) || !BLOG_COMMUNITY.includes(audit.pageType)) continue;
     n += 1;
     if (pageClass.labelClass === 'disclosed') k += 1;
