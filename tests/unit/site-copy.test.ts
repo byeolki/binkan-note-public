@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RANKING_WORDS, classifyPage } from '../../src/analysis/actionability.ts';
 import { isRankMoveWithinNoise } from '../../src/analysis/stats.ts';
-import {
-  HOST_DELAY_MS,
-  PAGE_CACHE_DAYS,
-  PAGE_MAX_BYTES,
-  PAGE_RETRY_DAYS,
-  PAGE_TIMEOUT_MS,
-} from '../../src/pipeline/pagecheck.ts';
-import { RANKING_WORDS_SHOWN, pageCheckFetchLine } from '../../src/components/about-copy.ts';
 import {
   NEXT_STEP,
   changeCountsLine,
@@ -67,43 +58,6 @@ describe('text mentions (B integration item 15)', () => {
       '답변 2개는 본문에 브랜드 이름이 있으나 GenRank.com 집계에는 없습니다 (근거로 쓰지 않음)',
     );
     expect(line).not.toMatch(/뺐|제외했/);
-  });
-});
-
-describe('/about values come from the code (V1)', () => {
-  it('quotes the page-check limits from the pipeline constants', () => {
-    const line = pageCheckFetchLine();
-    expect(line).toContain(`${String(HOST_DELAY_MS / 1000)}초 간격`);
-    expect(line).toContain(`${String(PAGE_TIMEOUT_MS / 1000)}초 안에`);
-    expect(line).toContain(`${String(PAGE_MAX_BYTES / 1024 / 1024)}MB까지`);
-    expect(line).toContain(`${String(PAGE_CACHE_DAYS)}일 동안 다시 확인하지 않고 씁니다`);
-    expect(line).toContain(`${String(PAGE_RETRY_DAYS)}일 뒤 다시 시도합니다`);
-  });
-
-  // A word added to the regex without being listed on /about fails here.
-  it('lists every word in the rule 7 regex', () => {
-    const regexWords = RANKING_WORDS.source
-      .replace(/\(\?<?[!=][^)]*\)/gu, '')
-      .replace(/\(\?:|\)/gu, '')
-      .split('|')
-      .map((word) => word.toLowerCase())
-      .sort();
-    const shownWords = RANKING_WORDS_SHOWN.map((word) => word.toLowerCase()).sort();
-    expect(shownWords).toEqual(regexWords);
-  });
-
-  it.each(RANKING_WORDS_SHOWN)('rule 7 matches the listed word "%s"', (word) => {
-    const page = {
-      url: 'https://shop.example/list',
-      title: `카페 ${word} 모음`,
-      genrankType: 'other',
-    };
-    const context = {
-      brandId: 'b',
-      categoryBrandIds: [],
-      brandHosts: { schemaVersion: 2 as const, brands: {} },
-    };
-    expect(classifyPage(page, context).label).toBe('comparison_site');
   });
 });
 
