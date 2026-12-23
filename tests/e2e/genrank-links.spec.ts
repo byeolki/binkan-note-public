@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
  */
 
 const DIST = 'dist';
-const GENRANK_HOME_PATH = /^https:\/\/(?:www\.)?genrank\.com\/(?:ko-kr\/?)?$/;
+const SPECIFIC_PAGE = /^https:\/\/www\.genrank\.com\/ko-kr\/[ceq]\/[^/?#]+$/;
 const GENRANK_HREF = /<a\b[^>]*\bhref="(https?:\/\/(?:www\.)?genrank\.com[^"]*)"[^>]*>/g;
 const QUESTION_PAGE = /^q\/[^/]+\/index\.html$/;
 
@@ -37,11 +37,11 @@ const pages = htmlFiles(DIST).map((path) => {
 });
 
 test.describe('GenRank.com links @data-smoke', () => {
-  test('every GenRank.com link but the header and footer home opens a specific page', () => {
+  test('every GenRank.com link but the header and footer home opens a c, e or q page', () => {
     expect(pages.length).toBeGreaterThan(0);
     const wrong = pages.flatMap(({ name, links }) =>
       links
-        .filter((link) => !link.isHome && GENRANK_HOME_PATH.test(link.href))
+        .filter((link) => !link.isHome && !SPECIFIC_PAGE.test(link.href))
         .map((link) => `${name}: ${link.href}`),
     );
     expect(wrong).toEqual([]);
@@ -53,6 +53,24 @@ test.describe('GenRank.com links @data-smoke', () => {
     }
   });
 
+  test('each category page links its GenRank category and each brand page its GenRank brand', () => {
+    const kinds: readonly { page: RegExp; kind: string }[] = [
+      { page: /^c\/[^/]+\/index\.html$/, kind: 'c' },
+      { page: /^b\/[^/]+\/[^/]+\/index\.html$/, kind: 'e' },
+      { page: QUESTION_PAGE, kind: 'q' },
+    ];
+    for (const { page, kind } of kinds) {
+      const matching = pages.filter(({ name }) => page.test(name));
+      expect(matching.length, kind).toBeGreaterThan(0);
+      for (const { name, links } of matching) {
+        expect(
+          links.some((link) => link.href.includes(`/ko-kr/${kind}/`)),
+          `${name} has a /${kind}/ link`,
+        ).toBe(true);
+      }
+    }
+  });
+
   test('every answer block of a question page links that answer on GenRank.com', () => {
     for (const { name, html } of pages.filter((page) => QUESTION_PAGE.test(page.name))) {
       const answers = [...html.matchAll(/<article\b[^>]*data-answer=[\s\S]*?<\/article>/g)];
@@ -60,7 +78,8 @@ test.describe('GenRank.com links @data-smoke', () => {
       for (const [block] of answers) {
         const cite = /<blockquote[^>]*\bcite="([^"]+)"/.exec(block)?.[1];
         const sourceLine = /<p class="source-line"[\s\S]*?<\/p>/.exec(block)?.[0] ?? '';
-        expect(cite, name).toMatch(/genrank\.com/);
+        expect(cite, name).toMatch(SPECIFIC_PAGE);
+        expect(cite, name).toMatch(/\/ko-kr\/q\//);
         expect(sourceLine, name).toContain(`href="${cite ?? ''}"`);
       }
     }
