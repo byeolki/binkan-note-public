@@ -387,8 +387,13 @@ test.describe('brand picker', () => {
       await filter.click();
     }
     await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    // The entry leaves the screen with its brand, so the button is found by key, not visibility.
+    const filterKey = (await filter.getAttribute('data-brand-filter')) ?? '';
     await pick(withPages.nameKo);
-    await expect(filter).toHaveAttribute('aria-pressed', 'false');
+    await expect(step.locator(`[data-brand-filter="${filterKey}"]`)).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     await expect(page.locator('[data-source-url][data-clean-hidden]')).toHaveCount(0);
     await expect(step.locator('[data-brand-step]:visible')).toHaveCount(1);
   });
