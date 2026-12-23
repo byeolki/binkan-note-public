@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -17,6 +17,60 @@ const PHONE = { width: 390, height: 844 };
 const NARROW = { width: 320, height: 720 };
 const DIST = 'dist';
 const SWEEP_TIMEOUT_MS = 600_000;
+const PHONE_WIDTHS = [320, 360, 390] as const;
+const SWEEP_PROJECT = 'desktop-1280';
+
+/*
+ * Counts that can only be undercounts (images and unread pages are not read), each as it is
+ * written on the pages: the name, an optional "최소", the number and its unit.
+ */
+const LOWER_BOUND_COUNTS: readonly { name: string; pattern: RegExp }[] = [
+  { name: '협찬·제휴 표시', pattern: /협찬·제휴 표시 (최소 )?(\d+)곳/gu },
+  { name: '추천된 브랜드 쪽', pattern: /추천된 브랜드 쪽(?: 페이지)? (최소 )?(\d+)곳/gu },
+  { name: '제휴 링크만', pattern: /제휴 링크만(?: 있음)? (최소 )?(\d+)곳/gu },
+  { name: '오래된 글', pattern: /오래된 글 (최소 )?(\d+)곳/gu },
+  { name: '거의 같은 문장', pattern: /거의 같은 문장 (최소 )?(\d+)쌍/gu },
+  { name: '거의 같음', pattern: /거의 같음 (최소 )?(\d+)쌍/gu },
+  { name: '표시가 있는 페이지', pattern: /표시가 있는 페이지 (최소 )?(\d+)곳/gu },
+];
+
+/** Every built HTML file under dist/, as a path relative to it. */
+function builtHtmlFiles(dir = ''): string[] {
+  return readdirSync(join(DIST, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = dir === '' ? entry.name : `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return builtHtmlFiles(path);
+    return entry.name.endsWith('.html') ? [path] : [];
+  });
+}
+
+/** The page's visible body text, one space between elements, without scripts or quoted data. */
+function bodyText(html: string): string {
+  return (/<body\b[\s\S]*<\/body>/.exec(html)?.[0] ?? '')
+    .replace(/<(script|style|blockquote|q)\b[\s\S]*?<\/\1>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&#160;/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * Lower-bound counts a page writes without "최소": any non-zero one, and a zero the same page also
+ * writes as "최소 0", so each count has one wording across a page.
+ */
+function bareLowerBounds(text: string): string[] {
+  return LOWER_BOUND_COUNTS.flatMap(({ name, pattern }) => {
+    const matches = [...text.matchAll(pattern)];
+    const floored = new Set(matches.filter((m) => m[1] !== undefined).map((m) => m[2]));
+    return matches
+      .filter((m) => m[1] === undefined && (m[2] !== '0' || floored.has(m[2])))
+      .map((m) => `${name}: ${m[0]}`);
+  });
+}
+
+async function openEveryFold(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const fold of document.querySelectorAll('details')) fold.open = true;
+  });
+}
 
 /** Directories under `dist/<root>` that hold an index.html, as routes, `depth` levels down. */
 function builtRoutes(root: string, depth: number): string[] {
@@ -145,6 +199,43 @@ test.describe('real-data smoke', () => {
     }
     await context.close();
     expect(overflowing).toEqual([]);
+  });
+
+  // The change fold and the source lists open on a tap, so a phone page must hold with all of
+  // them open, not only as it loads.
+  test('no question page scrolls sideways at 320, 360 or 390 with every fold open @data-smoke', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== SWEEP_PROJECT, 'sets its own viewports');
+    test.setTimeout(SWEEP_TIMEOUT_MS);
+    const routes = builtRoutes('q', 1);
+    expect(routes.length).toBeGreaterThan(0);
+    const overflowing: string[] = [];
+    for (const width of PHONE_WIDTHS) {
+      const context = await browser.newContext({ viewport: { width, height: 800 } });
+      const page = await context.newPage();
+      for (const route of routes) {
+        await page.goto(route, { waitUntil: 'load' });
+        await openEveryFold(page);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        if (overflow > 0) overflowing.push(`${route} at ${String(width)} +${String(overflow)}px`);
+      }
+      await context.close();
+    }
+    expect(overflowing).toEqual([]);
+  });
+
+  test('every lower-bound count says "최소" with one wording per page @data-smoke', () => {
+    const files = builtHtmlFiles();
+    expect(files.length).toBeGreaterThan(0);
+    const bare = files.flatMap((file) =>
+      bareLowerBounds(bodyText(readFileSync(join(DIST, file), 'utf8'))).map(
+        (hit) => `${file}: ${hit}`,
+      ),
+    );
+    expect(bare).toEqual([]);
   });
 
   test('unknown address shows the not-found page @data-smoke', async ({ page }) => {
