@@ -150,3 +150,18 @@ export function editionNotice(
   if (isEditionOverdue(manifest.latestWeek, new Date(manifest.generatedAt))) return 'overdue';
   return 'band';
 }
+
+/** What the /status page says about the edition; see `editionState`. */
+export type EditionState = 'sample' | 'stale' | 'overdue' | 'current';
+
+/**
+ * The /status edition state. It follows `editionNotice`, so the state line and the page's banner
+ * never disagree; sample data says so first, since its dates are not a real collection.
+ */
+export function editionState(
+  manifest: Pick<Manifest, 'dataMode' | 'latestWeek' | 'generatedAt' | 'newerRunAtBuild'>,
+): EditionState {
+  if (manifest.dataMode === 'sample') return 'sample';
+  const notice = editionNotice(manifest);
+  return notice === 'band' ? 'current' : notice;
+}

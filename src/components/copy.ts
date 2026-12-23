@@ -1,4 +1,5 @@
 import type { WeekStart } from '@contracts/types.ts';
+import type { EditionState } from './data-status.ts';
 import { COLLECTION_LATE } from './edition-age.ts';
 
 export const GENRANK_HOME = 'https://www.genrank.com/ko-kr';
@@ -79,16 +80,24 @@ export function staleBanner(editionLabel: string): string {
 }
 
 /**
- * /status edition state when GenRank.com had a newer run at build time. It sits a few lines under
- * the page's own banner, so it says what the state means for the numbers instead of repeating it.
+ * The /status edition state line. The late states sit a few lines under the page's own banner, so
+ * they say what the state means for the numbers instead of repeating the banner.
  */
-export function staleStateLine(editionLabel: string): string {
-  return `수집 지연: 빌드 때 GenRank.com에는 더 새로운 에디션이 있었지만 다 받지 못해, 이 사이트의 숫자는 모두 ${editionLabel}에서 나와요.`;
-}
-
-/** /status edition state when the edition was past the threshold when the site data was made. */
-export function overdueStateLine(editionLabel: string, ageDays: number): string {
-  return `수집 지연: 사이트 데이터를 만든 시점에 ${editionLabel}은 이미 ${String(ageDays)}일 지난 에디션이었어요. 이 사이트의 숫자는 모두 이 에디션에서 나와요.`;
+export function editionStateLine(
+  state: EditionState,
+  editionLabel: string,
+  ageDays: number,
+): string {
+  switch (state) {
+    case 'sample':
+      return '샘플 데이터: 실제 최신 데이터가 아닌 시험용 데이터로 만든 화면이에요.';
+    case 'stale':
+      return `수집 지연: 빌드 때 GenRank.com에는 더 새로운 에디션이 있었지만 다 받지 못해, 이 사이트의 숫자는 모두 ${editionLabel}에서 나와요.`;
+    case 'overdue':
+      return `수집 지연: 이 사이트의 숫자는 모두 사이트를 만들 때 이미 ${String(ageDays)}일 지난 ${editionLabel}에서 나와요.`;
+    case 'current':
+      return `최신: ${editionLabel}이 사이트 데이터를 만든 시점의 가장 새로운 확정 에디션이에요.`;
+  }
 }
 
 const HANGUL_START = 0xac00;

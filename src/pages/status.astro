@@ -12,12 +12,11 @@ import {
   editionLabelFor,
   runRequestsLine,
   kstDateTime,
-  overdueStateLine,
-  staleStateLine,
+  editionStateLine,
 } from '../components/copy.ts';
 import {
   editionAgeDays,
-  editionNotice,
+  editionState,
   loadLedgerSummary,
   missingWeeks,
 } from '../components/data-status.ts';
@@ -44,18 +43,7 @@ const { provenance } = manifest;
 const ledger = loadLedgerSummary(process.env);
 const missing = missingWeeks(manifest.weeks);
 const ageDays = editionAgeDays(manifest.latestWeek, new Date(manifest.generatedAt));
-const notice = editionNotice(manifest);
-
-type EditionState = 'sample' | 'stale' | 'overdue' | 'current';
-// The same choice as the page's banner, so the state line and the banner never disagree.
-const editionState: EditionState =
-  manifest.dataMode === 'sample' ? 'sample' : notice === 'band' ? 'current' : notice;
-const EDITION_STATE_TEXT: Record<EditionState, string> = {
-  sample: '샘플 데이터: 실제 최신 데이터가 아닌 시험용 데이터로 만든 화면이에요.',
-  stale: staleStateLine(manifest.editionLabel),
-  overdue: overdueStateLine(manifest.editionLabel, ageDays),
-  current: `최신: ${manifest.editionLabel}이 사이트 데이터를 만든 시점의 가장 새로운 확정 에디션이에요.`,
-};
+const state = editionState(manifest);
 ---
 
 <Base
@@ -82,10 +70,12 @@ const EDITION_STATE_TEXT: Record<EditionState, string> = {
             aria-labelledby="edition-title"
             data-block="status-edition"
             data-testid="status-edition"
-            data-edition-state={editionState}
+            data-edition-state={state}
           >
             <h2 id="edition-title">에디션</h2>
-            <p data-testid="status-edition-state">{EDITION_STATE_TEXT[editionState]}</p>
+            <p data-testid="status-edition-state">
+              {editionStateLine(state, manifest.editionLabel, ageDays)}
+            </p>
             <dl class="provenance about-provenance">
               <div>
                 <dt>에디션</dt>
@@ -170,7 +160,12 @@ const EDITION_STATE_TEXT: Record<EditionState, string> = {
                       <tr data-ledger="rate-limited">
                         <th scope="row">요청 한도 초과 (429)</th>
                         <td>{ledger.rateLimited}회</td>
-                        <td>서버가 알려 준 시간만큼 기다린 뒤 다시 요청해요. 영향 없음.</td>
+                        <td>
+                          속도 제한(RATE_LIMITED)이면 서버가 알려 준 시간만큼 기다린 뒤 다시
+                          요청해요(최대 5번). 할당량이 모자라 거절된 요청(QUOTA_EXCEEDED)은 이번
+                          실행에서 다시 보내지 않아요. 끝내 받지 못한 응답이 있는 주는 확정하지 않고
+                          직전 에디션을 유지해요.
+                        </td>
                       </tr>
                       <tr data-ledger="unavailable">
                         <th scope="row">일시적 서버 오류 (503)</th>

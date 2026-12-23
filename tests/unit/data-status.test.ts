@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  overdueBanner,
-  overdueStateLine,
-  staleBanner,
-  staleStateLine,
-} from '../../src/components/copy.ts';
+import { editionStateLine, overdueBanner, staleBanner } from '../../src/components/copy.ts';
 import {
   editionAgeDays,
   editionNotice,
+  editionState,
   isEditionOverdue,
   missingWeeks,
   parseLedger,
@@ -125,13 +121,38 @@ describe('one notice about a late edition', () => {
     const label = '2026년 12월 20일 에디션';
     const days = STALE_AFTER_DAYS + 1;
     for (const [line, banner] of [
-      [staleStateLine(label), staleBanner(label)],
-      [overdueStateLine(label, days), overdueBanner(label, days)],
+      [editionStateLine('stale', label, days), staleBanner(label)],
+      [editionStateLine('overdue', label, days), overdueBanner(label, days)],
     ] as const) {
       expect(line).not.toContain(COLLECTION_LATE);
       expect(line).not.toBe(banner);
       expect(line).toContain(label);
     }
-    expect(overdueStateLine(label, days)).toContain(`${String(days)}일`);
+    expect(editionStateLine('overdue', label, days)).toContain(`${String(days)}일`);
+  });
+
+  describe('/status edition state', () => {
+    const label = '2026년 12월 20일 에디션';
+    const current = {
+      dataMode: 'live',
+      latestWeek: '2026-12-20',
+      generatedAt: '2026-12-22T20:40:00Z',
+      newerRunAtBuild: null,
+    } as const;
+    const cases = [
+      ['sample', { ...current, dataMode: 'sample', newerRunAtBuild: '2026-12-27' }],
+      ['stale', { ...current, newerRunAtBuild: '2026-12-27' }],
+      ['overdue', { ...current, generatedAt: '2027-01-05T20:40:00Z' }],
+      ['current', current],
+    ] as const;
+
+    it.each(cases)('maps the manifest to %s, following the page notice', (expected, manifest) => {
+      expect(editionState(manifest)).toBe(expected);
+    });
+
+    it.each(cases)('never repeats the banner opening in the %s state line', (_, manifest) => {
+      const days = editionAgeDays(manifest.latestWeek, new Date(manifest.generatedAt));
+      expect(editionStateLine(editionState(manifest), label, days)).not.toContain(COLLECTION_LATE);
+    });
   });
 });
