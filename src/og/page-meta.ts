@@ -333,9 +333,13 @@ export function changesMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
   });
 }
 
-/** The 404 page shares the landing card: it has no data of its own. */
+/** The 404 page shares the landing card, since it has no data of its own, but says what it is. */
 export function notFoundMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
-  return { ...landingMeta(site, audit), route: NOT_FOUND_ROUTE };
+  return {
+    ...landingMeta(site, audit),
+    route: NOT_FOUND_ROUTE,
+    description: `없는 주소예요. ${SITE_NAME}에서 질문이나 카테고리 이름으로 찾아보세요.`,
+  };
 }
 
 /** Every page that gets its own share card, in build order. */
