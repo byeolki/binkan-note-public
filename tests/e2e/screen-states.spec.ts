@@ -69,7 +69,7 @@ test.describe('result states', () => {
     await page.goto('/');
     const week = String(await band.getAttribute('data-week'));
     const editionDay = new Date(`${week}T12:00:00+09:00`);
-    const [, month, day] = week.split('-').map(Number);
+    const [year, month, day] = week.split('-').map(Number);
     await page.clock.setFixedTime(new Date(editionDay.getTime() + (STALE_AFTER_DAYS + 1) * DAY_MS));
     await page.reload();
     await expect(band).toBeVisible();
@@ -77,7 +77,9 @@ test.describe('result states', () => {
     await expect(band).toContainText(
       `마지막으로 성공한 ${String(month)}월 ${String(day)}일 에디션`,
     );
-    await expect(page.locator('[data-source-line] [data-edition]').first()).toBeVisible();
+    await expect(page.locator('[data-source-line]:visible [data-edition]').first()).toHaveText(
+      `${String(year)}년 ${String(month)}월 ${String(day)}일 에디션`,
+    );
   });
 
   test('/status prints the same day count the band waits for', async ({ page }) => {
