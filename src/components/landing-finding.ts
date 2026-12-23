@@ -24,10 +24,6 @@ export const LANDING_SUB =
 export const LANDING_TITLE =
   'AI가 추천한 두 브랜드, 협찬·제휴 표시가 있는 글과 자기 페이지를 빼면 남는 인용 페이지';
 
-/** The whole definition in one sentence, for the landing description. */
-export const LANDING_DEFINITION =
-  'AI가 추천한 브랜드 둘 가운데 하나를 결제하기 전에, 협찬·제휴 표시를 찾은 글과 그 브랜드 자기 페이지를 빼면 각 브랜드 이름이 남는 인용 페이지가 몇 곳이고 어디인지 보여 줘요.';
-
 export type FindingPart =
   | { kind: 'disclosed_sentences'; sentences: number }
   | { kind: 'brand_side'; pages: number; pagesCited: number };

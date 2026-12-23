@@ -7,8 +7,12 @@ import {
   categoryMeta,
   changesCardLeads,
   changesMeta,
+  DESCRIPTION_MAX_CHARS,
+  brandMeta,
+  fitDescription,
   fitsLead,
   landingMeta,
+  notFoundMeta,
   ogImagePath,
   ogSquarePath,
   questionLabelMeta,
@@ -16,14 +20,12 @@ import {
   statusMeta,
 } from '../../src/og/page-meta.ts';
 import { cardTree } from '../../src/og/render.ts';
-import {
-  LANDING_DEFINITION,
-  LANDING_TITLE,
-  landingFinding,
-} from '../../src/components/landing-finding.ts';
+import { LANDING_TITLE, landingFinding } from '../../src/components/landing-finding.ts';
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
 const audit = SITE_AUDIT_FIXTURE;
+const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+const graphemeCount = (text: string): number => Array.from(graphemes.segment(text)).length;
 const BANNED_IN_TITLES = /감사|점검|진단|리포트|노출|가시성|언급률/;
 
 function treeText(node: unknown): string {
@@ -74,9 +76,9 @@ describe('share card paths', () => {
 describe('page meta', () => {
   const metas = allPageMeta(site, audit);
 
-  it('covers the landing, about, status, changes and every category, question and brand page once', () => {
+  it('covers the landing, about, status, changes, 404 and every category, question and brand page once', () => {
     expect(metas).toHaveLength(
-      4 + audit.categories.length + audit.questions.length + site.worklists.length,
+      5 + audit.categories.length + audit.questions.length + site.worklists.length,
     );
     expect(new Set(metas.map((meta) => meta.imagePath)).size).toBe(metas.length);
   });
@@ -99,7 +101,7 @@ describe('page meta', () => {
     }
   });
 
-  it('builds the landing card and description from the finding, with the result definition', () => {
+  it('builds the landing card and description from the finding', () => {
     const { card, description, title } = landingMeta(site, audit);
     const finding = landingFinding(audit);
     if (finding === undefined) throw new Error('the fixture has a finding');
@@ -110,8 +112,8 @@ describe('page meta', () => {
     expect(card.editionLabel).toBe(editionLabelFor(audit.week));
     expect(card.facts).toBeUndefined();
     expect(title).toBe(LANDING_TITLE);
-    expect(description.startsWith(LANDING_DEFINITION)).toBe(true);
     expect(description).toContain(finding.sentence);
+    expect(description.length).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
     expect(card.leads.join(' ')).not.toMatch(/Gemini|ChatGPT/);
   });
 
@@ -206,11 +208,75 @@ describe('page meta', () => {
 
   it('falls back to a plain landing card without an audit', () => {
     expect(landingMeta(site, undefined).card.isDerived).toBe(false);
-    expect(allPageMeta(site, undefined)).toHaveLength(4 + site.worklists.length);
+    expect(allPageMeta(site, undefined)).toHaveLength(5 + site.worklists.length);
   });
 
   it('words the status card request count as the page does', () => {
     const count = site.manifest.provenance.requestCount;
     expect(statusMeta(site).card.leads.join(' ')).toContain(runRequestsLine(count));
+  });
+
+  it('keeps every description within the length a search result shows', () => {
+    for (const meta of metas) {
+      expect(graphemeCount(meta.description), meta.route).toBeLessThanOrEqual(
+        DESCRIPTION_MAX_CHARS,
+      );
+    }
+  });
+
+  it('leaves the result definition to the landing title and describes the finding', () => {
+    const finding = landingFinding(audit);
+    if (finding === undefined) throw new Error('the fixture has a finding');
+    const { description, title } = landingMeta(site, audit);
+    expect(title).toBe(LANDING_TITLE);
+    expect(description.startsWith(finding.sentence)).toBe(true);
+    expect(description).toMatch(/자체 계산이에요\.$/u);
+  });
+
+  it('names the edition in the /changes/ description and labels the counts as our calculation', () => {
+    const { description } = changesMeta(site, audit);
+    expect(description.startsWith(`${editionLabelFor(audit.week)}:`)).toBe(true);
+    expect(description).toMatch(/자체 계산이에요\.$/u);
+  });
+
+  it('shortens a question description around a long question text and keeps the text whole', () => {
+    const label = audit.questions[0];
+    if (label === undefined) throw new Error('fixture has no question');
+    const questionText = `${'아주 긴 질문 문장 '.repeat(6)}어디야?`;
+    const { description } = questionLabelMeta({ ...label, questionText }, audit.categories[0]);
+    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    expect(description).toContain(`「${questionText}」`);
+    expect(description).toMatch(/자체 계산이에요\.$/u);
+  });
+
+  it('shortens a brand description around a long brand name and keeps the name whole', () => {
+    const worklist = site.worklists[0];
+    if (worklist === undefined) throw new Error('fixture has no worklist');
+    const name = '아주 긴 브랜드 이름 '.repeat(8).trim();
+    const long = { ...worklist, brand: { ...worklist.brand, name } };
+    const { description } = brandMeta(long, audit);
+    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    expect(description).toContain(name);
+    expect(description).toContain(worklist.category.nameKo);
+  });
+
+  it('gives the 404 page its own card and description, apart from the landing', () => {
+    const notFound = notFoundMeta(site, audit);
+    const landing = landingMeta(site, audit);
+    expect(notFound.imagePath).toBe('/og/404.png');
+    expect(notFound.imagePath).not.toBe(landing.imagePath);
+    expect(notFound.description).not.toBe(landing.description);
+    expect(notFound.card.title).toBe('페이지를 찾을 수 없음');
+    expect(notFound.card.editionLabel).toBe(editionLabelFor(audit.week));
+    expect(treeText(cardTree(notFound.card))).toContain('출처: GenRank.com');
+  });
+});
+
+describe('fitDescription', () => {
+  it('takes the first candidate that fits and the shortest when none does', () => {
+    const long = '가'.repeat(DESCRIPTION_MAX_CHARS + 1);
+    const exact = '나'.repeat(DESCRIPTION_MAX_CHARS);
+    expect(fitDescription([long, exact, '다'])).toBe(exact);
+    expect(fitDescription([long, `${long}라`])).toBe(long);
   });
 });

@@ -36,7 +36,7 @@ set -a; . ./.env; set +a; npm run prefetch -- --data-dir ./data && npm run pagea
 
 새 에디션 확인: `.github/workflows/refresh.yml`이 월요일부터 토요일까지 매일 05:10(KST)에 'Prefetch' 단계를 돌려 `PrefetchRun.readRuns`(`src/pipeline/prefetch.ts`)가 `/runs`로 새로 끝난 에디션을 확인하고 그 주의 응답을 받아 저장합니다. 원본이 바뀐 날에는 'Decide whether to publish' 단계가 다시 계산(`npm run derive`)과 빌드를 켜서, 뒤의 검사를 통과하면 가장 최근의 닫힌 주로 다시 배포합니다(예약 실행은 저장소 변수 `REFRESH_ENABLED`가 켜져 있을 때, 자세히는 [주간 갱신](#주간-갱신)).
 
-검색 노출: 페이지마다 제목, 설명, og:image(1200x630 PNG)를 따로 답니다. 문구는 `src/og/page-meta.ts`(`landingMeta`, `questionLabelMeta`, `categoryMeta`, `brandMeta`, `changesMeta` 등)가 만들고 `src/layouts/Base.astro`가 머리에 넣으며, 그림은 `src/pages/og/[...path].png.ts`가 빌드 때 그 화면의 성분표로 그립니다(검사: `tests/e2e/share-meta.spec.ts`).
+검색 노출: 404를 포함해 페이지마다 제목, 설명, og:image(1200x630 PNG)를 따로 답니다. 설명은 검색 결과에서 잘리지 않도록 160자 안으로 쓰고, 두 페이지가 같은 설명을 쓰지 않습니다. 문구는 `src/og/page-meta.ts`(`landingMeta`, `questionLabelMeta`, `categoryMeta`, `brandMeta`, `changesMeta` 등)가 만들고 `src/layouts/Base.astro`가 머리에 넣으며, 그림은 `src/pages/og/[...path].png.ts`가 빌드 때 그 화면의 성분표로 그립니다(검사: `tests/e2e/share-meta.spec.ts`).
 
 ## 무엇을 보여 주나
 

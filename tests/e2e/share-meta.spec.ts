@@ -13,6 +13,10 @@ const OG_HEIGHT = 630;
 const PNG_SIGNATURE = '89504e470d0a1a0a';
 const NOT_FOUND_PAGE = '404.html';
 const CANONICAL = 'link[rel="canonical"]';
+const DESCRIPTION = 'meta[name="description"]';
+const OG_IMAGE = 'meta[property="og:image"]';
+const DESCRIPTION_MAX_CHARS = 160;
+const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
 const REQUIRED = [
   'meta[name="description"]',
   'link[rel="canonical"]',
@@ -50,6 +54,15 @@ function tagValue(html: string, selector: string): string | undefined {
   );
   if (element === null) return undefined;
   return /\b(?:content|href)="([^"]*)"/.exec(element[0])?.[1];
+}
+
+function decodeEntities(text: string): string {
+  return text
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&amp;', '&');
 }
 
 function pngSize(path: string): { width: number; height: number } {
@@ -114,5 +127,27 @@ test.describe('share previews @data-smoke', () => {
     const descriptions = dataPages.map(({ html }) => tagValue(html, 'meta[name="description"]'));
     expect(new Set(images).size).toBe(dataPages.length);
     expect(new Set(descriptions).size).toBe(dataPages.length);
+  });
+
+  test('no two built pages share a description, and each fits a search result', () => {
+    const descriptions = pages.map(({ name, html }) => ({
+      name,
+      text: decodeEntities(tagValue(html, DESCRIPTION) ?? ''),
+    }));
+    const seen = new Map<string, string>();
+    for (const { name, text } of descriptions) {
+      expect(text, name).not.toBe('');
+      expect(Array.from(graphemes.segment(text)).length, name).toBeLessThanOrEqual(
+        DESCRIPTION_MAX_CHARS,
+      );
+      expect(seen.get(text), `${name} repeats a description`).toBeUndefined();
+      seen.set(text, name);
+    }
+  });
+
+  // The PNG itself is checked by 'every og:image exists in dist and is a 1200x630 PNG'.
+  test('no two built pages share an og:image', () => {
+    const images = pages.map(({ html }) => tagValue(html, OG_IMAGE) ?? '');
+    expect(new Set(images).size).toBe(pages.length);
   });
 });
