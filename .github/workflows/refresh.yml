@@ -47,7 +47,7 @@ jobs:
           exit 1
 
       # Neither checkout stores the job token in its git config, so install scripts, the build,
-      # Playwright and wrangler cannot read it from disk. Only the three commit steps get the
+      # Playwright and wrangler cannot read it from disk. Only the four commit steps get the
       # token, as an env var, and pass it to their push alone as a one-off auth header.
       - name: Check out code
         uses: actions/checkout@v4
@@ -135,6 +135,42 @@ jobs:
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # Off until the PAGECHECK_ENABLED repository variable is set, like the page check. Audits the
+      # pages cited in the latest sealed edition before the derive reads them. Records are written
+      # one by one and an edition's stored records are kept, so a run cut off by its timeout
+      # resumes on the next run.
+      - name: Page audit
+        id: pageaudit
+        if: >-
+          steps.gate.outputs.manifest == 'true' && vars.PAGECHECK_ENABLED == 'true' &&
+          env.DATA_REF == 'data' && env.SKIP_PREFETCH != 'true'
+        continue-on-error: true
+        timeout-minutes: 90
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: npm run pageaudit -- --data-dir "$DATA_DIR"
+
+      - name: Commit page audits
+        if: steps.pageaudit.outcome != 'skipped' && env.DATA_REF == 'data'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        working-directory: data
+        run: |
+          if grep -rIlE "grk""_[A-Za-z0-9_-]{8,}" .; then
+            echo "key-like string found in the data" >&2
+            exit 1
+          fi
+          find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +
+          if [ -d pageaudit ]; then git add -A pageaudit; fi
+          if git diff --cached --quiet; then
+            echo "no page-audit change"
+            exit 0
+          fi
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          git commit -m "chore(data): page audits $(date -u +%Y-%m-%dT%H:%MZ)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)" push origin HEAD:data
 
       # Also runs without anything to publish when the page check is on, since the page check
       # reads its targets from the derived site.

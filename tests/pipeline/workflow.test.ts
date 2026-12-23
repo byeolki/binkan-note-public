@@ -45,8 +45,28 @@ describe('refresh workflow', () => {
     expect(step('Commit derived data')).toContain('git add -A derived');
   });
 
+  it('audits pages behind PAGECHECK_ENABLED before the derive and commits them (pivot slice)', () => {
+    const names = stepNames();
+    expect(names.indexOf('Commit page audits')).toBe(names.indexOf('Page audit') + 1);
+    expect(names.indexOf('Page audit')).toBeLessThan(names.indexOf('Derive (stored page checks)'));
+    const audit = step('Page audit');
+    expect(audit).toContain("vars.PAGECHECK_ENABLED == 'true'");
+    expect(audit).toContain("env.DATA_REF == 'data'");
+    expect(audit).toContain("env.SKIP_PREFETCH != 'true'");
+    expect(audit).toContain('continue-on-error: true');
+    expect(audit).toContain('SITE_URL: ${{ vars.SITE_URL }}');
+    expect(audit).toContain('npm run pageaudit -- --data-dir "$DATA_DIR"');
+    expect(audit).not.toContain('GENRANK_API_KEY');
+    expect(step('Commit page audits')).toContain('git add -A pageaudit');
+  });
+
   it('runs the key-leak grep over the data before every commit and before deploy (item 1)', () => {
-    for (const name of ['Commit raw data', 'Commit page checks', 'Commit derived data']) {
+    for (const name of [
+      'Commit raw data',
+      'Commit page audits',
+      'Commit page checks',
+      'Commit derived data',
+    ]) {
       const text = step(name);
       expect(text.indexOf(`${KEY_SCAN} .`)).toBeGreaterThan(-1);
       expect(text.indexOf('grep -rIl')).toBeLessThan(text.indexOf('git commit'));
@@ -56,10 +76,10 @@ describe('refresh workflow', () => {
   });
 
   describe('leak scan', () => {
-    it('matches the key shape in all four scans and nothing looser', () => {
-      expect(WORKFLOW.split(KEY_SCAN)).toHaveLength(5);
+    it('matches the key shape in all five scans and nothing looser', () => {
+      expect(WORKFLOW.split(KEY_SCAN)).toHaveLength(6);
       expect(step('Check for key leaks')).toContain(`${KEY_SCAN} dist/ src/ scripts/ data/`);
-      expect(WORKFLOW.match(/grep -rIl/g)).toHaveLength(5);
+      expect(WORKFLOW.match(/grep -rIl/g)).toHaveLength(6);
       expect(WORKFLOW).not.toMatch(/grk_[A-Za-z0-9_-]{8,}/);
     });
 
@@ -142,7 +162,12 @@ describe('refresh workflow', () => {
   });
 
   describe('round 2', () => {
-    const COMMIT_STEPS = ['Commit raw data', 'Commit page checks', 'Commit derived data'];
+    const COMMIT_STEPS = [
+      'Commit raw data',
+      'Commit page audits',
+      'Commit page checks',
+      'Commit derived data',
+    ];
     const TEMP_CLEANUP =
       "find . -path ./.git -prune -o -name '*.tmp-*' -type f -print -exec rm -f {} +";
 
@@ -271,7 +296,12 @@ describe('refresh workflow', () => {
   });
 
   describe('deploy path fixes 2', () => {
-    const COMMIT_STEPS = ['Commit raw data', 'Commit page checks', 'Commit derived data'];
+    const COMMIT_STEPS = [
+      'Commit raw data',
+      'Commit page audits',
+      'Commit page checks',
+      'Commit derived data',
+    ];
 
     it('stores the job token in neither checkout (C1)', () => {
       for (const name of ['Check out code', 'Check out the data']) {
@@ -279,7 +309,7 @@ describe('refresh workflow', () => {
       }
     });
 
-    it('hands the token to the three commit steps only and pushes with a one-off header (C1)', () => {
+    it('hands the token to the four commit steps only and pushes with a one-off header (C1)', () => {
       for (const name of stepNames()) {
         const text = step(name);
         if (COMMIT_STEPS.includes(name)) {
@@ -292,7 +322,7 @@ describe('refresh workflow', () => {
         }
       }
       // A job- or workflow-level env entry would hand the token to every step.
-      expect(WORKFLOW.match(/github\.token/g)).toHaveLength(3);
+      expect(WORKFLOW.match(/github\.token/g)).toHaveLength(COMMIT_STEPS.length);
       expect(WORKFLOW).not.toContain('set -x');
       expect(WORKFLOW).not.toMatch(/echo[^\n]*GITHUB_TOKEN/);
     });
