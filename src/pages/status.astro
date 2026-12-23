@@ -12,12 +12,12 @@ import {
   editionLabelFor,
   runRequestsLine,
   kstDateTime,
-  overdueBanner,
-  staleBanner,
+  overdueStateLine,
+  staleStateLine,
 } from '../components/copy.ts';
 import {
   editionAgeDays,
-  isEditionOverdue,
+  editionNotice,
   loadLedgerSummary,
   missingWeeks,
 } from '../components/data-status.ts';
@@ -43,24 +43,17 @@ function pageReadsLine(value: PageReads): string {
 const { provenance } = manifest;
 const ledger = loadLedgerSummary(process.env);
 const missing = missingWeeks(manifest.weeks);
-const madeAt = new Date(manifest.generatedAt);
-const ageDays = editionAgeDays(manifest.latestWeek, madeAt);
-const isOverdue = isEditionOverdue(manifest.latestWeek, madeAt);
-const isStale = manifest.newerRunAtBuild !== null;
-const isSample = manifest.dataMode === 'sample';
+const ageDays = editionAgeDays(manifest.latestWeek, new Date(manifest.generatedAt));
+const notice = editionNotice(manifest);
 
 type EditionState = 'sample' | 'stale' | 'overdue' | 'current';
-const editionState: EditionState = isSample
-  ? 'sample'
-  : isStale
-    ? 'stale'
-    : isOverdue
-      ? 'overdue'
-      : 'current';
+// The same choice as the page's banner, so the state line and the banner never disagree.
+const editionState: EditionState =
+  manifest.dataMode === 'sample' ? 'sample' : notice === 'band' ? 'current' : notice;
 const EDITION_STATE_TEXT: Record<EditionState, string> = {
   sample: '샘플 데이터: 실제 최신 데이터가 아닌 시험용 데이터로 만든 화면이에요.',
-  stale: staleBanner(manifest.editionLabel),
-  overdue: overdueBanner(manifest.editionLabel, ageDays),
+  stale: staleStateLine(manifest.editionLabel),
+  overdue: overdueStateLine(manifest.editionLabel, ageDays),
   current: `최신: ${manifest.editionLabel}이 사이트 데이터를 만든 시점의 가장 새로운 확정 에디션이에요.`,
 };
 ---

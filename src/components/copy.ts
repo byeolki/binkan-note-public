@@ -78,6 +78,19 @@ export function staleBanner(editionLabel: string): string {
   return `${COLLECTION_LATE} GenRank.com에는 더 새로운 에디션이 있지만, 마지막으로 성공한 ${editionLabel}을 보여 주고 있어요.`;
 }
 
+/**
+ * /status edition state when GenRank.com had a newer run at build time. It sits a few lines under
+ * the page's own banner, so it says what the state means for the numbers instead of repeating it.
+ */
+export function staleStateLine(editionLabel: string): string {
+  return `수집 지연: 빌드 때 GenRank.com에는 더 새로운 에디션이 있었지만 다 받지 못해, 이 사이트의 숫자는 모두 ${editionLabel}에서 나와요.`;
+}
+
+/** /status edition state when the edition was past the threshold when the site data was made. */
+export function overdueStateLine(editionLabel: string, ageDays: number): string {
+  return `수집 지연: 사이트 데이터를 만든 시점에 ${editionLabel}은 이미 ${String(ageDays)}일 지난 에디션이었어요. 이 사이트의 숫자는 모두 이 에디션에서 나와요.`;
+}
+
 const HANGUL_START = 0xac00;
 const HANGUL_END = 0xd7a3;
 const JONGSEONG_COUNT = 28;

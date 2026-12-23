@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { overdueBanner, staleBanner } from '../../src/components/copy.ts';
+import {
+  overdueBanner,
+  overdueStateLine,
+  staleBanner,
+  staleStateLine,
+} from '../../src/components/copy.ts';
 import {
   editionAgeDays,
   editionNotice,
@@ -114,5 +119,19 @@ describe('one notice about a late edition', () => {
       expect(text.startsWith(COLLECTION_LATE)).toBe(true);
       expect(text).toMatch(/마지막으로 성공한 (2026년 )?12월 20일 에디션/);
     }
+  });
+
+  it('gives the /status state line its own wording, not the banner sentence', () => {
+    const label = '2026년 12월 20일 에디션';
+    const days = STALE_AFTER_DAYS + 1;
+    for (const [line, banner] of [
+      [staleStateLine(label), staleBanner(label)],
+      [overdueStateLine(label, days), overdueBanner(label, days)],
+    ] as const) {
+      expect(line).not.toContain(COLLECTION_LATE);
+      expect(line).not.toBe(banner);
+      expect(line).toContain(label);
+    }
+    expect(overdueStateLine(label, days)).toContain(`${String(days)}일`);
   });
 });
