@@ -231,15 +231,22 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
         run: npm run build
 
-      - name: Install Playwright browser
+      # The build already stops on a card that fits at no setting; this lays out every card of the
+      # real data again and lists each one whose text leaves the card or overlaps, before deploy.
+      - name: Share card fit against the build's data
+        id: og_fit
         if: steps.build.outcome == 'success'
+        run: npx vitest run tests/unit/og-text-fit.test.ts
+
+      - name: Install Playwright browser
+        if: steps.og_fit.outcome == 'success'
         run: npx playwright install --with-deps chromium
 
       # The full e2e suite pins the fixture data, so only the specs tagged for real builds run here.
       # Playwright serves the dist/ the Build step wrote and does not rebuild it.
       - name: E2E smoke against dist
         id: smoke
-        if: steps.build.outcome == 'success'
+        if: steps.og_fit.outcome == 'success'
         run: npx playwright test --grep @data-smoke
 
       - name: Check for key leaks
