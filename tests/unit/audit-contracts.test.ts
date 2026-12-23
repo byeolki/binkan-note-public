@@ -13,6 +13,7 @@ import {
   isLeadCandidate,
   isSponsorshipRule,
   questionCountsOf,
+  questionChanged,
   questionDeltas,
   loadPageAudits,
   maskContactDetails,
@@ -491,15 +492,17 @@ describe('SiteAuditSchema lead pair and changed questions (v2.9)', () => {
   it('lists changed questions exactly, and none without a previous edition', () => {
     const [changed] = SITE_AUDIT_FIXTURE.changedQuestions;
     if (changed === undefined) throw new Error('fixture change missing');
-    expect(questionDeltas(questionAt(0))).toEqual(changed.deltas);
-    expect(questionDeltas(questionAt(1))).toBeNull();
-    expect(() => SiteAuditSchema.parse({ ...SITE_AUDIT_FIXTURE, changedQuestions: [] })).toThrow();
+    expect(questionDeltas(questionAt(0), 1)).toEqual(changed.deltas);
+    expect(questionDeltas(questionAt(1), 0)).toBeNull();
+    expect(() => SiteAuditSchema.parse({ ...SITE_AUDIT_FIXTURE, changedQuestions: [] })).toThrow(
+      /changedQuestions/,
+    );
     expect(() =>
       SiteAuditSchema.parse({
         ...SITE_AUDIT_FIXTURE,
         changedQuestions: [{ ...changed, deltas: { ...changed.deltas, pairs: 2 } }],
       }),
-    ).toThrow();
+    ).toThrow(/changedQuestions/);
     expect(() =>
       SiteAuditSchema.parse({
         ...withHeadline({ previous: null, newDisclosedPages: null }),
@@ -519,6 +522,71 @@ describe('SiteAuditSchema lead pair and changed questions (v2.9)', () => {
         changedQuestions: [],
       }),
     ).not.toThrow();
+  });
+
+  it('checks new disclosed pages against the counts they imply', () => {
+    const [changed] = SITE_AUDIT_FIXTURE.changedQuestions;
+    if (changed === undefined) throw new Error('fixture change missing');
+    const withNew = (k: number, n = changed.deltas.newDisclosedPages.n) => ({
+      ...SITE_AUDIT_FIXTURE,
+      changedQuestions: [
+        { ...changed, deltas: { ...changed.deltas, newDisclosedPages: { k, n } } },
+      ],
+    });
+    // Current 2 disclosed pages, previous 1, net +1: one new page and none lost, or two new and
+    // the previous one lost.
+    expect(() => SiteAuditSchema.parse(withNew(1))).not.toThrow();
+    expect(() => SiteAuditSchema.parse(withNew(2))).not.toThrow();
+    // Net +1 needs at least one new page; n is the current disclosed pages.
+    expect(() => SiteAuditSchema.parse(withNew(0))).toThrow(/changedQuestions/);
+    expect(() => SiteAuditSchema.parse(withNew(1, 3))).toThrow(/changedQuestions/);
+  });
+
+  it('lists a question whose disclosed pages were swapped while the net counts stayed', () => {
+    const question = questionAt(0);
+    const { previous } = question;
+    if (previous === null) throw new Error('fixture previous missing');
+    const steady: QuestionLabel = {
+      ...question,
+      previous: {
+        ...previous,
+        answersCitingDisclosed: { ...question.counts.answersCitingDisclosed },
+        pairs: { ...question.counts.pairs },
+        rows: previous.rows.map((row) =>
+          row.labelClass === 'disclosed'
+            ? { ...row, pages: 2 }
+            : row.labelClass === 'no_text_label'
+              ? { ...row, pages: row.pages - 1 }
+              : row,
+        ),
+        disclosedPages: { k: 2, n: previous.disclosedPages.n },
+      },
+    };
+    const deltas = questionDeltas(steady, 1);
+    expect(deltas).toEqual({
+      answersCitingDisclosed: 0,
+      pairs: 0,
+      disclosedPages: 0,
+      newDisclosedPages: { k: 1, n: 2 },
+    });
+    if (deltas === null) throw new Error('deltas missing');
+    expect(questionChanged(deltas)).toBe(true);
+    expect(questionChanged({ ...deltas, newDisclosedPages: { k: 0, n: 2 } })).toBe(false);
+    const audit = (changedQuestions: SiteAudit['changedQuestions']) => ({
+      ...SITE_AUDIT_FIXTURE,
+      questions: SITE_AUDIT_FIXTURE.questions.map((label, i) => (i === 0 ? steady : label)),
+      changedQuestions,
+    });
+    const listed = { questionSlug: steady.questionSlug, categoryKey: steady.categoryKey, deltas };
+    expect(() => SiteAuditSchema.parse(audit([listed]))).not.toThrow();
+    // The page sets are not in the contract, so the schema cannot see a missing swap entry; the
+    // derive tests cover that the derive lists it.
+    expect(() => SiteAuditSchema.parse(audit([]))).not.toThrow();
+    expect(() =>
+      SiteAuditSchema.parse(
+        audit([{ ...listed, deltas: { ...deltas, newDisclosedPages: { k: 0, n: 2 } } }]),
+      ),
+    ).toThrow(/changedQuestions/);
   });
 
   it('keeps the previous brand count nullable', () => {

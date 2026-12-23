@@ -14912,7 +14912,11 @@
         "deltas": {
           "answersCitingDisclosed": 1,
           "pairs": 1,
-          "disclosedPages": 1
+          "disclosedPages": 1,
+          "newDisclosedPages": {
+            "k": 1,
+            "n": 2
+          }
         }
       }
     ]

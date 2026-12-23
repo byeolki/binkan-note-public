@@ -396,7 +396,46 @@ describe('buildSiteAudit', () => {
       {
         questionSlug: 'qa',
         categoryKey: MATTRESS,
-        deltas: { answersCitingDisclosed: 1, pairs: 1, disclosedPages: 1 },
+        deltas: {
+          answersCitingDisclosed: 1,
+          pairs: 1,
+          disclosedPages: 1,
+          newDisclosedPages: { k: 1, n: 1 },
+        },
+      },
+    ]);
+  });
+
+  it('lists a question whose disclosed page was swapped while its net counts stayed', () => {
+    // qa cited only URL_PLAIN the week before; with a label there, that week had one disclosed
+    // page and one pair on it, as this week has on URL_LABEL.
+    const swapped = [
+      audit(PREVIOUS, URL_PLAIN, { disclosures: [LABEL], pairs: [pair('qa', S1, 'foam')] }),
+      audit(PREVIOUS, URL_BANNER, { disclosures: [BANNER] }),
+    ];
+    const site = build(auditStore(PREVIOUS, swapped));
+    expect(SiteAuditSchema.parse(site)).toBeTruthy();
+    const qa = label(site, 'qa');
+    expect(qa.counts).toMatchObject({
+      answersCitingDisclosed: { k: 1 },
+      pairs: { k: 1 },
+      disclosedPages: { k: 1 },
+    });
+    expect(qa.previous).toMatchObject({
+      answersCitingDisclosed: { k: 1 },
+      pairs: { k: 1 },
+      disclosedPages: { k: 1 },
+    });
+    expect(site.changedQuestions).toEqual([
+      {
+        questionSlug: 'qa',
+        categoryKey: MATTRESS,
+        deltas: {
+          answersCitingDisclosed: 0,
+          pairs: 0,
+          disclosedPages: 0,
+          newDisclosedPages: { k: 1, n: 1 },
+        },
       },
     ]);
   });

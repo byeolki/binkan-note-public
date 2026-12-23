@@ -634,7 +634,12 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
     {
       questionSlug: Q_MATTRESS,
       categoryKey: MATTRESS,
-      deltas: { answersCitingDisclosed: 1, pairs: 1, disclosedPages: 1 },
+      deltas: {
+        answersCitingDisclosed: 1,
+        pairs: 1,
+        disclosedPages: 1,
+        newDisclosedPages: { k: 1, n: 2 },
+      },
     },
   ],
 };

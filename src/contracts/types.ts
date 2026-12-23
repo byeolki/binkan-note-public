@@ -905,11 +905,19 @@ export interface LeadPair {
   pair: CopiedPair;
   disclosures: DisclosureItem[];
 }
-/** Change of a question's counts from the previous edition: current k minus previous k. */
+/**
+ * Change of a question's counts from the previous edition. The first three are net: current k
+ * minus previous k. `newDisclosedPages` is k = `disclosed` pages of the question this edition that
+ * were not `disclosed` pages of it in the previous one (not cited by it then, or cited without a
+ * visible disclosure), n = its `disclosed` pages this edition. Pages that lost their disclosure
+ * number `newDisclosedPages.k - disclosedPages`, so a swap of disclosed pages shows here even when
+ * the net counts are equal.
+ */
 export interface QuestionDeltas {
   answersCitingDisclosed: number;
   pairs: number;
   disclosedPages: number;
+  newDisclosedPages: Count;
 }
 /** A question whose counts changed since the previous edition. */
 export interface ChangedQuestion {
@@ -923,8 +931,9 @@ export interface SiteAudit {
   categories: CategoryAudit[];
   questions: QuestionLabel[];
   /**
-   * Questions with a previous count whose k changed in any of `QuestionDeltas`, largest summed
-   * absolute change first, ties by slug. Empty when there is no previous edition.
+   * Questions with a previous count whose net k changed in any of `QuestionDeltas` or that have a
+   * new disclosed page, largest summed absolute net change first, ties by slug. Empty when there
+   * is no previous edition.
    */
   changedQuestions: ChangedQuestion[];
 }

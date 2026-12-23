@@ -8,6 +8,7 @@ import {
   deltaSize,
   isLeadCandidate,
   questionCountsOf,
+  questionChanged,
   questionDeltas,
   weekAfter,
 } from '@contracts/audit-schemas.ts';
@@ -716,12 +717,35 @@ function previousCounts(edition: Edition | null): Map<string, QuestionPrevious> 
   return counts;
 }
 
-/** Questions whose counts changed, largest summed absolute change first, ties by slug. */
-function changedQuestions(labels: readonly QuestionLabel[]): ChangedQuestion[] {
+function disclosedSourceUrls(label: QuestionLabel): Set<string> {
+  return new Set(
+    label.sources.filter((source) => source.labelClass === 'disclosed').map((source) => source.url),
+  );
+}
+
+/** Each question's disclosed pages in an edition, by slug. */
+function disclosedPagesBySlug(edition: Edition | null): Map<string, Set<string>> {
+  return new Map(
+    (edition?.categories ?? []).flatMap((category) =>
+      category.questions.map(({ label }) => [label.questionSlug, disclosedSourceUrls(label)]),
+    ),
+  );
+}
+
+/**
+ * Questions whose net counts changed or that gained a disclosed page, largest summed absolute net
+ * change first, ties by slug.
+ */
+function changedQuestions(
+  labels: readonly QuestionLabel[],
+  previousDisclosed: ReadonlyMap<string, ReadonlySet<string>>,
+): ChangedQuestion[] {
   return labels
     .flatMap((label): ChangedQuestion[] => {
-      const deltas = questionDeltas(label);
-      if (deltas === null || deltaSize(deltas) === 0) return [];
+      const before = previousDisclosed.get(label.questionSlug) ?? new Set<string>();
+      const added = [...disclosedSourceUrls(label)].filter((url) => !before.has(url)).length;
+      const deltas = questionDeltas(label, added);
+      if (deltas === null || !questionChanged(deltas)) return [];
       return [{ questionSlug: label.questionSlug, categoryKey: label.categoryKey, deltas }];
     })
     .sort(
@@ -760,6 +784,7 @@ export function buildSiteAudit(inputs: SiteAuditInputs, options: SiteAuditOption
     headline: buildHeadline(current, previous, inputs.view.surfaces),
     categories: current.categories.map((category) => category.audit),
     questions,
-    changedQuestions: previous === null ? [] : changedQuestions(questions),
+    changedQuestions:
+      previous === null ? [] : changedQuestions(questions, disclosedPagesBySlug(previous)),
   };
 }

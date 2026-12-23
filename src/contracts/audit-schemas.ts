@@ -19,6 +19,7 @@ import {
   type BeforePayingKind,
   type BrandPageClass,
   type BrandSupport,
+  type ChangedQuestion,
   type DisclosureClass,
   type LabelRow,
   type NotCheckedReason,
@@ -882,8 +883,11 @@ function leadPairHolds(audit: SiteAudit) {
   );
 }
 
+/** The net part of `QuestionDeltas`, which the label's own counts determine. */
+export type NetQuestionDeltas = Omit<QuestionDeltas, 'newDisclosedPages'>;
+
 /** Current k minus previous k per count; null when the question has no previous counts. */
-export function questionDeltas(label: QuestionLabel): QuestionDeltas | null {
+export function netQuestionDeltas(label: QuestionLabel): NetQuestionDeltas | null {
   if (label.previous === null) return null;
   const { counts, previous } = label;
   return {
@@ -893,8 +897,21 @@ export function questionDeltas(label: QuestionLabel): QuestionDeltas | null {
   };
 }
 
-/** The summed absolute change that orders `changedQuestions`. */
-export function deltaSize(deltas: QuestionDeltas): number {
+/**
+ * The question's deltas, given how many of its disclosed pages are new (see `QuestionDeltas`);
+ * null when the question has no previous counts.
+ */
+export function questionDeltas(
+  label: QuestionLabel,
+  newDisclosedPages: number,
+): QuestionDeltas | null {
+  const net = netQuestionDeltas(label);
+  if (net === null) return null;
+  return { ...net, newDisclosedPages: { k: newDisclosedPages, n: label.counts.disclosedPages.k } };
+}
+
+/** The summed absolute net change that orders `changedQuestions`. */
+export function deltaSize(deltas: NetQuestionDeltas): number {
   return (
     Math.abs(deltas.answersCitingDisclosed) +
     Math.abs(deltas.pairs) +
@@ -902,33 +919,57 @@ export function deltaSize(deltas: QuestionDeltas): number {
   );
 }
 
+/**
+ * Whether a question changed: a net count moved, or a disclosed page is new. A page that lost its
+ * disclosure without a new one moves the net `disclosedPages`, so it needs no separate test.
+ */
+export function questionChanged(deltas: QuestionDeltas): boolean {
+  return deltaSize(deltas) > 0 || deltas.newDisclosedPages.k > 0;
+}
+
+function compareChanged(a: ChangedQuestion, b: ChangedQuestion): number {
+  return (
+    deltaSize(b.deltas) - deltaSize(a.deltas) ||
+    (a.questionSlug < b.questionSlug ? -1 : a.questionSlug > b.questionSlug ? 1 : 0)
+  );
+}
+
+/**
+ * The page sets behind `newDisclosedPages` are not in the contract, so the schema checks what the
+ * counts allow: net deltas equal the label's, n is the current disclosed pages, and the implied
+ * lost pages fit the previous disclosed pages.
+ */
+function changedEntryHolds(entry: ChangedQuestion, label: QuestionLabel | undefined) {
+  if (label === undefined || label.categoryKey !== entry.categoryKey) return false;
+  const net = netQuestionDeltas(label);
+  if (net === null || label.previous === null) return false;
+  const { deltas } = entry;
+  const lost = deltas.newDisclosedPages.k - deltas.disclosedPages;
+  return (
+    deltas.answersCitingDisclosed === net.answersCitingDisclosed &&
+    deltas.pairs === net.pairs &&
+    deltas.disclosedPages === net.disclosedPages &&
+    deltas.newDisclosedPages.n === label.counts.disclosedPages.k &&
+    lost >= 0 &&
+    lost <= label.previous.disclosedPages.k &&
+    questionChanged(deltas)
+  );
+}
+
 function changedQuestionsHold(audit: SiteAudit) {
   const changed = audit.changedQuestions;
   if (audit.headline.previous === null) return changed.length === 0;
-  const expected = audit.questions.flatMap((label) => {
-    const deltas = questionDeltas(label);
-    return deltas === null || deltaSize(deltas) === 0
-      ? []
-      : [{ questionSlug: label.questionSlug, categoryKey: label.categoryKey, deltas }];
+  const labels = new Map(audit.questions.map((label) => [label.questionSlug, label]));
+  const listed = new Set(changed.map((entry) => entry.questionSlug));
+  const netChangedListed = audit.questions.every((label) => {
+    const net = netQuestionDeltas(label);
+    return net === null || deltaSize(net) === 0 || listed.has(label.questionSlug);
   });
-  expected.sort(
-    (a, b) =>
-      deltaSize(b.deltas) - deltaSize(a.deltas) ||
-      (a.questionSlug < b.questionSlug ? -1 : a.questionSlug > b.questionSlug ? 1 : 0),
-  );
   return (
-    expected.length === changed.length &&
-    expected.every((item, i) => {
-      const listed = changed[i];
-      return (
-        listed !== undefined &&
-        listed.questionSlug === item.questionSlug &&
-        listed.categoryKey === item.categoryKey &&
-        listed.deltas.answersCitingDisclosed === item.deltas.answersCitingDisclosed &&
-        listed.deltas.pairs === item.deltas.pairs &&
-        listed.deltas.disclosedPages === item.deltas.disclosedPages
-      );
-    })
+    listed.size === changed.length &&
+    netChangedListed &&
+    changed.every((entry) => changedEntryHolds(entry, labels.get(entry.questionSlug))) &&
+    changed.every((entry, i) => i === 0 || compareChanged(changed[i - 1] ?? entry, entry) <= 0)
   );
 }
 
@@ -946,6 +987,7 @@ export const SiteAuditSchema = z
           answersCitingDisclosed: z.number().int(),
           pairs: z.number().int(),
           disclosedPages: z.number().int(),
+          newDisclosedPages: CountSchema,
         }),
       }),
     ),
@@ -987,7 +1029,7 @@ export const SiteAuditSchema = z
   })
   .refine(changedQuestionsHold, {
     error:
-      'changedQuestions lists every question whose counts changed, largest change first, and is empty without a previous edition',
+      'changedQuestions lists every question whose counts or disclosed pages changed, largest change first, and is empty without a previous edition',
   })
   .refine(
     (audit) =>
