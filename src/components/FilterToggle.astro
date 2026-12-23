@@ -1,11 +1,18 @@
 ---
 /*
- * The "협찬 빼고 보기" control. It states its effect before use; with JavaScript off the button
- * stays hidden and the page already shows every sentence with its evidence marks. Not rendered at
- * all when it would hide nothing (plan review M1).
+ * The "협찬 빼고 보기" control. It states its effect before use. With JavaScript off the whole
+ * block stays hidden, since its lines describe a button that cannot work, and one plain sentence
+ * says so; the page already shows every sentence with its evidence marks. Not rendered at all when
+ * it would hide nothing (plan review M1).
  */
 import type { ToggleEffect } from '@contracts/types.ts';
-import { NO_TOGGLE_LINE, SELF_MARK, TOGGLE_LABEL, toggleEffectLine } from './label-copy.ts';
+import {
+  NO_SCRIPT_TOGGLE_LINE,
+  NO_TOGGLE_LINE,
+  SELF_MARK,
+  TOGGLE_LABEL,
+  toggleEffectLine,
+} from './label-copy.ts';
 
 interface Props {
   effect: ToggleEffect;
@@ -16,24 +23,30 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
 ---
 
 {isUseful ? (
-  <div class="filter" data-filter-control>
-    <p class="filter-effect" id="filter-effect">
-      {toggleEffectLine(effect)}
-    </p>
-    <button
-      type="button"
-      class="btn filter-button"
-      aria-pressed="false"
-      aria-describedby="filter-effect"
-      data-filter-toggle
-      hidden
-    >
-      {TOGGLE_LABEL}
-    </button>
-    <p class="filter-note">
-      가린 문장은 지우지 않고 줄을 그어 이유와 함께 보여 줘요 ({SELF_MARK}).
-    </p>
-  </div>
+  <>
+    <div class="filter" data-filter-control hidden>
+      <p class="filter-effect" id="filter-effect">
+        {toggleEffectLine(effect)}
+      </p>
+      <button
+        type="button"
+        class="btn filter-button"
+        aria-pressed="false"
+        aria-describedby="filter-effect"
+        data-filter-toggle
+      >
+        {TOGGLE_LABEL}
+      </button>
+      <p class="filter-note">
+        가린 문장은 지우지 않고 줄을 그어 이유와 함께 보여 줘요 ({SELF_MARK}).
+      </p>
+    </div>
+    <noscript>
+      <p class="filter-none" data-filter-noscript>
+        {NO_SCRIPT_TOGGLE_LINE}
+      </p>
+    </noscript>
+  </>
 ) : (
   <p class="filter-none" data-filter-none>
     {NO_TOGGLE_LINE}
@@ -57,8 +70,10 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
     }
   }
 
+  for (const control of document.querySelectorAll<HTMLElement>('[data-filter-control]')) {
+    control.hidden = false;
+  }
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-filter-toggle]')) {
-    button.hidden = false;
     button.addEventListener('click', () => {
       setFilter(button, button.getAttribute('aria-pressed') !== 'true');
     });

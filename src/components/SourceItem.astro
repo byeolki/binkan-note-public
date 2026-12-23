@@ -12,6 +12,7 @@ import {
 } from '@contracts/types.ts';
 import { sourceAnchor, surfaceLabel } from './audit-data.ts';
 import { isWebUrl, readableUrl } from './copy.ts';
+import { bannerLinkText, disclosureView } from './disclosure-view.ts';
 import { PAGE_TYPE_KO, publishedLine, staleLine } from './label-copy.ts';
 
 interface Props {
@@ -23,8 +24,7 @@ interface Props {
 const { label, source, surfaces } = Astro.props;
 const heading = source.title ?? readableUrl(source.url);
 const citedBy = source.citedBy.map((id) => surfaceLabel(surfaces, id)).join(', ');
-const quoted = source.disclosures.filter((item) => item.class !== 'affiliate_link_only');
-const links = source.disclosures.filter((item) => item.class === 'affiliate_link_only');
+const { lines, linkHosts } = disclosureView(source.disclosures);
 ---
 
 <li class="source" id={sourceAnchor(label, source.url)} data-source={source.labelClass}>
@@ -45,14 +45,24 @@ const links = source.disclosures.filter((item) => item.class === 'affiliate_link
     {source.stale && <span class="source-stale">{staleLine(label.week)}</span>}
     <span>인용한 답변: {citedBy}</span>
   </p>
-  {quoted.map((item) => (
-    <blockquote class="disclosure-quote" cite={isWebUrl(source.url) ? source.url : undefined}>
-      <p>{item.quote}</p>
-    </blockquote>
-  ))}
-  {links.map((item) => (
-    <p class="source-note">
-      제휴 링크 주소: <q class="link-quote">{item.quote}</q>
+  {lines.map((line) =>
+    line.kind === 'quote' ? (
+      <blockquote
+        class="disclosure-quote"
+        cite={isWebUrl(source.url) ? source.url : undefined}
+        data-rules={line.rules.join(' ')}
+      >
+        <p>{line.text}</p>
+      </blockquote>
+    ) : (
+      <p class="source-note" data-rules={line.rules.join(' ')}>
+        {bannerLinkText(line)}
+      </p>
+    ),
+  )}
+  {linkHosts.map((link) => (
+    <p class="source-note" data-rules={link.rules.join(' ')}>
+      제휴 링크 주소: <q class="link-quote">{link.host}</q>
     </p>
   ))}
   {source.labelClass === 'brand_side' && (

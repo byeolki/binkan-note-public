@@ -4,6 +4,7 @@ import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
 import { runRequestsLine } from '../../src/components/copy.ts';
 import {
   allPageMeta,
+  categoryMeta,
   landingMeta,
   ogImagePath,
   questionLabelMeta,
@@ -71,6 +72,18 @@ describe('page meta', () => {
       for (const sentence of answer.sentences) expect(text).not.toContain(sentence.text);
     }
     expect(treeText(cardTree(meta.card))).toContain('출처: GenRank.com');
+  });
+
+  it('states the cited page count on question and category cards', () => {
+    const label = audit.questions[0];
+    const category = audit.categories[0];
+    if (label === undefined || category === undefined) throw new Error('fixture is empty');
+    const questionCard = questionLabelMeta(label, category).card;
+    expect(questionCard.pagesLine).toBe(`인용 페이지 ${String(label.pagesCited)}개`);
+    expect(treeText(cardTree(questionCard))).toContain(questionCard.pagesLine);
+    const categoryCard = categoryMeta(category).card;
+    expect(categoryCard.pagesLine).toBe(`인용 페이지 ${String(category.pagesCited)}개`);
+    expect(treeText(cardTree(categoryCard))).toContain(categoryCard.pagesLine);
   });
 
   it('falls back to a plain landing card without an audit', () => {
