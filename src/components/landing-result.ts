@@ -64,6 +64,11 @@ export function defaultQuestion(
 }
 
 /** One chip per purchase category that has a question, in the headline's category order. */
+/** What the polite status says when a chip switches the result in place. */
+export function chipSaidLine(chip: Pick<LandingChip, 'nameKo' | 'question'>): string {
+  return `${chip.nameKo} 질문의 결과를 보여 줘요: ${chip.question.questionText}`;
+}
+
 export function landingChips(audit: SiteAudit): LandingChip[] {
   return orderedCategories(audit)
     .filter((category) => category.purchase)
@@ -136,7 +141,6 @@ export function pairExcerpt(label: QuestionLabel, pair: CopiedPair): PairExcerpt
   return undefined;
 }
 
-/** Answers the toggle acts on: a struck sentence or a struck answer. */
 /*
  * The landing switch strikes only the one sentence it shows. What the same switch does on the
  * question page is stated apart, on toggleEffect's basis: answers struck whole, then sentences in
@@ -145,7 +149,11 @@ export function pairExcerpt(label: QuestionLabel, pair: CopiedPair): PairExcerpt
 export const SWITCH_OFF_LINE = '켜면 이 문장에 줄을 그어요.';
 export const SWITCH_ON_LINE = '켰어요. 이 문장에 줄을 그었어요.';
 
-function strikeTarget(effect: ToggleEffect): string | null {
+/**
+ * What the switch strikes on the question page, e.g. "답변 1개 전체와 다른 답변의 문장 2개", or null
+ * when it strikes nothing there.
+ */
+export function strikeTarget(effect: ToggleEffect): string | null {
   const parts = [
     ...(effect.answers > 0 ? [`답변 ${String(effect.answers)}개 전체`] : []),
     ...(effect.sentences > 0

@@ -79,8 +79,6 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
 )}
 
 <script>
-  const STEP_ON = '켜짐 · 아래 답변에 줄을 그었어요';
-
   function setFilter(isOn: boolean): void {
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-filter-toggle]')) {
       button.setAttribute('aria-pressed', String(isOn));
@@ -108,8 +106,10 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
     for (const state of document.querySelectorAll<HTMLElement>(
       '[data-filter-state], [data-filter-step-state]',
     )) {
+      // Each status carries its own on text, built from what the switch does on this question.
+      const onText = state.dataset['on'];
+      if (onText === undefined) continue;
       state.dataset['off'] ??= state.textContent.trim();
-      const onText = state.dataset['on'] ?? STEP_ON;
       state.textContent = isOn ? onText : state.dataset['off'];
     }
   }

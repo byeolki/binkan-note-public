@@ -409,8 +409,9 @@ const sections = [
           <section id="device" aria-labelledby="device-title" data-block="device">
             <h2 id="device-title">이 기기에 남기는 것</h2>
             <p>
-              '이 질문 지켜보기'로 고른 질문은 이 기기의 브라우저에만 저장되고 어디에도 보내지
-              않아요. 계정도 없고, 지켜보기를 눌러도 요청을 보내지 않아요.
+              '이 질문 지켜보기'로 고른 질문과 질문 페이지에서 고른 브랜드는 이 기기의 브라우저에만
+              저장되고 어디에도 보내지 않아요. 계정도 없고, 지켜보기를 누르거나 브랜드를 골라도
+              요청을 보내지 않아요. '지우기'를 누르면 둘 다 지워요.
             </p>
             <p class="device__do" data-watch-clear-row hidden>
               <button class="btn btn--tap" type="button" data-watch-clear>
@@ -444,6 +445,7 @@ const sections = [
 </Base>
 
 <script>
+  import { clearBrandChoices, countBrandChoices } from '../components/brand-choice.ts';
   import { clearWatches, openStorage, readWatches } from '../components/watch.ts';
 
   const row = document.querySelector<HTMLElement>('[data-watch-clear-row]');
@@ -452,11 +454,14 @@ const sections = [
   if (row != null && button != null && said != null) {
     const storage = openStorage(() => window.localStorage);
     row.hidden = false;
-    said.textContent = `지켜보는 질문 ${String(readWatches(storage).length)}개`;
+    said.textContent = `지켜보는 질문 ${String(readWatches(storage).length)}개, 브랜드를 고른 질문 ${String(countBrandChoices(storage))}개`;
     button.addEventListener('click', () => {
-      said.textContent = clearWatches(storage)
-        ? '지웠어요. 지켜보는 질문이 없어요.'
-        : '이 브라우저에서는 저장소가 막혀 있어 지울 것이 없어요.';
+      const isWatchesCleared = clearWatches(storage);
+      const isBrandsCleared = clearBrandChoices(storage);
+      said.textContent =
+        isWatchesCleared && isBrandsCleared
+          ? '지웠어요. 지켜보는 질문도, 고른 브랜드도 없어요.'
+          : '이 브라우저에서는 저장소가 막혀 있어 지울 것이 없어요.';
     });
   }
 </script>

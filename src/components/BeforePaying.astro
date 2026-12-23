@@ -12,11 +12,12 @@ import GenrankDeepLink from './GenrankDeepLink.astro';
 import { pairAnchor, surfaceLabel } from './audit-data.ts';
 import { isWebUrl, readableUrl } from './copy.ts';
 import { bannerLinkText, disclosureView } from './disclosure-view.ts';
-import { COPIED, TOGGLE_LABEL, similarityLine, toggleEffectLine } from './label-copy.ts';
+import { COPIED, TOGGLE_LABEL, similarityLine } from './label-copy.ts';
 import {
   FLAG_DISCLAIMER,
   MAX_PICKED_BRANDS,
   leadBrands,
+  rivalStepLines,
   toDoFromLine,
   toDoList,
   type BrandLine,
@@ -131,10 +132,9 @@ const chipNote = (brand: BrandLine): string | null =>
       <li class="step" data-step={step.kind}>
         {step.kind === 'rival_page' && (
           <>
-            <p class="step__what">
-              {step.forNames.join(', ')} 이름이 나온 인용 페이지는 모두 협찬·제휴 표시가 있거나 그
-              브랜드 쪽이었어요. 같은 답변에 나온 다른 브랜드가 적힌 페이지 가운데 글자로 된 표시를
-              찾지 못한 곳을 먼저 열어 보세요.
+            <p class="step__what" data-rival-what>
+              {rivalStepLines(step.flagged).join(' ')} {FLAG_DISCLAIMER} 같은 답변에 나온 다른
+              브랜드가 적힌 페이지 가운데 글자로 된 표시를 찾지 못한 곳을 먼저 열어 보세요.
             </p>
             <ul class="step__links">
               {step.pages.map((page) => (
@@ -159,9 +159,8 @@ const chipNote = (brand: BrandLine): string | null =>
 
         {step.kind === 'toggle' && (
           <>
-            <p class="step__what">
-              표시가 있는 페이지와 거의 같은 문장에 줄을 긋고 답변을 다시 읽어 보세요.{' '}
-              {toggleEffectLine(step.effect)}.
+            <p class="step__what" data-toggle-what>
+              {step.copy.what}
             </p>
             <div class="step__do" data-script-only>
               <button
@@ -173,8 +172,8 @@ const chipNote = (brand: BrandLine): string | null =>
               >
                 {TOGGLE_LABEL}
               </button>
-              <span class="step__status" data-filter-step-state>
-                꺼짐 · 아래 답변에서 바로 줄이 그어져요
+              <span class="step__status" data-filter-step-state data-on={step.copy.on}>
+                {step.copy.off}
               </span>
             </div>
           </>

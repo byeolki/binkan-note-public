@@ -5,11 +5,11 @@
  * (every access wrapped, so blocked storage leaves the page working), and the brand choice is
  * also in the URL hash so a copied link carries it. Text is set with DOM nodes, never HTML.
  */
+import { readBrandChoice, storeBrandChoice } from './brand-choice.ts';
 import { MAX_PICKED_BRANDS, hashFor, pickedFromHash } from './question-pick.ts';
 import { addWatch, isWatching, openStorage, removeWatch, type StorageLike } from './watch.ts';
 
 const WIDE_QUERY = '(min-width: 60em)';
-const BRAND_PREFIX = 'hyeopchan:brands:';
 
 function storage(): StorageLike | null {
   return openStorage(() => window.localStorage);
@@ -136,25 +136,6 @@ function mountCleanFilter(): void {
   });
 }
 
-function readStoredBrands(slug: string): string {
-  try {
-    return storage()?.getItem(`${BRAND_PREFIX}${slug}`) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-function storeBrands(slug: string, picked: readonly string[]): void {
-  const store = storage();
-  if (store === null) return;
-  try {
-    if (picked.length === 0) store.removeItem(`${BRAND_PREFIX}${slug}`);
-    else store.setItem(`${BRAND_PREFIX}${slug}`, picked.join(','));
-  } catch {
-    // A refused write only loses the choice on reload; the hash still carries it.
-  }
-}
-
 function mountBrandPicker(): void {
   const root = document.querySelector<HTMLElement>('[data-brands]');
   const picker = root?.querySelector<HTMLElement>('[data-brand-picker]');
@@ -187,14 +168,15 @@ function mountBrandPicker(): void {
     );
     const hash = hashFor(picked);
     if (shouldStore) {
-      storeBrands(slug, picked);
+      // A refused write only loses the choice on reload; the hash still carries it.
+      storeBrandChoice(storage(), slug, picked);
       history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
     }
   };
 
   const fromHash = pickedFromHash(window.location.hash, keys);
   const initial =
-    fromHash.length > 0 ? fromHash : pickedFromHash(`b=${readStoredBrands(slug)}`, keys);
+    fromHash.length > 0 ? fromHash : pickedFromHash(`b=${readBrandChoice(storage(), slug)}`, keys);
   let picked = initial;
   apply(picked, fromHash.length === 0 && initial.length > 0);
   for (const chip of chips) {

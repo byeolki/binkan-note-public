@@ -1,14 +1,20 @@
 /*
  * The weekly return: "이번 주 바뀐 질문" (/changes/) and the RSS feed, pure over the derived audit.
  * Every count is a lower bound (pages that could not be read and images are not counted), so a
- * change is written as the two lower bounds side by side; a difference of two lower bounds is
- * labelled as the difference of what was found, never as an exact change.
+ * change is written as the two lower bounds side by side with "최소", and only its direction is
+ * put in words; a difference of two lower bounds is never shown as a number.
  */
-import type { ChangedQuestion, SiteAudit } from '@contracts/types.ts';
+import type { ChangedQuestion, Count, SiteAudit } from '@contracts/types.ts';
 import { editionLabelFor } from './copy.ts';
-import { answersLine, shortDate, SITE_NAME } from './label-copy.ts';
+import { MINIMUM, percent, shortDate, SITE_NAME } from './label-copy.ts';
 import { questionChange, type QuestionChange } from './question-top.ts';
 import { questionLabelPath } from './routes.ts';
+
+/** The answers citing a disclosed page, a lower bound, written with "최소" and the share. */
+export function minimumAnswersLine(count: Count): string {
+  const share = percent(count);
+  return `인용이 있는 AI 답변 ${String(count.n)}개 중 ${MINIMUM} ${String(count.k)}개${share === null ? '' : ` (${share})`}`;
+}
 
 export const CHANGES_PATH = '/changes/';
 export const CHANGES_TITLE = '이번 주 바뀐 질문';
@@ -91,7 +97,7 @@ export function changesLede(summary: ChangesSummary): string {
 /** The edition-wide line with both editions, or null when there is no previous edition. */
 export function editionChangeLine(headline: SiteAudit['headline']): string | null {
   if (headline.previous === null) return null;
-  return `${shortDate(headline.previous.week)} ${answersLine(headline.previous.answersCitingDisclosed)} → ${shortDate(headline.week)} ${answersLine(headline.answersCitingDisclosed)}`;
+  return `${shortDate(headline.previous.week)} ${minimumAnswersLine(headline.previous.answersCitingDisclosed)} → ${shortDate(headline.week)} ${minimumAnswersLine(headline.answersCitingDisclosed)}`;
 }
 
 /** The change rows of one question as one plain sentence, for the feed and the share text. */
@@ -156,10 +162,10 @@ export function rssItems(audit: SiteAudit): RssItem[] {
           },
         ]),
   ].map((edition): RssItem => ({
-    title: `${editionLabelFor(edition.week)}: ${answersLine(edition.count)}가 협찬·제휴 표시가 있는 페이지를 인용`,
+    title: `${editionLabelFor(edition.week)}: ${minimumAnswersLine(edition.count)}가 협찬·제휴 표시가 있는 페이지를 인용`,
     link: CHANGES_PATH,
     guid: `edition-${edition.week}`,
-    description: `${answersLine(edition.count)}가 협찬·제휴 표시가 있는 페이지를 인용했어요. 답변 문장이 인용 페이지 문장과 거의 같은 경우 ${String(edition.pairs)}쌍. ${
+    description: `${minimumAnswersLine(edition.count)}가 협찬·제휴 표시가 있는 페이지를 인용했어요. 답변 문장이 인용 페이지 문장과 거의 같은 경우 ${MINIMUM} ${String(edition.pairs)}쌍. ${
       edition.week === headline.week ? `바뀐 질문 ${String(audit.changedQuestions.length)}개. ` : ''
     }${source(edition.week)}`,
     pubDate: rssDate(edition.week),

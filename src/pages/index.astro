@@ -15,7 +15,12 @@ import {
 import type { Count } from '@contracts/types.ts';
 import { editionLabelFor, withSubject } from '../components/copy.ts';
 import { ABOUT_LINK, koreanDate, shortDate } from '../components/label-copy.ts';
-import { categorySpread, landingChips, watchChangeText } from '../components/landing-result.ts';
+import {
+  categorySpread,
+  chipSaidLine,
+  landingChips,
+  watchChangeText,
+} from '../components/landing-result.ts';
 import { byShare, percentText, questionsByShare } from '../components/landing-view.ts';
 import { ABOUT_PATH, SEARCH_INDEX_PATH, getSite } from '../components/site-data.ts';
 import type { WatchData } from '../components/watch.ts';
@@ -93,11 +98,13 @@ const watchJson =
                       aria-current={index === 0 ? 'true' : undefined}
                       aria-controls={`result-${chip.categoryKey}`}
                       data-chip={chip.categoryKey}
+                      data-chip-said={chipSaidLine(chip)}
                     >
                       {chip.name}
                     </a>
                   ))}
                 </nav>
+                <p class="sr" role="status" data-chip-status></p>
                 <QuestionSearch
                   id="landing-search"
                   indexPath={SEARCH_INDEX_PATH}

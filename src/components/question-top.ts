@@ -15,11 +15,12 @@ import type {
   QuestionCounts,
   QuestionLabel,
   SurfaceId,
+  ToggleEffect,
 } from '@contracts/types.ts';
 import { reAskLink } from './audit-data.ts';
 import { MINIMUM, shortDate } from './label-copy.ts';
 import { unreadPages } from './label-view.ts';
-import { toDoSteps } from './landing-result.ts';
+import { strikeTarget, toDoSteps } from './landing-result.ts';
 
 export { MAX_PICKED_BRANDS } from './question-pick.ts';
 
@@ -114,7 +115,7 @@ export interface BrandLine {
   /** Named by two or more AI services, or carrying the flagged sentence: shown before the fold. */
   isLead: boolean;
   counts: BrandSupport['counts'];
-  /** M1 count line: N first with "최소", the parts that add up to N, never U inside N. */
+  /** The brand count line: N first with "최소", the parts that add up to N, never U inside N. */
   countLine: string;
   /** Unread pages, outside N; null when every cited page of the naming answers was read. */
   unreadLine: string | null;
@@ -137,10 +138,19 @@ function brandCountLine(counts: BrandSupport['counts']): string {
   return parts.join(' · ');
 }
 
-function flagSentence(counts: BrandSupport['counts']): string {
+/**
+ * The flagged sentence. It speaks of read pages only and puts the unread ones aside, since a page
+ * that could not be read may name the brand without a label.
+ */
+function flagSentence(
+  counts: Pick<BrandSupport['counts'], 'named' | 'notRead'>,
+  names: { subject: string; owner: string },
+): string {
   const unread = counts.notRead > 0 ? ` (읽지 못한 ${String(counts.notRead)}곳 제외)` : '';
-  return `읽은 인용 페이지 가운데 이 브랜드 이름이 나온 ${String(counts.named)}곳 모두 협찬·제휴 표시가 있거나 이 브랜드 쪽 페이지였어요${unread}.`;
+  return `읽은 인용 페이지 가운데 ${names.subject} 이름이 나온 ${String(counts.named)}곳 모두 협찬·제휴 표시가 있거나 ${names.owner} 쪽 페이지였어요${unread}.`;
 }
+
+const ON_ITS_ROW = { subject: '이 브랜드', owner: '이 브랜드' };
 
 const KEY_LENGTH = 8;
 
@@ -180,7 +190,7 @@ export function brandLines(
       brand.counts.notRead > 0
         ? `읽지 못해 세지 못한 페이지 ${String(brand.counts.notRead)}곳 (위 ${String(brand.counts.named)}곳과 따로)`
         : null,
-    flag: brand.allNamingPagesDisclosedOrOwn ? flagSentence(brand.counts) : null,
+    flag: brand.allNamingPagesDisclosedOrOwn ? flagSentence(brand.counts, ON_ITS_ROW) : null,
     namedInDisclosure: [
       ...new Set(
         brand.pages.flatMap((page) =>
@@ -201,16 +211,23 @@ export function leadBrands(lines: readonly BrandLine[]): { lead: BrandLine[]; re
   return { lead, rest: lines.filter((line) => !shown.has(line.entityId)) };
 }
 
+/** A brand the rival pages were picked for: its name and the counts of its flagged sentence. */
+export interface FlaggedBrand {
+  name: string;
+  named: number;
+  notRead: number;
+}
+
 /** One step of "결제 전에 할 일": each lead item kind, then the closing group. */
 export type ToDoStep =
   | {
       kind: 'rival_page';
-      /** Names of the flagged brands the pages were picked for. */
-      forNames: string[];
+      /** The flagged brands the pages were picked for, with the counts their sentence states. */
+      flagged: FlaggedBrand[];
       /** `domain` is the cited page's host when the page is among the question's sources. */
       pages: { url: string; label: string; domain: string | null; rivalNames: string[] }[];
     }
-  | { kind: 'toggle'; effect: QuestionLabel['toggleEffect'] }
+  | { kind: 'toggle'; effect: ToggleEffect; copy: ToggleStepCopy }
   | { kind: 'disclosed_pair'; pair: CopiedPair; number: number; source: AuditSource | undefined }
   | { kind: 'most_cited_pages'; sources: AuditSource[]; notRead: number }
   | {
@@ -249,11 +266,18 @@ function reAskDestinations(items: readonly ItemOf<'re_ask'>[]): { label: string;
  * make one step, so the count matches the landing's "할 일 N가지" (`toDoSteps`).
  */
 export function toDoList(label: QuestionLabel): ToDoStep[] {
-  const nameOf = new Map(label.brandSupport.map((brand) => [brand.entityId, brand.nameKo]));
+  const brandOf = new Map(label.brandSupport.map((brand) => [brand.entityId, brand]));
   const names = (ids: readonly string[]): string[] =>
     ids.flatMap((id) => {
-      const name = nameOf.get(id);
-      return name === undefined ? [] : [name];
+      const brand = brandOf.get(id);
+      return brand === undefined ? [] : [brand.nameKo];
+    });
+  const flaggedBrands = (ids: readonly string[]): FlaggedBrand[] =>
+    [...new Set(ids)].flatMap((id) => {
+      const brand = brandOf.get(id);
+      return brand === undefined
+        ? []
+        : [{ name: brand.nameKo, named: brand.counts.named, notRead: brand.counts.notRead }];
     });
   const sourceOf = (url: string): AuditSource | undefined =>
     label.sources.find((source) => source.url === url);
@@ -265,7 +289,7 @@ export function toDoList(label: QuestionLabel): ToDoStep[] {
       const rivals = itemsOf(label.beforePaying, 'rival_page');
       steps.push({
         kind: 'rival_page',
-        forNames: [...new Set(rivals.flatMap((rival) => names(rival.forEntityIds)))],
+        flagged: flaggedBrands(rivals.flatMap((rival) => rival.forEntityIds)),
         pages: rivals.map((rival) => ({
           url: rival.url,
           label: rival.label,
@@ -274,7 +298,7 @@ export function toDoList(label: QuestionLabel): ToDoStep[] {
         })),
       });
     } else if (item.kind === 'toggle') {
-      steps.push({ kind: 'toggle', effect: item.effect });
+      steps.push({ kind: 'toggle', effect: item.effect, copy: toggleStepCopy(item.effect) });
     } else if (item.kind === 'disclosed_pair') {
       const index = label.pairs.findIndex((pair) => pair.id === item.pairId);
       const pair = label.pairs[index];
@@ -323,4 +347,62 @@ export function toDoFromLine(label: QuestionLabel): string {
     `답변에 나온 브랜드 ${String(label.brandSupport.length)}개`,
   ];
   return `이 질문의 결과로 만든 목록이에요: ${parts.join(', ')}.`;
+}
+
+/**
+ * The rival-page step's opening: the flagged sentence of each brand the pages were picked for,
+ * within the same limits as its brand row (read pages only, unread pages put aside).
+ */
+export function rivalStepLines(flagged: readonly FlaggedBrand[]): string[] {
+  return flagged.map((brand) => flagSentence(brand, { subject: brand.name, owner: '그 브랜드' }));
+}
+
+/** The '협찬 빼고 보기' step: what to do, and its status before and after the switch is used. */
+export interface ToggleStepCopy {
+  what: string;
+  off: string;
+  on: string;
+}
+
+/**
+ * Built from what the switch does on this question, so it never promises a strike that does not
+ * happen: sentences struck, answers struck whole and disclosed pages folded in the source lists,
+ * each named only when the question has it.
+ */
+export function toggleStepCopy(effect: ToggleEffect): ToggleStepCopy {
+  const target = strikeTarget(effect);
+  const pages = String(effect.pages);
+  const hasFold = effect.pages > 0;
+  if (target === null && !hasFold) {
+    return { what: "이 질문에서는 '협찬 빼고 보기'로 가릴 것이 없어요.", off: '꺼짐', on: '켜짐' };
+  }
+  if (target === null) {
+    return {
+      what: `답변마다 인용 페이지 목록에서 협찬·제휴 표시가 있는 ${pages}곳을 접고, 남은 출처로 답변을 다시 읽어 보세요. 이 질문에서는 줄을 긋는 문장이 없어요.`,
+      off: `꺼짐 · 켜면 아래 인용 페이지 목록에서 표시가 있는 ${pages}곳이 접혀요`,
+      on: `켜짐 · 아래 인용 페이지 목록에서 표시가 있는 ${pages}곳을 접었어요`,
+    };
+  }
+  const reasons = [
+    ...(effect.answers > 0
+      ? [`인용한 페이지가 모두 협찬·제휴 표시가 있는 답변 ${String(effect.answers)}개 전체`]
+      : []),
+    ...(effect.sentences > 0
+      ? [
+          `${effect.answers > 0 ? '다른 답변에서 ' : ''}표시가 있는 페이지와 거의 같은 문장 ${String(effect.sentences)}개`,
+        ]
+      : []),
+  ].join('와 ');
+  if (!hasFold) {
+    return {
+      what: `${reasons}에 줄을 긋고 답변을 다시 읽어 보세요.`,
+      off: `꺼짐 · 켜면 아래 ${target}에 줄이 그어져요`,
+      on: `켜짐 · 아래 ${target}에 줄을 그었어요`,
+    };
+  }
+  return {
+    what: `${reasons}에 줄을 긋고, 인용 페이지 목록에서 협찬·제휴 표시가 있는 ${pages}곳을 접은 뒤 답변을 다시 읽어 보세요.`,
+    off: `꺼짐 · 켜면 아래 ${target}에 줄이 그어지고 표시가 있는 인용 페이지 ${pages}곳이 접혀요`,
+    on: `켜짐 · 아래 ${target}에 줄을 긋고 표시가 있는 인용 페이지 ${pages}곳을 접었어요`,
+  };
 }

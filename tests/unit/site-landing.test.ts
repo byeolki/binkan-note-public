@@ -7,6 +7,7 @@ import {
   bestDisclosedPair,
   categorySpread,
   changeLine,
+  chipSaidLine,
   defaultQuestion,
   disclosedSentenceCount,
   fallbackPages,
@@ -28,6 +29,12 @@ import {
   fetchIndexJson,
   visibleBlock,
 } from '../../src/components/search-state.ts';
+import {
+  clearBrandChoices,
+  countBrandChoices,
+  readBrandChoice,
+  storeBrandChoice,
+} from '../../src/components/brand-choice.ts';
 import {
   addWatch,
   clearWatches,
@@ -70,6 +77,40 @@ function throwingStorage(): StorageLike {
   };
   return { length: 1, key: fail, getItem: fail, setItem: fail, removeItem: fail };
 }
+
+describe('chip switch status', () => {
+  it('names the category and the question each chip switches to', () => {
+    for (const chip of landingChips(audit)) {
+      expect(chipSaidLine(chip)).toBe(
+        `${chip.nameKo} 질문의 결과를 보여 줘요: ${chip.question.questionText}`,
+      );
+    }
+  });
+});
+
+describe('brand choices on this device', () => {
+  it('stores, reads and clears only the keys this site wrote', () => {
+    const storage = memoryStorage({ unrelated: 'keep', 'hyeopchan:watch:a-q@2026-12-20': '1' });
+    expect(storeBrandChoice(storage, 'a-q', ['aaaa1111', 'bbbb2222'])).toBe(true);
+    expect(storeBrandChoice(storage, 'b-q', ['cccc3333'])).toBe(true);
+    expect(readBrandChoice(storage, 'a-q')).toBe('aaaa1111,bbbb2222');
+    expect(countBrandChoices(storage)).toBe(2);
+    expect(storeBrandChoice(storage, 'b-q', [])).toBe(true);
+    expect(countBrandChoices(storage)).toBe(1);
+    expect(clearBrandChoices(storage)).toBe(true);
+    expect(countBrandChoices(storage)).toBe(0);
+    expect(storage.entries.get('unrelated')).toBe('keep');
+    expect(readWatches(storage)).toEqual([{ slug: 'a-q', week: '2026-12-20' }]);
+  });
+
+  it('keeps working when storage is blocked', () => {
+    expect(readBrandChoice(throwingStorage(), 'a-q')).toBe('');
+    expect(storeBrandChoice(throwingStorage(), 'a-q', ['x'])).toBe(false);
+    expect(countBrandChoices(throwingStorage())).toBe(0);
+    expect(clearBrandChoices(throwingStorage())).toBe(false);
+    expect(clearBrandChoices(null)).toBe(false);
+  });
+});
 
 describe('search states', () => {
   it('shows nothing for an empty box whatever the phase', () => {
