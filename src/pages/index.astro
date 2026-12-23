@@ -169,16 +169,15 @@ const watchJson =
                   '로 가장 낮아요.',
                 ]}
                 <span class="fact__links">
-                  {spread.highest.nameKo}
-                  <GenrankDeepLink
-                    href={genrankCategoryUrl(site, spread.highest.categoryKey)}
-                    kind="category"
-                  />
-                  {spread.lowest.nameKo}
-                  <GenrankDeepLink
-                    href={genrankCategoryUrl(site, spread.lowest.categoryKey)}
-                    kind="category"
-                  />
+                  {[spread.highest, spread.lowest].map((category) => (
+                    <span class="fact__link">
+                      {category.nameKo}
+                      <GenrankDeepLink
+                        href={genrankCategoryUrl(site, category.categoryKey)}
+                        kind="category"
+                      />
+                    </span>
+                  ))}
                 </span>
               </p>
             )}

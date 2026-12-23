@@ -119,7 +119,89 @@ function smallTargets(minTarget: number): string[] {
     });
 }
 
+/** The pages whose every link is tapped at its centre and edges. */
+function tapRoutes(): string[] {
+  const questions = questionPages();
+  const withToggle = questions.find(({ html }) => html.includes('data-toggle-what'));
+  const question = withToggle ?? questions[0];
+  return ['/', '/about/', '/changes/', ...(question === undefined ? [] : [question.route])];
+}
+
+/**
+ * Runs in the page: every visible link whose own box, tapped at its centre or near any of its four
+ * edges, opens something else. Each line box of a wrapped link is tapped on its own, so a grown hit
+ * area of a neighbour that covers part of the text is caught too.
+ */
+function stolenTaps(): string[] {
+  // An edge tap lands this far inside the box: a finger's edge, not the anti-aliased last pixel.
+  const EDGE_INSET = 1;
+  const describe = (el: Element): string => {
+    const label = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40);
+    return `a.${[...el.classList].join('.')} in .${el.parentElement?.className ?? ''} "${label}"`;
+  };
+  const sideEdge = (where: string): boolean => where === 'left' || where === 'right';
+  const isShown = (el: Element): boolean =>
+    getComputedStyle(el).visibility !== 'hidden' &&
+    el.closest('[hidden], [aria-hidden="true"], .sr') === null;
+  for (const fold of document.querySelectorAll('details')) fold.open = true;
+  const stolen: string[] = [];
+  for (const link of document.querySelectorAll('a[href]')) {
+    if (!isShown(link)) continue;
+    if (link instanceof HTMLElement && link.matches('.skip-link')) link.focus();
+    for (const [index] of [...link.getClientRects()].entries()) {
+      // Measured again after each scroll, since the boxes move with the page.
+      link.scrollIntoView({ block: 'center', inline: 'nearest' });
+      const box = link.getClientRects()[index];
+      if (box === undefined || box.width < 1 || box.height < 1) continue;
+      window.scrollBy(0, box.top + box.height / 2 - window.innerHeight / 2);
+      const moved = link.getClientRects()[index];
+      if (moved === undefined) continue;
+      const clampX = (x: number): number => Math.min(Math.max(x, 0), window.innerWidth - 1);
+      const centreX = clampX(moved.left + moved.width / 2);
+      const centreY = moved.top + moved.height / 2;
+      const points: [string, number, number][] = [
+        ['centre', centreX, centreY],
+        ['top', centreX, moved.top + EDGE_INSET],
+        ['bottom', centreX, moved.bottom - EDGE_INSET],
+        ['left', clampX(moved.left + EDGE_INSET), centreY],
+        ['right', clampX(moved.right - EDGE_INSET), centreY],
+      ];
+      for (const [where, x, y] of points) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit !== null && (hit === link || link.contains(hit))) continue;
+        const other = hit?.closest('a[href], button, summary');
+        // A side edge may fall on the sub-pixel gap beside an inline box; only a tap that opens
+        // another target counts there.
+        if (sideEdge(where) && (other === null || other === undefined)) continue;
+        const taken =
+          other === null || other === undefined ? (hit?.tagName ?? 'nothing') : describe(other);
+        stolen.push(`${describe(link)} line ${String(index + 1)} ${where} -> ${taken}`);
+      }
+    }
+    if (link instanceof HTMLElement) link.blur();
+  }
+  return stolen;
+}
+
 test.describe('tap targets on phones', () => {
+  for (const width of WIDTHS) {
+    test(`every link takes the taps on its own text at ${String(width)} @data-smoke`, async ({
+      browser,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+      test.setTimeout(SWEEP_TIMEOUT_MS);
+      const context = await browser.newContext({ viewport: { width, height: 800 } });
+      const page = await context.newPage();
+      const stolen: string[] = [];
+      for (const route of tapRoutes()) {
+        await page.goto(route);
+        for (const miss of await page.evaluate(stolenTaps)) stolen.push(`${route} ${miss}`);
+      }
+      await context.close();
+      expect(stolen).toEqual([]);
+    });
+  }
+
   for (const width of WIDTHS) {
     test(`every standalone target is at least 44px high at ${String(width)} @data-smoke`, async ({
       browser,
