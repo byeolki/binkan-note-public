@@ -30,7 +30,11 @@ import {
   pairsCount,
   questionRowCounts,
 } from '../components/label-copy.ts';
-import { landingChips } from '../components/landing-result.ts';
+import {
+  LANDING_DEFINITION,
+  LANDING_TITLE,
+  landingFinding,
+} from '../components/landing-finding.ts';
 import { questionCount } from '../components/landing-view.ts';
 import {
   CHANGES_PATH,
@@ -78,6 +82,8 @@ export interface OgCard {
 export interface PageMeta {
   /** Site path of the page, with the trailing slash the build writes. */
   route: string;
+  /** The page title before the site name, when the page sets it here rather than in its route. */
+  title?: string;
   description: string;
   /** Site path of the page's share card. */
   imagePath: string;
@@ -175,27 +181,25 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
       },
     );
   }
+  const finding = landingFinding(audit);
   const { headline } = audit;
-  const fact = `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용 · 거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}`;
-  // The card shows the label of the question the landing opens with, as the first screen does.
-  const featured = landingChips(audit)[0]?.question;
-  return meta(
-    '/',
-    `${SITE_NAME}: ${fact}. 질문마다 AI 답변 문장과 인용 페이지, 협찬 빼고 보기를 보여 줘요. ${DERIVED_SUFFIX}`,
-    {
+  const leads =
+    finding === undefined
+      ? [
+          `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
+          `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`,
+        ]
+      : [finding.sentence, finding.partSentence];
+  return {
+    ...meta('/', `${LANDING_DEFINITION} ${leads.join(' ')} ${DERIVED_SUFFIX}`, {
       kicker: LANDING_KICKER,
       title: SITE_NAME,
-      leads: [
-        `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
-        featured === undefined
-          ? `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`
-          : `오른쪽은 「${featured.questionText}」의 성분표예요.`,
-      ],
+      leads,
       isDerived: true,
       editionLabel: editionLabelFor(audit.week),
-      ...(featured === undefined ? {} : { facts: questionFacts(featured) }),
-    },
-  );
+    }),
+    title: LANDING_TITLE,
+  };
 }
 
 export function questionLabelMeta(

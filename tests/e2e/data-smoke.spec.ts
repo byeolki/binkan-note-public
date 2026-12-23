@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { resolveAudit } from '../../src/components/audit-data.ts';
 import { loadSite } from '../../src/components/site-data.ts';
+import { editionLabelFor } from '../../src/components/copy.ts';
+import { landingFinding } from '../../src/components/landing-finding.ts';
 import { allPageMeta } from '../../src/og/page-meta.ts';
 import {
   bareFloorCounts,
@@ -126,6 +128,12 @@ async function expectSourcedPage(page: Page, path: string): Promise<void> {
   expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
 }
 
+/** The README's first paragraph: the text between the title and the next blank line. */
+function readmeLead(readme: string): string {
+  const afterTitle = readme.replace(/^# [^\n]*\n+/u, '');
+  return afterTitle.split(/\n\s*\n/u)[0] ?? '';
+}
+
 test.describe('real-data smoke', () => {
   test('landing leads with a finished result and the headline fact @data-smoke', async ({
     page,
@@ -240,6 +248,66 @@ test.describe('real-data smoke', () => {
       await context.close();
     }
     expect(overflowing).toEqual([]);
+  });
+
+  test('the landing with the finding and the two-brand line open holds at 320, 360 and 390 @data-smoke', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== SWEEP_PROJECT, 'sets its own viewports');
+    const overflowing: string[] = [];
+    for (const width of PHONE_WIDTHS) {
+      const context = await browser.newContext({ viewport: { width, height: 800 } });
+      const page = await context.newPage();
+      await page.goto('/', { waitUntil: 'load' });
+      await openEveryFold(page);
+      const overflow = await sidewaysOverflow(page);
+      if (overflow !== undefined) overflowing.push(`${String(width)} ${overflow}`);
+      await context.close();
+    }
+    expect(overflowing).toEqual([]);
+  });
+
+  /*
+   * The finding is built from the derived data, so the landing must print exactly its numbers. The
+   * README's first paragraph quotes the same numbers for the edition it names; when it names the
+   * edition this build read, a new edition cannot leave them stale without failing here.
+   */
+  test('the landing finding and the README first paragraph carry the derived numbers @data-smoke', async ({
+    page,
+  }) => {
+    const site = loadSite(process.env);
+    const audit = resolveAudit(site, process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    const finding = landingFinding(audit);
+    await page.goto('/');
+    if (finding === undefined) {
+      await expect(page.locator('[data-block="finding"]')).toHaveCount(0);
+      return;
+    }
+    const block = page.locator('[data-block="finding"]');
+    await expect(block.locator('[data-finding-sentence]')).toHaveText(finding.sentence);
+    await expect(block).toContainText(finding.partSentence);
+    await expect(block).toContainText(editionLabelFor(audit.week));
+    await expect(block).toContainText(DERIVED_SOURCE);
+    await expect(block.locator('a.gr[data-deep-link="category"]')).toHaveAttribute(
+      'href',
+      /^https:\/\/www\.genrank\.com\/ko-kr\/c\//,
+    );
+
+    const lead = readmeLead(readFileSync('README.md', 'utf8'));
+    test.skip(
+      !lead.includes(editionLabelFor(audit.week)),
+      'the README names another edition than this build',
+    );
+    const numbers = [
+      finding.nameKo,
+      `${String(finding.answers.n)}개 중 최소 ${String(finding.answers.k)}개`,
+      finding.part.kind === 'disclosed_sentences'
+        ? `최소 ${String(finding.part.sentences)}개`
+        : `${String(finding.part.pagesCited)}곳 중 최소 ${String(finding.part.pages)}곳`,
+    ];
+    for (const text of numbers) expect(lead, text).toContain(text);
   });
 
   test('every lower-bound count of the derived data says "최소" where it is written @data-smoke', () => {

@@ -312,3 +312,28 @@ export function watchChangeText(audit: SiteAudit, label: QuestionLabel): string 
   }
   return `${after}새로 인용된 표시 페이지 ${floorCount(entry.deltas.newDisclosedPages.k, '곳')}`;
 }
+
+/** The first-screen disclosure quote is cut here; the full line is in the comparison below it. */
+export const COMPACT_QUOTE_CHARS = 18;
+
+/**
+ * A disclosure line short enough to keep the caption under the struck sentence to two lines on a
+ * phone: cut at the last space within the limit (mid-word only when it has none), then '…'.
+ */
+export function compactQuote(text: string): string {
+  const segmenter = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+  const chars = Array.from(segmenter.segment(text.trim()), (part) => part.segment);
+  if (chars.length <= COMPACT_QUOTE_CHARS) return chars.join('');
+  const head = chars.slice(0, COMPACT_QUOTE_CHARS + 1).join('');
+  const space = head.lastIndexOf(' ');
+  const cut = space > 0 ? head.slice(0, space) : chars.slice(0, COMPACT_QUOTE_CHARS).join('');
+  return `${cut.trimEnd()}…`;
+}
+
+/** The hash that opens the landing with a chip's result, read by the landing script. */
+export const CHIP_HASH_PREFIX = '#c=';
+
+/** The landing address of a chip's scene: the landing itself for the first chip. */
+export function landingScenePath(categoryKey: string, isFirst: boolean): string {
+  return isFirst ? '/' : `/${CHIP_HASH_PREFIX}${categoryKey}`;
+}

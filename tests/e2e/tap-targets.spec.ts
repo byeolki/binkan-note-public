@@ -10,7 +10,8 @@ import {
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import type { DerivedSite } from '../../src/contracts/types.ts';
+import type { DerivedSite, QuestionLabel } from '../../src/contracts/types.ts';
+import { landingChips } from '../../src/components/landing-result.ts';
 import { buildSite } from './astro-build.ts';
 
 /*
@@ -255,8 +256,9 @@ test.describe('tap targets on phones', () => {
 /*
  * The brand rows and step 1 carry brand names and cited-page titles as they come. This build makes
  * both long (a spaced name with a bracket, an unbroken name, a long title and an unbroken title)
- * on a question with two brands and a page without a label, and sweeps that page with every fold
- * open at each phone width.
+ * on a question with two brands and a page without a label, the landing's first question when it
+ * qualifies, and sweeps that page and the landing's two-brand line with every fold open at each
+ * phone width.
  */
 const LONG_NAMES = [
   '코웨이 비렉스 (안마의자 브랜드) 프리미엄 하이브리드 스프링 매트리스',
@@ -276,13 +278,19 @@ const CONTENT_TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
-function withLongText(site: DerivedSite): { site: DerivedSite; slug: string } | null {
+function withLongText(
+  site: DerivedSite,
+): { site: DerivedSite; slug: string; isOnLanding: boolean } | null {
   const audit = site.audit;
-  const target = audit?.questions.find(
-    (label) =>
-      label.brandSupport.length >= 2 &&
-      label.brandSupport.some((brand) => brand.counts.noTextLabel > 0),
-  );
+  const qualifies = (label: QuestionLabel): boolean =>
+    label.brandSupport.length >= 2 &&
+    label.brandSupport.some((brand) => brand.counts.noTextLabel > 0);
+  // The landing's first result shows the same brands in its two-brand line, so it goes first.
+  const landingQuestion = audit === undefined ? undefined : landingChips(audit)[0]?.question;
+  const target =
+    landingQuestion !== undefined && qualifies(landingQuestion)
+      ? landingQuestion
+      : audit?.questions.find(qualifies);
   if (audit === undefined || target === undefined) return null;
   const questions = audit.questions.map((label) =>
     label !== target
@@ -299,7 +307,11 @@ function withLongText(site: DerivedSite): { site: DerivedSite; slug: string } | 
           })),
         },
   );
-  return { site: { ...site, audit: { ...audit, questions } }, slug: target.questionSlug };
+  return {
+    site: { ...site, audit: { ...audit, questions } },
+    slug: target.questionSlug,
+    isOnLanding: target === landingQuestion,
+  };
 }
 
 async function serveFrom(page: Page, outDir: string): Promise<void> {
@@ -319,8 +331,23 @@ async function serveFrom(page: Page, outDir: string): Promise<void> {
   });
 }
 
+/** Every fold open, then the targets under 44px and any sideways scroll, each as a problem line. */
+async function sweepOpen(page: Page, where: string): Promise<string[]> {
+  await page.evaluate(() => {
+    for (const fold of document.querySelectorAll('details')) fold.open = true;
+  });
+  const problems = (await page.evaluate(smallTargets, MIN_TARGET - ROUNDING)).map(
+    (target) => `${where} ${target}`,
+  );
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  if (overflow > 0) problems.push(`${where} scrolls sideways +${String(overflow)}px`);
+  return problems;
+}
+
 test.describe('long brand names and page titles on phones', () => {
-  test('the brand rows and step 1 hold with folds open: no sideways scroll, 44px targets', async ({
+  test('the brand rows, step 1 and the landing two-brand line hold with folds open: no sideways scroll, 44px targets', async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
@@ -346,16 +373,14 @@ test.describe('long brand names and page titles on phones', () => {
         await expect(
           page.locator('[data-brand-row]', { hasText: LONG_NAMES[0] ?? '' }),
         ).toHaveCount(1);
-        await page.evaluate(() => {
-          for (const fold of document.querySelectorAll('details')) fold.open = true;
-        });
-        for (const target of await page.evaluate(smallTargets, MIN_TARGET - ROUNDING)) {
-          problems.push(`${String(width)} ${target}`);
+        problems.push(...(await sweepOpen(page, `${String(width)} question`)));
+        if (variant.isOnLanding) {
+          await page.goto('http://long-text.test/');
+          await expect(page.locator('[data-lead-brands]:visible')).toContainText(
+            LONG_NAMES[0] ?? '',
+          );
+          problems.push(...(await sweepOpen(page, `${String(width)} landing`)));
         }
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        );
-        if (overflow > 0) problems.push(`${String(width)} scrolls sideways +${String(overflow)}px`);
         await context.close();
       }
       expect(problems).toEqual([]);

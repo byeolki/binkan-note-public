@@ -12,6 +12,7 @@ import {
   pageFloors,
   type PageFloors,
 } from '../e2e/lower-bounds.ts';
+import { landingFinding } from '../../src/components/landing-finding.ts';
 
 function floors(input: {
   pairs?: number[];
@@ -201,5 +202,32 @@ describe('pageFloors', () => {
     // 14 paired in the answer, 13 of them after the first heading and paragraph, which stay open.
     expect(found.has(14)).toBe(true);
     expect(found.has(13)).toBe(true);
+  });
+});
+
+describe('the landing finding and two-brand line', () => {
+  const audit: SiteAudit = SITE_AUDIT_FIXTURE;
+
+  it('counts the finding numbers among the landing floors', () => {
+    const finding = landingFinding(audit);
+    if (finding === undefined) throw new Error('the fixture has a finding');
+    const landing = pageFloors(audit, '/');
+    expect(landing.numbers['개'].has(finding.answers.k)).toBe(true);
+    if (finding.part.kind === 'disclosed_sentences') {
+      expect(landing.numbers['개'].has(finding.part.sentences)).toBe(true);
+    }
+    const bare = `<p>${finding.sentence.replace('최소 ', '')}</p>`;
+    expect(bareFloorCounts(bare, landing).length).toBeGreaterThan(0);
+    expect(bareFloorCounts(`<p>${finding.sentence}</p>`, landing)).toEqual([]);
+  });
+
+  it('flags a no-label count written with 최소 in the two-brand line and reads the rest as exact', () => {
+    const line = (text: string): string =>
+      `<p class="result__brands" data-lead-brands>두 브랜드, 글자로 된 표시를 못 찾은 <span class="result__brand" data-lead-brand-item>곳 <a href="/q/x/#b=a,b" data-lead-brand data-no-label="3">템퍼 ${text}</a></span></p>`;
+    const page = floors({ pages: [3] });
+    expect(bareFloorCounts(line('3곳'), page)).toEqual([]);
+    expect(bareFloorCounts(line('최소 3곳'), page)).toEqual([
+      'no-label count written as a lower bound: [곳 템퍼 최소 3곳]',
+    ]);
   });
 });

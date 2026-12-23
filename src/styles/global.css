@@ -3136,10 +3136,11 @@ a.srow__title:hover {
   }
 }
 
-/* The h1 is a 46-character instruction: one step down on phones (27.65px, four lines at 390), and
-   between 60em and 80em, where its column is under 460px, so it keeps to four lines there too. */
+/* The h1 is a 45-character definition. Phones set it at 23.04px, which keeps it to three lines at
+   390 so the finding, the chips and the struck sentence stay on the 390x844 first screen; between
+   60em and 80em, where its column is under 460px, it is one step down from the desktop size. */
 .first .hero__hed {
-  font-size: var(--scale3);
+  font-size: var(--scale2);
 }
 
 .first .hero__sub {
@@ -3170,6 +3171,46 @@ a.srow__title:hover {
   }
 }
 
+/* Phones close the gaps between the first screen's parts by one step, for the 390x844 budget. */
+@media (width < 60em) {
+  .first__left,
+  .first__lead {
+    gap: var(--spacing-1);
+  }
+}
+
+/* ---- the finding: one sentence over the chips, with its category link, edition and our mark ---- */
+
+.finding__line {
+  color: var(--gray-90);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.finding__more {
+  margin-top: var(--spacing-2);
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+/* Commas, not dots, between the parts: a wrapped line may end on a comma as prose does, and no
+   line starts with a separator. */
+.finding__src {
+  color: var(--text-meta);
+}
+
+.finding__part {
+  white-space: nowrap;
+}
+
+.finding__part:not(:last-child)::after {
+  content: ',';
+}
+
 /* ---- picker: category chips and the search ---- */
 
 .picker__q {
@@ -3183,7 +3224,6 @@ a.srow__title:hover {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-1);
-  margin-top: var(--spacing-1);
 }
 
 .chip {
@@ -3250,28 +3290,39 @@ a.srow__title:hover {
   }
 }
 
-.find {
-  margin-top: var(--spacing-1);
+.picker__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--spacing0);
 }
 
-/* From 60em the chips and the search share one row, which keeps the finding inside the first screen. */
+/* The search sits under the result; this link in the chip row jumps to it and focuses it. */
+.picker__find {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-size: var(--small);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.picker__find:hover,
+.picker__find:focus-visible {
+  text-decoration: underline;
+}
+
 @media (width >= 60em) {
-  .picker__pick {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--spacing-1) var(--spacing0);
-    margin-top: var(--spacing-1);
+  .picker__find {
+    min-height: 2.34rem;
   }
+}
 
-  .picker__pick .chips {
-    margin-top: 0;
-  }
-
-  .picker__pick .find {
-    flex: 1 1 12rem;
-    margin-top: 0;
-  }
+.picker__search {
+  scroll-margin-top: var(--spacing1);
 }
 
 .find__row {
@@ -3466,7 +3517,9 @@ a.srow__title:hover {
   border-top: 1px solid var(--cool-10);
 }
 
-/* On phones the result's parts sit closer, so its switch is on the 390x844 first screen. */
+/* On phones the result's parts sit closer, so its switch is on the 390x844 first screen. The top
+   padding stays a full step: the question link's 44px hit area grows upwards and must not reach the
+   chips above. */
 @media (width < 60em) {
   .result {
     gap: var(--spacing-1);
@@ -3476,7 +3529,7 @@ a.srow__title:hover {
 
 .result__q {
   color: var(--gray-90);
-  font-size: var(--scale2);
+  font-size: var(--scale1);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -3502,9 +3555,37 @@ a.srow__title:hover {
   }
 }
 
+/* The two default brands of the question, each with its pages that carry no text label found. */
+.result__brands {
+  margin-top: var(--spacing-2);
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+/* A link starts on the line of the word or dot before it, so it never stands alone on a line, where
+   it would need a 44px target; only a long name itself may wrap. */
+.result__brand {
+  white-space: nowrap;
+}
+
+.result__brands a {
+  white-space: normal;
+  color: var(--blue-70);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.result__brands a:hover,
+.result__brands a:focus-visible {
+  text-decoration: underline;
+}
+
 /* The label in one line, for phones, where the label itself comes after the finding. */
 .result__sum {
-  margin-top: var(--spacing-1);
+  margin-top: var(--spacing-2);
   color: var(--gray-80);
   font-size: var(--text);
   line-height: 1.44;
@@ -3514,21 +3595,43 @@ a.srow__title:hover {
   color: var(--gray-90);
 }
 
-.result__sum a {
-  color: var(--blue-70);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
 @media (width >= 60em) {
   .result__sum {
     display: none;
   }
 }
 
-/* The change from the previous edition: a small lead with the next edition date, then the two
-   editions, each kept whole so a narrow phone breaks only at the arrow. */
+/* The struck answer sentence on the first screen: who said it, the sentence struck, then the
+   disclosure line of the page that holds almost the same sentence, cut to one line. */
+.scene {
+  margin: 0;
+}
+
+.scene__s {
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.scene__s s {
+  text-decoration-color: var(--gray-90);
+  text-decoration-thickness: 2px;
+}
+
+.scene__cap {
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+
+.scene__cap q {
+  color: var(--gray-80);
+  quotes: '“' '”';
+}
+
+/* The edition-wide change line in the headline block. */
 .delta {
   margin-top: var(--spacing-1);
   color: var(--gray-60);
@@ -3537,23 +3640,38 @@ a.srow__title:hover {
   line-height: 1.44;
 }
 
-.delta b {
+.delta b,
+.change b {
   color: var(--gray-90);
   font-weight: 700;
 }
 
-.delta__lead,
-.delta__eds {
-  display: block;
-}
-
-.delta__lead {
+/* The result's change from the previous edition, folded under the watch control. */
+.change {
+  flex: 1 1 100%;
+  color: var(--gray-60);
   font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.44;
 }
 
-.delta__arrow {
+.change summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  cursor: pointer;
+}
+
+.change__arrow {
   margin: 0 0.25em;
   color: var(--gray-40);
+}
+
+@media (width >= 60em) {
+  .change summary {
+    min-height: 2.34rem;
+  }
 }
 
 .actions {
@@ -3568,6 +3686,26 @@ a.srow__title:hover {
   align-items: center;
   justify-content: center;
   font-weight: 600;
+}
+
+/* The watch button with the reason to come back beside it, in the first HTML before any press. */
+.watch-ctl {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.watch-ctl .btn {
+  flex: none;
+}
+
+.watch-ctl__why {
+  min-width: 0;
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
 }
 
 .actions__said {
@@ -3600,8 +3738,8 @@ a.srow__title:hover {
     padding: 0 var(--spacing0);
   }
 
-  /* The three landing buttons share one row at 360px and up, so the switch stays on the first
-     screen at 390x844. */
+  /* The two link buttons share one row at 320px and up; the watch button and its reason take
+     the next one. */
   .actions .btn {
     padding: 0 var(--spacing-1);
   }
@@ -3934,7 +4072,6 @@ a.n {
 /* On phones a standalone deep link gets a 44px row of its own height, never a padded box that
    overlaps its neighbours. */
 @media (width < 60em) {
-  .result__q .gr,
   .fact__link .gr,
   .meta__gr .gr,
   .q-change__next .gr,
@@ -3944,11 +4081,22 @@ a.n {
     min-height: 44px;
   }
 
-  .result__q .gr,
   .q-change__next .gr {
     display: flex;
     width: fit-content;
     margin-left: 0;
+  }
+
+  /* Phones show the question's deep link at the end of the count line, so the first screen does
+     not spend a row of its own on it; wide screens keep it beside the question. When it wraps to
+     a line alone it still has its 44px height. */
+  .result__q .gr {
+    display: none;
+  }
+
+  .result__sum .gr {
+    min-height: 44px;
+    vertical-align: middle;
   }
 
   /* The question page's deep link starts the last line of the source line, so its 44px row does
@@ -4864,7 +5012,6 @@ html.js [data-noscript-only] {
   .period__name a,
   .brand__name > a,
   .result__q > a:first-child,
-  .result__sum a,
   .site-footer__routes summary {
     position: relative;
   }
@@ -4873,7 +5020,6 @@ html.js [data-noscript-only] {
   .pm__ref::after,
   .period__name a::after,
   .brand__name > a::after,
-  .result__sum a::after,
   .site-footer__routes summary::after {
     position: absolute;
     top: 50%;
@@ -4884,14 +5030,14 @@ html.js [data-noscript-only] {
     content: '';
   }
 
-  /* The deep link already sits on its own row on phones, so the question link can be a block: a
+  /* The deep link sits in the count line on phones, so the question link can be a block: a
      wrapped question is then one target as wide as the row. */
   .result__q > a:first-child {
     display: block;
   }
 
-  /* A heading link with its deep link on the row below grows its hit area upwards only, so the
-     two areas do not overlap. */
+  /* A heading link with a link on the row below grows its hit area upwards only, so the two
+     areas do not overlap. */
   .result__q > a:first-child::after,
   .period__name a::after {
     position: absolute;

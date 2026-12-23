@@ -12,13 +12,14 @@ import {
   sentenceBlocks,
   type BlockGroup,
 } from '../../src/components/answer-view.ts';
+import { landingFinding } from '../../src/components/landing-finding.ts';
 import type { OgCard } from '../../src/og/page-meta.ts';
 
 /*
  * The lower-bound check, driven by the derived data: for each page it takes the pair counts,
  * the paired answer-sentence counts, the answers-citing-disclosed counts, the page counts of
  * every lower-bound class (disclosed, brand side, affiliate link only, stale) and each brand's
- * named and disclosed pages that page renders, finds
+ * named and disclosed pages that page renders, plus the landing finding's counts, finds
  * every place the page writes one of those numbers as a count (the number with its unit, or a
  * table cell of a question row), and asks for '최소' right before it or a '(최소)' column head
  * above it. Images and unread pages are never read, so these counts can only be undercounts.
@@ -128,6 +129,13 @@ function addQuestion(floors: PageFloors, label: QuestionLabel): void {
 
 function addHeadline(floors: PageFloors, audit: SiteAudit): void {
   const { headline } = audit;
+  const finding = landingFinding(audit);
+  if (finding !== undefined) {
+    addNumber(floors, '개', finding.answers.k);
+    if (finding.part.kind === 'disclosed_sentences')
+      addNumber(floors, '개', finding.part.sentences);
+    else addNumber(floors, '곳', finding.part.pages);
+  }
   addNumber(floors, '개', headline.answersCitingDisclosed.k);
   for (const entry of headline.byCategory) addNumber(floors, '개', entry.count.k);
   addNumber(floors, '쌍', headline.copiedPairs.total);
@@ -381,10 +389,30 @@ export function questionRowSlugs(html: string): string[] {
   return [...html.matchAll(/data-question-row="([^"]+)"/g)].map((match) => match[1] ?? '');
 }
 
+/*
+ * The landing's two-brand line holds only no-label counts (M), which are never floors: its links
+ * must not carry '최소', and the line is then left out of the floor check, where an M equal to a
+ * floor of the page would read as a bare floor.
+ */
+const LEAD_BRANDS = /<p\b[^>]*\bdata-lead-brands\b[^>]*>[\s\S]*?<\/p>/g;
+
+function checkLeadBrands(html: string, hits: string[]): string {
+  return html.replace(LEAD_BRANDS, (line) => {
+    for (const item of line.matchAll(
+      /<span\b[^>]*\bdata-lead-brand-item\b[^>]*>([\s\S]*?)<\/span>/g,
+    )) {
+      const text = cellText(item[1] ?? '');
+      if (/최소|적어도/u.test(text))
+        hits.push(`no-label count written as a lower bound: [${text}]`);
+    }
+    return ' ';
+  });
+}
+
 /** Every lower-bound count of `floors` that `html` writes without '최소' or a '(최소)' column. */
 export function bareFloorCounts(html: string, floors: PageFloors): string[] {
   const hits: string[] = [];
-  const rest = checkTables(html, floors, hits);
+  const rest = checkTables(checkLeadBrands(html, hits), floors, hits);
   return [...hits, ...bareFloorCountsInText(pageText(rest), floors)];
 }
 

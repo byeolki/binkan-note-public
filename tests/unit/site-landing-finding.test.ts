@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest';
+import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
+import type { QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
+import { leadBrands } from '../../src/components/landing-brands.ts';
+import {
+  LANDING_DEFINITION,
+  LANDING_HED,
+  LANDING_SUB,
+  LANDING_TITLE,
+  landingFinding,
+} from '../../src/components/landing-finding.ts';
+import { compactQuote, landingScenePath } from '../../src/components/landing-result.ts';
+import { pickedFromHash } from '../../src/components/question-pick.ts';
+import { brandLines, defaultBrands } from '../../src/components/question-top.ts';
+
+const audit: SiteAudit = SITE_AUDIT_FIXTURE;
+
+/** The fixture with no copied pair on a disclosed page anywhere. */
+function withoutDisclosedPairs(source: SiteAudit): SiteAudit {
+  const copy = structuredClone(source);
+  for (const label of copy.questions) {
+    label.pairs = label.pairs.map((pair) => ({ ...pair, pageDisclosed: false }));
+  }
+  return copy;
+}
+
+function purchaseShare(source: SiteAudit): { key: string; share: number }[] {
+  return source.headline.byCategory
+    .filter((entry) => entry.purchase && entry.count.n > 0 && entry.count.k > 0)
+    .map((entry) => ({ key: entry.categoryKey, share: entry.count.k / entry.count.n }));
+}
+
+describe('landingFinding', () => {
+  it('names the purchase category with the highest share and counts its disclosed-page sentences', () => {
+    const finding = landingFinding(audit);
+    if (finding === undefined) throw new Error('the fixture has a purchase category to name');
+    const best = Math.max(...purchaseShare(audit).map((entry) => entry.share));
+    expect(finding.answers.k / finding.answers.n).toBe(best);
+    expect(audit.categories.find((c) => c.categoryKey === finding.categoryKey)?.purchase).toBe(
+      true,
+    );
+    expect(finding.sentence).toBe(
+      `인용이 있는 ${finding.nameKo} AI 답변 ${String(finding.answers.n)}개 중 최소 ${String(finding.answers.k)}개가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
+    );
+    expect(finding.part.kind).toBe('disclosed_sentences');
+    if (finding.part.kind !== 'disclosed_sentences') return;
+    expect(finding.part.sentences).toBeGreaterThan(0);
+    expect(finding.partSentence).toBe(
+      `그 답변들의 문장 최소 ${String(finding.part.sentences)}개는 표시가 있는 페이지의 문장과 거의 같아요.`,
+    );
+  });
+
+  it('counts the brand side pages instead when the category has no pair on a disclosed page', () => {
+    const edge = withoutDisclosedPairs(audit);
+    const finding = landingFinding(edge);
+    if (finding === undefined) throw new Error('the edge case still has a category to name');
+    const category = edge.categories.find((c) => c.categoryKey === finding.categoryKey);
+    const brandSide = category?.rows.find((row) => row.labelClass === 'brand_side')?.pages ?? 0;
+    expect(finding.part).toEqual({
+      kind: 'brand_side',
+      pages: brandSide,
+      pagesCited: category?.pagesCited,
+    });
+    const pages = brandSide === 0 ? '0곳' : `최소 ${String(brandSide)}곳`;
+    expect(finding.partSentence).toBe(
+      `답변들이 인용한 페이지 ${String(category?.pagesCited)}곳 중 ${pages}은 추천된 브랜드 쪽 페이지예요.`,
+    );
+  });
+
+  it('never names a category outside the purchase ones, and is absent when none qualifies', () => {
+    const nonePurchase = structuredClone(audit);
+    nonePurchase.headline.byCategory = nonePurchase.headline.byCategory.map((entry) => ({
+      ...entry,
+      purchase: false,
+    }));
+    expect(landingFinding(nonePurchase)).toBeUndefined();
+    const noneCiting = structuredClone(audit);
+    noneCiting.headline.byCategory = noneCiting.headline.byCategory.map((entry) => ({
+      ...entry,
+      count: { k: 0, n: entry.count.n },
+    }));
+    expect(landingFinding(noneCiting)).toBeUndefined();
+  });
+
+  it('keeps a tie in the headline order', () => {
+    const tied = structuredClone(audit);
+    const first = tied.headline.byCategory[0];
+    if (first === undefined) throw new Error('fixture has categories');
+    tied.headline.byCategory = [
+      { ...first, categoryKey: 'a-first', nameKo: '가', purchase: true, count: { k: 1, n: 2 } },
+      { ...first, categoryKey: 'b-second', nameKo: '나', purchase: true, count: { k: 2, n: 4 } },
+    ];
+    expect(landingFinding(tied)?.categoryKey).toBe('a-first');
+  });
+});
+
+describe('landing copy', () => {
+  it('states the per-brand result, not only whether a cited page carries a label', () => {
+    for (const text of [LANDING_HED, LANDING_SUB, LANDING_TITLE, LANDING_DEFINITION]) {
+      expect(text).toMatch(/브랜드/);
+      expect(text).not.toMatch(/참가작|심사|채점/);
+    }
+    expect(LANDING_HED).toContain('자기 페이지');
+    expect(LANDING_DEFINITION).toContain('몇 곳이고 어디인지');
+    expect(LANDING_SUB).toMatch(/^내일 매트리스를 결제할 사람이 오늘 밤/);
+  });
+});
+
+describe('leadBrands', () => {
+  const labels = audit.questions.filter((label) => label.brandSupport.length > 0);
+
+  it('shows the question page default brands with their no-label count and links that pick them', () => {
+    expect(labels.length).toBeGreaterThan(0);
+    for (const label of labels) {
+      const line = leadBrands(label);
+      if (line === null) throw new Error(`${label.questionSlug} names brands`);
+      const lines = brandLines(label, () => null);
+      const shown = defaultBrands(lines).shown;
+      expect(line.brands.map((brand) => brand.name)).toEqual(shown.map((brand) => brand.name));
+      expect(line.leadHead.endsWith(' ')).toBe(true);
+      expect(`${line.leadHead}${line.brands[0]?.before ?? ''}`).toBe(line.lead);
+      for (const [index, brand] of line.brands.entries()) {
+        const row = shown[index];
+        if (row === undefined) throw new Error('one row per brand');
+        expect(brand.noTextLabel).toBe(row.counts.noTextLabel);
+        expect(brand.count).not.toContain('최소');
+        expect(brand.text).toBe(`${brand.name}\u00a0${brand.count}`);
+        expect(brand.before).toBe(index === 0 ? line.lead.slice(line.leadHead.length) : '·');
+        const [path, hash = ''] = brand.href.split('#');
+        expect(path).toBe(`/q/${label.questionSlug}/`);
+        const picked = pickedFromHash(
+          `#${hash}`,
+          lines.map((item) => item.key),
+        );
+        expect(picked[0]).toBe(row.key);
+        expect(new Set(picked)).toEqual(new Set(shown.map((item) => item.key)));
+      }
+    }
+  });
+
+  it('says when the named brand count was zero instead of writing a bare zero of zero', () => {
+    const label = labels[0];
+    if (label === undefined) throw new Error('fixture has a question with brands');
+    const zeroed: QuestionLabel = structuredClone(label);
+    zeroed.brandSupport = zeroed.brandSupport.map((brand) => ({
+      ...brand,
+      counts: { ...brand.counts, named: 0, disclosed: 0, own: 0, otherBrand: 0, noTextLabel: 0 },
+    }));
+    const line = leadBrands(zeroed);
+    expect(line?.brands.every((brand) => brand.count === '이름이 나온 곳 못 찾음')).toBe(true);
+  });
+
+  it('is absent for a question whose answers name no brand', () => {
+    const label = audit.questions[0];
+    if (label === undefined) throw new Error('fixture has a question');
+    expect(leadBrands({ ...label, brandSupport: [] })).toBeNull();
+  });
+
+  it('uses the tie wording when a hidden brand ties the fewest-named default brand', () => {
+    const label = labels.find((item) => item.brandSupport.length >= 3);
+    if (label === undefined) return;
+    const tied: QuestionLabel = structuredClone(label);
+    tied.brandSupport = tied.brandSupport.map((brand) => ({ ...brand, namedBy: ['chatgpt'] }));
+    expect(leadBrands(tied)?.lead).toContain('가장 많이 말한 브랜드 가운데 두 곳');
+  });
+});
+
+describe('scene helpers', () => {
+  it('cuts a long disclosure line at a space within the limit and keeps a short one whole', () => {
+    expect(compactQuote('쿠팡 파트너스')).toBe('쿠팡 파트너스');
+    const long =
+      '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
+    expect(compactQuote(long)).toBe('이 포스팅은 쿠팡 파트너스 활동의…');
+    const unbroken = '이포스팅은쿠팡파트너스활동의일환으로이에따른수수료를받습니다';
+    expect(compactQuote(unbroken)).toBe(`${Array.from(unbroken).slice(0, 18).join('')}…`);
+  });
+
+  it('copies the landing itself for the first chip and the chip hash for the others', () => {
+    expect(landingScenePath('products-home-mattresses', true)).toBe('/');
+    expect(landingScenePath('services-food', false)).toBe('/#c=services-food');
+  });
+});

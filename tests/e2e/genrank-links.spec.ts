@@ -83,6 +83,21 @@ test.describe('GenRank.com links @data-smoke', () => {
     expect(sourceLine).toMatch(/\([^()<>]+ 카테고리 페이지, 새 탭\)/);
   });
 
+  test('the landing finding links its GenRank category and carries the edition and our mark', () => {
+    const landing = pages.find(({ name }) => name === 'index.html');
+    const block = /<section\b[^>]*data-block="finding"[\s\S]*?<\/section>/.exec(
+      landing?.html ?? '',
+    );
+    test.skip(block === null, 'this build has no purchase category to name');
+    const html = block?.[0] ?? '';
+    const links = genrankLinks(html);
+    expect(links.length).toBe(1);
+    expect(links[0]?.href).toMatch(SPECIFIC_PAGE);
+    expect(links[0]?.href).toMatch(/\/ko-kr\/c\//);
+    expect(html).toMatch(/data-edition[^>]*>\s*\d{4}년 \d{1,2}월 \d{1,2}일 에디션\s*</);
+    expect(html).toContain('자체 계산');
+  });
+
   test('every answer block of a question page links that answer on GenRank.com', () => {
     for (const { name, html } of pages.filter((page) => QUESTION_PAGE.test(page.name))) {
       const answers = [...html.matchAll(/<article\b[^>]*data-answer=[\s\S]*?<\/article>/g)];

@@ -1,11 +1,13 @@
 ---
 /*
- * One finished result for a chip's question on the landing: the question with its deep link, a
- * one-line label summary (phones), the change line, the button row, then the finding. With a pair
- * on a disclosed page the finding shows the paired sentence inside its answer, beside the page's
- * sentence and that page's own disclosure line, and the switch strikes it in place. Without one it
- * shows the pages the result stands on. The full label is rendered as its own part, so on wide
- * screens it heads the right column while the result flows down the left one.
+ * One finished result for a chip's question on the landing. The first screen holds the question
+ * with its deep link, the one-line label count, the two default brands with their pages that carry
+ * no text label, the struck answer sentence with its page's disclosure line in compact form, and
+ * the button row with the reason to come back. Below it sit the change from the previous edition
+ * (folded), then the full comparison: the paired sentence inside its answer beside the page's
+ * sentence, with the switch that strikes it in place. Without a pair on a disclosed page it shows
+ * the pages the result stands on. The full label is rendered as its own part, so on wide screens
+ * it heads the right column while the result flows down the left one.
  */
 import type { QuestionLabel, Surface } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
@@ -16,6 +18,8 @@ import { bannerLinkText, disclosureView, type DisclosureLine } from './disclosur
 import {
   bestDisclosedPair,
   changeLine,
+  compactQuote,
+  landingScenePath,
   disclosedSentenceCount,
   fallbackPages,
   pairExcerpt,
@@ -28,16 +32,19 @@ import {
 } from './landing-result.ts';
 import { PAIR_SOURCE_NOTE, floorCount, shortDate } from './label-copy.ts';
 import { diffParts } from './pair-diff.ts';
+import { leadBrands } from './landing-brands.ts';
 
 interface Props {
   chip: LandingChip;
   nextEdition: string;
   surfaces: readonly Surface[];
   isActive: boolean;
+  /** The first chip's scene is the landing itself; the others add their chip to the address. */
+  isFirst: boolean;
   part: 'main' | 'label';
 }
 
-const { chip, nextEdition, surfaces, isActive, part } = Astro.props;
+const { chip, nextEdition, surfaces, isActive, isFirst, part } = Astro.props;
 const label: QuestionLabel = chip.question;
 const path = questionLabelPath(label.questionSlug);
 const pair = bestDisclosedPair(label);
@@ -51,6 +58,8 @@ const labelId = `label-${label.questionSlug}`;
 const effect = label.toggleEffect;
 const effectNote = questionPageEffectNote(effect);
 const pageStrike = questionPageStrikeLine(effect);
+const brands = leadBrands(label);
+const copyPath = landingScenePath(chip.categoryKey, isFirst);
 const quoteOf = (line: DisclosureLine | undefined): string | undefined =>
   line === undefined ? undefined : line.kind === 'quote' ? line.text : bannerLinkText(line);
 const firstQuote = (url: string): string | undefined => {
@@ -73,33 +82,46 @@ const firstQuote = (url: string): string | undefined => {
         <a href={path}>{label.questionText}</a>
         <GenrankDeepLink href={label.genrankUrl} kind="question" />
       </h2>
-      <p class="result__sum">
-        인용 페이지 {disclosed.n}곳 중 <b>{floorCount(disclosed.k, '곳')}</b>에 협찬·제휴 표시 ·{' '}
-        <a href={`#${labelId}`}>성분표 보기</a>
+      <p class="result__sum" data-block="count">
+        인용 페이지 {disclosed.n}곳 중 <b>{floorCount(disclosed.k, '곳')}</b>에 협찬·제휴 표시{' '}
+        <GenrankDeepLink href={label.genrankUrl} kind="question" />
       </p>
-      <p class="delta">
-        <span class="delta__lead">
-          표시가 있는 인용 페이지 · 다음 에디션 {shortDate(change.nextEdition)}
-        </span>
-        <span class="delta__eds">
-          {change.previous !== null && (
+      {brands !== null && (
+        <p class="result__brands" data-block="brands" data-lead-brands>
+          {brands.leadHead}
+          {brands.brands.map((brand) => (
             <>
-              <span class="nowrap">
-                {shortDate(change.previous.week)} {floorCount(change.previous.disclosedPages, '곳')}
+              {' '}
+              <span class="result__brand" data-lead-brand-item>
+                {brand.before}{' '}
+                <a href={brand.href} data-lead-brand data-no-label={brand.noTextLabel}>
+                  {brand.text}
+                </a>
               </span>
-              <span class="delta__arrow" aria-hidden="true">
-                →
-              </span>
-              <span class="sr">에서</span>{' '}
+            </>
+          ))}
+        </p>
+      )}
+    </div>
+
+    {excerpt !== undefined && (
+      <figure class="scene" data-block="scene" data-scene>
+        <p class="scene__s">
+          <s>{excerpt.sentence}</s>
+        </p>
+        <figcaption class="scene__cap">
+          {surfaceLabel(surfaces, excerpt.answer.surfaceId)} 답변 · 줄은 자체 표시 ·{' '}
+          {excerpt.source?.domain ?? '인용 페이지'}에 거의 같은 문장
+          {quoteOf(excerpt.disclosure) !== undefined && (
+            <>
+              {' '}
+              <span class="nowrap">· 표시</span>{' '}
+              <q>{compactQuote(quoteOf(excerpt.disclosure) ?? '')}</q>
             </>
           )}
-          <span class="nowrap">
-            {shortDate(change.current.week)}{' '}
-            <b>{floorCount(change.current.disclosedPages, '곳')}</b>
-          </span>
-        </span>
-      </p>
-    </div>
+        </figcaption>
+      </figure>
+    )}
 
     <div class="actions" data-block="actions">
       <a class="btn btn--primary" href={`${path}#todo`} data-todo-link>
@@ -108,23 +130,49 @@ const firstQuote = (url: string): string | undefined => {
       <button
         class="btn"
         type="button"
-        aria-pressed="false"
-        data-watch-button
-        data-slug={label.questionSlug}
+        aria-label="이 장면 링크 복사: 첫 화면 주소"
+        data-copy-link={copyPath}
         data-script-only
       >
-        이 질문 지켜보기
+        이 장면 링크 복사
       </button>
-      <button
-        class="btn"
-        type="button"
-        aria-label="이 질문 링크 복사"
-        data-copy-link={path}
-        data-script-only
-      >
-        링크 복사
-      </button>
+      <div class="watch-ctl" data-block="watch">
+        <button
+          class="btn"
+          type="button"
+          aria-pressed="false"
+          aria-describedby={`why-${label.questionSlug}`}
+          data-watch-button
+          data-slug={label.questionSlug}
+          data-script-only
+        >
+          이 질문 지켜보기
+        </button>
+        <p class="watch-ctl__why" id={`why-${label.questionSlug}`} data-watch-why>
+          다음 에디션 {shortDate(change.nextEdition)} · 지켜보면 수가 바뀔 때 첫 화면 맨 위에 알려
+          줘요
+        </p>
+      </div>
       <p class="actions__said" aria-live="polite" data-action-said></p>
+      {change.previous !== null && (
+        <details class="change" data-change>
+          <summary>{shortDate(change.previous.week)} 에디션과 비교</summary>
+          <p>
+            표시가 있는 인용 페이지{' '}
+            <span class="nowrap">
+              {shortDate(change.previous.week)} {floorCount(change.previous.disclosedPages, '곳')}
+            </span>
+            <span class="change__arrow" aria-hidden="true">
+              →
+            </span>
+            <span class="sr">에서</span>{' '}
+            <span class="nowrap">
+              {shortDate(change.current.week)}{' '}
+              <b>{floorCount(change.current.disclosedPages, '곳')}</b>
+            </span>
+          </p>
+        </details>
+      )}
     </div>
 
     {excerpt !== undefined && (

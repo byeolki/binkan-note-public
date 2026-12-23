@@ -191,18 +191,136 @@ test.describe('first-screen result', () => {
     );
   });
 
-  test('copying the link says so', async ({ browser, baseURL }) => {
+  test('copying the scene link copies the landing address and says so', async ({
+    browser,
+    baseURL,
+  }) => {
     const context = await browser.newContext({ viewport: PHONE });
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
-      origin: new URL(baseURL ?? 'http://127.0.0.1').origin,
-    });
+    const origin = new URL(baseURL ?? 'http://127.0.0.1').origin;
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
     const page = await context.newPage();
     await page.goto('/');
-    await page.locator('[data-result]:visible [data-copy-link]').click();
+    const button = page.locator('[data-result]:visible [data-copy-link]');
+    await expect(button).toHaveText('이 장면 링크 복사');
+    await button.click();
     await expect(page.locator('[data-result]:visible [data-action-said]')).toHaveText(
-      '링크를 복사했어요.',
+      '이 장면의 첫 화면 링크를 복사했어요.',
     );
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/`);
+
+    const chips = page.locator('[data-chip]');
+    test.skip((await chips.count()) < 2, 'one chip only');
+    await chips.nth(1).click();
+    await page.locator('[data-result]:visible [data-copy-link]').click();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    const key = (await chips.nth(1).getAttribute('data-chip')) ?? '';
+    expect(copied).toBe(`${origin}/#c=${key}`);
+    await page.goto(copied);
+    await expect(page.locator(`article[data-result="${key}"]`)).toBeVisible();
+    await expect(chips.nth(1)).toHaveAttribute('aria-current', 'true');
     await context.close();
+  });
+
+  test('the return reason is beside the watch button before any press', async ({ browser }) => {
+    const off = await newPage(browser, { javaScriptEnabled: false });
+    await off.page.goto('/');
+    const why = off.page.locator('[data-result]:visible [data-watch-why]');
+    await expect(why).toHaveText(
+      /^다음 에디션 \d{1,2}월 \d{1,2}일 · 지켜보면 수가 바뀔 때 첫 화면 맨 위에 알려 줘요$/,
+    );
+    await off.close();
+  });
+
+  test('the two default brands link to the question page with both picked', async ({ page }) => {
+    await page.goto('/');
+    const links = page.locator('[data-result]:visible [data-lead-brand]');
+    test.skip((await links.count()) === 0, 'the first question names no brand');
+    const href = (await links.first().getAttribute('href')) ?? '';
+    expect(href).toMatch(/^\/q\/[^/]+\/#b=[^,]+(,[^,]+)?$/);
+    for (const item of await page.locator('[data-result]:visible [data-lead-brand-item]').all()) {
+      expect(await item.innerText()).not.toContain('최소');
+    }
+    await links.first().click();
+    await expect(page).toHaveURL((url) => `${url.pathname}${url.hash}` === href);
+    const picked = page.locator('[data-brand-chip][aria-pressed="true"]');
+    await expect(picked).toHaveCount((href.split('=')[1] ?? '').split(',').length);
+  });
+});
+
+/*
+ * The 390x844 first screen holds, without scrolling: the header, the h1 in at most three lines, the
+ * who/when line, the finding, the chips, the result question with its count line, the struck
+ * sentence with its page's disclosure line, and the action row with the watch reason. A late
+ * edition notice above the page is taken out of the sum, since it appears only on a late build.
+ */
+test.describe('first screen budget @data-smoke', () => {
+  test('every named block ends at or above 844px at 390x844', async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    const { page, close } = await newPage(browser);
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const measured = await page.evaluate(() => {
+      const visible = (el: Element | null): el is HTMLElement =>
+        el instanceof HTMLElement && el.getClientRects().length > 0;
+      const notices = [
+        ...document.querySelectorAll(
+          '[data-edition-age], [data-testid="stale-banner"], [data-testid="overdue-banner"]',
+        ),
+      ].filter(visible);
+      const offset = notices.reduce((sum, el) => sum + el.getBoundingClientRect().height, 0);
+      const result = document.querySelector('[data-result]:not([hidden])');
+      const blocks: [string, Element | null][] = [
+        ['header', document.querySelector('.site-header')],
+        ['h1', document.querySelector('[data-block="h1"] h1')],
+        ['who/when', document.querySelector('[data-block="sub"]')],
+        ['finding', document.querySelector('[data-block="finding"]')],
+        ['chips', document.querySelector('[data-block="chips"]')],
+        ['result question and count', result?.querySelector('[data-block="count"]') ?? null],
+        ['two brands', result?.querySelector('[data-block="brands"]') ?? null],
+        ['struck sentence', result?.querySelector('[data-block="scene"]') ?? null],
+        ['action buttons', result?.querySelector('[data-todo-link]') ?? null],
+        ['watch and reason', result?.querySelector('[data-block="watch"]') ?? null],
+      ];
+      const h1 = document.querySelector('[data-block="h1"] h1');
+      const h1Lines =
+        h1 === null
+          ? 0
+          : Math.round(
+              h1.getBoundingClientRect().height /
+                Number.parseFloat(getComputedStyle(h1).lineHeight),
+            );
+      return {
+        offset,
+        h1Lines,
+        bottoms: blocks.map(([name, el]) => ({
+          name,
+          present: visible(el),
+          bottom: visible(el)
+            ? Math.round((el.getBoundingClientRect().bottom - offset) * 10) / 10
+            : null,
+        })),
+      };
+    });
+    testInfo.annotations.push({
+      type: 'first-screen-390x844',
+      description: JSON.stringify(measured),
+    });
+    console.log(`first-screen-390x844 ${JSON.stringify(measured)}`);
+    expect(measured.h1Lines).toBeLessThanOrEqual(3);
+    for (const name of [
+      'header',
+      'h1',
+      'who/when',
+      'finding',
+      'chips',
+      'result question and count',
+    ]) {
+      expect(measured.bottoms.find((block) => block.name === name)?.present, name).toBe(true);
+    }
+    for (const block of measured.bottoms) {
+      if (block.bottom !== null) expect(block.bottom, block.name).toBeLessThanOrEqual(844);
+    }
+    await close();
   });
 });
 
@@ -277,6 +395,10 @@ test.describe('deep links and phone widths', () => {
     test(`the landing does not scroll sideways at ${String(width)}`, async ({ browser }) => {
       const { page, close } = await newPage(browser, { viewport: { width, height: 800 } });
       await page.goto('/');
+      // The finding, the two-brand line and every fold are measured open, as a visitor can see them.
+      await page.evaluate(() => {
+        for (const fold of document.querySelectorAll('details')) fold.open = true;
+      });
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -300,6 +422,8 @@ test.describe('deep links and phone widths', () => {
           'main .state__go',
           'main .hits a',
           'main .result__q .gr',
+          'main .picker__find',
+          'main .change summary',
           'main .qindex__g .gr',
           'main .watch__row a',
         ].join(', ');

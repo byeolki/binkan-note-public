@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
-import { runRequestsLine } from '../../src/components/copy.ts';
+import { editionLabelFor, runRequestsLine } from '../../src/components/copy.ts';
 import {
   allPageMeta,
   categoryMeta,
@@ -16,8 +16,11 @@ import {
   statusMeta,
 } from '../../src/og/page-meta.ts';
 import { cardTree } from '../../src/og/render.ts';
-import { landingChips } from '../../src/components/landing-result.ts';
-import { IMAGE_LIMIT } from '../../src/components/label-copy.ts';
+import {
+  LANDING_DEFINITION,
+  LANDING_TITLE,
+  landingFinding,
+} from '../../src/components/landing-finding.ts';
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
 const audit = SITE_AUDIT_FIXTURE;
@@ -96,24 +99,26 @@ describe('page meta', () => {
     }
   });
 
-  it('puts the headline answer count and the featured question label on the landing card', () => {
-    const { card, description } = landingMeta(site, audit);
+  it('builds the landing card and description from the finding, with the result definition', () => {
+    const { card, description, title } = landingMeta(site, audit);
+    const finding = landingFinding(audit);
+    if (finding === undefined) throw new Error('the fixture has a finding');
     expect(card.title).toBe('협찬 성분표');
-    const leads = card.leads.join(' ');
-    expect(leads).toContain('인용이 있는 AI 답변 4개 중 적어도 2개');
-    expect(description).toContain('4쌍');
-    expect(leads).not.toMatch(/Gemini|ChatGPT/);
-    const featured = landingChips(audit)[0]?.question;
-    expect(featured).toBeDefined();
-    expect(leads).toContain(featured?.questionText ?? '');
-    expect(card.facts?.pagesCited).toBe(featured?.pagesCited);
+    expect(card.leads).toEqual([finding.sentence, finding.partSentence]);
+    expect(card.isDerived).toBe(true);
+    expect(card.editionLabel).toBe(editionLabelFor(audit.week));
+    expect(card.facts).toBeUndefined();
+    expect(title).toBe(LANDING_TITLE);
+    expect(description.startsWith(LANDING_DEFINITION)).toBe(true);
+    expect(description).toContain(finding.sentence);
+    expect(card.leads.join(' ')).not.toMatch(/Gemini|ChatGPT/);
   });
 
-  it('keeps the label footnote the page shows: the lead line and the image limit', () => {
+  it('draws the source and the edition on the landing card', () => {
     const { card } = landingMeta(site, audit);
     const text = treeText(cardTree(card));
-    expect(text).toContain(card.facts?.noteLead ?? 'missing');
-    expect(text).toContain(IMAGE_LIMIT);
+    expect(text).toContain('출처: GenRank.com');
+    expect(text).toContain(card.editionLabel);
   });
 
   it('gives every card without a label a second fact', () => {

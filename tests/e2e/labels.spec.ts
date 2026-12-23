@@ -238,14 +238,14 @@ async function blockTops(page: Page, blocks: readonly string[]): Promise<number[
 }
 
 test.describe('first phone screen', () => {
-  test('the landing reads the h1, the chips, the result, then its button row', async ({
+  test('the landing reads the h1, the who/when line, the finding, the chips, the result, then its button row', async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
     const { page, close } = await openPage(browser, { viewport: PHONE });
     await page.clock.setFixedTime(new Date(`${audit.week}T12:00:00+09:00`));
     await page.goto('/');
-    const tops = await blockTops(page, ['h1', 'chips', 'result', 'actions']);
+    const tops = await blockTops(page, ['h1', 'sub', 'finding', 'chips', 'result', 'actions']);
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
     const actions = await page
       .locator('[data-result]:visible [data-block="actions"]')

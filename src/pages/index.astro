@@ -33,6 +33,7 @@ import { ABOUT_PATH, SEARCH_INDEX_PATH, getSite } from '../components/site-data.
 import type { WatchData } from '../components/watch.ts';
 import Base from '../layouts/Base.astro';
 import { landingMeta } from '../og/page-meta.ts';
+import { LANDING_HED, LANDING_SUB, landingFinding } from '../components/landing-finding.ts';
 
 const site = getSite();
 const audit = getAudit();
@@ -40,6 +41,8 @@ const purchase = audit === undefined ? [] : byShare(audit.categories.filter((c) 
 const others = audit === undefined ? [] : byShare(audit.categories.filter((c) => !c.purchase));
 const headline = audit?.headline;
 const chips = audit === undefined ? [] : landingChips(audit);
+const finding = audit === undefined ? undefined : landingFinding(audit);
+const meta = landingMeta(site, audit);
 const spread = headline === undefined ? undefined : categorySpread(headline);
 // GenRank.com has no page for all categories together, so the headline's source line opens the
 // category the block names first; without that category line it stays plain text.
@@ -80,7 +83,7 @@ const watchJson =
   watchData === undefined ? '' : JSON.stringify(watchData).replaceAll('<', '\\u003c');
 ---
 
-<Base title="" meta={landingMeta(site, audit)}>
+<Base title={meta.title ?? ''} meta={meta}>
   {audit !== undefined && headline !== undefined && (
     <section class="first" aria-labelledby="first-hed">
       <div class="container grid first__grid">
@@ -88,47 +91,69 @@ const watchJson =
           <div class="first__lead">
             <div class="first__hed" data-block="h1">
               <h1 id="first-hed" class="hero__hed">
-                AI가 추천한 대로 <span class="nowrap">결제하기 전에,</span>{' '}
-                <span class="nowrap">그 답변이</span> 인용한 페이지에{' '}
-                <span class="nowrap">협찬·제휴</span> 표시가 있는지 보세요
+                {LANDING_HED}
               </h1>
-              <p class="hero__sub">
-                내일 매트리스를 결제할 사람이 오늘 밤, 협찬·제휴 표시가 있는 페이지와 거의 같은 답변
-                문장에 줄을 그어 보는 곳이에요
+              <p class="hero__sub" data-block="sub">
+                {LANDING_SUB}
               </p>
             </div>
             <aside class="watch" aria-label="지켜보는 질문" data-watch-strip hidden>
               <ul data-watch-rows />
             </aside>
+            {finding !== undefined && (
+              <section
+                class="finding"
+                aria-label="이번 에디션에서 찾은 것"
+                data-block="finding"
+                data-testid="landing-finding"
+              >
+                <p class="finding__line" data-finding-sentence>
+                  {finding.sentence}
+                </p>
+                <p class="finding__more">
+                  {finding.partSentence}{' '}
+                  <span class="finding__src">
+                    <span class="finding__part">
+                      <GenrankDeepLink
+                        href={genrankCategoryUrl(site, finding.categoryKey)}
+                        kind="category"
+                      />
+                    </span>{' '}
+                    <span class="finding__part" data-edition>
+                      {editionLabelFor(audit.week)}
+                    </span>{' '}
+                    <span class="finding__part" data-derived-note>
+                      자체 계산
+                    </span>
+                  </span>
+                </p>
+              </section>
+            )}
             <div class="picker" data-block="chips">
-              <h2 class="picker__q" id="picker-q">
-                무엇을 결제하려고 하나요?
-              </h2>
-              <div class="picker__pick">
-                <nav class="chips" aria-labelledby="picker-q">
-                  {chips.map((chip, index) => (
-                    <a
-                      class="chip"
-                      href={questionLabelPath(chip.question.questionSlug)}
-                      title={chip.nameKo}
-                      aria-current={index === 0 ? 'true' : undefined}
-                      aria-controls={`result-${chip.categoryKey}`}
-                      data-chip={chip.categoryKey}
-                      data-chip-said={chipSaidLine(chip)}
-                    >
-                      {chip.name}
-                    </a>
-                  ))}
-                </nav>
-                <p class="sr" role="status" data-chip-status></p>
-                <QuestionSearch
-                  id="landing-search"
-                  indexPath={SEARCH_INDEX_PATH}
-                  listHref={`#${QUESTION_INDEX_ANCHOR}`}
-                  questionCount={questionTotal}
-                  week={audit.week}
-                />
+              <div class="picker__head">
+                <h2 class="picker__q" id="picker-q">
+                  무엇을 결제하려고 하나요?
+                </h2>
+                <a class="picker__find" href="#landing-search" data-find-link>
+                  질문 {questionTotal}개에서 찾기
+                </a>
               </div>
+              <nav class="chips" aria-labelledby="picker-q">
+                {chips.map((chip, index) => (
+                  <a
+                    class="chip"
+                    href={questionLabelPath(chip.question.questionSlug)}
+                    title={chip.nameKo}
+                    aria-current={index === 0 ? 'true' : undefined}
+                    aria-controls={`result-${chip.categoryKey}`}
+                    data-chip={chip.categoryKey}
+                    data-chip-said={chipSaidLine(chip)}
+                  >
+                    {chip.name}
+                  </a>
+                ))}
+              </nav>
+              <p class="sr" role="status" data-chip-status></p>
             </div>
           </div>
 
@@ -138,9 +163,19 @@ const watchJson =
               nextEdition={headline.nextEditionDate}
               surfaces={site.surfaces}
               isActive={index === 0}
+              isFirst={index === 0}
               part="main"
             />
           ))}
+          <div class="picker__search" data-block="search">
+            <QuestionSearch
+              id="landing-search"
+              indexPath={SEARCH_INDEX_PATH}
+              listHref={`#${QUESTION_INDEX_ANCHOR}`}
+              questionCount={questionTotal}
+              week={audit.week}
+            />
+          </div>
         </div>
 
         <div class="first__right">
@@ -150,6 +185,7 @@ const watchJson =
               nextEdition={headline.nextEditionDate}
               surfaces={site.surfaces}
               isActive={index === 0}
+              isFirst={index === 0}
               part="label"
             />
           ))}
