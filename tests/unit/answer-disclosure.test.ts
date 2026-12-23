@@ -22,6 +22,14 @@ describe('DISCLOSURE_WORDS', () => {
       '유료',
       '커미션',
       '밀기 위한',
+      '제공받',
+      '지원받',
+      '지원을 받',
+      '소정의',
+      '내돈내산',
+      '리워드',
+      '판매 수익',
+      '수익금',
       'PPL',
       'affiliate',
       'affiliates',
@@ -53,6 +61,23 @@ describe('disclosureWordsIn', () => {
     expect(disclosureWordsIn('블로그 순위는 특정 상품을 밀기 위한 글일 수 있습니다.')).toEqual([
       '밀기 위한',
     ]);
+  });
+
+  it('counts the usual wording for free products, fees and link income', () => {
+    expect(disclosureWordsIn('업체로부터 제품을 무상으로 제공받아 작성했습니다.')).toEqual([
+      '제공받',
+    ]);
+    expect(disclosureWordsIn('브랜드에서 제품을 지원받아 쓴 글입니다.')).toEqual(['지원받']);
+    expect(disclosureWordsIn('제품을 지원을 받아 작성했습니다.')).toEqual(['지원을 받']);
+    expect(disclosureWordsIn('소정의 활동비를 받고 작성했습니다.')).toEqual(['소정의']);
+    expect(disclosureWordsIn('내돈내산 후기입니다.')).toEqual(['내돈내산']);
+    expect(disclosureWordsIn('링크를 통해 구매하면 리워드가 지급됩니다.')).toEqual(['리워드']);
+    expect(disclosureWordsIn('구매 링크로 판매 수익이 생길 수 있습니다.')).toEqual(['판매 수익']);
+    expect(disclosureWordsIn('수익금 일부를 받습니다.')).toEqual(['수익금']);
+  });
+
+  it('leaves shopping words without payment meaning alone', () => {
+    expect(disclosureWordsIn('쿠팡 구매 링크와 판매 페이지에서 가격을 비교하세요.')).toEqual([]);
   });
 
   it('counts denials and general talk too, with no negation handling', () => {

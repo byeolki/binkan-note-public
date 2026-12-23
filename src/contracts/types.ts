@@ -872,7 +872,9 @@ export interface CategoryAudit {
   /**
    * k = answers citing a `disclosed` page whose `disclosureWordMentions` is empty, n = answers
    * citing a `disclosed` page (`answersCitingDisclosed.k`). Any occurrence of a listed word counts
-   * as a mention, so k is a lower bound of the answers that say nothing about paid sources.
+   * as a mention, so k is a lower bound of the answers that say nothing about paid sources as long
+   * as the list covers the wording the answers use; derive logs every mention so a refresh can be
+   * checked.
    */
   answersSilentOnDisclosure: Count;
   blogCommunityDisclosed: Count;

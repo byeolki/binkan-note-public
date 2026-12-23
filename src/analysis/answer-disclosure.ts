@@ -12,10 +12,13 @@ import type { DisclosureWordMention } from '@contracts/types.ts';
 /**
  * Korean words matched anywhere, also inside longer words (광고형, 제휴카드, 홍보성, 대가로), since
  * every occurrence is a mention: 협찬, 광고, 제휴, 파트너스, 수수료, 체험단, 원고료, 대가, 스폰서, 후원,
- * 홍보, 유료, 커미션, and the phrase 밀기 위한 ("특정 상품을 밀기 위한 글", a 2026-12-20 answer that
- * calls its sources promotional without any of the words). Latin words (PPL, affiliate, sponsor, ad and their usual inflections) match
- * case-insensitively as whole words only, so "ad" is not found in "advice", "read" or "iPad".
- * A sentence with several listed words gives one mention per word, in list order.
+ * 홍보, 유료, 커미션, the phrase 밀기 위한 ("특정 상품을 밀기 위한 글", a 2026-12-20 answer that
+ * calls its sources promotional without any of the words), and the common review wording for
+ * free products, fees and link income: 제공받, 지원받, 지원을 받, 소정의, 내돈내산, 리워드, 판매 수익,
+ * 수익금. Shopping words such as 쿠팡 or 구매 링크 stay out, because they name a store rather
+ * than a payment or a promotion. Latin words (PPL, affiliate, sponsor, ad and their usual
+ * inflections) match case-insensitively as whole words only, so "ad" is not found in "advice",
+ * "read" or "iPad". A sentence with several listed words gives one mention per word, in list order.
  */
 export const DISCLOSURE_WORDS: readonly string[] = [
   '협찬',
@@ -32,6 +35,14 @@ export const DISCLOSURE_WORDS: readonly string[] = [
   '유료',
   '커미션',
   '밀기 위한',
+  '제공받',
+  '지원받',
+  '지원을 받',
+  '소정의',
+  '내돈내산',
+  '리워드',
+  '판매 수익',
+  '수익금',
   'PPL',
   'affiliate',
   'affiliates',
