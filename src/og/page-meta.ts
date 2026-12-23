@@ -4,14 +4,13 @@
  * page's preview text and picture always describe the same data. Cards carry counts and question
  * text only, never answer text.
  */
-import {
-  AUDIT_LABEL_TEXT_KO,
-  type CategoryAudit,
-  type DerivedSite,
-  type LabelRow,
-  type QuestionLabel,
-  type SiteAudit,
-  type Worklist,
+import type {
+  CategoryAudit,
+  DerivedSite,
+  LabelRow,
+  QuestionLabel,
+  SiteAudit,
+  Worklist,
 } from '@contracts/types.ts';
 import { STATUS_TITLE, editionLabelFor, runRequestsLine } from '../components/copy.ts';
 import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
@@ -25,21 +24,30 @@ import {
   SITE_NAME,
   answersLine,
   brandPageTitle,
+  koreanDate,
   pageShareLine,
   pairsCount,
-  pagesCitedLine,
   questionRowCounts,
 } from '../components/label-copy.ts';
+import { questionCount } from '../components/landing-view.ts';
+import { factsLines, factsNoteLead, type FactsLine } from '../components/label-view.ts';
 import { ABOUT_PATH, STATUS_PATH } from '../components/site-data.ts';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
+/** The square card of a question page, for feeds that crop wide images. */
+export const OG_SQUARE = 1080;
 export const OG_DIR = '/og/';
+const SQUARE_SUFFIX = '.square';
 
-/** One line of the label drawn on a card. */
-export interface OgLabelRow {
-  text: string;
-  value: string;
+/** The ingredient label as a card draws it, the same lines the page's label shows. */
+export interface OgFacts {
+  /** Small line of the band, e.g. "AI 답변 6개". */
+  totalNote: string;
+  pagesCited: number;
+  unitHead: string;
+  lines: FactsLine[];
+  noteLead: string;
 }
 
 /** What one share card shows; every field is plain text from the derived site. */
@@ -47,15 +55,13 @@ export interface OgCard {
   /** Small line above the title: the page kind and its context. */
   kicker: string;
   title: string;
-  /** The page's key fact, one sentence. */
-  fact: string;
-  /** Whether `fact` holds our own calculation, which the card then labels. */
+  /** The page's findings, one sentence each, the largest text on the card. */
+  leads: string[];
+  /** Whether `leads` hold our own calculation, which the card then labels. */
   isDerived: boolean;
   editionLabel: string;
-  /** The ingredient label, drawn as a small table on question and category cards. */
-  rows?: OgLabelRow[];
-  /** "인용 페이지 N개" under the title of a label card, so n is stated, not left to the row sum. */
-  pagesLine?: string;
+  /** The ingredient label, drawn beside the findings on question and category cards. */
+  facts?: OgFacts;
 }
 
 export interface PageMeta {
@@ -73,31 +79,53 @@ const ABOUT_TITLE = '계산 방법과 데이터 출처';
 const NOT_FOUND_ROUTE = '/404/';
 const LANDING_KICKER = 'AI 답변이 인용한 페이지의 협찬·제휴 표시';
 
+function routeStem(route: string): string {
+  const trimmed = route.replace(/^\/+|\/+$/g, '');
+  return trimmed === '' ? 'index' : trimmed;
+}
+
 /** The share card path for a page route: `/` → `/og/index.png`, `/q/x/` → `/og/q/x.png`. */
 export function ogImagePath(route: string): string {
-  const trimmed = route.replace(/^\/+|\/+$/g, '');
-  return `${OG_DIR}${trimmed === '' ? 'index' : trimmed}.png`;
+  return `${OG_DIR}${routeStem(route)}.png`;
+}
+
+/** The square card path of a question page: `/q/x/` → `/og/q/x.square.png`. */
+export function ogSquarePath(route: string): string {
+  return `${OG_DIR}${routeStem(route)}${SQUARE_SUFFIX}.png`;
 }
 
 function meta(route: string, description: string, card: OgCard): PageMeta {
-  const rows = card.rows?.map((row) => `${row.text} ${row.value}`).join(', ');
+  const rows = card.facts?.lines.map((line) => `${line.name} ${line.count}`).join(', ');
   return {
     route,
     description,
     imagePath: ogImagePath(route),
-    imageAlt: `${card.title}: ${card.fact}${rows === undefined ? '' : ` (${rows})`}`,
+    imageAlt: `${card.title}: ${card.leads.join(' ')}${rows === undefined ? '' : ` (${rows})`}`,
     card,
   };
 }
 
-function labelRows(rows: readonly LabelRow[], copiedPairs: number): OgLabelRow[] {
-  return [
-    ...rows.map((row) => ({
-      text: AUDIT_LABEL_TEXT_KO[row.labelClass],
-      value: `${String(row.pages)}개`,
-    })),
-    { text: '답변 문장과 거의 같은 문장', value: pairsCount(copiedPairs) },
-  ];
+function cardFacts(input: {
+  totalNote: string;
+  unitHead: string;
+  week: string;
+  pagesCited: number;
+  rows: readonly LabelRow[];
+  copiedPairs: number;
+  stalePages?: number;
+  sources?: QuestionLabel['sources'];
+}): OgFacts {
+  return {
+    totalNote: input.totalNote,
+    unitHead: input.unitHead,
+    pagesCited: input.pagesCited,
+    lines: factsLines(input),
+    noteLead: factsNoteLead(input.pagesCited),
+  };
+}
+
+function atLeast(count: number): string {
+  return count === 0 ? '0개가' : `적어도 ${String(count)}개가`;
 }
 
 function disclosedPages(rows: readonly LabelRow[]): number {
@@ -112,7 +140,7 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
       {
         kicker: LANDING_KICKER,
         title: SITE_NAME,
-        fact: '이번 에디션의 성분표는 아직 없어요',
+        leads: ['이번 에디션의 성분표는 아직 없어요.'],
         isDerived: false,
         editionLabel: site.manifest.editionLabel,
       },
@@ -126,7 +154,10 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
     {
       kicker: LANDING_KICKER,
       title: SITE_NAME,
-      fact,
+      leads: [
+        `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
+        `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`,
+      ],
       isDerived: true,
       editionLabel: editionLabelFor(audit.week),
     },
@@ -142,17 +173,34 @@ export function questionLabelMeta(
     disclosed: disclosedPages(label.rows),
     pairs: label.copiedPairs,
   });
+  const count = questionCount(label);
+  const pairedSentences = label.answers
+    .flatMap((answer) => answer.sentences)
+    .filter((sentence) => sentence.pairIds.length > 0).length;
   return meta(
     questionLabelPath(label.questionSlug),
     `「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
     {
-      kicker: `${SITE_NAME}${category === undefined ? '' : ` · ${category.nameKo}`}`,
+      kicker: `${category === undefined ? '' : `${category.nameKo} 질문 · `}${koreanDate(label.week)} 주`,
       title: label.questionText,
-      fact,
+      leads: [
+        `AI 답변 ${String(count.n)}개 중 ${atLeast(count.k)} 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
+        pairedSentences === 0
+          ? '인용 페이지 문장과 거의 같은 답변 문장은 찾지 못했어요.'
+          : `답변 문장 ${atLeast(pairedSentences)} 인용\u00a0페이지 문장과 거의 같아요.`,
+      ],
       isDerived: true,
       editionLabel: editionLabelFor(label.week),
-      rows: labelRows(label.rows, label.copiedPairs),
-      pagesLine: pagesCitedLine(label.pagesCited),
+      facts: cardFacts({
+        totalNote: `AI 답변 ${String(label.answers.length)}개`,
+        unitHead: '질문 하나당',
+        week: label.week,
+        pagesCited: label.pagesCited,
+        rows: label.rows,
+        copiedPairs: label.copiedPairs,
+        stalePages: label.stalePages,
+        sources: label.sources,
+      }),
     },
   );
 }
@@ -163,13 +211,22 @@ export function categoryMeta(category: CategoryAudit): PageMeta {
     categoryPath(category.categoryKey),
     `${category.nameKo} 질문 ${String(category.questions)}개의 ${SITE_NAME}: ${answersLine(category.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요. ${DERIVED_SUFFIX}`,
     {
-      kicker: `${SITE_NAME} · 카테고리`,
+      kicker: `${category.purchase ? '구매 분야' : '분야'} · ${editionLabelFor(category.week)}`,
       title: `${category.nameKo} 질문 ${String(category.questions)}개`,
-      fact,
+      leads: [
+        `${answersLine(category.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
+        `${fact}.`,
+      ],
       isDerived: true,
       editionLabel: editionLabelFor(category.week),
-      rows: labelRows(category.rows, category.copiedPairs),
-      pagesLine: pagesCitedLine(category.pagesCited),
+      facts: cardFacts({
+        totalNote: `질문 ${String(category.questions)}개`,
+        unitHead: '분야 전체',
+        week: category.week,
+        pagesCited: category.pagesCited,
+        rows: category.rows,
+        copiedPairs: category.copiedPairs,
+      }),
     },
   );
 }
@@ -184,7 +241,7 @@ export function brandMeta(worklist: Worklist, audit: SiteAudit | undefined): Pag
     {
       kicker: `${SITE_NAME} · ${worklist.category.nameKo}`,
       title: brandPageTitle(worklist.brand.name),
-      fact,
+      leads: [`${fact}.`],
       isDerived: true,
       editionLabel: editionLabelFor(worklist.window.toWeek),
     },
@@ -199,7 +256,7 @@ export function aboutMeta(site: DerivedSite, audit: SiteAudit | undefined): Page
     {
       kicker: SITE_NAME,
       title: ABOUT_TITLE,
-      fact,
+      leads: [`${fact}.`],
       isDerived: false,
       editionLabel: audit === undefined ? site.manifest.editionLabel : editionLabelFor(audit.week),
     },
@@ -223,7 +280,7 @@ export function statusMeta(site: DerivedSite): PageMeta {
     {
       kicker: SITE_NAME,
       title: STATUS_TITLE,
-      fact,
+      leads: [fact],
       isDerived: false,
       editionLabel: manifest.editionLabel,
     },
@@ -250,4 +307,15 @@ export function allPageMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
     ),
     ...site.worklists.map((worklist) => brandMeta(worklist, audit)),
   ];
+}
+
+/** The square cards: one per question page, the same card as its wide one. */
+export function squareCards(audit: SiteAudit | undefined): { imagePath: string; card: OgCard }[] {
+  return (audit?.questions ?? []).map((label) => {
+    const { route, card } = questionLabelMeta(
+      label,
+      audit?.categories.find((item) => item.categoryKey === label.categoryKey),
+    );
+    return { imagePath: ogSquarePath(route), card };
+  });
 }

@@ -1,74 +1,154 @@
 ---
 /*
- * One AI surface's answer, sentence by sentence, quoted from GenRank.com. Every sentence is in the
- * first HTML; the toggle only shows the strike reasons and draws the strike (Amendment 6).
+ * One AI surface's answer as a record: the margin states how many of its cited pages carry a
+ * visible disclosure (denominator first), the ledger quotes the answer sentence by sentence from
+ * GenRank.com, and the side column lists the pages it cited in its own order. Every sentence is in
+ * the first HTML; the toggle only shows the strike reasons and draws the strike (Amendment 6).
  */
 import type { AnswerView, QuestionLabel, Surface } from '@contracts/types.ts';
+import AnswerSources from './AnswerSources.astro';
 import AuditSourceLine from './AuditSourceLine.astro';
 import GenrankOut from './GenrankOut.astro';
-import { answerEvidence, pairAnchor, surfaceLabel } from './audit-data.ts';
+import { answerEvidence, pairAnchor, reAskLink, surfaceLabel } from './audit-data.ts';
+import { answerFindings, answerMargin, sentenceBlocks } from './answer-view.ts';
 import {
+  ANSWER_SOURCE_NOTE,
   SELF_MARK,
   SENTENCE_STRIKE_REASON,
   answerEvidenceLine,
   answerStrikeLine,
-  pairMarkLabel,
+  reAskHomeText,
+  reAskText,
 } from './label-copy.ts';
 
 interface Props {
   label: QuestionLabel;
   answer: AnswerView;
   surfaces: readonly Surface[];
+  /** Place in the evidence order, from 1. */
+  position: number;
 }
 
-const { label, answer, surfaces } = Astro.props;
+const { label, answer, surfaces, position } = Astro.props;
 const name = surfaceLabel(surfaces, answer.surfaceId);
-const evidence = answerEvidence(label, answer);
+const id = `answer-${String(position)}`;
+const margin = answerMargin(label, answer);
+const findings = answerFindings(label, answer);
+const blocks = sentenceBlocks(answer.sentences);
+const pairNumber = (pairId: string): number =>
+  label.pairs.findIndex((pair) => pair.id === pairId) + 1;
+const reAsk = reAskLink(answer);
 ---
 
 <article
-  class="card answer"
+  class="answer"
+  id={id}
   data-answer={answer.surfaceId}
   data-answer-strike={answer.strike === null ? undefined : ''}
-  aria-label={`${name} 답변`}
+  aria-labelledby={`${id}-name`}
 >
-  <header class="answer-head">
-    <h3>{name}</h3>
-    <GenrankOut href={answer.genrankUrl} label={`${name} 답변`} />
-  </header>
-  {answer.strike !== null && (
-    <p class="strike-reason strike-reason-answer" data-strike-reason hidden>
-      {answerStrikeLine(answer.strike.pages)} <span class="self-mark">({SELF_MARK})</span>
-    </p>
-  )}
-  <blockquote class="answer-text" cite={answer.genrankUrl}>
-    <p>
-      {answer.sentences.map((sentence) => (
+  <div class="grid">
+    <div class="col-margin answer__label">
+      <span class="small-label">답변 {position} · 협찬·제휴 표시</span>
+      {margin.kind === 'count' && (
         <>
-          <span
-            class="sent"
-            data-sentence
-            data-strike={sentence.strike === null ? undefined : ''}
-            data-paired={sentence.pairIds.length > 0 ? '' : undefined}
-          >
-            <span class="sent-text">{sentence.text}</span>
-            {sentence.pairIds.map((id) => (
-              <a class="pair-mark" href={`#${pairAnchor(id)}`} data-pair-mark={id}>
-                {pairMarkLabel(1)}
-              </a>
-            ))}
-            {sentence.strike !== null && (
-              <span class="strike-reason" data-strike-reason hidden>
-                ({SENTENCE_STRIKE_REASON}, {SELF_MARK})
-              </span>
-            )}
-          </span>{' '}
+          <p class="answer__of">인용 페이지 {margin.cited}곳 중</p>
+          <strong class:list={['answer__count', { zero: margin.disclosed === 0 }]}>
+            {margin.figure}
+          </strong>
         </>
-      ))}
-    </p>
-  </blockquote>
-  <p class="answer-evidence" data-answer-evidence>
-    {answerEvidenceLine(evidence)}
-  </p>
-  <AuditSourceLine week={label.week} href={answer.genrankUrl} />
+      )}
+      {margin.kind === 'all_unread' && (
+        <p class="answer__blank">
+          <span class="bin" aria-hidden="true">
+            빈
+          </span>
+          {margin.cited}곳 모두 읽지 못함
+        </p>
+      )}
+      {margin.kind === 'no_citations' && <p class="answer__of">인용 페이지 없음</p>}
+      <p class="answer__who">
+        <b id={`${id}-name`}>{name}</b>
+        <br />
+        <span class="nowrap">GenRank.com 표기</span>
+      </p>
+    </div>
+    <div class="col-main">
+      <div class="ledger">
+        <div class="ledger__line">
+          <ul>
+            <li data-answer-evidence>{answerEvidenceLine(answerEvidence(label, answer))}</li>
+            {findings.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </div>
+        {answer.strike !== null && (
+          <p class="strike-reason strike-reason--answer" data-strike-reason hidden>
+            {answerStrikeLine(answer.strike.pages)} ({SELF_MARK})
+          </p>
+        )}
+        <blockquote class="doc" cite={answer.genrankUrl}>
+          {blocks.map((block) => {
+            const sentences = block.sentences.map((index) => answer.sentences[index]);
+            const body = sentences.map((sentence) =>
+              sentence === undefined ? null : (
+                <>
+                  <span
+                    class="s"
+                    data-sentence
+                    data-strike={sentence.strike === null ? undefined : ''}
+                    data-paired={sentence.pairIds.length > 0 ? '' : undefined}
+                  >
+                    {sentence.pairIds.length > 0 ? (
+                      <span class="pm">{sentence.text}</span>
+                    ) : (
+                      sentence.text
+                    )}
+                    {sentence.pairIds.map((pairId) => (
+                      <a
+                        class="pm__ref"
+                        href={`#${pairAnchor(pairId)}`}
+                        data-pair-mark={pairId}
+                        aria-label={`거의 같은 문장 ${String(pairNumber(pairId))}번으로`}
+                      >
+                        ≈{pairNumber(pairId)}
+                      </a>
+                    ))}
+                    {sentence.strike !== null && (
+                      <span class="strike-reason" data-strike-reason hidden>
+                        ({SENTENCE_STRIKE_REASON}, {SELF_MARK})
+                      </span>
+                    )}
+                  </span>{' '}
+                </>
+              ),
+            );
+            return block.kind === 'heading' ? <p class="doc__h">{body}</p> : <p>{body}</p>;
+          })}
+        </blockquote>
+        <div class="ledger__foot">
+          <p class="ledger__links">
+            {reAsk !== null && (
+              <a
+                class="reask-link"
+                href={reAsk.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-reask={reAsk.kind}
+              >
+                {reAsk.kind === 'prefilled'
+                  ? reAskText(reAsk.destination)
+                  : reAskHomeText(reAsk.destination)}
+                <span class="sr"> (새 탭, 답변이 이 페이지와 다를 수 있음)</span>
+              </a>
+            )}
+            <GenrankOut href={answer.genrankUrl} label={`${name} 답변`} />
+          </p>
+          <AuditSourceLine week={label.week} href={answer.genrankUrl} note={ANSWER_SOURCE_NOTE} />
+        </div>
+      </div>
+    </div>
+    <AnswerSources label={label} answer={answer} answerId={id} surfaceName={name} />
+  </div>
 </article>

@@ -7,7 +7,9 @@ import {
   categoryMeta,
   landingMeta,
   ogImagePath,
+  ogSquarePath,
   questionLabelMeta,
+  squareCards,
   statusMeta,
 } from '../../src/og/page-meta.ts';
 import { cardTree } from '../../src/og/render.ts';
@@ -28,6 +30,14 @@ describe('share card paths', () => {
     expect(ogImagePath('/')).toBe('/og/index.png');
     expect(ogImagePath('/q/q-best/')).toBe('/og/q/q-best.png');
     expect(ogImagePath('/c/cafes/')).toBe('/og/c/cafes.png');
+  });
+
+  it('gives each question page a square card beside its wide one', () => {
+    expect(ogSquarePath('/q/q-best/')).toBe('/og/q/q-best.square.png');
+    const squares = squareCards(audit);
+    expect(squares).toHaveLength(audit.questions.length);
+    expect(squares.every((entry) => entry.imagePath.endsWith('.square.png'))).toBe(true);
+    expect(squareCards(undefined)).toEqual([]);
   });
 });
 
@@ -54,20 +64,23 @@ describe('page meta', () => {
   it('puts the headline answer count and the total pairs on the landing card', () => {
     const { card } = landingMeta(site, audit);
     expect(card.title).toBe('협찬 성분표');
-    expect(card.fact).toContain('인용이 있는 AI 답변 4개 중 적어도 2개');
-    expect(card.fact).toContain('4쌍');
-    expect(card.fact).not.toMatch(/Gemini|ChatGPT/);
+    const leads = card.leads.join(' ');
+    expect(leads).toContain('인용이 있는 AI 답변 4개 중 적어도 2개');
+    expect(leads).toContain('4쌍');
+    expect(leads).not.toMatch(/Gemini|ChatGPT/);
   });
 
   it('draws the label on a question card and never an answer sentence', () => {
     const label = audit.questions[0];
     if (label === undefined) throw new Error('fixture has no question');
     const meta = questionLabelMeta(label, audit.categories[0]);
-    expect(meta.card.rows?.map((row) => row.value)).toEqual([
-      ...label.rows.map((row) => `${String(row.pages)}개`),
-      `${String(label.copiedPairs)}쌍`,
-    ]);
-    const text = `${treeText(cardTree(meta.card))} ${meta.description} ${meta.imageAlt}`;
+    const lines = meta.card.facts?.lines ?? [];
+    expect(
+      lines.filter((line) => !line.isSub && line.key !== 'stale').map((line) => line.key),
+    ).toEqual([...label.rows.map((row) => row.labelClass), 'pairs']);
+    const counts = lines.map((line) => line.count);
+    expect(counts.at(-1)).toMatch(new RegExp(`${String(label.copiedPairs)}쌍$`));
+    const text = `${treeText(cardTree(meta.card))} ${treeText(cardTree(meta.card, 'square'))} ${meta.description} ${meta.imageAlt}`;
     for (const answer of label.answers) {
       for (const sentence of answer.sentences) expect(text).not.toContain(sentence.text);
     }
@@ -79,11 +92,13 @@ describe('page meta', () => {
     const category = audit.categories[0];
     if (label === undefined || category === undefined) throw new Error('fixture is empty');
     const questionCard = questionLabelMeta(label, category).card;
-    expect(questionCard.pagesLine).toBe(`인용 페이지 ${String(label.pagesCited)}개`);
-    expect(treeText(cardTree(questionCard))).toContain(questionCard.pagesLine);
+    expect(questionCard.facts?.pagesCited).toBe(label.pagesCited);
+    expect(treeText(cardTree(questionCard))).toContain(`인용 페이지 ${String(label.pagesCited)}곳`);
     const categoryCard = categoryMeta(category).card;
-    expect(categoryCard.pagesLine).toBe(`인용 페이지 ${String(category.pagesCited)}개`);
-    expect(treeText(cardTree(categoryCard))).toContain(categoryCard.pagesLine);
+    expect(categoryCard.facts?.pagesCited).toBe(category.pagesCited);
+    expect(treeText(cardTree(categoryCard))).toContain(
+      `인용 페이지 ${String(category.pagesCited)}곳`,
+    );
   });
 
   it('falls back to a plain landing card without an audit', () => {
@@ -93,6 +108,6 @@ describe('page meta', () => {
 
   it('words the status card request count as the page does', () => {
     const count = site.manifest.provenance.requestCount;
-    expect(statusMeta(site).card.fact).toContain(runRequestsLine(count));
+    expect(statusMeta(site).card.leads.join(' ')).toContain(runRequestsLine(count));
   });
 });

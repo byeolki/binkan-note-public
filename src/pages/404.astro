@@ -7,11 +7,11 @@ import { notFoundMeta } from '../og/page-meta.ts';
 ---
 
 <Base title="페이지를 찾을 수 없음" meta={notFoundMeta(getSite(), getAudit())} isUnaddressable>
-  <section class="not-found" aria-labelledby="not-found-title">
-    <h1 id="not-found-title" class="question-title">
+  <section class="page container not-found" aria-labelledby="not-found-title">
+    <h1 id="not-found-title" class="masthead__hed">
       페이지를 찾을 수 없어요
     </h1>
-    <p class="sub-headline">
+    <p class="lede">
       주소가 바뀌었거나 다루지 않는 질문이에요. 질문이나 카테고리 이름으로 찾아보세요.
     </p>
     <form class="q-search" role="search" data-q-search data-index={SEARCH_INDEX_PATH} hidden>
@@ -26,12 +26,10 @@ import { notFoundMeta } from '../og/page-meta.ts';
       <p class="q-search-status" data-q-search-status role="status"></p>
       <ul class="q-search-results" data-q-search-results></ul>
     </form>
-    <p>
+    <p class="not-found__links">
       <a href={`/#${QUESTION_INDEX_ANCHOR}`} data-testid="not-found-index">
         {INDEX_LINK} 보기
       </a>
-    </p>
-    <p>
       <a href="/">처음 화면으로</a>
     </p>
   </section>

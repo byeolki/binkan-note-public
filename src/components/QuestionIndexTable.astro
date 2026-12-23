@@ -1,0 +1,74 @@
+---
+/*
+ * One category's questions as the base's ledger table: the question (a link to its label page),
+ * answers citing a page with a visible disclosure out of answers with citations, copied pairs, and
+ * the share as a bar on the site's one scale. Every table carries its own head row. An empty pairs
+ * cell means no pair; screen readers hear "없음".
+ */
+import type { QuestionLabel, WeekStart } from '@contracts/types.ts';
+import AuditSourceLine from './AuditSourceLine.astro';
+import { questionLabelPath } from './audit-data.ts';
+import { questionCount, shareOf } from './landing-view.ts';
+
+interface Props {
+  questions: readonly QuestionLabel[];
+  week: WeekStart;
+  genrankUrl?: string | undefined;
+}
+
+const { questions, week, genrankUrl } = Astro.props;
+---
+
+<table class="small qindex">
+  <colgroup>
+    <col class="c-q" />
+    <col class="c-n" />
+    <col class="c-p" />
+    <col class="c-b" />
+  </colgroup>
+  <thead>
+    <tr>
+      <th scope="col">질문</th>
+      <th scope="col" class="r">
+        답변
+      </th>
+      <th scope="col" class="r">
+        거의 같은 문장
+      </th>
+      <th scope="col" class="qindex__bh">
+        <span class="qindex__long">표시 페이지를 인용한 답변의 비율</span>
+        <span class="qindex__short" aria-hidden="true">
+          비율
+        </span>
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+    {questions.map((label) => {
+      const count = questionCount(label);
+      return (
+        <tr data-question-row={label.questionSlug}>
+          <th scope="row">
+            <a href={questionLabelPath(label.questionSlug)}>{label.questionText}</a>
+          </th>
+          <td class="qindex__n r">
+            {count.k}/{count.n}
+          </td>
+          <td class="qindex__p r">
+            {label.copiedPairs > 0 ? (
+              `${String(label.copiedPairs)}쌍`
+            ) : (
+              <span class="sr">없음</span>
+            )}
+          </td>
+          <td class="qindex__bar">
+            <span class="track">
+              <span class="bar" style={`--v:${shareOf(count).toFixed(3)}`} />
+            </span>
+          </td>
+        </tr>
+      );
+    })}
+  </tbody>
+</table>
+<AuditSourceLine week={week} href={genrankUrl} />

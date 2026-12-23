@@ -1,0 +1,130 @@
+---
+/*
+ * The pages one answer cited, in the answer's own order, in one white box: title, address, type
+ * and date, then what was found. Third-party text (titles, disclosure lines) renders as text only
+ * and only http(s) addresses become links. A page we could not read keeps its row, marked with the
+ * blank box. Rows with a visible disclosure are what "협찬 빼고 보기" folds.
+ */
+import {
+  AUDIT_LABEL_TEXT_KO,
+  BANNER_IMAGE_CANDIDATE_TEXT_KO,
+  NOT_CHECKED_REASON_TEXT_KO,
+  type AnswerView,
+  type AuditSource,
+  type QuestionLabel,
+} from '@contracts/types.ts';
+import { isWebUrl, readableUrl } from './copy.ts';
+import { bannerLinkText, disclosureView } from './disclosure-view.ts';
+import { PAGE_TYPE_KO, foldedPagesLine, koreanDate } from './label-copy.ts';
+import { splitQualifier } from './label-view.ts';
+
+interface Props {
+  label: QuestionLabel;
+  answer: AnswerView;
+  answerId: string;
+  surfaceName: string;
+}
+
+const { label, answer, answerId, surfaceName } = Astro.props;
+const byUrl = new Map(label.sources.map((source) => [source.url, source]));
+const rows = answer.citedUrls.map((url) => ({ url, source: byUrl.get(url) }));
+const disclosedCount = rows.filter((row) => row.source?.labelClass === 'disclosed').length;
+const nameOf = (source: AuditSource): string =>
+  splitQualifier(AUDIT_LABEL_TEXT_KO[source.labelClass]).name;
+---
+
+{rows.length > 0 && (
+  <div class="col-side sources" aria-label={`${surfaceName}가 인용한 페이지`}>
+    <p class="sources__cap">인용한 페이지 {rows.length}곳 · 답변의 인용 순서</p>
+    {disclosedCount > 0 && (
+      <p class="sources__folded" data-folded-note hidden>
+        {foldedPagesLine(disclosedCount)}
+      </p>
+    )}
+    <ol class="sources__list">
+      {rows.map(({ url, source }, index) => {
+        const view = source === undefined ? undefined : disclosureView(source.disclosures);
+        return (
+          <li
+            class="source srow"
+            id={`${answerId}-src-${String(index + 1)}`}
+            data-source={source?.labelClass}
+            data-disclosed-group={source?.labelClass === 'disclosed' ? '' : undefined}
+          >
+            {isWebUrl(url) ? (
+              <a class="srow__title" href={url} target="_blank" rel="nofollow noopener noreferrer">
+                <span class="srow__n">{index + 1}</span>
+                {source?.title ?? readableUrl(url)}
+                <span class="sr"> (새 탭)</span>
+              </a>
+            ) : (
+              <span class="srow__title srow__title--plain">
+                <span class="srow__n">{index + 1}</span>
+                {source?.title ?? readableUrl(url)}
+              </span>
+            )}
+            {source !== undefined && (
+              <p class="srow__meta">
+                {source.domain} · {PAGE_TYPE_KO[source.pageType]}
+                {source.publishDate !== null && (
+                  <span class="nowrap"> · {koreanDate(source.publishDate)} 발행</span>
+                )}
+                {source.stale && <span class="nowrap"> · 오래된 글</span>}
+              </p>
+            )}
+            {source?.labelClass === 'disclosed' &&
+              view?.lines.map((line) => (
+                <p class="srow__find">
+                  <b>{nameOf(source)}</b>{' '}
+                  {line.kind === 'quote' ? (
+                    <q class="disclosure-quote" data-rules={line.rules.join(' ')}>
+                      {line.text}
+                    </q>
+                  ) : (
+                    <span data-rules={line.rules.join(' ')}>{bannerLinkText(line)}</span>
+                  )}
+                </p>
+              ))}
+            {source?.labelClass === 'affiliate_link_only' && (
+              <p class="srow__find">
+                <b>제휴 링크 있음</b>{' '}
+                <q class="link-quote">{view?.linkHosts.map((link) => link.host).join(', ')}</q>{' '}
+                링크, 글자로 된 표시는 찾지 못함
+              </p>
+            )}
+            {source?.labelClass === 'brand_side' && (
+              <p class="srow__find">
+                <b>{nameOf(source)}</b> 이름 일치: {source.brandNames.join(', ')}
+              </p>
+            )}
+            {source?.labelClass === 'no_text_label' && (
+              <p class="srow__find srow__find--muted">{AUDIT_LABEL_TEXT_KO.no_text_label}</p>
+            )}
+            {source?.labelClass === 'unreachable' && (
+              <p class="srow__find">
+                <span class="bin" aria-hidden="true">
+                  빈
+                </span>
+                <b>{AUDIT_LABEL_TEXT_KO.unreachable}</b>
+              </p>
+            )}
+            {source?.labelClass === 'not_checked' && (
+              <p class="srow__find">
+                <span class="bin" aria-hidden="true">
+                  빈
+                </span>
+                <b>읽지 못함</b>{' '}
+                {source.notCheckedReason === null
+                  ? ''
+                  : NOT_CHECKED_REASON_TEXT_KO[source.notCheckedReason]}
+              </p>
+            )}
+            {source?.bannerImageCandidate === true && (
+              <p class="srow__find srow__find--muted">{BANNER_IMAGE_CANDIDATE_TEXT_KO}</p>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+)}

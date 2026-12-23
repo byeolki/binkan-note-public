@@ -1,25 +1,31 @@
 ---
 /*
- * The source line every audit block ends with: our calculation, GenRank.com's answers and the
- * cited pages, and the edition. "GenRank.com" opens the GenRank page the block's answers come from.
+ * The source line every audit block ends with: GenRank.com, the edition and what we computed.
+ * "GenRank.com" opens the GenRank page the block's answers come from. Separators hang outside the
+ * line's box (global.css, .src__in), so a wrapped line never starts or ends on a dot.
  */
 import type { WeekStart } from '@contracts/types.ts';
 import GenrankLink from './GenrankLink.astro';
 import { editionLabelFor } from './copy.ts';
+import { AUDIT_DERIVED_NOTE } from './label-copy.ts';
 
 interface Props {
   week: WeekStart;
   href?: string | undefined;
+  /** What the block's own numbers or marks are, when it is more than "수치는 자체 계산". */
+  note?: string;
 }
 
-const { week, href } = Astro.props;
+const { week, href, note = AUDIT_DERIVED_NOTE } = Astro.props;
 ---
 
 <p class="source-line" data-source-line data-derived-note data-week={week}>
-  <span>
-    자체 계산 · 출처:{' '}
-    {href === undefined ? 'GenRank.com' : <GenrankLink href={href}>GenRank.com</GenrankLink>} 답변과
-    인용 페이지
+  <span class="src__in">
+    <span>
+      출처:{' '}
+      {href === undefined ? 'GenRank.com' : <GenrankLink href={href}>GenRank.com</GenrankLink>}
+    </span>
+    <span data-edition>{editionLabelFor(week)}</span>
+    <span>{note}</span>
   </span>
-  <span data-edition>{editionLabelFor(week)}</span>
 </p>

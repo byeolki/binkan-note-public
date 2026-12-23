@@ -1,17 +1,26 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getAudit } from '../../components/audit-data.ts';
 import { getSite } from '../../components/site-data.ts';
-import { OG_DIR, allPageMeta, type OgCard } from '../../og/page-meta.ts';
-import { renderOgPng } from '../../og/render.ts';
+import { OG_DIR, allPageMeta, squareCards, type OgCard } from '../../og/page-meta.ts';
+import { renderOgPng, type CardShape } from '../../og/render.ts';
 
-/** One share card per page, written to dist/og/ at build; the site never draws them at runtime. */
-export const getStaticPaths = (() =>
-  allPageMeta(getSite(), getAudit()).map((meta) => ({
-    params: { path: meta.imagePath.slice(OG_DIR.length, -'.png'.length) },
-    props: { card: meta.card },
-  }))) satisfies GetStaticPaths;
+function pathParam(imagePath: string): string {
+  return imagePath.slice(OG_DIR.length, -'.png'.length);
+}
 
-export const GET: APIRoute<{ card: OgCard }> = async ({ props }) => {
-  const png = await renderOgPng(props.card);
+/** One wide card per page and a square one per question, written to dist/og/ at build. */
+export const getStaticPaths = (() => [
+  ...allPageMeta(getSite(), getAudit()).map((meta) => ({
+    params: { path: pathParam(meta.imagePath) },
+    props: { card: meta.card, shape: 'wide' as const },
+  })),
+  ...squareCards(getAudit()).map((entry) => ({
+    params: { path: pathParam(entry.imagePath) },
+    props: { card: entry.card, shape: 'square' as const },
+  })),
+]) satisfies GetStaticPaths;
+
+export const GET: APIRoute<{ card: OgCard; shape: CardShape }> = async ({ props }) => {
+  const png = await renderOgPng(props.card, props.shape);
   return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } });
 };

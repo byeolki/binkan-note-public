@@ -1,0 +1,102 @@
+---
+/*
+ * Copied pairs as a table: the answer sentence and the page sentence side by side (stacked on
+ * phones), words the other sentence does not share in grey, and the similarity as a bar. Neutral
+ * wording only: the two sentences are "almost the same". The AI name sits on each pair row, as
+ * measured; the rows are never ranked by service.
+ */
+import {
+  AUDIT_LABEL_TEXT_KO,
+  type CopiedPair,
+  type QuestionLabel,
+  type Surface,
+} from '@contracts/types.ts';
+import { pairAnchor, questionLabelPath, surfaceLabel } from './audit-data.ts';
+import { isWebUrl } from './copy.ts';
+import { diffParts } from './pair-diff.ts';
+import { PAIR_ANSWER_SIDE, PAIR_PAGE_SIDE } from './label-copy.ts';
+import { splitQualifier } from './label-view.ts';
+
+interface Props {
+  label: Pick<QuestionLabel, 'sources' | 'pairs' | 'questionSlug' | 'questionText'>;
+  pairs: readonly CopiedPair[];
+  surfaces: readonly Surface[];
+  /** Set where pairs stand alone (the landing): no numbers or ids, and the question is named. */
+  standalone?: boolean;
+}
+
+const { label, pairs, surfaces, standalone = false } = Astro.props;
+const number = (pair: CopiedPair): number =>
+  label.pairs.findIndex((item) => item.id === pair.id) + 1;
+const pageClass = (pair: CopiedPair): string => {
+  const source = label.sources.find((item) => item.url === pair.url);
+  return source === undefined ? '' : splitQualifier(AUDIT_LABEL_TEXT_KO[source.labelClass]).name;
+};
+const domainOf = (pair: CopiedPair): string =>
+  label.sources.find((item) => item.url === pair.url)?.domain ??
+  (URL.canParse(pair.url) ? new URL(pair.url).hostname : pair.url);
+---
+
+<table class:list={['pairs', { 'pairs--one': standalone }]}>
+  <thead>
+    <tr>
+      {!standalone && (
+        <th class="n" scope="col">
+          #
+        </th>
+      )}
+      <th scope="col">{PAIR_ANSWER_SIDE}</th>
+      <th scope="col">{PAIR_PAGE_SIDE}</th>
+      <th class="sim" scope="col">
+        유사도
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+    {pairs.map((pair) => (
+      <tr id={standalone ? undefined : pairAnchor(pair.id)} data-pair={pair.id}>
+        {!standalone && <td class="n">{number(pair)}</td>}
+        <td>
+          <span class="who">{PAIR_ANSWER_SIDE}</span>
+          <q class="pair__text">
+            {diffParts(pair.answerSentence, pair.pageSentence).map((part) =>
+              part.isShared ? part.text : <span class="diff">{part.text}</span>,
+            )}
+          </q>
+          <span class="from">
+            {surfaceLabel(surfaces, pair.surfaceId)}(GenRank.com 표기)
+            {standalone && (
+              <>
+                {' · '}
+                <a href={questionLabelPath(label.questionSlug)}>{label.questionText}</a>
+              </>
+            )}
+          </span>
+        </td>
+        <td>
+          <span class="who">{PAIR_PAGE_SIDE}</span>
+          <q class="pair__text">
+            {diffParts(pair.pageSentence, pair.answerSentence).map((part) =>
+              part.isShared ? part.text : <span class="diff">{part.text}</span>,
+            )}
+          </q>
+          <span class="from">
+            {isWebUrl(pair.url) ? (
+              <a href={pair.url} target="_blank" rel="nofollow noopener noreferrer">
+                {domainOf(pair)}
+                <span class="sr"> (새 탭)</span>
+              </a>
+            ) : (
+              domainOf(pair)
+            )}
+            {pageClass(pair) !== '' && ` · ${pageClass(pair)}`}
+          </span>
+        </td>
+        <td class="sim" data-similarity>
+          <span class="bar" style={`--v:${pair.jaccard.toFixed(2)}`} />
+          {pair.jaccard.toFixed(2)}
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>

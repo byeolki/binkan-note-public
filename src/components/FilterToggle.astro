@@ -1,45 +1,64 @@
 ---
 /*
- * The "협찬 빼고 보기" control. It states its effect before use. With JavaScript off the whole
- * block stays hidden, since its lines describe a button that cannot work, and one plain sentence
- * says so; the page already shows every sentence with its evidence marks. Not rendered at all when
- * it would hide nothing (plan review M1).
+ * The "협찬 빼고 보기" toolbar: the button, a one-line status that states the effect before use,
+ * and, on wide screens, jump links to each answer. Only this bar sticks; the explanation above it
+ * scrolls away. With JavaScript off the bar stays hidden, since it describes a button that cannot
+ * work, and one plain sentence says so; the page already shows every sentence with its marks. Not
+ * rendered at all when it would hide nothing (plan review M1).
  */
 import type { ToggleEffect } from '@contracts/types.ts';
 import {
   NO_SCRIPT_TOGGLE_LINE,
   NO_TOGGLE_LINE,
-  SELF_MARK,
   TOGGLE_LABEL,
   toggleEffectLine,
 } from './label-copy.ts';
 
 interface Props {
   effect: ToggleEffect;
+  /** Jump targets in page order: the answer record ids and their AI names. */
+  answers: readonly { id: string; name: string }[];
+  hasPairs: boolean;
+  hasCleanPages: boolean;
 }
 
-const { effect } = Astro.props;
+const { effect, answers, hasPairs, hasCleanPages } = Astro.props;
 const isUseful = effect.sentences + effect.answers + effect.pages > 0;
 ---
 
 {isUseful ? (
   <>
-    <div class="filter" data-filter-control hidden>
-      <p class="filter-effect" id="filter-effect">
-        {toggleEffectLine(effect)}
-      </p>
+    <div class="toolbar" data-filter-control hidden>
       <button
         type="button"
-        class="btn filter-button"
+        class="toggle"
         aria-pressed="false"
         aria-describedby="filter-effect"
+        aria-controls="answers"
         data-filter-toggle
       >
         {TOGGLE_LABEL}
       </button>
-      <p class="filter-note">
-        가린 문장은 지우지 않고 줄을 그어 이유와 함께 보여 줘요 ({SELF_MARK}).
+      <p class="toolbar__status" id="filter-effect">
+        <span aria-live="polite" data-filter-state data-on="켜짐">
+          꺼짐
+        </span>{' '}
+        · {toggleEffectLine(effect)}
       </p>
+      <nav class="toolbar__jump" aria-label="답변으로 바로 가기">
+        <span>답변</span>
+        {answers.map((answer, index) => (
+          <a href={`#${answer.id}`} aria-label={`답변 ${String(index + 1)}, ${answer.name}`}>
+            {index + 1}
+          </a>
+        ))}
+        {hasPairs && (
+          <a class="toolbar__pairs" href="#pairs">
+            거의 같은 문장
+          </a>
+        )}
+        {hasCleanPages && <a href="#sources">표시를 찾지 못한 페이지</a>}
+      </nav>
     </div>
     <noscript>
       <p class="filter-none" data-filter-noscript>
@@ -67,6 +86,11 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
     }
     for (const note of document.querySelectorAll<HTMLElement>('[data-folded-note]')) {
       note.hidden = !isOn;
+    }
+    const state = document.querySelector<HTMLElement>('[data-filter-state]');
+    if (state !== null) {
+      state.dataset['off'] ??= state.textContent.trim();
+      state.textContent = (isOn ? state.dataset['on'] : state.dataset['off']) ?? '';
     }
   }
 

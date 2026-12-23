@@ -13,6 +13,7 @@ import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
 import { QUESTION_INDEX_ANCHOR } from '../components/audit-data.ts';
 import {
   ABOUT_LINK,
+  FOOTER_NOTE,
   INDEX_LINK,
   LIMITS,
   LIMITS_TITLE,
@@ -21,15 +22,23 @@ import {
 import { ABOUT_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
 import { OG_HEIGHT, OG_WIDTH, type PageMeta } from '../og/page-meta.ts';
 
+/** One step of the breadcrumb under the header; the last one is the current page. */
+export interface Crumb {
+  href: string;
+  text: string;
+}
+
 interface Props {
   title: string;
+  /** Breadcrumb from the question list down to this page; omitted on the landing. */
+  crumbs?: readonly Crumb[];
   /** Set on pages with no address of their own (404): no canonical, and og:url points at the site root. */
   isUnaddressable?: boolean;
   /** The page's description and share card, from src/og/page-meta.ts. */
   meta: Pick<PageMeta, 'route' | 'description' | 'imagePath' | 'imageAlt'>;
 }
 
-const { title, meta, isUnaddressable = false } = Astro.props;
+const { title, meta, crumbs, isUnaddressable = false } = Astro.props;
 const INDEX_PATH = `/#${QUESTION_INDEX_ANCHOR}`;
 const { manifest } = getSite();
 const { provenance } = manifest;
@@ -47,6 +56,8 @@ const isOverdue =
 const FONT_DIR = '/fonts/pretendard-1.3.9';
 // Kept apart from the main bundle so the font CSS caches on its own with the font files.
 const FONT_STYLESHEET = `${FONT_DIR}/pretendard.css`;
+// The serif carries the wordmark, h1s and the breadcrumb home only, in the same unicode slices.
+const SERIF_STYLESHEET = '/fonts/noto-serif-kr-900/noto-serif-kr.css';
 // Subset 91 holds basic Latin and the digits, which every page renders in its first screen.
 const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset.91.woff2`;
 ---
@@ -59,6 +70,7 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={FONT_PRELOAD} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="stylesheet" href={FONT_STYLESHEET} />
+    <link rel="stylesheet" href={SERIF_STYLESHEET} />
     <meta name="description" content={meta.description} />
     {!isUnaddressable && <link rel="canonical" href={pageUrl} />}
     <meta property="og:type" content="website" />
@@ -83,104 +95,127 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
       본문으로 건너뛰기
     </a>
     {manifest.dataMode === 'sample' && (
-      <p class="banner banner-sample" data-testid="sample-banner">
-        {SAMPLE_BANNER}
+      <p class="banner" data-testid="sample-banner">
+        <span class="container">{SAMPLE_BANNER}</span>
       </p>
     )}
     {manifest.newerRunAtBuild !== null && (
-      <p class="banner banner-stale" data-testid="stale-banner" role="status">
-        {staleBanner(manifest.editionLabel)} <a href={STATUS_PATH}>{STATUS_LINK}</a>
+      <p class="banner" data-testid="stale-banner" role="status">
+        <span class="container">
+          {staleBanner(manifest.editionLabel)} <a href={STATUS_PATH}>{STATUS_LINK}</a>
+        </span>
       </p>
     )}
     {isOverdue && (
-      <p class="banner banner-stale" data-testid="overdue-banner" role="status">
-        {overdueBanner(manifest.editionLabel, editionAgeDays(manifest.latestWeek, madeAt))}{' '}
-        <a href={STATUS_PATH}>{STATUS_LINK}</a>
+      <p class="banner" data-testid="overdue-banner" role="status">
+        <span class="container">
+          {overdueBanner(manifest.editionLabel, editionAgeDays(manifest.latestWeek, madeAt))}{' '}
+          <a href={STATUS_PATH}>{STATUS_LINK}</a>
+        </span>
       </p>
     )}
     <header class="site-header">
-      <div class="wrap site-header-inner">
-        <a class="site-name" href="/">
+      <div class="container site-header__in">
+        <a class="wordmark" href="/">
           {SITE_NAME}
         </a>
-        <nav class="site-nav" aria-label="사이트 메뉴">
-          <a href={INDEX_PATH}>{INDEX_LINK}</a>
-          <a href={ABOUT_PATH}>{ABOUT_LINK}</a>
-        </nav>
-        <p class="edition-meta" data-testid="header-edition">
-          출처:{' '}
-          <a href={GENRANK_HOME} data-genrank-home>
-            GenRank.com
-          </a>
-          <span aria-hidden="true">·</span>
-          <span>{manifest.editionLabel}</span>
-        </p>
       </div>
     </header>
-    <main id="main" class="wrap">
+    {crumbs !== undefined && crumbs.length > 0 && (
+      <nav class="subnav" aria-label="현재 위치">
+        <div class="container subnav__in">
+          <ol class="crumbs">
+            <li>
+              <a class="crumbs__home" href={INDEX_PATH}>
+                {INDEX_LINK}
+              </a>
+            </li>
+            {crumbs.map((crumb, index) => (
+              <li>
+                <a
+                  href={crumb.href}
+                  aria-current={index === crumbs.length - 1 ? 'page' : undefined}
+                >
+                  {crumb.text}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </nav>
+    )}
+    <main id="main">
       <slot />
     </main>
-    <aside class="wrap limits" aria-labelledby="limits-title" data-testid="limits">
-      <h2 id="limits-title">{LIMITS_TITLE}</h2>
-      <ul>
+    <aside class="container limits" aria-labelledby="limits-title" data-testid="limits">
+      <h2 id="limits-title" class="limits__hed">
+        {LIMITS_TITLE}
+      </h2>
+      <ul class="limits__list">
         {LIMITS.map((line) => (
           <li>{line}</li>
         ))}
       </ul>
     </aside>
     <footer class="site-footer" data-testid="provenance">
-      <div class="wrap footer-row">
-        <p>
-          출처:{' '}
-          <a href={GENRANK_HOME} data-genrank-home>
-            GenRank.com
-          </a>
-          <span aria-hidden="true">·</span>
-          <span>{manifest.editionLabel}</span>
-        </p>
-        <dl class="provenance">
-          <div>
-            <dt>수집 시각</dt>
-            <dd data-testid="fetched-at">
-              <time datetime={provenance.fetchedAt}>{kstDateTime(provenance.fetchedAt)}</time>
-            </dd>
-          </div>
-          <div>
-            <dt>API 요청 수</dt>
-            <dd data-testid="request-count">{provenance.requestCount}회</dd>
-          </div>
-          <div>
-            <dt>실행 ID</dt>
-            <dd data-testid="run-id">{provenance.runId}</dd>
-          </div>
-        </dl>
-        <details class="footer-routes">
-          <summary>
-            사용한 API 경로
-            <svg class="glyph" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
-              <path
-                d="M4 6.5l4 4 4-4"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </summary>
-          <ul class="routes">
-            {provenance.routes.map((route) => (
+      <div class="container grid site-footer__grid">
+        <div class="site-footer__col">
+          <h2>{SITE_NAME}</h2>
+          <nav aria-label="바닥글 메뉴">
+            <ul>
               <li>
-                <code>{route.route}</code> {route.count}회
+                <a href={INDEX_PATH}>{INDEX_LINK}</a>
               </li>
-            ))}
-          </ul>
-        </details>
-        <nav class="footer-nav" aria-label="바닥글 메뉴">
-          <a href={INDEX_PATH}>{INDEX_LINK}</a>
-          <a href={ABOUT_PATH}>{ABOUT_LINK}</a>
-          <a href={STATUS_PATH}>{STATUS_TITLE}</a>
-        </nav>
+              <li>
+                <a href={ABOUT_PATH}>{ABOUT_LINK}</a>
+              </li>
+              <li>
+                <a href={STATUS_PATH}>{STATUS_TITLE}</a>
+              </li>
+              <li>
+                <a href={GENRANK_HOME} data-genrank-home>
+                  GenRank.com
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+        <div class="site-footer__end">
+          <p>{FOOTER_NOTE}</p>
+          {/* The submission check reads the edition from the element marked header-edition. */}
+          <p class="site-footer__source" data-testid="footer-source">
+            <span data-testid="header-edition">
+              <span class="nowrap">출처: GenRank.com</span> ·{' '}
+              <span class="nowrap">{manifest.editionLabel}</span>
+            </span>
+          </p>
+          <dl class="site-footer__run">
+            <div>
+              <dt>수집 시각</dt>
+              <dd data-testid="fetched-at">
+                <time datetime={provenance.fetchedAt}>{kstDateTime(provenance.fetchedAt)}</time>
+              </dd>
+            </div>
+            <div>
+              <dt>API 요청 수</dt>
+              <dd data-testid="request-count">{provenance.requestCount}회</dd>
+            </div>
+            <div>
+              <dt>실행 ID</dt>
+              <dd data-testid="run-id">{provenance.runId}</dd>
+            </div>
+          </dl>
+          <details class="site-footer__routes">
+            <summary>사용한 API 경로</summary>
+            <ul>
+              {provenance.routes.map((route) => (
+                <li>
+                  <code>{route.route}</code> {route.count}회
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
       </div>
     </footer>
   </body>

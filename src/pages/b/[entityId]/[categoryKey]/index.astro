@@ -2,9 +2,8 @@
 import type { GetStaticPaths } from 'astro';
 import type { Worklist } from '@contracts/types.ts';
 import AuditSourceLine from '../../../../components/AuditSourceLine.astro';
-import GenrankLink from '../../../../components/GenrankLink.astro';
-import GenrankOut from '../../../../components/GenrankOut.astro';
 import {
+  brandPath,
   categoryPath,
   getAudit,
   questionLabelPath,
@@ -12,7 +11,8 @@ import {
   surfaceLabel,
 } from '../../../../components/audit-data.ts';
 import { editionLabelFor } from '../../../../components/copy.ts';
-import { SITE_NAME, brandPageTitle, questionRowCounts } from '../../../../components/label-copy.ts';
+import { brandPageTitle } from '../../../../components/label-copy.ts';
+import { questionCount, shareOf } from '../../../../components/landing-view.ts';
 import { getSite } from '../../../../components/site-data.ts';
 import Base from '../../../../layouts/Base.astro';
 import { brandMeta } from '../../../../og/page-meta.ts';
@@ -40,74 +40,123 @@ const hasCategoryLabel = audit?.categories.some(
 <Base
   title={`${brandPageTitle(worklist.brand.name)} · ${worklist.category.nameKo}`}
   meta={brandMeta(worklist, audit)}
+  crumbs={[
+    ...(hasCategoryLabel === true
+      ? [{ href: categoryPath(worklist.category.key), text: worklist.category.nameKo }]
+      : []),
+    { href: brandPath(worklist), text: worklist.brand.name },
+  ]}
 >
-  <header class="page-head">
-    <p class="q-kicker">
-      {hasCategoryLabel === true ? (
-        <a href={categoryPath(worklist.category.key)}>{worklist.category.nameKo}</a>
-      ) : (
-        <span>{worklist.category.nameKo}</span>
-      )}
-      <span>{SITE_NAME}</span>
-      <span>{editionLabelFor(week)}</span>
-    </p>
-    <h1 class="question-title">{brandPageTitle(worklist.brand.name)}</h1>
-    <p class="sub-headline">
-      {worklist.category.nameKo} 질문 가운데 AI 답변에 {worklist.brand.name}의 이름이 나온 질문
-      {rows.length}개예요. 질문마다 그 답변들이 인용한 페이지의 협찬 성분표를 붙였어요. 이름이 나온
-      순서나 횟수는 품질을 뜻하지 않아요.
-    </p>
-    <p class="q-genrank">
-      <GenrankLink
-        href={worklist.brand.genrankUrl}
-        label={`${worklist.brand.name}의 GenRank.com 페이지`}
-      >
-        GenRank.com에서 {worklist.brand.name} 보기
-      </GenrankLink>
-    </p>
-  </header>
+  <div class="page">
+    <div class="container">
+      <div class="q-head q-head--wide">
+        <h1 class="masthead__hed">{brandPageTitle(worklist.brand.name)}</h1>
+        <p class="masthead__sub">
+          {worklist.category.nameKo}
+          <span class="masthead__sep"> · </span>
+          <span class="nowrap masthead__date">{editionLabelFor(week)}</span>
+        </p>
+        <p class="lede">
+          {worklist.category.nameKo} 질문 가운데 AI 답변에 {worklist.brand.name}의 이름이 나온 질문
+          {rows.length}개예요. 질문마다 그 답변들이 인용한 페이지의 협찬 성분표를 붙였어요. 이름이
+          나온 순서나 횟수는 품질을 뜻하지 않아요.
+        </p>
+        <p class="q-links">
+          <a
+            class="q-links__gr"
+            href={worklist.brand.genrankUrl}
+            target="_blank"
+            rel="noopener"
+            data-genrank-link
+          >
+            GenRank.com 브랜드 페이지<span class="sr"> ({worklist.brand.name}, 새 탭)</span>
+          </a>
+        </p>
+      </div>
 
-  <section class="block" aria-labelledby="brand-questions" data-block="brand-questions">
-    <h2 id="brand-questions" class="sr-only">
-      질문 목록
-    </h2>
-    {rows.length === 0 ? (
-      <p class="card">이번 에디션에는 이름이 나온 질문이 없어요.</p>
-    ) : (
-      <ul class="q-rows">
-        {rows.map((row) => (
-          <li class="q-row" data-question-row={row.slug}>
-            {row.label === undefined ? (
-              <div class="q-row-link q-row-plain">
-                <span class="q-row-text">{row.text}</span>
-                <span class="q-row-counts">
-                  이름이 나온 답변:{' '}
-                  {row.surfaces.map((id) => surfaceLabel(site.surfaces, id)).join(', ')} · 이번
-                  에디션 성분표 없음
-                </span>
-                <GenrankOut href={row.genrankUrl} label={row.text} />
-              </div>
-            ) : (
-              <a class="q-row-link" href={questionLabelPath(row.slug)}>
-                <span class="q-row-text">{row.text}</span>
-                <span class="q-row-counts">
-                  이름이 나온 답변:{' '}
-                  {row.surfaces.map((id) => surfaceLabel(site.surfaces, id)).join(', ')}
-                </span>
-                <span class="q-row-counts">
-                  {questionRowCounts({
-                    pagesCited: row.label.pagesCited,
-                    disclosed:
-                      row.label.rows.find((item) => item.labelClass === 'disclosed')?.pages ?? 0,
-                    pairs: row.label.copiedPairs,
-                  })}
-                </span>
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
-    )}
-    <AuditSourceLine week={week} href={worklist.brand.genrankUrl} />
-  </section>
+      <section class="record" aria-labelledby="brand-questions" data-block="brand-questions">
+        <h2 class="h2" id="brand-questions">
+          이름이 나온 질문 {rows.length}개
+        </h2>
+        {rows.length === 0 ? (
+          <p class="intro">이번 에디션에는 이름이 나온 질문이 없어요.</p>
+        ) : (
+          <div class="record__table">
+            <table class="small qindex qindex--brand">
+              <colgroup>
+                <col class="c-q" />
+                <col class="c-n" />
+                <col class="c-p" />
+                <col class="c-b" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">질문 · 이름이 나온 답변</th>
+                  <th scope="col" class="r">
+                    답변
+                  </th>
+                  <th scope="col" class="r">
+                    거의 같은 문장
+                  </th>
+                  <th scope="col" class="qindex__bh">
+                    <span class="qindex__long">표시 페이지를 인용한 답변의 비율</span>
+                    <span class="qindex__short" aria-hidden="true">
+                      비율
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const count = row.label === undefined ? undefined : questionCount(row.label);
+                  return (
+                    <tr data-question-row={row.slug}>
+                      <th scope="row">
+                        {row.label === undefined ? (
+                          <a
+                            class="qindex__out"
+                            href={row.genrankUrl}
+                            target="_blank"
+                            rel="noopener"
+                            data-genrank-link
+                          >
+                            {row.text}
+                            <span class="sr"> (GenRank.com, 새 탭)</span>
+                          </a>
+                        ) : (
+                          <a href={questionLabelPath(row.slug)}>{row.text}</a>
+                        )}
+                        <span class="qindex__who">
+                          {row.surfaces.map((id) => surfaceLabel(site.surfaces, id)).join(', ')}
+                          {row.label === undefined && ' · 이번 에디션 성분표 없음'}
+                        </span>
+                      </th>
+                      <td class="qindex__n r">
+                        {count === undefined ? '' : `${String(count.k)}/${String(count.n)}`}
+                      </td>
+                      <td class="qindex__p r">
+                        {row.label !== undefined && row.label.copiedPairs > 0 ? (
+                          `${String(row.label.copiedPairs)}쌍`
+                        ) : (
+                          <span class="sr">없음</span>
+                        )}
+                      </td>
+                      <td class="qindex__bar">
+                        {count !== undefined && (
+                          <span class="track">
+                            <span class="bar" style={`--v:${shareOf(count).toFixed(3)}`} />
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <AuditSourceLine week={week} href={worklist.brand.genrankUrl} />
+      </section>
+    </div>
+  </div>
 </Base>

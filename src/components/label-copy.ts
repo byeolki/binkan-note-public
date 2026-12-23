@@ -10,7 +10,14 @@ import { editionLabelFor, withObject } from './copy.ts';
 export const SITE_NAME = '협찬 성분표';
 export const HEADLINE =
   'AI 추천을 따르기 전에, 그 답변이 인용한 페이지에 협찬·제휴 표시가 있는지 질문마다 매주 보여 주는 협찬 성분표';
+/** The landing's lede: what a buyer gets and when (plan review S4). */
+export const HEADLINE_LEDE =
+  '협찬 성분표는 AI 추천을 따르기 전에, 그 답변이 인용한 페이지에 협찬·제휴 표시가 있는지 질문마다 매주 보여 줘요. 추천된 브랜드 쪽 페이지, 제휴 링크, 오래된 글, 열리지 않는 페이지, 답변 문장과 거의 같은 문장도 함께 적어요.';
 export const DERIVED_SOURCE = '자체 계산 · 출처: GenRank.com 답변과 인용 페이지';
+// A no-break space keeps "자체 계산" on one line when a source line wraps.
+export const AUDIT_DERIVED_NOTE = '수치는 자체\u00a0계산';
+export const ANSWER_SOURCE_NOTE = '답변은 GenRank.com 수집, 밑줄과 줄긋기는 자체\u00a0계산';
+export const PAIR_SOURCE_NOTE = '답변은 GenRank.com 수집, 비교는 자체\u00a0계산';
 export const TOGGLE_LABEL = '협찬 빼고 보기';
 export const SELF_MARK = '자체 표시';
 export const MINIMUM = '최소';
@@ -34,6 +41,8 @@ export const ANSWERS_TITLE = 'AI 답변';
 export const ANSWERS_ORDER_NOTE =
   '근거 표시가 많은 답변부터 놓았어요. 순서는 답변의 좋고 나쁨과 관계없어요.';
 
+export const FOOTER_NOTE =
+  'AI 답변과 인용 목록은 GenRank.com에서 받았고, 페이지 판정과 모든 비율은 자체 계산이에요. 협찬·제휴 표시는 페이지에 적힌 문구를 그대로 옮긴 것이고, 그 페이지나 답변의 품질에 대한 판단이 아니에요.';
 export const LIMITS_TITLE = '이 성분표가 알려 주지 못하는 것';
 export const LIMITS = [
   '이미지로 넣은 협찬·제휴 표시는 읽지 않아서, 표시가 있는 페이지 수는 최소입니다.',

@@ -1,24 +1,33 @@
 ---
-import type { QuestionLabel } from '@contracts/types.ts';
+import { AUDIT_LABEL_TEXT_KO, type QuestionLabel } from '@contracts/types.ts';
 import AnswerBlock from '../../components/AnswerBlock.astro';
 import AuditSourceLine from '../../components/AuditSourceLine.astro';
 import FilterToggle from '../../components/FilterToggle.astro';
-import GenrankLink from '../../components/GenrankLink.astro';
 import LabelTable from '../../components/LabelTable.astro';
-import PairItem from '../../components/PairItem.astro';
+import PairsTable from '../../components/PairsTable.astro';
 import ReAsk from '../../components/ReAsk.astro';
 import SourceList from '../../components/SourceList.astro';
-import { answersByEvidence, categoryPath, getAudit } from '../../components/audit-data.ts';
+import {
+  answersByEvidence,
+  categoryPath,
+  getAudit,
+  questionLabelPath,
+  sourceGroups,
+  surfaceLabel,
+} from '../../components/audit-data.ts';
 import { editionLabelFor } from '../../components/copy.ts';
 import {
   ANSWERS_ORDER_NOTE,
-  ANSWERS_TITLE,
+  PAIR_SOURCE_NOTE,
   PAIR_TITLE,
-  SITE_NAME,
+  koreanDate,
+  shortDate,
 } from '../../components/label-copy.ts';
+import { questionCount } from '../../components/landing-view.ts';
+import { splitQualifier, unreadPages } from '../../components/label-view.ts';
 import { getSite } from '../../components/site-data.ts';
 import Base from '../../layouts/Base.astro';
-import { questionLabelMeta } from '../../og/page-meta.ts';
+import { ogImagePath, ogSquarePath, questionLabelMeta } from '../../og/page-meta.ts';
 
 export function getStaticPaths() {
   return (getAudit()?.questions ?? []).map((label) => ({
@@ -35,84 +44,218 @@ const { label } = Astro.props;
 const site = getSite();
 const category = getAudit()?.categories.find((item) => item.categoryKey === label.categoryKey);
 const answers = answersByEvidence(label);
+const count = questionCount(label);
+const unread = unreadPages(label.rows);
+const citations = label.answers.reduce((sum, answer) => sum + answer.citedUrls.length, 0);
+const groups = sourceGroups(label);
+const hasCleanPages = groups.noTextLabel.length + groups.bannerCandidates.length > 0;
+const route = questionLabelPath(label.questionSlug);
+const crumbs = [
+  ...(category === undefined
+    ? []
+    : [{ href: categoryPath(category.categoryKey), text: category.nameKo }]),
+  { href: route, text: label.questionText },
+];
+const previousRows =
+  label.previous === null
+    ? []
+    : label.rows.map((row) => ({
+        name: splitQualifier(AUDIT_LABEL_TEXT_KO[row.labelClass]).name,
+        now: row.pages,
+        before: label.previous?.rows.find((item) => item.labelClass === row.labelClass)?.pages ?? 0,
+      }));
 ---
 
-<Base title={label.questionText} meta={questionLabelMeta(label, category)}>
-  <div data-filter-root>
-    <header class="page-head">
-      <p class="q-kicker">
-        {category !== undefined && (
-          <a href={categoryPath(category.categoryKey)}>{category.nameKo}</a>
-        )}
-        <span>{SITE_NAME}</span>
-        <span>{editionLabelFor(label.week)}</span>
-      </p>
-      <h1 class="question-title" data-testid="question-title">
-        {label.questionText}
-      </h1>
-      <p class="q-genrank">
-        <GenrankLink href={label.genrankUrl} label="이 질문의 GenRank.com 페이지">
-          GenRank.com에서 이 질문 보기
-        </GenrankLink>
-      </p>
-    </header>
-
-    <section class="block q-label" aria-label="이 질문의 협찬 성분표" data-block="label">
-      <LabelTable
-        id="q-label"
-        week={label.week}
-        pagesCited={label.pagesCited}
-        rows={label.rows}
-        stalePages={label.stalePages}
-        copiedPairs={label.copiedPairs}
-        previous={label.previous}
-        genrankUrl={label.genrankUrl}
-      />
-      <FilterToggle effect={label.toggleEffect} />
-    </section>
-
-    <section class="block" aria-labelledby="answers-title" data-block="answers">
-      <div class="block-head">
-        <h2 id="answers-title">
-          {ANSWERS_TITLE} {label.answers.length}개
-        </h2>
-        <p class="block-sub">{ANSWERS_ORDER_NOTE}</p>
+<Base title={label.questionText} meta={questionLabelMeta(label, category)} crumbs={crumbs}>
+  <div class="page" data-filter-root>
+    <div class="container">
+      <div class="grid q-top">
+        <div class="col-lead9 q-head" data-block="question">
+          <h1 class="masthead__hed" data-testid="question-title">
+            {label.questionText}
+          </h1>
+          <p class="masthead__sub">
+            {category !== undefined && (
+              <>
+                {category.nameKo} 질문<span class="masthead__sep"> · </span>
+              </>
+            )}
+            <span class="nowrap masthead__date">{koreanDate(label.week)} 주</span>
+          </p>
+          <p class="meta">
+            <span class="src__in">
+              <span>AI 답변 {label.answers.length}개</span>
+              <span>
+                인용 {citations}번, 페이지 {label.pagesCited}곳
+              </span>
+              <span>{editionLabelFor(label.week)}</span>
+            </span>
+          </p>
+          <ReAsk
+            questionText={label.questionText}
+            genrankUrl={label.genrankUrl}
+            answers={answers}
+            surfaces={site.surfaces}
+          />
+        </div>
+        <div class="col-label q-label" data-block="label">
+          <LabelTable
+            id="q-label"
+            week={label.week}
+            pagesCited={label.pagesCited}
+            rows={label.rows}
+            stalePages={label.stalePages}
+            copiedPairs={label.copiedPairs}
+            sources={label.sources}
+            totalNote={`AI 답변 ${String(label.answers.length)}개`}
+            unitHead="질문 하나당"
+            genrankUrl={label.genrankUrl}
+          />
+        </div>
+        <div class="col-lead9 q-notes">
+          <section class="summary" aria-labelledby="sum-hed">
+            <h2 class="summary__hed" id="sum-hed">
+              성분표에 없는 것
+            </h2>
+            <p class="summary__lead">
+              AI 답변 {count.n}개 중 <b>{count.k === 0 ? '0개' : `적어도 ${String(count.k)}개`}</b>
+              가 협찬·제휴 표시가 있는 페이지를 하나 이상 인용했어요.
+            </p>
+            {unread > 0 && (
+              <p class="summary__more">
+                인용 페이지 {label.pagesCited}곳 중 {unread}곳은 읽지 못했어요. 그 페이지에 표시가
+                있어도 세지 않았으니 성분표의 수는 최소값이에요.
+              </p>
+            )}
+            {label.previous !== null && (
+              <table class="small summary__prev">
+                <caption>
+                  지난 에디션({shortDate(label.previous.week)})과 견주기, 인용 페이지{' '}
+                  {label.previous.pagesCited}곳 → {label.pagesCited}곳
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">줄</th>
+                    <th scope="col" class="r">
+                      지난 에디션
+                    </th>
+                    <th scope="col" class="r">
+                      이번 에디션
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {previousRows.map((row) => (
+                    <tr>
+                      <th scope="row">{row.name}</th>
+                      <td class="r">{row.before}곳</td>
+                      <td class="r">{row.now}곳</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p class="summary__images">
+              성분표 이미지:{' '}
+              <a href={ogImagePath(route)} download>
+                가로형
+              </a>
+              ,{' '}
+              <a href={ogSquarePath(route)} download>
+                정사각형
+              </a>
+            </p>
+            <AuditSourceLine week={label.week} href={label.genrankUrl} />
+          </section>
+          <section class="howto" aria-labelledby="howto-hed">
+            <h2 class="summary__hed" id="howto-hed">
+              읽는 법
+            </h2>
+            <dl class="howto__list">
+              <div>
+                <dt>
+                  <span class="bin" aria-hidden="true">
+                    빈
+                  </span>
+                  <span class="sr">빈칸 표시</span>
+                </dt>
+                <dd>
+                  읽지 못한 페이지예요. 인용 페이지 목록에서 빼지 않고 빈칸으로 두며, 표시가 있는지
+                  세지 않아요.
+                </dd>
+              </div>
+              {label.pairs.length > 0 && (
+                <div>
+                  <dt>
+                    <span class="pm">밑줄</span> <span class="pm__ref">≈1</span>
+                  </dt>
+                  <dd>
+                    인용 페이지 문장과 거의 같은 답변 문장이에요. 번호는 아래 표의 쌍 번호예요.
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>협찬 빼고 보기</dt>
+                <dd>
+                  켜면 협찬·제휴 표시가 있는 페이지의 문장과 거의 같은 답변 문장에 줄을 긋고, 인용한
+                  페이지가 모두 표시가 있는 답변에도 줄을 그어요. 인용 페이지 목록에서는 표시가 있는
+                  페이지를 접어요. 줄을 그어도 글은 지우지 않아요.
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
       </div>
-      <div class="answers">
-        {answers.map((answer) => (
-          <AnswerBlock label={label} answer={answer} surfaces={site.surfaces} />
-        ))}
-      </div>
-    </section>
 
-    {label.pairs.length > 0 && (
-      <section class="block" aria-labelledby="pairs-title" data-block="pairs">
-        <div class="block-head">
-          <h2 id="pairs-title">
+      {label.pairs.length > 0 && (
+        <section class="record" id="pairs" aria-labelledby="pairs-hed" data-block="pairs">
+          <h2 class="h2" id="pairs-hed">
             {PAIR_TITLE} {label.pairs.length}쌍
           </h2>
-          <p class="block-sub">
-            한 줄마다 답변한 AI 서비스를 적었어요. 서비스끼리 견주는 숫자가 아니에요.
+          <p class="intro">
+            답변 문장과 그 답변이 인용한 페이지의 문장을 글자 3개 단위로 비교해, 겹치는 비율이 0.5
+            이상인 쌍이에요. 1이면 두 문장이 글자까지 같아요. 줄마다 답변한 AI 서비스를 적었고,
+            서비스끼리 견주는 숫자가 아니에요.
           </p>
-        </div>
-        <ul class="pairs">
-          {label.pairs.map((pair) => (
-            <li>
-              <PairItem label={label} pair={pair} surfaces={site.surfaces} />
-            </li>
+          <PairsTable label={label} pairs={label.pairs} surfaces={site.surfaces} />
+          <p class="pairs-key">
+            <span class="diff">회색 글자</span>는 다른 문장에 없는 낱말이에요. 검은 글자는 두 문장에
+            함께 있어요.
+          </p>
+          <AuditSourceLine week={label.week} href={label.genrankUrl} note={PAIR_SOURCE_NOTE} />
+        </section>
+      )}
+
+      <section class="record" aria-labelledby="answers-hed" data-block="answers">
+        <h2 class="h2" id="answers-hed">
+          AI 답변 {label.answers.length}개
+        </h2>
+        <p class="intro">
+          GenRank.com이 받은 답변 원문을 문장으로 나눠 옮겼어요. {ANSWERS_ORDER_NOTE} AI 이름은
+          GenRank.com 표기예요.
+        </p>
+        <FilterToggle
+          effect={label.toggleEffect}
+          answers={answers.map((answer, index) => ({
+            id: `answer-${String(index + 1)}`,
+            name: surfaceLabel(site.surfaces, answer.surfaceId),
+          }))}
+          hasPairs={label.pairs.length > 0}
+          hasCleanPages={hasCleanPages}
+        />
+        <div id="answers">
+          {answers.map((answer, index) => (
+            <AnswerBlock
+              label={label}
+              answer={answer}
+              surfaces={site.surfaces}
+              position={index + 1}
+            />
           ))}
-        </ul>
-        <AuditSourceLine week={label.week} href={label.genrankUrl} />
+        </div>
       </section>
-    )}
 
-    <SourceList label={label} surfaces={site.surfaces} />
-
-    <ReAsk
-      questionText={label.questionText}
-      genrankUrl={label.genrankUrl}
-      answers={answers}
-      surfaces={site.surfaces}
-    />
+      <SourceList label={label} surfaces={site.surfaces} />
+    </div>
   </div>
 </Base>

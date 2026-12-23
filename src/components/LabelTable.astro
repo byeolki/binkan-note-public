@@ -1,25 +1,14 @@
 ---
 /*
- * The ingredient label: one row per page class, first match wins, with this edition's counts and,
- * when it exists, the previous edition's. A real table so the counts read as columns.
+ * The ingredient label, drawn on the proportions of the Korean 영양정보 form: black band with the
+ * title and totals, a two-line column head, one row per page class (first match wins) with its
+ * count and share of the pages cited, the stale and pairs lines, and a footnote. A real table so
+ * the counts read as rows; the share column alone uses tabular figures.
  */
-import {
-  AUDIT_LABEL_TEXT_KO,
-  type LabelCounts,
-  type LabelRow,
-  type WeekStart,
-} from '@contracts/types.ts';
+import type { AuditSource, LabelRow, WeekStart } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
-import {
-  IMAGE_LIMIT,
-  PREVIOUS_COLUMN,
-  SITE_NAME,
-  THIS_COLUMN,
-  pagesCitedLine,
-  pairsCount,
-  shortDate,
-  staleLine,
-} from './label-copy.ts';
+import { IMAGE_LIMIT, SITE_NAME } from './label-copy.ts';
+import { FACTS_NOTE_REST, factsLines, factsNoteLead } from './label-view.ts';
 
 interface Props {
   id: string;
@@ -28,67 +17,87 @@ interface Props {
   rows: readonly LabelRow[];
   copiedPairs: number;
   stalePages?: number;
-  previous?: LabelCounts | null;
+  sources?: readonly AuditSource[];
+  /** Small line of the band above the page total, e.g. "AI 답변 6개". */
+  totalNote: string;
+  /** Left column head, e.g. "질문 하나당". */
+  unitHead: string;
   genrankUrl?: string;
 }
 
-const { id, week, pagesCited, rows, copiedPairs, stalePages, previous, genrankUrl } = Astro.props;
-const previousPages = (labelClass: LabelRow['labelClass']): number | undefined =>
-  previous?.rows.find((row) => row.labelClass === labelClass)?.pages;
+const {
+  id,
+  week,
+  pagesCited,
+  rows,
+  copiedPairs,
+  stalePages,
+  sources,
+  totalNote,
+  unitHead,
+  genrankUrl,
+} = Astro.props;
+const lines = factsLines({ week, pagesCited, rows, copiedPairs, stalePages, sources });
 ---
 
-<figure class="ing-label" data-label>
-  <table class="label-table">
-    <caption id={`${id}-caption`}>
-      <span class="label-name">{SITE_NAME}</span>
-      <span class="label-total">{pagesCitedLine(pagesCited)}</span>
-    </caption>
-    <thead>
-      <tr>
-        <th scope="col">인용 페이지에서 찾은 것</th>
-        <th scope="col" class="num">
-          {THIS_COLUMN}
-        </th>
-        {previous != null && (
-          <th scope="col" class="num">
-            {PREVIOUS_COLUMN}
-            <span class="label-week">({shortDate(previous.week)})</span>
+<figure class="facts-wrap" data-label aria-labelledby={`${id}-title`}>
+  <div class="facts">
+    <table class="facts__table">
+      <caption>
+        <span class="facts__band">
+          <span class="facts__title" id={`${id}-title`}>
+            {SITE_NAME}
+          </span>
+          <span class="facts__total">
+            <small>{totalNote}</small>
+            <strong>인용 페이지 {pagesCited}곳</strong>
+          </span>
+        </span>
+      </caption>
+      <thead>
+        <tr class="facts__head">
+          <th scope="colgroup" colspan="2">
+            <span class="facts__head-row">
+              <span>{unitHead}</span>
+              <span class="facts__head-share">
+                인용 페이지 {pagesCited}곳에
+                <br />
+                대한 비율
+              </span>
+            </span>
           </th>
-        )}
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map((row) => (
-        <tr data-label-row={row.labelClass}>
-          <th scope="row">{AUDIT_LABEL_TEXT_KO[row.labelClass]}</th>
-          <td class="num">{row.pages}</td>
-          {previous != null && <td class="num">{previousPages(row.labelClass) ?? 0}</td>}
         </tr>
-      ))}
-    </tbody>
-    <tfoot>
-      {stalePages !== undefined && (
-        <tr data-label-extra="stale">
-          <th scope="row">{staleLine(week)}</th>
-          <td class="num">{stalePages}</td>
-          {previous != null && (
-            <td class="num" aria-label="기록 없음">
-              -
-            </td>
-          )}
-        </tr>
-      )}
-      <tr data-label-extra="pairs">
-        <th scope="row">답변 문장과 거의 같은 문장</th>
-        <td class="num">{pairsCount(copiedPairs)}</td>
-        {previous != null && (
-          <td class="num" aria-label="기록 없음">
-            -
-          </td>
-        )}
-      </tr>
-    </tfoot>
-  </table>
-  <figcaption class="label-foot">{IMAGE_LIMIT}</figcaption>
-  <AuditSourceLine week={week} href={genrankUrl} />
+      </thead>
+      <tbody>
+        {lines.map((line) => (
+          <tr
+            class:list={[
+              'facts__row',
+              { 'facts__row--zero': line.isZero, 'facts__row--sub': line.isSub },
+            ]}
+            data-label-row={line.key}
+          >
+            <th scope="row" class="facts__name" colspan={line.percent === null ? 2 : undefined}>
+              {line.name} <span class="facts__count">{line.count}</span>
+              {line.qualifier !== null && <small class="facts__q">{line.qualifier}</small>}
+            </th>
+            {line.percent !== null && (
+              <td class="facts__pct">
+                {line.percent}
+                <small>%</small>
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="facts__note">
+      <b>{factsNoteLead(pagesCited)}</b>
+      {IMAGE_LIMIT}
+      {FACTS_NOTE_REST}
+    </p>
+  </div>
+  <figcaption>
+    <AuditSourceLine week={week} href={genrankUrl} />
+  </figcaption>
 </figure>

@@ -1,30 +1,68 @@
 /*
- * Draws one share card (1200x630 PNG) at build time: satori lays the card out as SVG with the
- * Pretendard WOFF files beside this module (satori cannot read WOFF2), and resvg rasterises it.
- * Nothing here ships to the browser.
+ * Draws one share card at build time: satori lays the card out as SVG with the WOFF files beside
+ * this module (satori cannot read WOFF2), and resvg rasterises it. Nothing here ships to the
+ * browser. The card follows the site: a serif wordmark and source line over a rule, the page's
+ * findings in large bold type with rules between them, and the ingredient label beside them on
+ * question and category cards. Wide cards are 1200x630; question pages also get a square one.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import satori from 'satori';
-import { OG_HEIGHT, OG_WIDTH, type OgCard, type OgLabelRow } from './page-meta.ts';
+import { IMAGE_LIMIT } from '../components/label-copy.ts';
+import { OG_HEIGHT, OG_SQUARE, OG_WIDTH, type OgCard, type OgFacts } from './page-meta.ts';
 
-// The site's own palette (src/styles/global.css): paper, sheet, ink, body and the accent pair.
-const PAPER = '#f2f4f6';
-const SHEET = '#ffffff';
-const INK = '#191f28';
-const BODY = '#4e5968';
-const ACCENT_INK = '#1558c0';
-const ACCENT_SOFT = '#e8f1fe';
-const FONT_FAMILY = 'Pretendard';
+export type CardShape = 'wide' | 'square';
+
+// The site's tokens (src/styles/global.css).
+const PAGE = '#f9fafa';
+const INK = '#1b1b1b';
+const BODY = '#303030';
+const CELL = '#5e5e5e';
+const META = '#707070';
+const RULE = '#c6c6c6';
+const SANS = 'Pretendard';
+const SERIF = 'Noto Serif KR';
 // Read from the project root, as site-data.ts reads config/: the build bundles this module elsewhere.
 const FONT_DIR = 'src/og/fonts';
 const SITE_NAME = '협찬 성분표';
-const DERIVED_LABEL = '수치는 자체 계산';
-const TITLE_MAX_CHARS = 64;
-const FACT_MAX_CHARS = 90;
+const DERIVED_LABEL = '수치는 자체\u00a0계산';
+const TITLE_MAX_CHARS = 48;
+const LEAD_MAX_CHARS = 80;
 
-type Weight = 400 | 700;
+interface Layout {
+  width: number;
+  height: number;
+  /** Label width; the form's portrait shape at the card's height. */
+  labelWidth: number;
+  titleSize: number;
+  leadSize: number;
+  rowSize: number;
+  rowPad: number;
+}
+
+const LAYOUTS: Readonly<Record<CardShape, Layout>> = {
+  wide: {
+    width: OG_WIDTH,
+    height: OG_HEIGHT,
+    labelWidth: 356,
+    titleSize: 27.65,
+    leadSize: 39.81,
+    rowSize: 16,
+    rowPad: 3,
+  },
+  square: {
+    width: OG_SQUARE,
+    height: OG_SQUARE,
+    labelWidth: 600,
+    titleSize: 33.18,
+    leadSize: 39.81,
+    rowSize: 26,
+    rowPad: 8,
+  },
+};
+
+type Weight = 400 | 700 | 900;
 
 interface Node {
   type: string;
@@ -35,10 +73,11 @@ let cachedFonts: { name: string; data: Buffer; weight: Weight; style: 'normal' }
 
 function fonts(): NonNullable<typeof cachedFonts> {
   cachedFonts ??= [
-    { weight: 400 as const, file: 'Pretendard-Regular.woff' },
-    { weight: 700 as const, file: 'Pretendard-Bold.woff' },
-  ].map(({ weight, file }) => ({
-    name: FONT_FAMILY,
+    { name: SANS, weight: 400 as const, file: 'Pretendard-Regular.woff' },
+    { name: SANS, weight: 700 as const, file: 'Pretendard-Bold.woff' },
+    { name: SERIF, weight: 900 as const, file: 'NotoSerifKR-Black.woff' },
+  ].map(({ name, weight, file }) => ({
+    name,
     data: readFileSync(join(FONT_DIR, file)),
     weight,
     style: 'normal' as const,
@@ -48,175 +87,197 @@ function fonts(): NonNullable<typeof cachedFonts> {
 
 const graphemeSegmenter = new Intl.Segmenter('ko', { granularity: 'grapheme' });
 
-function graphemes(text: string): string[] {
-  return Array.from(graphemeSegmenter.segment(text), (part) => part.segment);
-}
-
 function clip(text: string, max: number): string {
-  const parts = graphemes(text);
+  const parts = Array.from(graphemeSegmenter.segment(text), (part) => part.segment);
   return parts.length <= max ? text : `${parts.slice(0, max - 1).join('')}…`;
-}
-
-/** Shorter titles get larger type so a brand name fills the card and a long question still fits. */
-function titleSize(title: string): number {
-  const { length } = graphemes(title);
-  if (length <= 14) return 84;
-  if (length <= 28) return 64;
-  return 52;
 }
 
 function box(style: Record<string, string | number>, children: (Node | string)[] | string): Node {
   return { type: 'div', props: { style: { display: 'flex', ...style }, children } };
 }
 
-const LABEL_ROW_MAX_CHARS = 44;
-const RULE = '#e5e8eb';
-
-/** The ingredient label as rows of text and count, the share image of a question (Task 4). */
-function labelTable(rows: readonly OgLabelRow[]): Node {
+/** The ingredient label at `width`, with the site label's proportions (shares of the width). */
+function factsTree(facts: OgFacts, layout: Layout): Node {
+  const unit = layout.labelWidth / 100;
+  const pad = 2.6 * unit;
+  const rule = Math.max(0.5 * unit, 2);
+  const rows = facts.lines.map((line) =>
+    box(
+      {
+        justifyContent: 'space-between',
+        alignItems: 'flex-end',
+        gap: 8,
+        padding: `${String(layout.rowPad)}px ${String(pad)}px`,
+        paddingLeft: line.isSub ? 5 * unit : pad,
+        borderTop: line.isSub ? `1px solid ${RULE}` : `${String(rule)}px solid ${BODY}`,
+        fontSize: layout.rowSize,
+        lineHeight: 1.2,
+        color: INK,
+      },
+      [
+        box({ flexWrap: 'wrap', flex: 1, columnGap: 6 }, [
+          box({ fontWeight: line.isSub ? 400 : 700 }, line.name),
+          box({ fontWeight: 400, color: line.isZero ? META : BODY }, line.count),
+        ]),
+        line.percent === null
+          ? box({}, '')
+          : box({ fontWeight: 700, color: line.isZero ? META : INK }, `${String(line.percent)}%`),
+      ],
+    ),
+  );
   return box(
-    { flexDirection: 'column', borderTop: `3px solid ${INK}`, fontSize: 22, color: INK },
-    rows.map((row) =>
+    {
+      flexDirection: 'column',
+      width: layout.labelWidth,
+      border: `${String(2.2 * unit)}px solid #000`,
+      backgroundColor: '#fff',
+      fontFamily: SANS,
+    },
+    [
       box(
         {
           justifyContent: 'space-between',
-          gap: 24,
-          padding: '5px 0',
-          borderBottom: `1px solid ${RULE}`,
+          alignItems: 'center',
+          minHeight: 18 * unit,
+          padding: `${String(1.6 * unit)}px ${String(pad)}px`,
+          backgroundColor: '#000',
+          color: '#fff',
         },
         [
-          box({ fontWeight: 400 }, clip(row.text, LABEL_ROW_MAX_CHARS)),
-          box({ fontWeight: 700 }, row.value),
+          box({ fontSize: 9.6 * unit, fontWeight: 700, letterSpacing: '-0.02em' }, SITE_NAME),
+          box({ flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1.2 }, [
+            box({ fontSize: 3.4 * unit, fontWeight: 400 }, facts.totalNote),
+            box(
+              { fontSize: 4.6 * unit, fontWeight: 700 },
+              `인용 페이지 ${String(facts.pagesCited)}곳`,
+            ),
+          ]),
         ],
       ),
-    ),
+      box(
+        {
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: `${String(1.4 * unit)}px ${String(pad)}px`,
+          fontSize: 3.6 * unit,
+          fontWeight: 700,
+          lineHeight: 1.25,
+          color: INK,
+        },
+        [
+          box({}, facts.unitHead),
+          box({ flexDirection: 'column', alignItems: 'flex-end' }, [
+            box({}, `인용 페이지 ${String(facts.pagesCited)}곳에`),
+            box({}, '대한 비율'),
+          ]),
+        ],
+      ),
+      ...rows,
+      box(
+        {
+          flexDirection: 'column',
+          padding: `${String(1.4 * unit)}px ${String(pad)}px`,
+          borderTop: `${String(1.76 * unit)}px solid #000`,
+          fontSize: 3.2 * unit,
+          lineHeight: 1.4,
+          color: CELL,
+        },
+        [box({ fontWeight: 700, color: INK }, facts.noteLead), box({}, IMAGE_LIMIT)],
+      ),
+    ],
   );
 }
 
 /** The card as a satori element tree; exported for tests that check its text without drawing. */
-export function cardTree(card: OgCard): Node {
-  if (card.rows !== undefined) return labelCardTree(card, card.rows);
-  const title = clip(card.title, TITLE_MAX_CHARS);
+export function cardTree(card: OgCard, shape: CardShape = 'wide'): Node {
+  const layout = LAYOUTS[shape];
+  const source = `출처: GenRank.com · ${card.editionLabel}${card.isDerived ? ` · ${DERIVED_LABEL}` : ''}`;
+  const text = box({ flexDirection: 'column', flex: 1, minWidth: 0 }, [
+    box({ fontSize: 19.2, fontWeight: 400, color: META }, clip(card.kicker, 48)),
+    box(
+      {
+        marginTop: 6,
+        fontFamily: SERIF,
+        fontSize: layout.titleSize,
+        fontWeight: 900,
+        lineHeight: 1.2,
+        letterSpacing: '-0.02em',
+        color: INK,
+      },
+      clip(card.title, TITLE_MAX_CHARS),
+    ),
+    box(
+      { flexDirection: 'column', marginTop: 19.2, borderTop: `1px solid ${RULE}` },
+      card.leads.map((lead) =>
+        box(
+          {
+            padding: '11px 0 13px',
+            borderBottom: `1px solid ${RULE}`,
+            fontSize: layout.leadSize,
+            fontWeight: 700,
+            lineHeight: 1.2,
+            letterSpacing: '-0.02em',
+            color: INK,
+          },
+          clip(lead, LEAD_MAX_CHARS),
+        ),
+      ),
+    ),
+  ]);
   return box(
     {
-      width: OG_WIDTH,
-      height: OG_HEIGHT,
+      flexDirection: 'column',
+      width: layout.width,
+      height: layout.height,
       boxSizing: 'border-box',
-      padding: 40,
-      backgroundColor: PAPER,
-      fontFamily: FONT_FAMILY,
+      padding: '19.2px 41.47px 27.65px',
+      backgroundColor: PAGE,
+      fontFamily: SANS,
       // Korean breaks between words, as the site's own text does.
       wordBreak: 'keep-all',
     },
     [
       box(
         {
-          flex: 1,
-          flexDirection: 'column',
           justifyContent: 'space-between',
-          padding: '52px 60px',
-          borderRadius: 40,
-          backgroundColor: SHEET,
-          color: INK,
+          alignItems: 'flex-end',
+          gap: 19.2,
+          paddingBottom: 11,
+          borderBottom: `1px solid ${RULE}`,
         },
         [
-          box({ flexDirection: 'column', gap: 20 }, [
-            box({ alignItems: 'center', gap: 18, fontSize: 28 }, [
-              box({ color: ACCENT_INK, fontWeight: 700 }, SITE_NAME),
-              box({ color: BODY, fontWeight: 400 }, clip(card.kicker, 48)),
-            ]),
-            box(
-              {
-                fontSize: titleSize(title),
-                fontWeight: 700,
-                lineHeight: 1.25,
-                letterSpacing: '-0.02em',
-              },
-              title,
-            ),
-          ]),
           box(
             {
-              alignSelf: 'flex-start',
-              padding: '18px 26px',
-              borderRadius: 22,
-              backgroundColor: ACCENT_SOFT,
-              color: ACCENT_INK,
-              fontSize: 30,
-              fontWeight: 700,
-              lineHeight: 1.4,
+              fontFamily: SERIF,
+              fontSize: 23.04,
+              fontWeight: 900,
+              letterSpacing: '-0.02em',
+              color: INK,
             },
-            clip(card.fact, FACT_MAX_CHARS),
+            SITE_NAME,
           ),
-          box({ justifyContent: 'space-between', fontSize: 24, color: BODY }, [
-            box({ fontWeight: 700 }, `출처: GenRank.com · ${card.editionLabel}`),
-            card.isDerived ? box({ fontWeight: 400 }, DERIVED_LABEL) : box({}, ''),
-          ]),
+          box({ fontSize: shape === 'wide' ? 19.2 : 19.44, color: CELL }, source),
         ],
       ),
-    ],
-  );
-}
-
-const LABEL_TITLE_MAX_CHARS = 40;
-
-function labelCardTree(card: OgCard, rows: readonly OgLabelRow[]): Node {
-  return box(
-    {
-      width: OG_WIDTH,
-      height: OG_HEIGHT,
-      boxSizing: 'border-box',
-      padding: 40,
-      backgroundColor: PAPER,
-      fontFamily: FONT_FAMILY,
-      wordBreak: 'keep-all',
-    },
-    [
-      box(
-        {
-          flex: 1,
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          padding: '36px 52px',
-          borderRadius: 40,
-          backgroundColor: SHEET,
-          color: INK,
-        },
-        [
-          box({ flexDirection: 'column', gap: 10 }, [
-            box({ alignItems: 'center', gap: 18, fontSize: 24 }, [
-              box({ color: ACCENT_INK, fontWeight: 700 }, SITE_NAME),
-              box({ color: BODY, fontWeight: 400 }, clip(card.kicker, 48)),
-            ]),
-            box(
-              { fontSize: 40, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.02em' },
-              clip(card.title, LABEL_TITLE_MAX_CHARS),
-            ),
-            ...(card.pagesLine === undefined
-              ? []
-              : [box({ fontSize: 24, fontWeight: 700, color: BODY }, card.pagesLine)]),
-          ]),
-          labelTable(rows),
-          box({ justifyContent: 'space-between', fontSize: 20, color: BODY }, [
-            box({ fontWeight: 700 }, `출처: GenRank.com · ${card.editionLabel}`),
-            box({ fontWeight: 400 }, `${DERIVED_LABEL} · 이미지는 읽지 않아 최소`),
-          ]),
-        ],
-      ),
+      box({ flex: 1, alignItems: 'center', gap: 40, paddingTop: 19.2 }, [
+        text,
+        ...(card.facts === undefined ? [] : [factsTree(card.facts, layout)]),
+      ]),
     ],
   );
 }
 
 /** Renders the card to PNG bytes. */
-export async function renderOgPng(card: OgCard): Promise<Buffer> {
-  const svg = await satori(cardTree(card), {
-    width: OG_WIDTH,
-    height: OG_HEIGHT,
+export async function renderOgPng(card: OgCard, shape: CardShape = 'wide'): Promise<Buffer> {
+  const layout = LAYOUTS[shape];
+  const svg = await satori(cardTree(card, shape), {
+    width: layout.width,
+    height: layout.height,
     fonts: fonts(),
   });
   // satori has already turned the text into paths; scanning system fonts would cost ~150 ms a card.
   const resvg = new Resvg(svg, {
-    fitTo: { mode: 'width', value: OG_WIDTH },
+    fitTo: { mode: 'width', value: layout.width },
     font: { loadSystemFonts: false },
   });
   return resvg.render().asPng();

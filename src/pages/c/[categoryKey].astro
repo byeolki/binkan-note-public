@@ -1,18 +1,12 @@
 ---
 import type { CategoryAudit } from '@contracts/types.ts';
 import AuditSourceLine from '../../components/AuditSourceLine.astro';
-import GenrankLink from '../../components/GenrankLink.astro';
 import LabelTable from '../../components/LabelTable.astro';
-import QuestionRow from '../../components/QuestionRow.astro';
-import { genrankCategoryUrl, getAudit, questionsOf } from '../../components/audit-data.ts';
+import QuestionIndexTable from '../../components/QuestionIndexTable.astro';
+import { categoryPath, genrankCategoryUrl, getAudit } from '../../components/audit-data.ts';
 import { editionLabelFor } from '../../components/copy.ts';
-import {
-  IMAGE_LIMIT,
-  QUESTION_INDEX_TITLE,
-  SITE_NAME,
-  answersLine,
-  pageShareLine,
-} from '../../components/label-copy.ts';
+import { IMAGE_LIMIT, SITE_NAME, answersLine, pageShareLine } from '../../components/label-copy.ts';
+import { questionsByShare } from '../../components/landing-view.ts';
 import { getSite } from '../../components/site-data.ts';
 import Base from '../../layouts/Base.astro';
 import { categoryMeta } from '../../og/page-meta.ts';
@@ -31,68 +25,87 @@ interface Props {
 const { category } = Astro.props;
 const site = getSite();
 const audit = getAudit();
-const questions = audit === undefined ? [] : questionsOf(audit, category.categoryKey);
+const questions = audit === undefined ? [] : questionsByShare(audit, category.categoryKey);
 const genrankUrl = genrankCategoryUrl(site, category.categoryKey);
 ---
 
-<Base title={`${category.nameKo} ${SITE_NAME}`} meta={categoryMeta(category)}>
-  <header class="page-head">
-    <p class="q-kicker">
-      <span>{SITE_NAME}</span>
-      <span>{editionLabelFor(category.week)}</span>
-    </p>
-    <h1 class="question-title">
-      {category.nameKo} 질문 {category.questions}개의 협찬 성분표
-    </h1>
-    <p class="q-genrank">
-      <GenrankLink href={genrankUrl} label={`${category.nameKo} 카테고리의 GenRank.com 페이지`}>
-        GenRank.com에서 이 카테고리 보기
-      </GenrankLink>
-    </p>
-  </header>
-
-  <section class="block" aria-labelledby="category-facts" data-block="category-facts">
-    <h2 id="category-facts" class="sr-only">
-      이 카테고리의 숫자
-    </h2>
-    <dl class="audit-facts">
-      <div>
-        <dt>협찬·제휴 표시가 있는 페이지를 인용한 답변</dt>
-        <dd data-derived>{answersLine(category.answersCitingDisclosed)}</dd>
+<Base
+  title={`${category.nameKo} ${SITE_NAME}`}
+  meta={categoryMeta(category)}
+  crumbs={[{ href: categoryPath(category.categoryKey), text: category.nameKo }]}
+>
+  <div class="page">
+    <div class="container">
+      <div class="grid q-top">
+        <div class="col-lead9 q-head">
+          <h1 class="masthead__hed">
+            {category.nameKo} 질문 {category.questions}개의 협찬 성분표
+          </h1>
+          <p class="masthead__sub">
+            {category.purchase ? '구매 분야' : '분야'}
+            <span class="masthead__sep"> · </span>
+            <span class="nowrap masthead__date">{editionLabelFor(category.week)}</span>
+          </p>
+          <p class="q-links">
+            <a
+              class="q-links__gr"
+              href={genrankUrl}
+              target="_blank"
+              rel="noopener"
+              data-genrank-link
+            >
+              GenRank.com 분야 페이지<span class="sr"> ({category.nameKo}, 새 탭)</span>
+            </a>
+          </p>
+        </div>
+        <div class="col-label q-label" data-block="label">
+          <LabelTable
+            id="c-label"
+            week={category.week}
+            pagesCited={category.pagesCited}
+            rows={category.rows}
+            copiedPairs={category.copiedPairs}
+            totalNote={`질문 ${String(category.questions)}개`}
+            unitHead="분야 전체"
+            genrankUrl={genrankUrl}
+          />
+        </div>
+        <div class="col-lead9 q-notes">
+          <section class="summary" aria-labelledby="category-facts" data-block="category-facts">
+            <h2 class="summary__hed" id="category-facts">
+              이 분야의 숫자
+            </h2>
+            <p class="summary__lead" data-derived>
+              {answersLine(category.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를
+              인용했어요.
+            </p>
+            <ul class="summary__list">
+              <li data-derived>
+                읽은 블로그·커뮤니티 페이지 {pageShareLine(category.blogCommunityDisclosed)}에
+                협찬·제휴 표시가 있어요.
+              </li>
+              <li data-derived>
+                답변 문장과 거의 같은 인용 페이지 문장은 {category.copiedPairs}쌍이에요.
+              </li>
+            </ul>
+            <p class="summary__more">{IMAGE_LIMIT}</p>
+            <AuditSourceLine week={category.week} href={genrankUrl} />
+          </section>
+        </div>
       </div>
-      <div>
-        <dt>읽은 블로그·커뮤니티 페이지 가운데 협찬·제휴 표시가 있는 페이지</dt>
-        <dd data-derived>{pageShareLine(category.blogCommunityDisclosed)}</dd>
-      </div>
-      <div>
-        <dt>답변 문장과 거의 같은 인용 페이지 문장</dt>
-        <dd data-derived>{category.copiedPairs}쌍</dd>
-      </div>
-    </dl>
-    <p class="block-sub">{IMAGE_LIMIT}</p>
-    <AuditSourceLine week={category.week} href={genrankUrl} />
-  </section>
 
-  <section class="block" aria-label={`${category.nameKo} 협찬 성분표`} data-block="label">
-    <LabelTable
-      id="c-label"
-      week={category.week}
-      pagesCited={category.pagesCited}
-      rows={category.rows}
-      copiedPairs={category.copiedPairs}
-      genrankUrl={genrankUrl}
-    />
-  </section>
-
-  <section class="block" aria-labelledby="category-questions" data-block="questions">
-    <div class="block-head">
-      <h2 id="category-questions">{QUESTION_INDEX_TITLE}</h2>
+      <section class="record" aria-labelledby="category-questions" data-block="questions">
+        <h2 class="h2" id="category-questions">
+          질문 {questions.length}개
+        </h2>
+        <p class="intro">
+          ‘답변’은 인용이 있는 답변 가운데 협찬·제휴 표시가 있는 페이지를 인용한 답변의
+          수(최소)이고, ‘거의 같은 문장’은 쌍의 수예요. 그 비율이 높은 순이에요.
+        </p>
+        <div class="record__table">
+          <QuestionIndexTable questions={questions} week={category.week} genrankUrl={genrankUrl} />
+        </div>
+      </section>
     </div>
-    <ul class="q-rows">
-      {questions.map((label) => (
-        <QuestionRow label={label} />
-      ))}
-    </ul>
-    <AuditSourceLine week={category.week} href={genrankUrl} />
-  </section>
+  </div>
 </Base>

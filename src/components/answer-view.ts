@@ -1,0 +1,86 @@
+/*
+ * How one answer reads on its question page: the margin figure (pages with a visible disclosure
+ * among the pages it cited), the one-line ledger of its other findings, and its sentences grouped
+ * into paragraphs. Pure over the derived audit.
+ */
+import type { AnswerSentence, AnswerView, AuditSource, QuestionLabel } from '@contracts/types.ts';
+import { pageCount } from './label-view.ts';
+
+export type AnswerMargin =
+  | { kind: 'no_citations' }
+  /** Every cited page was unreachable or not checked: no figure, the blank mark instead. */
+  | { kind: 'all_unread'; cited: number }
+  | { kind: 'count'; cited: number; disclosed: number; unread: number; figure: string };
+
+function citedSources(label: QuestionLabel, answer: Pick<AnswerView, 'citedUrls'>): AuditSource[] {
+  const byUrl = new Map(label.sources.map((source) => [source.url, source]));
+  return answer.citedUrls.flatMap((url) => {
+    const source = byUrl.get(url);
+    return source === undefined ? [] : [source];
+  });
+}
+
+const isUnread = (source: AuditSource): boolean =>
+  source.labelClass === 'unreachable' || source.labelClass === 'not_checked';
+
+export function answerMargin(
+  label: QuestionLabel,
+  answer: Pick<AnswerView, 'citedUrls'>,
+): AnswerMargin {
+  const sources = citedSources(label, answer);
+  const cited = answer.citedUrls.length;
+  if (cited === 0) return { kind: 'no_citations' };
+  const unread = sources.filter(isUnread).length;
+  if (unread === cited) return { kind: 'all_unread', cited };
+  const disclosed = sources.filter((source) => source.labelClass === 'disclosed').length;
+  // A count unread pages could raise reads "최소"; a zero with every page read stays plain.
+  const figure = pageCount(disclosed, disclosed > 0 || unread > 0);
+  return { kind: 'count', cited, disclosed, unread, figure };
+}
+
+/** The answer's other findings, non-zero only, for its one-line ledger. */
+export function answerFindings(label: QuestionLabel, answer: AnswerView): string[] {
+  const sources = citedSources(label, answer);
+  const count = (predicate: (source: AuditSource) => boolean): number =>
+    sources.filter(predicate).length;
+  const pairs = answer.sentences.reduce((sum, sentence) => sum + sentence.pairIds.length, 0);
+  const items: [number, (n: number) => string][] = [
+    [count((s) => s.labelClass === 'affiliate_link_only'), (n) => `제휴 링크만 ${String(n)}곳`],
+    [count((s) => s.labelClass === 'brand_side'), (n) => `추천된 브랜드 쪽 ${String(n)}곳`],
+    [count((s) => s.stale), (n) => `오래된 글 ${String(n)}곳`],
+    [count(isUnread), (n) => `읽지 못함 ${String(n)}곳`],
+    [pairs, (n) => `거의 같은 문장 ${String(n)}쌍`],
+  ];
+  return items.filter(([n]) => n > 0).map(([n, text]) => text(n));
+}
+
+export interface SentenceBlock {
+  kind: 'heading' | 'paragraph';
+  /** Indexes into the answer's sentences. */
+  sentences: number[];
+}
+
+const SENTENCE_END = /[.!?。…)”"』」]$|[다요죠까네]$/u;
+const HEADING_MAX_CHARS = 40;
+
+/**
+ * Short lines without a sentence ending ("1. 예산별 대표 모델") are the answer's own headings; they
+ * start a new paragraph and stand on their own line. Everything else joins the running paragraph.
+ */
+export function sentenceBlocks(
+  sentences: readonly Pick<AnswerSentence, 'text'>[],
+): SentenceBlock[] {
+  const blocks: SentenceBlock[] = [];
+  sentences.forEach((sentence, index) => {
+    const text = sentence.text.trim();
+    const isHeading = text.length <= HEADING_MAX_CHARS && !SENTENCE_END.test(text);
+    if (isHeading) {
+      blocks.push({ kind: 'heading', sentences: [index] });
+      return;
+    }
+    const last = blocks.at(-1);
+    if (last?.kind === 'paragraph') last.sentences.push(index);
+    else blocks.push({ kind: 'paragraph', sentences: [index] });
+  });
+  return blocks;
+}

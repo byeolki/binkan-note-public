@@ -1,19 +1,20 @@
 ---
 /*
- * The cited pages of a question, grouped by label class. Pages without a text label come first
- * (Decision 6), banner-image candidates after them; the disclosed group is what the toggle folds.
+ * The pages of a question where no text label was found, as one table (Decision 6): read in
+ * Korean, no 협찬·제휴 line found. Banner-image candidates follow under their own line, since the
+ * rules cannot read an image. Never called clean: the heading and the note say what was not found.
  */
 import {
-  AUDIT_LABEL_TEXT_KO,
   BANNER_IMAGE_CANDIDATE_TEXT_KO,
   NO_TEXT_LABEL_GROUP_TEXT_KO,
+  type AuditSource,
   type QuestionLabel,
   type Surface,
 } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
-import SourceItem from './SourceItem.astro';
-import { sourceGroups } from './audit-data.ts';
-import { IMAGE_LIMIT, SOURCES_TITLE, foldedPagesLine } from './label-copy.ts';
+import { sourceGroups, surfaceLabel } from './audit-data.ts';
+import { isWebUrl, readableUrl } from './copy.ts';
+import { IMAGE_LIMIT, PAGE_TYPE_KO, koreanDate } from './label-copy.ts';
 
 interface Props {
   label: QuestionLabel;
@@ -22,77 +23,72 @@ interface Props {
 
 const { label, surfaces } = Astro.props;
 const groups = sourceGroups(label);
-const hasNoText = groups.noTextLabel.length + groups.bannerCandidates.length > 0;
+const total = groups.noTextLabel.length + groups.bannerCandidates.length;
+const sections: { title: string | null; sources: AuditSource[] }[] = [
+  { title: null, sources: groups.noTextLabel },
+  { title: BANNER_IMAGE_CANDIDATE_TEXT_KO, sources: groups.bannerCandidates },
+].filter((section) => section.sources.length > 0);
 ---
 
-<section class="block" aria-labelledby="sources-title" data-block="sources">
-  <div class="block-head">
-    <h2 id="sources-title">
-      {SOURCES_TITLE} {label.pagesCited}개
-    </h2>
-    <p class="block-sub">{IMAGE_LIMIT}</p>
-  </div>
-  {hasNoText && (
-    <section class="source-group" aria-labelledby="group-no-text" data-source-group="no_text_label">
-      <h3 id="group-no-text">
-        {NO_TEXT_LABEL_GROUP_TEXT_KO} {groups.noTextLabel.length + groups.bannerCandidates.length}개
-      </h3>
-      {groups.noTextLabel.length > 0 && (
-        <ul class="sources">
-          {groups.noTextLabel.map((source) => (
-            <SourceItem label={label} source={source} surfaces={surfaces} />
+<section class="record" id="sources" aria-labelledby="sources-title" data-block="sources">
+  <h2 class="h2" id="sources-title">
+    {NO_TEXT_LABEL_GROUP_TEXT_KO} {total}곳
+  </h2>
+  <p class="intro">
+    한국어 글을 읽었지만 글자로 된 협찬·제휴 문구를 찾지 못한 페이지예요. {IMAGE_LIMIT} 표시가
+    이미지로만 있으면 이 표에 들어가요. 표시가 없다는 뜻은 아니에요.
+  </p>
+  {total === 0 ? (
+    <p class="clean__none">이 질문에는 글자로 된 표시를 찾지 못한 페이지가 없어요.</p>
+  ) : (
+    <table class="small clean">
+      <thead>
+        <tr>
+          <th scope="col">페이지</th>
+          <th scope="col">주소</th>
+          <th scope="col" class="wide-only">
+            종류·발행일
+          </th>
+          <th scope="col" class="narrow-hide">
+            인용한 AI
+          </th>
+        </tr>
+      </thead>
+      {sections.map((section) => (
+        <tbody>
+          {section.title !== null && (
+            <tr class="clean__group">
+              <th scope="colgroup" colspan="4">
+                {section.title} {section.sources.length}곳
+              </th>
+            </tr>
+          )}
+          {section.sources.map((source) => (
+            <tr class="source" data-source={source.labelClass}>
+              <th scope="row">
+                {isWebUrl(source.url) ? (
+                  <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">
+                    {source.title ?? readableUrl(source.url)}
+                    <span class="sr"> (새 탭)</span>
+                  </a>
+                ) : (
+                  (source.title ?? readableUrl(source.url))
+                )}
+              </th>
+              <td class="host">{source.domain}</td>
+              <td class="wide-only">
+                {PAGE_TYPE_KO[source.pageType]}
+                {source.publishDate !== null && ` · ${koreanDate(source.publishDate)}`}
+                {source.stale && ' · 오래된 글'}
+              </td>
+              <td class="narrow-hide">
+                {source.citedBy.map((id) => surfaceLabel(surfaces, id)).join(', ')}
+              </td>
+            </tr>
           ))}
-        </ul>
-      )}
-      {groups.bannerCandidates.length > 0 && (
-        <>
-          <h4 class="source-subhead">{BANNER_IMAGE_CANDIDATE_TEXT_KO}</h4>
-          <ul class="sources">
-            {groups.bannerCandidates.map((source) => (
-              <SourceItem label={label} source={source} surfaces={surfaces} />
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
+        </tbody>
+      ))}
+    </table>
   )}
-  {groups.disclosed.length > 0 && (
-    <>
-      <p class="folded-note" data-folded-note hidden>
-        {foldedPagesLine(groups.disclosed.length)}
-      </p>
-      <section
-        class="source-group"
-        aria-labelledby="group-disclosed"
-        data-source-group="disclosed"
-        data-disclosed-group
-      >
-        <h3 id="group-disclosed">
-          {AUDIT_LABEL_TEXT_KO.disclosed} {groups.disclosed.length}개
-        </h3>
-        <ul class="sources">
-          {groups.disclosed.map((source) => (
-            <SourceItem label={label} source={source} surfaces={surfaces} />
-          ))}
-        </ul>
-      </section>
-    </>
-  )}
-  {groups.rest.map((group) => (
-    <section
-      class="source-group"
-      aria-labelledby={`group-${group.labelClass}`}
-      data-source-group={group.labelClass}
-    >
-      <h3 id={`group-${group.labelClass}`}>
-        {AUDIT_LABEL_TEXT_KO[group.labelClass]} {group.sources.length}개
-      </h3>
-      <ul class="sources">
-        {group.sources.map((source) => (
-          <SourceItem label={label} source={source} surfaces={surfaces} />
-        ))}
-      </ul>
-    </section>
-  ))}
   <AuditSourceLine week={label.week} href={label.genrankUrl} />
 </section>

@@ -27,9 +27,12 @@ const isDerived = values === 'derived';
   data-week={week}
   data-derived-note={isDerived ? '' : undefined}
 >
-  <span>
-    출처: {href === undefined ? 'GenRank.com' : <GenrankLink href={href}>GenRank.com</GenrankLink>}
+  <span class="src__in">
+    <span>
+      출처:{' '}
+      {href === undefined ? 'GenRank.com' : <GenrankLink href={href}>GenRank.com</GenrankLink>}
+    </span>
+    <span data-edition>{editionLabelFor(week)}</span>
+    <span>{isDerived ? SOURCE_DERIVED : GENRANK_VALUES}</span>
   </span>
-  <span data-edition>{editionLabelFor(week)}</span>
-  <span>{isDerived ? SOURCE_DERIVED : GENRANK_VALUES}</span>
 </p>
