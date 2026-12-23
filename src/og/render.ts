@@ -192,6 +192,9 @@ function labelCardTree(card: OgCard, rows: readonly OgLabelRow[]): Node {
               { fontSize: 40, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.02em' },
               clip(card.title, LABEL_TITLE_MAX_CHARS),
             ),
+            ...(card.pagesLine === undefined
+              ? []
+              : [box({ fontSize: 24, fontWeight: 700, color: BODY }, card.pagesLine)]),
           ]),
           labelTable(rows),
           box({ justifyContent: 'space-between', fontSize: 20, color: BODY }, [

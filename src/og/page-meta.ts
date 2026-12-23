@@ -27,6 +27,7 @@ import {
   brandPageTitle,
   pageShareLine,
   pairsCount,
+  pagesCitedLine,
   questionRowCounts,
 } from '../components/label-copy.ts';
 import { ABOUT_PATH, STATUS_PATH } from '../components/site-data.ts';
@@ -53,6 +54,8 @@ export interface OgCard {
   editionLabel: string;
   /** The ingredient label, drawn as a small table on question and category cards. */
   rows?: OgLabelRow[];
+  /** "인용 페이지 N개" under the title of a label card, so n is stated, not left to the row sum. */
+  pagesLine?: string;
 }
 
 export interface PageMeta {
@@ -149,6 +152,7 @@ export function questionLabelMeta(
       isDerived: true,
       editionLabel: editionLabelFor(label.week),
       rows: labelRows(label.rows, label.copiedPairs),
+      pagesLine: pagesCitedLine(label.pagesCited),
     },
   );
 }
@@ -165,6 +169,7 @@ export function categoryMeta(category: CategoryAudit): PageMeta {
       isDerived: true,
       editionLabel: editionLabelFor(category.week),
       rows: labelRows(category.rows, category.copiedPairs),
+      pagesLine: pagesCitedLine(category.pagesCited),
     },
   );
 }

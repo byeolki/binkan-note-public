@@ -106,9 +106,14 @@ export function nextEditionLine(week: WeekStart): string {
   return `다음 에디션: ${koreanDate(week)} 주`;
 }
 
-/** Share of category pages with a disclosure, always with n and "최소" (Amendment 5). */
+/** "최소 k개" reads as a lower bound; for k = 0 nothing was found, so the bound adds nothing. */
+function atLeastCount(count: number): string {
+  return count === 0 ? '0개' : `${MINIMUM} ${String(count)}개`;
+}
+
+/** Share of category pages with a disclosure, with n and "최소" (Amendment 5). */
 export function pageShareLine(count: Count): string {
-  return `${String(count.n)}개 중 ${MINIMUM} ${String(count.k)}개`;
+  return `${String(count.n)}개 중 ${atLeastCount(count.k)}`;
 }
 
 export function pagesCitedLine(pages: number): string {
@@ -136,6 +141,9 @@ export function toggleEffectLine(effect: {
 }): string {
   return `이 질문에서 가려지는 것: 문장 ${String(effect.sentences)}개, 답변 ${String(effect.answers)}개, 인용 페이지 ${String(effect.pages)}개`;
 }
+
+export const NO_SCRIPT_TOGGLE_LINE =
+  "'협찬 빼고 보기'는 자바스크립트가 켜져 있어야 쓸 수 있어요. 지금은 모든 문장과 인용 페이지를 그대로 보여 줘요.";
 
 export const NO_TOGGLE_LINE =
   "이 질문의 인용 페이지에서는 글자로 된 협찬·제휴 표시를 찾지 못해 '협찬 빼고 보기'로 가릴 것이 없어요. 이미지는 읽지 않았어요.";
@@ -171,7 +179,7 @@ export function questionRowCounts(input: {
   disclosed: number;
   pairs: number;
 }): string {
-  return `인용 페이지 ${String(input.pagesCited)}개 · 협찬·제휴 표시 ${MINIMUM} ${String(input.disclosed)}개 · 거의 같은 문장 ${pairsCount(input.pairs)}`;
+  return `인용 페이지 ${String(input.pagesCited)}개 · 협찬·제휴 표시 ${atLeastCount(input.disclosed)} · 거의 같은 문장 ${pairsCount(input.pairs)}`;
 }
 
 export function editionOf(week: WeekStart): string {

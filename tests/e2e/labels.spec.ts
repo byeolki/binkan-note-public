@@ -200,7 +200,18 @@ test.describe('협찬 빼고 보기', () => {
       sentences.reduce((sum, sentence) => sum + sentence.pairIds.length, 0),
     );
     await expect(page.locator('[data-filter-toggle]')).toBeHidden();
+    await expect(page.locator('[data-filter-control]')).toBeHidden();
+    await expect(page.locator('#filter-effect')).toBeHidden();
+    await expect(page.locator('[data-filter-noscript]')).toContainText('자바스크립트');
+    await expect(page.locator('[data-disclosed-group]')).toBeVisible();
     await close();
+  });
+
+  test('with JavaScript on the no-script line stays out of view', async ({ page }) => {
+    test.skip(effectQuestion === undefined, 'no question with a toggle effect');
+    await page.goto(`/q/${effectQuestion?.questionSlug ?? ''}/`);
+    await expect(page.locator('[data-filter-control]')).toBeVisible();
+    await expect(page.getByText('자바스크립트가 켜져 있어야')).toHaveCount(0);
   });
 
   test('on a question where it hides nothing no control is rendered', async ({ page }) => {
@@ -238,6 +249,21 @@ test.describe('copy rules in the built HTML', () => {
       const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
       expect(title, name).toContain('협찬 성분표');
       for (const text of [title, h1, description]) expect(text, name).not.toMatch(BANNED_IN_TITLES);
+    }
+  });
+
+  test('no source item holds the same disclosure quote twice', async ({ page }) => {
+    for (const label of audit.questions) {
+      await page.goto(`/q/${label.questionSlug}/`);
+      const repeats = await page.evaluate(() =>
+        [...document.querySelectorAll('li.source')].flatMap((item) => {
+          const quotes = [...item.querySelectorAll('.disclosure-quote')].map((quote) =>
+            (quote.textContent ?? '').replace(/\s+/g, ' ').trim(),
+          );
+          return quotes.filter((quote, index) => quotes.indexOf(quote) !== index);
+        }),
+      );
+      expect(repeats, label.questionSlug).toEqual([]);
     }
   });
 
