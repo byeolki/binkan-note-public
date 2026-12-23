@@ -10,8 +10,15 @@ import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import satori from 'satori';
 import { IMAGE_LIMIT } from '../components/label-copy.ts';
-import { OG_HEIGHT, OG_SQUARE, OG_WIDTH, type OgCard, type OgFacts } from './page-meta.ts';
-import { textProblems, type TextArea, type TextBox } from './text-overlap.ts';
+import {
+  LEAD_MAX_CHARS,
+  OG_HEIGHT,
+  OG_SQUARE,
+  OG_WIDTH,
+  type OgCard,
+  type OgFacts,
+} from './page-meta.ts';
+import { textProblems, type TextArea, type TextBox, type TextProblem } from './text-overlap.ts';
 
 export type CardShape = 'wide' | 'square';
 
@@ -33,7 +40,6 @@ const TITLE_MAX_CHARS = 48;
 const FOOTNOTE_MIN_PX = 13.33;
 /** Cards without a label give the title the room the label would take. */
 const TITLE_SIZE_ALONE = 47.78;
-const LEAD_MAX_CHARS = 80;
 const CARD_PAD = { top: 19.2, side: 41.47, bottom: 27.65 } as const;
 
 interface Layout {
@@ -347,15 +353,21 @@ async function layOut(card: OgCard, shape: CardShape, layout: Layout): Promise<F
   return { svg, boxes };
 }
 
-/** The card at the first of its shape's settings where all text fits, else at the tightest. */
+/** The card at the first of its shape's settings where all text fits. */
 async function fitCard(card: OgCard, shape: CardShape): Promise<FittedCard> {
   const area = cardTextArea(shape);
-  let fitted = await layOut(card, shape, LAYOUTS[shape]);
-  for (const density of DENSER[shape]) {
-    if (textProblems(fitted.boxes, area).length === 0) return fitted;
-    fitted = await layOut(card, shape, { ...LAYOUTS[shape], ...density });
+  let problems: TextProblem[] = [];
+  for (const density of [{}, ...DENSER[shape]]) {
+    const fitted = await layOut(card, shape, { ...LAYOUTS[shape], ...density });
+    problems = textProblems(fitted.boxes, area);
+    if (problems.length === 0) return fitted;
   }
-  return fitted;
+  // A clipped card would ship silently with the weekly deploy, so the build stops here instead.
+  throw new Error(
+    `share card "${card.kicker} ${card.title}" (${shape}) does not fit at any setting: ${problems
+      .map((problem) => `${problem.kind} "${problem.text}"`)
+      .join(', ')}`,
+  );
 }
 
 /** The part of a card inside its padding, where all of its text belongs. */
@@ -369,12 +381,18 @@ export function cardTextArea(shape: CardShape): TextArea {
   };
 }
 
-/** The boxes of the card's text where the drawn card places them. */
+/**
+ * The boxes of the card's text where the drawn card places them.
+ * @throws when the card's text does not fit at any of its shape's settings.
+ */
 export async function cardTextBoxes(card: OgCard, shape: CardShape = 'wide'): Promise<TextBox[]> {
   return (await fitCard(card, shape)).boxes;
 }
 
-/** Renders the card to PNG bytes. */
+/**
+ * Renders the card to PNG bytes.
+ * @throws when the card's text does not fit at any of its shape's settings.
+ */
 export async function renderOgPng(card: OgCard, shape: CardShape = 'wide'): Promise<Buffer> {
   const layout = LAYOUTS[shape];
   const { svg } = await fitCard(card, shape);

@@ -8,7 +8,7 @@ import {
   squareCards,
   type OgCard,
 } from '../../src/og/page-meta.ts';
-import { cardTextArea, cardTextBoxes, type CardShape } from '../../src/og/render.ts';
+import { cardTextArea, cardTextBoxes, renderOgPng, type CardShape } from '../../src/og/render.ts';
 import { textProblems, type TextBox } from '../../src/og/text-overlap.ts';
 
 /*
@@ -91,6 +91,20 @@ describe('a card whose label is taller than the card', () => {
   });
 });
 
+describe('a card whose text fits at no setting', () => {
+  it.each(['wide', 'square'] as const)(
+    'stops the build instead of drawing a clipped %s card',
+    async (shape) => {
+      const card = tallLabelCard();
+      if (card.facts === undefined) throw new Error('a question card always has a label');
+      const lines = Array.from({ length: 4 }, () => card.facts?.lines ?? []).flat();
+      const overfull = { ...card, facts: { ...card.facts, lines } };
+      await expect(cardTextBoxes(overfull, shape)).rejects.toThrow(/does not fit at any setting/u);
+      await expect(renderOgPng(overfull, shape)).rejects.toThrow(/does not fit at any setting/u);
+    },
+  );
+});
+
 describe('every share card of the build', () => {
   const cards: { name: string; card: OgCard; shape: CardShape }[] = [
     ...allPageMeta(site, audit).map((meta) => ({
@@ -124,7 +138,12 @@ describe('every share card of the build', () => {
     async () => {
       const failures: string[] = [];
       for (const { name, card, shape } of cards) {
-        const boxes = await cardTextBoxes(card, shape);
+        // A card that fits nowhere throws; collect it with the others so one run lists them all.
+        const boxes = await cardTextBoxes(card, shape).catch((error: unknown) => {
+          failures.push(`${name}: ${error instanceof Error ? error.message : String(error)}`);
+          return null;
+        });
+        if (boxes === null) continue;
         if (boxes.length === 0) failures.push(`${name}: no text laid out`);
         for (const problem of textProblems(boxes, cardTextArea(shape))) {
           failures.push(

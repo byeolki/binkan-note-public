@@ -37,7 +37,7 @@ import {
   CHANGES_TITLE,
   changesLede,
   changesSummary,
-  editionChangeLine,
+  type ChangesSummary,
 } from '../components/changes-view.ts';
 import { factsLines, factsNoteLead, type FactsLine } from '../components/label-view.ts';
 import { ABOUT_PATH, STATUS_PATH } from '../components/site-data.ts';
@@ -47,6 +47,8 @@ export const OG_HEIGHT = 630;
 /** The square card of a question page, for feeds that crop wide images. */
 export const OG_SQUARE = 1080;
 export const OG_DIR = '/og/';
+/** The card cuts a longer lead with '…', so card leads are written to stay within it. */
+export const LEAD_MAX_CHARS = 80;
 const SQUARE_SUFFIX = '.square';
 
 /** The ingredient label as a card draws it, the same lines the page's label shows. */
@@ -216,7 +218,9 @@ export function questionLabelMeta(
       kicker: `${category === undefined ? '' : `${category.nameKo} 질문 · `}${koreanDate(label.week)} 주`,
       title: label.questionText,
       leads: [
-        `AI 답변 ${String(count.n)}개 중 ${atLeast(count.k)} 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
+        // The label counts every answer; this denominator counts only answers that cite a page,
+        // so it names that subset to keep the two totals from reading as a contradiction.
+        `인용이 있는 AI 답변 ${String(count.n)}개 중 ${atLeast(count.k)} 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
         pairedSentences === 0
           ? '인용 페이지 문장과 거의 같은 답변 문장은 찾지 못했어요.'
           : `답변 문장 ${minimumCount(pairedSentences)}가 인용\u00a0페이지 문장과 거의 같아요.`,
@@ -328,15 +332,42 @@ export function changesMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
       editionLabel,
     });
   }
-  const lede = changesLede(changesSummary(audit));
-  const editionLine = editionChangeLine(audit.headline);
-  return meta(CHANGES_PATH, `${lede} ${DERIVED_SUFFIX}`, {
+  const summary = changesSummary(audit);
+  return meta(CHANGES_PATH, `${changesLede(summary)} ${DERIVED_SUFFIX}`, {
     kicker: `${SITE_NAME} · ${editionLabel}`,
     title: CHANGES_TITLE,
-    leads: [lede, ...(editionLine === null ? [] : [editionLine])],
+    leads: changesCardLeads(summary, audit.headline),
     isDerived: true,
     editionLabel,
   });
+}
+
+const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+
+/** Whether the card draws `text` as a lead without cutting it, counted as the card counts. */
+export function fitsLead(text: string): boolean {
+  return Array.from(graphemes.segment(text)).length <= LEAD_MAX_CHARS;
+}
+
+/**
+ * The /changes/ card's leads: the page's lede and edition line are too long for a card lead, and
+ * a cut one ends mid-sentence, so the card gets shorter whole sentences. The previous edition's
+ * count is dropped when the sentence would not fit with it.
+ */
+export function changesCardLeads(
+  summary: ChangesSummary,
+  headline: SiteAudit['headline'],
+): string[] {
+  const changed = `질문 ${String(summary.questions)}개 중 ${String(summary.changed)}개에서 협찬·제휴 표시가 있는 인용 페이지나 답변이 바뀌었어요.`;
+  const { n, k } = headline.answersCitingDisclosed;
+  // "최소", as the page's own edition line writes these counts.
+  const now = `인용이 있는 AI 답변 ${String(n)}개 중 ${minimumCount(k)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`;
+  const before = headline.previous?.answersCitingDisclosed;
+  const withBefore =
+    before === undefined
+      ? now
+      : `${now} 지난 에디션에는 ${String(before.n)}개 중 ${minimumCount(before.k)}였어요.`;
+  return [changed, fitsLead(withBefore) ? withBefore : now];
 }
 
 /** The 404 page shares the landing card, since it has no data of its own, but says what it is. */

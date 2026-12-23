@@ -5,6 +5,9 @@ import { runRequestsLine } from '../../src/components/copy.ts';
 import {
   allPageMeta,
   categoryMeta,
+  changesCardLeads,
+  changesMeta,
+  fitsLead,
   landingMeta,
   ogImagePath,
   ogSquarePath,
@@ -136,6 +139,23 @@ describe('page meta', () => {
     expect(treeText(cardTree(meta.card))).toContain('출처: GenRank.com');
   });
 
+  it('names the answers with citations in the question lead when one answer cites nothing', () => {
+    const label = audit.questions[0];
+    if (label === undefined) throw new Error('fixture has no question');
+    const first = label.answers[0];
+    if (first === undefined) throw new Error('fixture question has no answer');
+    const withUncited = {
+      ...label,
+      answers: [...label.answers, { ...first, surfaceId: 'uncited', citedUrls: [], sentences: [] }],
+    };
+    const meta = questionLabelMeta(withUncited, audit.categories[0]);
+    const citing = withUncited.answers.filter((answer) => answer.citedUrls.length > 0).length;
+    expect(citing).toBe(withUncited.answers.length - 1);
+    expect(meta.card.facts?.totalNote).toBe(`AI 답변 ${String(withUncited.answers.length)}개`);
+    expect(meta.card.leads[0]).toMatch(new RegExp(`^인용이 있는 AI 답변 ${String(citing)}개 중 `));
+    expect(meta.imageAlt).not.toMatch(/(?<!인용이 있는 )AI 답변 \d+개 중/);
+  });
+
   it('states the cited page count on question and category cards', () => {
     const label = audit.questions[0];
     const category = audit.categories[0];
@@ -148,6 +168,34 @@ describe('page meta', () => {
     expect(treeText(cardTree(categoryCard))).toContain(
       `인용 페이지 ${String(category.pagesCited)}곳`,
     );
+  });
+
+  it('ends every /changes/ card lead at a sentence end, within the length the card draws', () => {
+    const leads = changesMeta(site, audit).card.leads;
+    expect(leads).toHaveLength(2);
+    for (const lead of leads) {
+      expect(fitsLead(lead), lead).toBe(true);
+      expect(lead, lead).toMatch(/요\.$/u);
+    }
+  });
+
+  it('drops the previous edition from the /changes/ lead rather than cut it', () => {
+    const summary = { questions: 9999, changed: 9999, more: 1, fewer: 1, same: 1 };
+    const big = { n: 99_999, k: 99_999 };
+    const headline = {
+      ...audit.headline,
+      answersCitingDisclosed: big,
+      previous:
+        audit.headline.previous === null
+          ? null
+          : { ...audit.headline.previous, answersCitingDisclosed: big },
+    };
+    const leads = changesCardLeads(summary, headline);
+    expect(leads.every(fitsLead)).toBe(true);
+    expect(leads[1]).not.toContain('지난 에디션');
+    expect(leads[1]).toMatch(/인용했어요\.$/u);
+    const fitting = changesCardLeads(summary, audit.headline)[1] ?? '';
+    if (audit.headline.previous !== null) expect(fitting).toContain('지난 에디션에는');
   });
 
   it('falls back to a plain landing card without an audit', () => {
