@@ -59,22 +59,46 @@ async function expectSourcedPage(page: Page, path: string): Promise<void> {
 }
 
 test.describe('real-data smoke', () => {
-  test('landing leads with the headline and the question index @data-smoke', async ({
+  test('landing leads with a finished result and the headline fact @data-smoke', async ({
     page,
     baseURL,
   }) => {
     const foreign = trackForeignRequests(page, baseURL);
     await expectSourcedPage(page, '/');
-    await expect(page.getByTestId('headline-fact')).toContainText('적어도');
+    await expect(page.getByTestId('headline-fact')).toContainText('최소');
+    await expect(page.locator('[data-result]:visible .result__q a').first()).toHaveAttribute(
+      'href',
+      /^\/q\//,
+    );
     await expect(page.locator('[data-source-line]').first()).toContainText(DERIVED_SOURCE);
     expect(foreign).toEqual([]);
   });
 
-  test('a phone first screen holds the headline fact @data-smoke', async ({ page }) => {
+  test('a phone first screen holds the result question and its button row @data-smoke', async ({
+    page,
+  }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
-    const box = await page.getByTestId('headline-fact').boundingBox();
-    expect(box?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(PHONE.height);
+    // Seen on the edition's own day, so the edition age line does not take part of the screen.
+    const week = await page.locator('[data-edition-age]').getAttribute('data-week');
+    await page.clock.setFixedTime(new Date(`${week ?? ''}T12:00:00+09:00`));
+    await page.reload();
+    const actions = await page
+      .locator('[data-result]:visible [data-block="actions"]')
+      .boundingBox();
+    expect((actions?.y ?? Number.POSITIVE_INFINITY) + 44).toBeLessThan(PHONE.height);
+  });
+
+  test('every landing result and question row has its GenRank question link @data-smoke', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    for (const block of await page.locator('[data-result] .result__q, [data-question-row]').all()) {
+      await expect(block.locator('a.gr')).toHaveAttribute(
+        'href',
+        /^https:\/\/www\.genrank\.com\/ko-kr\/q\//,
+      );
+    }
   });
 
   test('the first question row opens a label page with answers and sources @data-smoke', async ({

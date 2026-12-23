@@ -2,7 +2,8 @@
 /*
  * The question search with every state it can show written into the first HTML: loading, slow
  * after three seconds, results, empty and failed with a retry, plus the line shown when scripts
- * are off. The script only switches which block shows (search-client.ts). Without scripts the form
+ * are off, which the script removes (a plain element, since a noscript element is not rendered
+ * when scripts are switched off after parsing). The script only switches which block shows (search-client.ts). Without scripts the form
  * jumps to the question list, which holds every question.
  */
 import type { WeekStart } from '@contracts/types.ts';
@@ -88,9 +89,9 @@ const { indexPath, listHref, questionCount, week, id } = Astro.props;
         </button>
       </p>
     </div>
-    <noscript>
-      <p class="state">스크립트가 꺼져 있어 검색을 쓸 수 없어요. 아래 질문 목록에서 골라 주세요.</p>
-    </noscript>
+    <p class="state" data-search-noscript>
+      스크립트가 꺼져 있어 검색을 쓸 수 없어요. 아래 질문 목록에서 골라 주세요.
+    </p>
   </div>
 </div>
 

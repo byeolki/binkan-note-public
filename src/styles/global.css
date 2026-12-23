@@ -2975,6 +2975,13 @@ a.srow__title:hover {
   }
 }
 
+/* Up to 68em the left column is under 430px, where even 39.81px takes five lines. */
+@media (60em <= width < 68em) {
+  .first .hero__hed {
+    font-size: var(--scale3);
+  }
+}
+
 @media (width >= 80em) {
   .first .hero__hed {
     font-size: var(--scale5);
@@ -3063,6 +3070,26 @@ a.srow__title:hover {
 
 .find {
   margin-top: var(--spacing-1);
+}
+
+/* From 60em the chips and the search share one row, which keeps the finding inside the first screen. */
+@media (width >= 60em) {
+  .picker__pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-1) var(--spacing0);
+    margin-top: var(--spacing-1);
+  }
+
+  .picker__pick .chips {
+    margin-top: 0;
+  }
+
+  .picker__pick .find {
+    flex: 1 1 12rem;
+    margin-top: 0;
+  }
 }
 
 .find__row {
@@ -3310,8 +3337,8 @@ a.srow__title:hover {
   }
 }
 
-/* The change from the previous edition: a lead, the two editions on one line, the next date on a
-   second, so it is two lines at every phone width. */
+/* The change from the previous edition: a small lead with the next edition date, then the two
+   editions, each kept whole so a narrow phone breaks only at the arrow. */
 .delta {
   margin-top: var(--spacing-1);
   color: var(--gray-60);
@@ -3325,6 +3352,11 @@ a.srow__title:hover {
   font-weight: 700;
 }
 
+.delta__lead,
+.delta__eds {
+  display: block;
+}
+
 .delta__lead {
   font-size: var(--small);
 }
@@ -3332,11 +3364,6 @@ a.srow__title:hover {
 .delta__arrow {
   margin: 0 0.25em;
   color: var(--gray-40);
-}
-
-.delta__next {
-  display: block;
-  font-size: var(--small);
 }
 
 .actions {

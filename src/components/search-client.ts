@@ -81,6 +81,7 @@ export function mountQuestionSearch(root: HTMLElement): void {
   const blocks = [...root.querySelectorAll<HTMLElement>('[data-search-state]')];
   const path = root.dataset['index'];
   if (input == null || form == null || list == null || path === undefined) return;
+  root.querySelector('[data-search-noscript]')?.remove();
 
   let phase: SearchPhase = 'idle';
   let index: QuestionSearchIndex | null = null;

@@ -47,6 +47,14 @@ const fallback = fallbackPages(label);
 const disclosed = label.counts.disclosedPages;
 const labelId = `label-${label.questionSlug}`;
 const effect = label.toggleEffect;
+const effectParts = [
+  ...(effect.answers > 0 ? [`답변 ${String(effect.answers)}개에 줄을 긋고`] : []),
+  ...(effect.pages > 0 ? [`인용 페이지 ${String(effect.pages)}개를 접어요.`] : []),
+];
+const effectNote =
+  effectParts.length === 0
+    ? "이 질문에서는 '협찬 빼고 보기'로 가릴 것이 없어요."
+    : `질문 페이지에서 '협찬 빼고 보기'를 켜면 ${effectParts.join(' ')}${effect.pages > 0 ? '' : ' 보여 줘요.'}`;
 const quoteOf = (line: DisclosureLine | undefined): string | undefined =>
   line === undefined ? undefined : line.kind === 'quote' ? line.text : bannerLinkText(line);
 const firstQuote = (url: string): string | undefined => {
@@ -74,20 +82,25 @@ const firstQuote = (url: string): string | undefined => {
         <a href={`#${labelId}`}>성분표 보기</a>
       </p>
       <p class="delta">
-        <span class="delta__lead">표시가 있는 인용 페이지</span>{' '}
-        <span class="nowrap">
+        <span class="delta__lead">
+          표시가 있는 인용 페이지 · 다음 에디션 {shortDate(change.nextEdition)}
+        </span>
+        <span class="delta__eds">
           {change.previous !== null && (
             <>
-              {shortDate(change.previous.week)} 최소 {change.previous.disclosedPages}개
+              <span class="nowrap">
+                {shortDate(change.previous.week)} 최소 {change.previous.disclosedPages}개
+              </span>
               <span class="delta__arrow" aria-hidden="true">
                 →
               </span>
               <span class="sr">에서</span>{' '}
             </>
           )}
-          {shortDate(change.current.week)} <b>최소 {change.current.disclosedPages}개</b>
+          <span class="nowrap">
+            {shortDate(change.current.week)} <b>최소 {change.current.disclosedPages}개</b>
+          </span>
         </span>
-        <span class="delta__next">다음 에디션 {shortDate(change.nextEdition)}</span>
       </p>
     </div>
 
@@ -208,11 +221,7 @@ const firstQuote = (url: string): string | undefined => {
             읽지 못한 페이지 {fallback.notRead}개는 세지 않았어요.
           </p>
         )}
-        <p class="exhibit__note">
-          {effect.answers + effect.pages > 0
-            ? `질문 페이지에서 '협찬 빼고 보기'를 켜면 답변 ${String(effect.answers)}개에 줄을 긋고 인용 페이지 ${String(effect.pages)}개를 접어요.`
-            : "이 질문에서는 '협찬 빼고 보기'로 가릴 것이 없어요."}
-        </p>
+        <p class="exhibit__note">{effectNote}</p>
         <AuditSourceLine week={label.week} href={label.genrankUrl} />
       </section>
     )}

@@ -1,0 +1,314 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
+import type { DerivedSite, SiteAudit } from '../../src/contracts/types.ts';
+
+/*
+ * The landing's first screen on the fixture build: the question search in each of its states (the
+ * index request is slowed or failed with routing), the edition age line, the chip result and its
+ * switch, watching a question without a request, deep links, widths and tap targets on phones.
+ */
+
+const site = JSON.parse(readFileSync('fixtures/snapshot/site-derived.json', 'utf8')) as DerivedSite;
+const audit: SiteAudit = site.audit ?? SITE_AUDIT_FIXTURE;
+const PHONE = { width: 390, height: 844 };
+const PROJECT = 'mobile-390';
+const INDEX = '**/search-index.json';
+const MIN_TARGET_PX = 44;
+const SLOW_RESPONSE_MS = 4500;
+const firstWord = (audit.questions[0]?.questionText ?? '').split(' ')[0] ?? '';
+/** The edition day at noon KST: fresh, so the age line stays out of the first screen. */
+
+async function newPage(
+  browser: Browser,
+  options: { viewport?: { width: number; height: number }; javaScriptEnabled?: boolean } = {},
+): Promise<{ page: Page; close: () => Promise<void> }> {
+  const context = await browser.newContext({ viewport: PHONE, ...options });
+  const page = await context.newPage();
+  return { page, close: () => context.close() };
+}
+
+function stateBlock(page: Page, name: string) {
+  return page.locator(`[data-search-state="${name}"]`).first();
+}
+
+test.describe('question search states', () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+  });
+
+  for (const route of ['/', '/no-such-page/']) {
+    test(`${route}: loading, then slow after three seconds, then results`, async ({ page }) => {
+      await page.route(INDEX, async (request) => {
+        await new Promise((resolve) => setTimeout(resolve, SLOW_RESPONSE_MS));
+        await request.continue();
+      });
+      await page.goto(route);
+      await page.locator('[data-search-input]').fill(firstWord);
+      await expect(stateBlock(page, 'loading')).toBeVisible();
+      await expect(stateBlock(page, 'slow')).toBeVisible({ timeout: 4000 });
+      await expect(stateBlock(page, 'slow')).toContainText('오래 걸리고 있어요');
+      await expect(stateBlock(page, 'loading')).toBeHidden();
+      await expect(stateBlock(page, 'results')).toBeVisible({ timeout: 6000 });
+      await expect(page.locator('[data-search-hits] a.qlink').first()).toBeVisible();
+    });
+
+    test(`${route}: failed with a retry that recovers`, async ({ page }) => {
+      await page.route(INDEX, (request) => request.abort());
+      await page.goto(route);
+      await page.locator('[data-search-input]').fill(firstWord);
+      await expect(stateBlock(page, 'failed')).toBeVisible();
+      await expect(stateBlock(page, 'failed')).toContainText('불러오지 못했어요');
+      await page.unroute(INDEX);
+      await page.getByRole('button', { name: '다시 시도' }).click();
+      await expect(stateBlock(page, 'results')).toBeVisible();
+      await expect(stateBlock(page, 'failed')).toBeHidden();
+    });
+
+    test(`${route}: empty for a word no question holds`, async ({ page }) => {
+      await page.goto(route);
+      await expect(page.locator('[data-search-noscript]')).toHaveCount(0);
+      await page.locator('[data-search-input]').fill('없는낱말쀍');
+      await expect(stateBlock(page, 'empty')).toBeVisible();
+      await expect(stateBlock(page, 'empty')).toContainText('없는낱말쀍');
+      await expect(stateBlock(page, 'results')).toBeHidden();
+    });
+  }
+
+  test('a result row carries its count and GenRank question link', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('[data-search-input]').fill(firstWord);
+    const row = page
+      .locator('[data-search-hits] li')
+      .filter({ has: page.locator('a.gr') })
+      .first();
+    await expect(row).toContainText('최소');
+    await expect(row.locator('a.gr')).toHaveAttribute('href', /genrank\.com\/ko-kr\/q\//);
+  });
+
+  test('with scripts off every state stays hidden and the no-script line shows', async ({
+    browser,
+  }) => {
+    const { page, close } = await newPage(browser, { javaScriptEnabled: false });
+    for (const route of ['/', '/no-such-page/']) {
+      await page.goto(route);
+      await expect(
+        page.getByText('스크립트가 꺼져 있어 검색을 쓸 수 없어요').first(),
+      ).toBeVisible();
+      for (const name of ['loading', 'slow', 'results', 'empty', 'failed']) {
+        await expect(stateBlock(page, name)).toBeHidden();
+      }
+    }
+    await close();
+  });
+});
+
+test.describe('edition age line', () => {
+  test('appears only when the edition is more than nine days old', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    const line = page.locator('[data-edition-age]');
+    await page.goto('/about/');
+    const week = await line.getAttribute('data-week');
+    expect(week).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const editionDay = new Date(`${String(week)}T12:00:00+09:00`);
+    await page.clock.setFixedTime(editionDay);
+    await page.goto('/about/');
+    await expect(line).toBeHidden();
+    await page.clock.setFixedTime(new Date(editionDay.getTime() + 12 * 86_400_000));
+    await page.goto('/about/');
+    await expect(line).toBeVisible();
+    await expect(line).toContainText('늦어지고 있어요');
+  });
+});
+
+test.describe('first-screen result', () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+  });
+
+  test('a chip shows its result in place with scripts and opens the question without', async ({
+    browser,
+    page,
+  }) => {
+    await page.goto('/');
+    const chip = page.locator('[data-chip]').first();
+    await chip.click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(chip).toHaveAttribute('aria-current', 'true');
+    const key = await chip.getAttribute('data-chip');
+    await expect(page.locator(`article[data-result="${key ?? ''}"]`)).toBeVisible();
+
+    const off = await newPage(browser, { javaScriptEnabled: false });
+    await off.page.goto('/');
+    await expect(off.page.locator('[data-chip]').first()).toHaveAttribute('href', /^\/q\//);
+    await off.close();
+  });
+
+  test('every result is in the first HTML, one shown, each with its own source line', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const results = page.locator('article[data-result]');
+    expect(await results.count()).toBe(await page.locator('[data-chip]').count());
+    await expect(page.locator('article[data-result]:visible')).toHaveCount(1);
+    for (const result of await results.all()) {
+      await expect(result.locator('[data-source-line]')).toContainText('출처: GenRank.com');
+    }
+  });
+
+  test('the switch strikes the shown sentence without moving the pair', async ({ page }) => {
+    await page.goto('/');
+    const exhibit = page.locator('[data-exhibit]:visible');
+    test.skip((await exhibit.count()) === 0, 'the first result has no pair on a disclosed page');
+    const side = exhibit.locator('.side');
+    const pageTop = (): Promise<number> =>
+      side.evaluate((node) => node.getBoundingClientRect().top + window.scrollY);
+    const before = await pageTop();
+    await exhibit.getByRole('button', { name: '협찬 빼고 보기' }).click();
+    await expect(exhibit).toHaveAttribute('data-filter', 'on');
+    const struck = exhibit.locator('.excerpt [data-struck]');
+    expect(await struck.evaluate((node) => getComputedStyle(node).textDecorationLine)).toContain(
+      'line-through',
+    );
+    expect(await pageTop()).toBe(before);
+  });
+
+  test('the primary action leads to the question list of things to do', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-result]:visible [data-todo-link]')).toHaveAttribute(
+      'href',
+      /^\/q\/[^/]+\/#todo$/,
+    );
+    await expect(page.locator('[data-result]:visible [data-todo-link]')).toHaveText(
+      /결제 전에 할 일 \d+가지/,
+    );
+  });
+
+  test('copying the link says so', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ viewport: PHONE });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+      origin: new URL(baseURL ?? 'http://127.0.0.1').origin,
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.locator('[data-result]:visible [data-copy-link]').click();
+    await expect(page.locator('[data-result]:visible [data-action-said]')).toHaveText(
+      '링크를 복사했어요.',
+    );
+    await context.close();
+  });
+});
+
+test.describe('watching a question', () => {
+  test('stores it on this device without a request, lifts it on return, and /about clears it', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const requests: string[] = [];
+    page.on('request', (request) => requests.push(request.url()));
+    const button = page.locator('[data-result]:visible [data-watch-button]');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-watch-strip]')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(requests).toEqual([]);
+
+    await page.reload();
+    await expect(page.locator('[data-watch-strip] .watch__row')).toHaveCount(1);
+    const slug = await button.getAttribute('data-slug');
+    await expect(page.locator('[data-watch-strip] a')).toHaveAttribute('href', `/q/${slug ?? ''}/`);
+
+    await page.goto('/about/#device');
+    await page.getByRole('button', { name: '지우기' }).click();
+    await expect(page.locator('[data-watch-clear-said]')).toContainText('지웠어요');
+    await page.goto('/');
+    await expect(page.locator('[data-watch-strip]')).toBeHidden();
+  });
+
+  test('blocked storage leaves the landing working', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('blocked', 'SecurityError');
+        },
+      });
+    });
+    await page.goto('/');
+    await page.locator('[data-result]:visible [data-watch-button]').click();
+    await expect(page.locator('[data-result]:visible [data-action-said]')).toContainText(
+      '저장이 막혀',
+    );
+    await expect(page.locator('[data-watch-strip]')).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('deep links and phone widths', () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+  });
+
+  test('every compact GenRank link names GenRank.com and opens a c, e or q page', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const links = await page.locator('a.gr').all();
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      await expect(link).toHaveAttribute('aria-label', /GenRank\.com/);
+      await expect(link).toHaveAttribute('href', /^https:\/\/www\.genrank\.com\/ko-kr\/[ceq]\//);
+    }
+    expect(await page.locator('main').innerText()).not.toContain('↗');
+  });
+
+  for (const width of [320, 360, 390]) {
+    test(`the landing does not scroll sideways at ${String(width)}`, async ({ browser }) => {
+      const { page, close } = await newPage(browser, { viewport: { width, height: 800 } });
+      await page.goto('/');
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await close();
+    });
+  }
+
+  for (const width of [320, 390]) {
+    test(`standalone controls are at least 44px tall at ${String(width)}`, async ({ browser }) => {
+      const { page, close } = await newPage(browser, { viewport: { width, height: 800 } });
+      await page.goto('/');
+      await page.locator('[data-search-input]').fill(firstWord);
+      await expect(stateBlock(page, 'results')).toBeVisible();
+      const small = await page.evaluate((min) => {
+        const selector = [
+          'main .chip',
+          'main .btn',
+          'main .toggle',
+          'main .find__input',
+          'main .state__go',
+          'main .hits a',
+          'main .result__q .gr',
+          'main .qindex__g .gr',
+          'main .watch__row a',
+        ].join(', ');
+        return [...document.querySelectorAll<HTMLElement>(selector)]
+          .filter((node) => node.offsetParent !== null)
+          .map((node) => ({
+            text: (node.textContent ?? '').trim(),
+            box: node.getBoundingClientRect(),
+          }))
+          .filter(({ box }) => box.height < min - 0.5)
+          .map(({ text, box }) => `${text.slice(0, 20)} ${String(Math.round(box.height))}px`);
+      }, MIN_TARGET_PX);
+      expect(small).toEqual([]);
+      await close();
+    });
+  }
+});

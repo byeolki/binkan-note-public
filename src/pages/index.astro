@@ -62,8 +62,9 @@ const watchJson =
           <div class="first__lead">
             <div class="first__hed" data-block="h1">
               <h1 id="first-hed" class="hero__hed">
-                AI가 추천한 대로 <span class="nowrap">결제하기 전에,</span> 그 답변이 인용한
-                페이지에 <span class="nowrap">협찬·제휴</span> 표시가 있는지 보세요
+                AI가 추천한 대로 <span class="nowrap">결제하기 전에,</span>{' '}
+                <span class="nowrap">그 답변이</span> 인용한 페이지에{' '}
+                <span class="nowrap">협찬·제휴</span> 표시가 있는지 보세요
               </h1>
               <p class="hero__sub">
                 내일 매트리스를 결제할 사람이 오늘 밤, 협찬·제휴 표시가 있는 페이지와 거의 같은 답변
@@ -77,27 +78,29 @@ const watchJson =
               <h2 class="picker__q" id="picker-q">
                 무엇을 결제하려고 하나요?
               </h2>
-              <nav class="chips" aria-labelledby="picker-q">
-                {chips.map((chip, index) => (
-                  <a
-                    class="chip"
-                    href={questionLabelPath(chip.question.questionSlug)}
-                    title={chip.nameKo}
-                    aria-current={index === 0 ? 'true' : undefined}
-                    aria-controls={`result-${chip.categoryKey}`}
-                    data-chip={chip.categoryKey}
-                  >
-                    {chip.name}
-                  </a>
-                ))}
-              </nav>
-              <QuestionSearch
-                id="landing-search"
-                indexPath={SEARCH_INDEX_PATH}
-                listHref={`#${QUESTION_INDEX_ANCHOR}`}
-                questionCount={questionTotal}
-                week={audit.week}
-              />
+              <div class="picker__pick">
+                <nav class="chips" aria-labelledby="picker-q">
+                  {chips.map((chip, index) => (
+                    <a
+                      class="chip"
+                      href={questionLabelPath(chip.question.questionSlug)}
+                      title={chip.nameKo}
+                      aria-current={index === 0 ? 'true' : undefined}
+                      aria-controls={`result-${chip.categoryKey}`}
+                      data-chip={chip.categoryKey}
+                    >
+                      {chip.name}
+                    </a>
+                  ))}
+                </nav>
+                <QuestionSearch
+                  id="landing-search"
+                  indexPath={SEARCH_INDEX_PATH}
+                  listHref={`#${QUESTION_INDEX_ANCHOR}`}
+                  questionCount={questionTotal}
+                  week={audit.week}
+                />
+              </div>
             </div>
           </div>
 

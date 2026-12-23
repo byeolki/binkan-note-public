@@ -236,18 +236,19 @@ async function blockTops(page: Page, blocks: readonly string[]): Promise<number[
 }
 
 test.describe('first phone screen', () => {
-  test('the landing reads the headline block, then the purchase table, on the first screen', async ({
+  test('the landing reads the h1, the chips, the result, then its button row', async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
     const { page, close } = await openPage(browser, { viewport: PHONE });
+    await page.clock.setFixedTime(new Date(`${audit.week}T12:00:00+09:00`));
     await page.goto('/');
-    const [headline, purchase] = await blockTops(page, ['headline', 'purchase']);
-    expect(headline).toBeLessThan(purchase ?? 0);
-    const firstRow = await page.locator('[data-block="purchase"] tbody tr').first().boundingBox();
-    expect((firstRow?.y ?? Number.POSITIVE_INFINITY) + (firstRow?.height ?? 0)).toBeLessThan(
-      PHONE.height,
-    );
+    const tops = await blockTops(page, ['h1', 'chips', 'result', 'actions']);
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+    const actions = await page
+      .locator('[data-result]:visible [data-block="actions"]')
+      .boundingBox();
+    expect((actions?.y ?? Number.POSITIVE_INFINITY) + 44).toBeLessThan(PHONE.height);
     await close();
   });
 
@@ -442,8 +443,8 @@ test.describe('answer text bounds', () => {
     test.skip(first === undefined, 'no question in the audit');
     await page.goto('/no-such-page/');
     const word = first?.questionText.split(' ')[0] ?? '';
-    await page.locator('[data-q-search-input]').fill(word);
-    await expect(page.locator('[data-q-search-results] a').first()).toBeVisible();
+    await page.locator('[data-search-input]').fill(word);
+    await expect(page.locator('[data-search-hits] a.qlink').first()).toBeVisible();
   });
 });
 
