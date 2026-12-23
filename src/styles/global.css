@@ -3629,9 +3629,9 @@ a.srow__title:hover {
 }
 
 /* The two default brands of the question as one labelled row in the h1's words, each link a 44px
-   target with its count, and the caution on one line under them. The row never wraps: a long name
-   or note is cut with an ellipsis (the full text is the link's label or the note's title), so the
-   block keeps its height for any data and the counts always show. */
+   target with its count, and the caution under them. From 960px the row has room for
+   both; a name or note longer than that row is cut with an ellipsis there (the full text is the
+   link's label or the note's title). */
 .result__brands {
   color: var(--gray-80);
   font-size: var(--small);
@@ -3669,6 +3669,11 @@ a.srow__title:hover {
   text-decoration: none;
 }
 
+/* From 960px the name and the count are the link's own flex items, so a long name can be cut. */
+.result__brand-text {
+  display: contents;
+}
+
 .result__brand-name,
 .result__brand-note {
   min-width: 0;
@@ -3698,6 +3703,62 @@ a.srow__title:hover {
 @media (width >= 60em) {
   .result__brands a {
     min-height: 2.34rem;
+  }
+}
+
+/* On phones the label has its own line and the two brands share the row under it as two columns.
+   A brand that does not fit beside the other wraps inside its own column rather than being cut or
+   taking a second 44px row, since the names are what the h1 promises and the first screen has a
+   height budget; when both fit, each column is as wide as its brand. */
+@media (width < 60em) {
+  .result__brands-row {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    align-items: start;
+    justify-content: start;
+  }
+
+  .result__brands-k {
+    grid-column: 1 / -1;
+    padding-top: var(--spacing-2);
+  }
+
+  .result__brand {
+    flex-wrap: wrap;
+  }
+
+  /* The name and its count flow as one text, so a wrapped name keeps its count after its last
+     word. */
+  .result__brand-text {
+    display: block;
+    min-width: 0;
+  }
+
+  .result__brand-n {
+    margin-inline-start: 0.25em;
+  }
+
+  .result__brand-name,
+  .result__brand-note {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .result__brand-name {
+    overflow-wrap: anywhere;
+  }
+
+  /* A hairline over the struck sentence, as over the result, so the brands' caution above it
+     does not read as the sentence's first line. */
+  .scene {
+    padding-top: var(--spacing-1);
+    border-top: var(--rule);
+  }
+
+  /* The reason belongs to the watch button at the row's end, not to the primary action. */
+  .actions__why {
+    text-align: end;
   }
 }
 
@@ -3758,7 +3819,7 @@ a.srow__title:hover {
 
 /* Each part after the page's domain stays on one line and every part ends with its separator, so
    no line starts with a dot; parts stay inline so the phone line clamp can count their lines. Our
-   mark comes before the quote, so a clamp never cuts it. */
+   mark comes before the quote, so for a domain of one line the clamp never cuts it. */
 .scene__part {
   overflow-wrap: anywhere;
 }
@@ -3772,7 +3833,7 @@ a.srow__title:hover {
 }
 
 /* On phones the first screen holds a fixed number of lines whatever the data: the question two,
-   the struck sentence three and its caption two. The full texts are one tap away, in the
+   the struck sentence two and its caption two. The full texts are one tap away, in the
    comparison below and on the question page. */
 @media (width < 60em) {
   .result__q-text,
@@ -3784,14 +3845,10 @@ a.srow__title:hover {
   }
 
   .result__q-text,
+  .scene__s,
   .scene__cap {
     -webkit-line-clamp: 2;
     line-clamp: 2;
-  }
-
-  .scene__s {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
   }
 }
 
@@ -3858,7 +3915,6 @@ a.srow__title:hover {
   font-weight: 600;
 }
 
-/* The watch button with the reason to come back beside it, in the first HTML before any press. */
 /* The reason to come back sits on the line under the primary action and the watch button, so a
    longer confirmation after a press grows downwards and the pressed button stays where it was. */
 .actions__why {

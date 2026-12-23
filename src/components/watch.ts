@@ -180,5 +180,5 @@ export function watchReason(nextEdition: string, isOn: boolean): string {
   const next = dayOf(nextEdition);
   return isOn
     ? `지켜보는 중 · ${next} 에디션에서 바뀌면 첫 화면 맨 위에 알려 줘요 · 이 기기에만 저장`
-    : `지켜보면 ${next} 에디션에서 바뀔 때 알려 줘요`;
+    : `지켜보면 ${next} 에디션에서 바뀔 때 첫 화면에 알려 줘요`;
 }

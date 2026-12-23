@@ -88,7 +88,10 @@ const firstQuote = (url: string): string | undefined => {
       </h2>
       <p class="result__sum" data-block="count">
         <span>
-          인용 페이지 {disclosed.n}곳 중 <b>{floorCount(disclosed.k, '곳')}</b>에 표시
+          인용 페이지 {disclosed.n}곳 중{' '}
+          <span class="nowrap">
+            <b>{floorCount(disclosed.k, '곳')}</b>에 표시
+          </span>
         </span>
         <GenrankDeepLink href={label.genrankUrl} kind="question" />
       </p>
@@ -106,12 +109,19 @@ const firstQuote = (url: string): string | undefined => {
                   data-lead-brand
                   data-no-label={brand.noTextLabel}
                 >
-                  <span class="result__brand-name">{brand.name}</span>
-                  {brand.count !== null && <span class="result__brand-n">{brand.count}</span>}
+                  <span class="result__brand-text">
+                    <span class="result__brand-name">{brand.name}</span>
+                    {brand.count !== null && <span class="result__brand-n">{brand.count}</span>}
+                  </span>
                 </a>
                 {brand.note !== null && (
                   <span class="result__brand-note" title={brand.note}>
-                    {brand.note}
+                    {brand.note.split(' · ').map((part, index) => (
+                      <>
+                        {index > 0 && ' · '}
+                        <span class="nowrap">{part}</span>
+                      </>
+                    ))}
                   </span>
                 )}
               </span>
@@ -119,6 +129,15 @@ const firstQuote = (url: string): string | undefined => {
           </p>
           <p class="result__brands-note" data-lead-caution>
             {brands.caution}
+            {excerpt === undefined && (
+              <>
+                {/* The no-break space keeps the separator at the end of its line. */}
+                {'\u00a0· '}
+                <span class="nowrap" data-derived-note>
+                  수는 자체 계산
+                </span>
+              </>
+            )}
           </p>
         </div>
       )}

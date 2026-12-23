@@ -234,7 +234,7 @@ test.describe('first-screen result', () => {
   }) => {
     await page.goto('/');
     await expect(page.locator('[data-result]:visible [data-watch-why]')).toHaveText(
-      /^지켜보면 \d{1,2}월 \d{1,2}일 에디션에서 바뀔 때 알려 줘요$/,
+      /^지켜보면 \d{1,2}월 \d{1,2}일 에디션에서 바뀔 때 첫 화면에 알려 줘요$/,
       { useInnerText: true },
     );
     const off = await newPage(browser, { javaScriptEnabled: false });
@@ -271,9 +271,9 @@ test.describe('first-screen result', () => {
  * primary action and the watch button, and the watch reason under them. A late edition notice
  * and the fixture build's sample-data bar above the page are taken out of the sum, since neither
  * appears on an on-time real build. The question,
- * the struck sentence and its caption are clamped on phones and long brand names are cut inside
- * their links, so the budget holds for any data; the long-text variant proves it with the longest
- * texts.
+ * the struck sentence and its caption are clamped to two lines on phones; brand names are never
+ * cut, so the long-text variant checks the budget with the longest of each text and the longest
+ * real default brand names, and a second variant checks that longer names stay whole.
  */
 interface ScreenBlock {
   name: string;
@@ -339,6 +339,75 @@ async function measureEveryChip(page: Page, url: string): Promise<ChipScreen[]> 
   return screens;
 }
 
+/** The widths where the brands row must show every name whole. */
+const BRAND_WIDTHS = [320, 360, 390] as const;
+
+/**
+ * The shown result's brand links and notes that are cut (content wider than the box, an ellipsis,
+ * or text past the row's right edge), how many rows the brands take under their label, the most
+ * text lines any brand link takes, and the page's sideways overflow.
+ */
+function brandRow(): { cut: string[]; rows: number; linkLines: number; overflow: number } {
+  const result = document.querySelector('[data-result]:not([hidden])');
+  const row = result?.querySelector('.result__brands-row');
+  const rowRight = row?.getBoundingClientRect().right ?? Number.POSITIVE_INFINITY;
+  const items = [...(result?.querySelectorAll('[data-lead-brand-item]') ?? [])];
+  const boxes = [
+    ...(result?.querySelectorAll('[data-lead-brand], .result__brand-note') ?? []),
+  ].filter((el): el is HTMLElement => el instanceof HTMLElement);
+  const texts = [
+    ...(result?.querySelectorAll('.result__brand-name, .result__brand-note') ?? []),
+  ].filter((el): el is HTMLElement => el instanceof HTMLElement);
+  const isCutBox = (el: HTMLElement): boolean =>
+    el.scrollWidth > el.clientWidth || el.getBoundingClientRect().right > rowRight + 0.5;
+  const isCutText = (el: HTMLElement): boolean =>
+    getComputedStyle(el).textOverflow === 'ellipsis' ||
+    [...el.getClientRects()].some((rect) => rect.right > rowRight + 0.5);
+  const cut = [...boxes.filter(isCutBox), ...texts.filter(isCutText)].map((el) =>
+    el.textContent.trim(),
+  );
+  const linkLines = Math.max(
+    0,
+    ...[...(result?.querySelectorAll('.result__brand-text') ?? [])].map((el) =>
+      Math.round(
+        el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight),
+      ),
+    ),
+  );
+  const tops = new Set(items.map((el) => Math.round(el.getBoundingClientRect().top)));
+  const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  return { cut, rows: tops.size, linkLines, overflow };
+}
+
+type BrandScreen = { chip: string; width: number } & ReturnType<typeof brandRow>;
+
+/** Opens `url` at each phone width and reads the brands row of every chip. */
+async function measureBrandRows(browser: Browser, url: string, serveDir?: string) {
+  const screens: BrandScreen[] = [];
+  for (const width of BRAND_WIDTHS) {
+    const { page, close } = await newPage(browser, { viewport: { width, height: PHONE.height } });
+    if (serveDir !== undefined) await serveFrom(page, serveDir);
+    await page.goto(url);
+    await page.evaluate(() => document.fonts.ready);
+    for (const chip of await page.locator('[data-chip]').all()) {
+      await chip.click();
+      const key = (await chip.getAttribute('data-chip')) ?? '';
+      screens.push({ chip: key, width, ...(await page.evaluate(brandRow)) });
+    }
+    await close();
+  }
+  return screens;
+}
+
+function expectWholeBrandNames(screens: readonly BrandScreen[]): void {
+  expect(screens.length).toBeGreaterThan(0);
+  for (const screen of screens) {
+    const where = `${screen.chip} at ${String(screen.width)}px`;
+    expect(screen.cut, where).toEqual([]);
+    expect(screen.overflow, `${where} overflow`).toBeLessThanOrEqual(0);
+  }
+}
+
 function expectWithinBudget(screens: readonly ChipScreen[]): void {
   expect(screens.length).toBeGreaterThan(0);
   for (const screen of screens) {
@@ -356,13 +425,26 @@ const LONG_QUESTION =
 const LONG_SENTENCE =
   '하이브리드 스프링 매트리스는 포켓 스프링 위에 메모리폼과 라텍스를 겹겹이 쌓아 체압을 고르게 나누고, 허리와 어깨가 닿는 부분의 밀도를 다르게 만들어 옆으로 누워 자는 사람도 편안하며, 통기성이 좋아 여름에도 덥지 않고 가격 대비 내구성이 뛰어나 자취생에게 가장 많이 추천되는 제품입니다.';
 const LONG_DOMAIN = 'very-long-review-subdomain.example-blog-platform.co.kr';
-const LONG_BRAND = '그리팅 (Greating - 현대이지웰/현대백화점) 프리미엄 하이브리드 스프링 매트리스';
-const LONG_BRAND_UNBROKEN = '슬립랩하이브리드스프링매트리스공방본점직영온라인스토어';
+// The two longest names among the brands the landing shows by default (the two most named of a
+// question) in the GenRank data of 2026-12-20, for the height budget.
+const LONGEST_REAL_BRANDS = [
+  '지누스 그린티 럭스S 하이브리드 퀸',
+  '부킹닷컴 (Booking.com)',
+] as const;
+// Longer than any name in the data, one of them a word keep-all cannot break: no height budget,
+// only that every name stays whole and the page never scrolls sideways.
+const EXTREME_BRANDS = [
+  '그리팅 (Greating - 현대이지웰/현대백화점) 프리미엄 하이브리드 스프링 매트리스',
+  '슬립랩하이브리드스프링매트리스공방본점직영온라인스토어',
+] as const;
 // The longest name among the purchase categories the finding can name.
 const LONG_CATEGORY = '여행사 및 예약 플랫폼';
 
-/** The fixture with every chip's first-screen text at its longest. */
-function withLongFirstScreen(source: DerivedSite): DerivedSite {
+/** The fixture with every chip's first-screen text at its longest and its brands named `brands`. */
+function withLongFirstScreen(
+  source: DerivedSite,
+  brands: readonly [string, string] = LONGEST_REAL_BRANDS,
+): DerivedSite {
   const sourceAudit = source.audit ?? SITE_AUDIT_FIXTURE;
   const chipSlugs = new Set(landingChips(sourceAudit).map((chip) => chip.question.questionSlug));
   const questions = sourceAudit.questions.map((label) =>
@@ -384,7 +466,7 @@ function withLongFirstScreen(source: DerivedSite): DerivedSite {
           sources: label.sources.map((item) => ({ ...item, domain: LONG_DOMAIN })),
           brandSupport: label.brandSupport.map((brand, index) => ({
             ...brand,
-            nameKo: index % 2 === 0 ? LONG_BRAND : LONG_BRAND_UNBROKEN,
+            nameKo: brands[index % 2] ?? brands[0],
           })),
         },
   );
@@ -418,6 +500,12 @@ test.describe('first screen budget', () => {
     await close();
   });
 
+  test('no brand name or note in the brands row is cut at 320, 360 or 390px', async ({
+    browser,
+  }) => {
+    expectWholeBrandNames(await measureBrandRows(browser, '/'));
+  });
+
   test('the budget holds with the longest texts in every variable part', async ({ browser }) => {
     test.setTimeout(LONG_VARIANT_TIMEOUT_MS);
     const dir = mkdtempSync(join(tmpdir(), 'bn-long-first-screen-'));
@@ -437,6 +525,26 @@ test.describe('first screen budget', () => {
       );
       expect(overflow).toBeLessThanOrEqual(0);
       await close();
+      expectWholeBrandNames(
+        await measureBrandRows(browser, 'http://long-first-screen.test/', outDir),
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('brand names longer than any in the data stay whole without sideways scroll', async ({
+    browser,
+  }) => {
+    test.setTimeout(LONG_VARIANT_TIMEOUT_MS);
+    const dir = mkdtempSync(join(tmpdir(), 'bn-extreme-brands-'));
+    try {
+      const siteJson = join(dir, 'site.json');
+      writeFileSync(siteJson, JSON.stringify(withLongFirstScreen(site, EXTREME_BRANDS)));
+      const outDir = join(dir, 'dist');
+      buildSite(siteJson, outDir);
+      const screens = await measureBrandRows(browser, 'http://extreme-brands.test/', outDir);
+      expectWholeBrandNames(screens);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -446,7 +554,8 @@ test.describe('first screen budget', () => {
 /*
  * The same measurement on the deployed data, logged and never asserted: the weekly refresh runs
  * the smoke tests before it deploys, and one edition's longer text must not hold the site back on
- * the previous edition. The hard check runs on the fixture and the long-text variant above.
+ * the previous edition. The hard check runs on the fixture and the long-text variant above. The
+ * brands row of every chip at 320, 360 and 390 is logged with it.
  */
 test.describe('first screen measurement @data-smoke', () => {
   test('logs every block bottom of every chip at 390x844', async ({ browser }, testInfo) => {
@@ -456,7 +565,8 @@ test.describe('first screen measurement @data-smoke', () => {
     const worst = Math.max(
       ...screens.flatMap((screen) => screen.blocks.map((block) => block.bottom ?? 0)),
     );
-    const report = JSON.stringify({ worst, budget: PHONE.height, screens });
+    const brandRows = await measureBrandRows(browser, '/');
+    const report = JSON.stringify({ worst, budget: PHONE.height, screens, brandRows });
     testInfo.annotations.push({ type: 'first-screen-390x844', description: report });
     console.log(`first-screen-390x844 ${report}`);
     await close();

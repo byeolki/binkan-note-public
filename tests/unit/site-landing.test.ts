@@ -485,7 +485,7 @@ describe('landing result', () => {
 describe('watchReason', () => {
   it('says what watching does before a press and confirms in the same place after it', () => {
     expect(watchReason('2026-12-27', false)).toBe(
-      '지켜보면 12월 27일 에디션에서 바뀔 때 알려 줘요',
+      '지켜보면 12월 27일 에디션에서 바뀔 때 첫 화면에 알려 줘요',
     );
     expect(watchReason('2026-12-27', true)).toBe(
       '지켜보는 중 · 12월 27일 에디션에서 바뀌면 첫 화면 맨 위에 알려 줘요 · 이 기기에만 저장',
