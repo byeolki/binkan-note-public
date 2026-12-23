@@ -593,3 +593,71 @@ describe('SiteAuditSchema lead pair and changed questions', () => {
     expect(SITE_AUDIT_FIXTURE.headline.previous?.brandsAllNamingPagesDisclosed).toBeNull();
   });
 });
+
+describe('SiteAuditSchema answers silent on disclosure', () => {
+  const MENTION_ANSWER = 1;
+  const SILENT_ANSWER = 0;
+
+  function withAnswer(index: number, patch: Partial<QuestionLabel['answers'][number]>): SiteAudit {
+    const question = questionAt(0);
+    const answers = question.answers.map((answer, i) =>
+      i === index ? { ...answer, ...patch } : answer,
+    );
+    return withQuestion(0, { ...question, answers });
+  }
+
+  it('keeps word mentions that quote their own sentence on an answer citing a disclosed page', () => {
+    expect(questionAt(0).answers[MENTION_ANSWER]?.disclosureWordMentions).toHaveLength(2);
+    expect(() => SiteAuditSchema.parse(SITE_AUDIT_FIXTURE)).not.toThrow();
+  });
+
+  it('rejects a quote that is not the sentence at its index or lacks the word', () => {
+    const quote = questionAt(0).answers[MENTION_ANSWER]?.sentences[4]?.text ?? '';
+    const elsewhere = [{ sentenceIndex: 0, word: '광고', quote }];
+    expect(() =>
+      SiteAuditSchema.parse(withAnswer(MENTION_ANSWER, { disclosureWordMentions: elsewhere })),
+    ).toThrow();
+    const outside = [{ sentenceIndex: 99, word: '광고', quote }];
+    expect(() =>
+      SiteAuditSchema.parse(withAnswer(MENTION_ANSWER, { disclosureWordMentions: outside })),
+    ).toThrow();
+    const absent = [{ sentenceIndex: 4, word: '협찬', quote }];
+    expect(() =>
+      SiteAuditSchema.parse(withAnswer(MENTION_ANSWER, { disclosureWordMentions: absent })),
+    ).toThrow();
+  });
+
+  it('requires mentions exactly on answers citing a disclosed page', () => {
+    expect(() =>
+      SiteAuditSchema.parse(withAnswer(SILENT_ANSWER, { disclosureWordMentions: null })),
+    ).toThrow();
+    const naver = questionAt(0).answers.findIndex((answer) => answer.surfaceId.includes('naver'));
+    expect(() =>
+      SiteAuditSchema.parse(withAnswer(naver, { disclosureWordMentions: [] })),
+    ).toThrow();
+  });
+
+  it('checks the counts per category, overall and per surface against the answers', () => {
+    expect(() =>
+      SiteAuditSchema.parse(withAnswer(MENTION_ANSWER, { disclosureWordMentions: [] })),
+    ).toThrow();
+    const { headline } = SITE_AUDIT_FIXTURE;
+    const shifted = headline.answersSilentOnDisclosureBySurface.map((surface, i) =>
+      i === 0
+        ? { ...surface, count: { k: 1, n: 1 } }
+        : i === 1
+          ? { ...surface, count: { k: 0, n: 1 } }
+          : surface,
+    );
+    expect(() =>
+      SiteAuditSchema.parse({
+        ...SITE_AUDIT_FIXTURE,
+        headline: { ...headline, answersSilentOnDisclosureBySurface: shifted },
+      }),
+    ).toThrow();
+    const categories = SITE_AUDIT_FIXTURE.categories.map((category, i) =>
+      i === 0 ? { ...category, answersSilentOnDisclosure: { k: 2, n: 2 } } : category,
+    );
+    expect(() => SiteAuditSchema.parse({ ...SITE_AUDIT_FIXTURE, categories })).toThrow();
+  });
+});

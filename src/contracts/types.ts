@@ -675,6 +675,16 @@ export interface AnswerStrike {
   kind: 'all_cited_disclosed';
   pages: number;
 }
+/**
+ * One listed disclosure word in one answer sentence, found by plain word matching (our
+ * calculation): any occurrence counts, whatever the sentence means. `quote` is
+ * `sentences[sentenceIndex].text`.
+ */
+export interface DisclosureWordMention {
+  sentenceIndex: number;
+  word: string;
+  quote: string;
+}
 /** One AI surface's answer to the question in the label's week, sentence by sentence. */
 export interface AnswerView {
   surfaceId: SurfaceId;
@@ -684,6 +694,12 @@ export interface AnswerView {
   sentences: AnswerSentence[];
   citedUrls: string[];
   strike: AnswerStrike | null;
+  /**
+   * Every listed disclosure word in the answer, by sentence then list order, when the answer cites
+   * a `disclosed` page (empty when it uses none of the words); null when it cites no `disclosed`
+   * page.
+   */
+  disclosureWordMentions: DisclosureWordMention[] | null;
 }
 /** One cited page as the question page lists it, with what was found on it. */
 export interface AuditSource {
@@ -853,6 +869,14 @@ export interface CategoryAudit {
   pagesCited: number;
   rows: LabelRow[];
   answersCitingDisclosed: Count;
+  /**
+   * k = answers citing a `disclosed` page whose `disclosureWordMentions` is empty, n = answers
+   * citing a `disclosed` page (`answersCitingDisclosed.k`). Any occurrence of a listed word counts
+   * as a mention, so k is a lower bound of the answers that say nothing about paid sources as long
+   * as the list covers the wording the answers use; derive logs every mention so a refresh can be
+   * checked.
+   */
+  answersSilentOnDisclosure: Count;
   blogCommunityDisclosed: Count;
   copiedPairs: number;
   /** k = flagged brand entries (`allNamingPagesDisclosedOrOwn`), n = brand entries (per question). */
@@ -875,6 +899,13 @@ export interface HeadlinePrevious {
 export interface Headline {
   week: WeekStart;
   answersCitingDisclosed: Count;
+  /** Summed over the categories' `answersSilentOnDisclosure`. */
+  answersSilentOnDisclosure: Count;
+  /**
+   * `answersSilentOnDisclosure` per surface, every surface in panel order; the counts sum to the
+   * total. Measured counts, not a ranking.
+   */
+  answersSilentOnDisclosureBySurface: { surfaceId: SurfaceId; count: Count }[];
   byCategory: { categoryKey: string; nameKo: string; purchase: boolean; count: Count }[];
   copiedPairs: { total: number; bySurface: { surfaceId: SurfaceId; pairs: number }[] };
   previous: HeadlinePrevious | null;
