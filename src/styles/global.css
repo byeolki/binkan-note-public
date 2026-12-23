@@ -1505,6 +1505,13 @@ button {
     display: block;
   }
 
+  /* Alone on its line under a category or brand title, the deep link gets the line's 44px. */
+  .q-links__gr {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   .q-links__re {
     margin-top: var(--spacing-2);
   }

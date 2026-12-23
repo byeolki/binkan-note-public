@@ -7,7 +7,8 @@ import { expect, test, type Browser } from '@playwright/test';
  * and text under 4.5:1 contrast, at six widths on five page kinds. It reads routes from dist/, so
  * it runs on the fixture build in CI and on a real-data build before the README table is updated.
  * Targets are counted exactly as tests/e2e/tap-targets.spec.ts asserts them on phones, so the table
- * and that test cannot disagree. With WIDTH_AUDIT_OUT set it also writes the measured table (JSON
+ * and that test cannot disagree; at phone widths it asserts none is under 44 px, and overflow is
+ * measured both as the page loads and with every fold open. With WIDTH_AUDIT_OUT set it also writes the measured table (JSON
  * and Markdown) to that path.
  */
 
@@ -22,6 +23,8 @@ const MATRIX_PROJECT = 'desktop-1280';
 const DIST = 'dist';
 const PREFERRED_QUESTION = 'affordable-mattresses-ko';
 const SWEEP_TIMEOUT_MS = 600_000;
+// Phone widths, where a finger is the pointer and every standalone target must reach 44 px.
+const TOUCH_WIDTHS: ReadonlySet<number> = new Set([320, 360, 390]);
 
 interface SmallTarget {
   label: string;
@@ -36,6 +39,8 @@ interface PageLook {
 
 interface PageMeasure extends PageLook {
   smallTargets: SmallTarget[];
+  /** Overflow with every fold opened, as after a visitor taps each '더 보기'. */
+  openOverflowPx: number;
 }
 
 interface WidthRow {
@@ -237,13 +242,18 @@ async function measureWidth(browser: Browser, width: number, routes: string[]): 
     // Looks first, on the page as it loads; measuring targets opens every fold.
     const look = await page.evaluate(measureLook, MIN_CONTRAST);
     const smallTargets = await page.evaluate(measureTargets, MIN_TARGET_PX - ROUNDING);
-    details[route] = { ...look, smallTargets };
+    const openOverflowPx = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    details[route] = { ...look, smallTargets, openOverflowPx };
   }
   await context.close();
   const measures = Object.values(details);
   return {
     width,
-    overflowPx: Math.max(...measures.map((measure) => measure.overflowPx)),
+    overflowPx: Math.max(
+      ...measures.flatMap((measure) => [measure.overflowPx, measure.openOverflowPx]),
+    ),
     smallTargets: measures.reduce((sum, measure) => sum + measure.smallTargets.length, 0),
     tinyTargets: measures.reduce(
       (sum, measure) =>
@@ -259,7 +269,7 @@ function markdownTable(rows: readonly WidthRow[], routes: readonly string[]): st
   const lines = [
     `Pages: ${routes.join(', ')}`,
     '',
-    '| width | horizontal overflow px (max) | standalone targets under 44 px | of those under 24 px | text under 4.5:1 |',
+    '| width | horizontal overflow px (max, folds closed or open) | standalone targets under 44 px | of those under 24 px | text under 4.5:1 |',
     '|---|---|---|---|---|',
     ...rows.map(
       (row) =>
@@ -270,7 +280,7 @@ function markdownTable(rows: readonly WidthRow[], routes: readonly string[]): st
 }
 
 test.describe('per-width measurement', () => {
-  test('no width scrolls sideways or has text under 4.5:1, and small targets are listed', async ({
+  test('no width scrolls sideways or has text under 4.5:1, and phones have no small target', async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewports');
@@ -295,6 +305,11 @@ test.describe('per-width measurement', () => {
         measure.lowContrast.map((item) => `${route} ${item}`),
       );
       expect(lowContrast, `contrast at ${String(row.width)}`).toEqual([]);
+      if (!TOUCH_WIDTHS.has(row.width)) continue;
+      const small = Object.entries(row.details).flatMap(([route, measure]) =>
+        measure.smallTargets.map((target) => `${route} ${target.label} ${String(target.height)}px`),
+      );
+      expect(small, `targets under 44 px at ${String(row.width)}`).toEqual([]);
     }
   });
 });

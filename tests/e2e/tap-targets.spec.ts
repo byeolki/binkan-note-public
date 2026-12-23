@@ -29,7 +29,19 @@ function questionPages(): { route: string; html: string }[] {
     }));
 }
 
-/** The landing, /about, /changes and question pages that between them show every step kind. */
+/** Every built category page: its deep link under the title is a target of its own. */
+function categoryRoutes(): string[] {
+  const root = join(DIST, 'c');
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(root, entry.name, 'index.html')))
+    .map((entry) => `/c/${entry.name}/`);
+}
+
+/**
+ * The landing, /about, /changes, the question pages that between them show every step kind, and
+ * every category page.
+ */
 function sweepRoutes(): string[] {
   const questions = questionPages();
   const firstWith = (marker: string): string[] => {
@@ -42,7 +54,7 @@ function sweepRoutes(): string[] {
     ...firstWith('data-toggle-what'),
     ...firstWith('data-step="most_cited_pages"'),
   ];
-  return ['/', '/about/', '/changes/', ...new Set(picked)];
+  return ['/', '/about/', '/changes/', ...new Set(picked), ...categoryRoutes()];
 }
 
 /** Runs in the page: each visible standalone target under the minimum, with its hit height. */
@@ -119,12 +131,18 @@ function smallTargets(minTarget: number): string[] {
     });
 }
 
-/** The pages whose every link is tapped at its centre and edges. */
+/** The pages whose every link is tapped at its centre and edges, category pages included. */
 function tapRoutes(): string[] {
   const questions = questionPages();
   const withToggle = questions.find(({ html }) => html.includes('data-toggle-what'));
   const question = withToggle ?? questions[0];
-  return ['/', '/about/', '/changes/', ...(question === undefined ? [] : [question.route])];
+  return [
+    '/',
+    '/about/',
+    '/changes/',
+    ...(question === undefined ? [] : [question.route]),
+    ...categoryRoutes(),
+  ];
 }
 
 /**
