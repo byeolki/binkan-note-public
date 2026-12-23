@@ -1,6 +1,6 @@
 /**
- * "다시 묻기" links (pivot plan Decision 6 with plan review M9): the surface's own public search or
- * chat URL with the GenRank question text as the query, nothing appended. A surface without a
+ * "다시 묻기" links: the surface's own public search or chat URL with the GenRank question text as
+ * the query, nothing appended, so no text written to an AI service is ever added to it. A surface without a
  * known prefilled-query form gets null, and the page offers its home link and a copy button.
  */
 import type { SurfaceId } from '@contracts/types.ts';

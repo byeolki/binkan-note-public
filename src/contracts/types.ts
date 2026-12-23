@@ -497,11 +497,11 @@ export type AuditPageType =
 export type DisclosureClass = 'label_text' | 'banner' | 'affiliate_link_only';
 /** Most characters of a stored disclosure quote: the matching line or sentence, cut. */
 export const DISCLOSURE_QUOTE_MAX_CHARS = 120;
-/** Shortest answer sentence the landing's lead pair may show (plan review S3). */
+/** Shortest answer sentence the landing's lead pair may show. */
 export const LEAD_PAIR_MIN_ANSWER_CHARS = 30;
 /**
  * Disclosure rules that name an affiliate programme or its host (쿠팡 파트너스, 쇼핑 커넥트): a brand
- * named in such a line is the programme, not a brand the page writes about (plan review M2).
+ * named in such a line is the programme, not a brand the page writes about.
  */
 export const AFFILIATE_PROGRAMME_RULES: readonly string[] = [
   'coupang_partners',
@@ -510,7 +510,7 @@ export const AFFILIATE_PROGRAMME_RULES: readonly string[] = [
   'affiliate_marketing',
   'commission',
 ];
-/** Sponsorship disclosure rules; `platform_*` review-platform rules also count (plan review S2). */
+/** Sponsorship disclosure rules; `platform_*` review-platform rules also count. */
 export const SPONSORSHIP_RULES: readonly string[] = [
   'manuscript_fee',
   'provided_by_company',
@@ -662,7 +662,7 @@ export interface CopiedPair {
   jaccard: number;
   pageDisclosed: boolean;
 }
-/** Why the "협찬 빼고 보기" toggle strikes a sentence (design Amendment 6, sentence level). */
+/** Why the "협찬 빼고 보기" toggle strikes a sentence (the sentence-level strike). */
 export type SentenceStrikeReason = 'paired_with_disclosed_page';
 export interface AnswerSentence {
   text: string;
@@ -739,7 +739,7 @@ export interface BrandSupportPage {
   namedInDisclosure: NamedInDisclosure | null;
 }
 /**
- * The count line of one brand on one question (plan review M1): `named` (N) read cited pages that
+ * The count line of one brand on one question: `named` (N) read cited pages that
  * name the brand, of which `disclosed` (K) carry a visible disclosure, `own` (J) are the brand's
  * own pages, `otherBrand` (O) are another named brand's pages and `noTextLabel` (M) have no text
  * disclosure found; `notRead` (U) cited pages could not be read and sit outside N.
@@ -770,8 +770,7 @@ export interface BrandSupport {
   allNamingPagesDisclosedOrOwn: boolean;
 }
 /**
- * One item of "결제 전에 할 일", built from the question's result in a fixed order
- * (plan review M4 with Revision 1):
+ * One item of "결제 전에 할 일", built from the question's result in a fixed order:
  * 1. `rival_page`: for a flagged brand, a read cited page with no label found that names another
  *    brand of an answer naming the flagged brand; `entityIds` are those rivals, `forEntityIds` the
  *    flagged brands it was picked for.
@@ -869,7 +868,7 @@ export interface HeadlinePrevious {
   pairsOnDisclosedPages: Count;
 }
 /**
- * The two landing numbers (design Amendment 5). Categories arrive purchase categories first.
+ * The two landing numbers. Categories arrive purchase categories first.
  * `newDisclosedPages` counts `disclosed` pages cited this edition and not cited in `previous`;
  * it and `previous` are null when no earlier edition has audits.
  */
@@ -886,7 +885,7 @@ export interface Headline {
   pairsOnDisclosedPages: Count;
   /** The Sunday after the edition week (`week` + 7 days), when the next sealed edition starts. */
   nextEditionDate: string;
-  /** The landing's lead copied pair (plan review S3), or null when no pair qualifies. */
+  /** The landing's lead copied pair, or null when no pair qualifies. */
   leadPair: LeadPair | null;
 }
 /**
@@ -937,7 +936,7 @@ export interface SiteAudit {
    */
   changedQuestions: ChangedQuestion[];
 }
-/** Label row wording (plan review M7); the image limit sits inside the two "찾지 못함" rows. */
+/** Label row wording; the image limit sits inside the two "찾지 못함" rows. */
 export const AUDIT_LABEL_TEXT_KO: Readonly<Record<AuditLabelClass, string>> = {
   disclosed: '협찬·제휴 표시가 있음',
   brand_side: '추천된 브랜드 쪽 페이지 (이름 일치)',
@@ -956,5 +955,5 @@ export const NOT_CHECKED_REASON_TEXT_KO: Readonly<Record<NotCheckedReason, strin
   no_audit: '이번 에디션에 확인 기록 없음',
 };
 export const BANNER_IMAGE_CANDIDATE_TEXT_KO = '글 처음이나 끝에 배너 모양 이미지 있음 (읽지 않음)';
-/** Heading of the first source group on a question page (plan review M7). */
+/** Heading of the first source group on a question page. */
 export const NO_TEXT_LABEL_GROUP_TEXT_KO = '글자로 된 협찬·제휴 표시를 찾지 못한 페이지';

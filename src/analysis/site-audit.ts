@@ -1,5 +1,5 @@
 /**
- * The source audit of one edition (pivot plan Task 3): a label per question, page shares per
+ * The source audit of one edition: a label per question, page shares per
  * category and the two headline numbers, from the raw answers and the stored page audits. Reads
  * only the audit records (flags, short quotes and paired sentences); page text never exists here.
  */
@@ -534,7 +534,7 @@ function share(count: Count): number {
   return count.n === 0 ? -1 : count.k / count.n;
 }
 
-/** Purchase categories first (design Amendment 4), then by the answer share, highest first. */
+/** Purchase categories first, then by the answer share, highest first. */
 function headlineOrder(a: CategoryAudit, b: CategoryAudit): number {
   if (a.purchase !== b.purchase) return a.purchase ? -1 : 1;
   return share(b.answersCitingDisclosed) - share(a.answersCitingDisclosed);
@@ -664,7 +664,7 @@ function visibleLines(items: readonly DisclosureItem[]): DisclosureItem[] {
 }
 
 /**
- * The landing's lead pair (plan review S3): candidates have an answer sentence of at least
+ * The landing's lead pair: candidates have an answer sentence of at least
  * `LEAD_PAIR_MIN_ANSWER_CHARS`; pairs on disclosed pages first, then purchase categories, highest
  * similarity, question slug, pair order.
  */

@@ -139,6 +139,9 @@ test.describe('first-screen result', () => {
     await expect(chip).toHaveAttribute('aria-current', 'true');
     const key = await chip.getAttribute('data-chip');
     await expect(page.locator(`article[data-result="${key ?? ''}"]`)).toBeVisible();
+    const said = (await chip.getAttribute('data-chip-said')) ?? '';
+    expect(said).toContain('질문의 결과를 보여 줘요');
+    await expect(page.locator('[data-chip-status][role="status"]')).toHaveText(said);
 
     const off = await newPage(browser, { javaScriptEnabled: false });
     await off.page.goto('/');

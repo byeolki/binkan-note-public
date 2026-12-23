@@ -48,6 +48,17 @@ describe('the feed', () => {
     for (const item of items) expect(item.description).toContain('출처: GenRank.com');
   });
 
+  it("writes every lower bound of an edition item with '최소'", () => {
+    const editions = rssItems(audit).filter((item) => item.guid.startsWith('edition-'));
+    expect(editions.length).toBeGreaterThan(0);
+    for (const item of editions) {
+      expect(item.title).toMatch(/답변 \d+개 중 최소 \d+개/u);
+      expect(item.description).toMatch(/답변 \d+개 중 최소 \d+개/u);
+      expect(item.description).toMatch(/거의 같은 경우 최소 \d+쌍/u);
+      expect(item.description).not.toContain('적어도');
+    }
+  });
+
   it('writes absolute links and a self link when the site address is known', () => {
     const xml = rssXml({
       audit,

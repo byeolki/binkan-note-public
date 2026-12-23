@@ -10,8 +10,10 @@ import {
   floorCount,
   leadBrands,
   questionChange,
+  rivalStepLines,
   toDoCount,
   toDoList,
+  toggleStepCopy,
 } from '../../src/components/question-top.ts';
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
@@ -58,6 +60,118 @@ describe('결제 전에 할 일', () => {
       const urls = closing.reAsk.map((link) => link.url);
       expect(new Set(urls).size).toBe(urls.length);
       expect(closing.questionText).toBe(label.questionText);
+    }
+  });
+});
+
+describe("the '협찬 빼고 보기' step", () => {
+  const STRIKE = /줄을 [그긋]|줄이 그/u;
+  const FOLD = '접';
+
+  it('only folds pages when nothing is struck, and says no sentence is struck', () => {
+    const copy = toggleStepCopy({ sentences: 0, answers: 0, pages: 3 });
+    expect(copy.what).toContain('이 질문의 인용 페이지 가운데 협찬·제휴 표시가 있는 3곳을');
+    expect(copy.what).not.toContain('답변마다');
+    expect(copy.what).toContain('줄을 긋는 문장이 없어요');
+    expect(copy.off).toBe('꺼짐 · 켜면 아래 인용 페이지 목록에서 표시가 있는 3곳이 접혀요');
+    expect(copy.on).toBe('켜짐 · 아래 인용 페이지 목록에서 표시가 있는 3곳을 접었어요');
+    expect(copy.off).not.toMatch(STRIKE);
+    expect(copy.on).not.toMatch(STRIKE);
+  });
+
+  it('names whole answers, not near-identical sentences, when only answers are struck', () => {
+    const copy = toggleStepCopy({ sentences: 0, answers: 2, pages: 0 });
+    expect(copy.what).toBe(
+      '인용한 페이지가 모두 협찬·제휴 표시가 있는 답변 2개 전체에 줄을 긋고 답변을 다시 읽어 보세요.',
+    );
+    expect(copy.what).not.toContain('거의 같은');
+    expect(copy.off).toBe('꺼짐 · 켜면 아래 답변 2개 전체에 줄이 그어져요');
+    expect(copy.on).toBe('켜짐 · 아래 답변 2개 전체에 줄을 그었어요');
+  });
+
+  it('names the near-identical sentences when only sentences are struck', () => {
+    const copy = toggleStepCopy({ sentences: 1, answers: 0, pages: 0 });
+    expect(copy.what).toBe(
+      '표시가 있는 페이지와 거의 같은 문장 1개에 줄을 긋고 답변을 다시 읽어 보세요.',
+    );
+    expect(copy.on).toBe('켜짐 · 아래 답변 문장 1개에 줄을 그었어요');
+    expect(copy.off).not.toContain(FOLD);
+  });
+
+  it('names sentences and folded pages together', () => {
+    const copy = toggleStepCopy({ sentences: 2, answers: 0, pages: 1 });
+    expect(copy.what).toContain('거의 같은 문장 2개에 줄을 긋고');
+    expect(copy.what).toContain('표시가 있는 1곳을 접은 뒤');
+    expect(copy.off).toBe(
+      '꺼짐 · 켜면 아래 답변 문장 2개에 줄이 그어지고 표시가 있는 인용 페이지 1곳이 접혀요',
+    );
+    expect(copy.on).toBe(
+      '켜짐 · 아래 답변 문장 2개에 줄을 긋고 표시가 있는 인용 페이지 1곳을 접었어요',
+    );
+  });
+
+  it('names answers and folded pages together', () => {
+    const copy = toggleStepCopy({ sentences: 0, answers: 1, pages: 2 });
+    expect(copy.what).toContain('답변 1개 전체에 줄을 긋고');
+    expect(copy.what).not.toContain('거의 같은');
+    expect(copy.on).toBe(
+      '켜짐 · 아래 답변 1개 전체에 줄을 긋고 표시가 있는 인용 페이지 2곳을 접었어요',
+    );
+  });
+
+  it('names answers struck whole apart from sentences in the other answers', () => {
+    const copy = toggleStepCopy({ sentences: 1, answers: 1, pages: 0 });
+    expect(copy.what).toContain(
+      '답변 1개 전체와 다른 답변에서 표시가 있는 페이지와 거의 같은 문장 1개',
+    );
+    expect(copy.on).toBe('켜짐 · 아래 답변 1개 전체와 다른 답변의 문장 1개에 줄을 그었어요');
+  });
+
+  it('names all three when the switch does all three', () => {
+    const copy = toggleStepCopy({ sentences: 1, answers: 1, pages: 2 });
+    expect(copy.off).toBe(
+      '꺼짐 · 켜면 아래 답변 1개 전체와 다른 답변의 문장 1개에 줄이 그어지고 표시가 있는 인용 페이지 2곳이 접혀요',
+    );
+    expect(copy.on).toContain('2곳을 접었어요');
+  });
+
+  it('gives every question with the step its own copy from its effect', () => {
+    for (const label of questions) {
+      for (const step of toDoList(label)) {
+        if (step.kind !== 'toggle') continue;
+        expect(step.copy).toEqual(toggleStepCopy(label.toggleEffect));
+        const strikes = label.toggleEffect.sentences + label.toggleEffect.answers > 0;
+        expect(STRIKE.test(step.copy.on), label.questionSlug).toBe(strikes);
+      }
+    }
+  });
+});
+
+describe('the rival-page step', () => {
+  it('keeps the flagged sentence to read pages and puts unread pages aside', () => {
+    const [line] = rivalStepLines([{ name: '포근침대', named: 2, notRead: 3 }]);
+    expect(line).toBe(
+      '읽은 인용 페이지 가운데 포근침대 이름이 나온 2곳 모두 협찬·제휴 표시가 있거나 그 브랜드 쪽 페이지였어요 (읽지 못한 3곳 제외).',
+    );
+  });
+
+  it('leaves the unread note out when every page was read', () => {
+    expect(rivalStepLines([{ name: '포근침대', named: 2, notRead: 0 }])).toEqual([
+      '읽은 인용 페이지 가운데 포근침대 이름이 나온 2곳 모두 협찬·제휴 표시가 있거나 그 브랜드 쪽 페이지였어요.',
+    ]);
+  });
+
+  it('carries the counts of the brand rows it was picked for', () => {
+    for (const label of questions) {
+      for (const step of toDoList(label)) {
+        if (step.kind !== 'rival_page') continue;
+        expect(step.flagged.length, label.questionSlug).toBeGreaterThan(0);
+        for (const brand of step.flagged) {
+          const support = label.brandSupport.find((item) => item.nameKo === brand.name);
+          expect(support?.counts.named).toBe(brand.named);
+          expect(support?.counts.notRead).toBe(brand.notRead);
+        }
+      }
     }
   });
 });

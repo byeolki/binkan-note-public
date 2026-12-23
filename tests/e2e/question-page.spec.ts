@@ -1,8 +1,19 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { extname, join, relative, sep } from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { SiteAuditSchema } from '../../src/contracts/audit-schemas.ts';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
-import type { DerivedSite, SiteAudit } from '../../src/contracts/types.ts';
+import type { DerivedSite, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
+import { buildSite } from './astro-build.ts';
 
 /*
  * The question page's "결제 전에 할 일", the brand picker, watch and copy without requests, the
@@ -14,8 +25,9 @@ const audit: SiteAudit = site.audit ?? SITE_AUDIT_FIXTURE;
 const DIST = 'dist';
 const PHONE = { width: 390, height: 844 };
 const MATRIX_PROJECT = 'desktop-1280';
-const FLAG_PHRASE = '모두 협찬·제휴 표시가 있거나 이 브랜드 쪽 페이지였어요';
-const IN_PLACE = '[data-copy-question], [data-filter-toggle], [data-clean-toggle]';
+const FLAG_PHRASE = /모두 협찬·제휴 표시가 있거나 [이그] 브랜드 쪽 페이지였어요/u;
+// The copy button is on every page by construction, so it does not count as acting in place.
+const IN_PLACE = '[data-filter-toggle], [data-clean-toggle]';
 const pickQuestion = audit.questions.find((label) => label.brandSupport.length >= 3);
 const flaggedQuestion = audit.questions.find((label) =>
   label.brandSupport.some((brand) => brand.allNamingPagesDisclosedOrOwn),
@@ -59,15 +71,25 @@ async function openPage(
 }
 
 test.describe('결제 전에 할 일', () => {
-  test('every question page lists steps and at least one acts in place', async ({ page }) => {
+  test('every question page lists steps, and one acts in place wherever the result has one', async ({
+    page,
+  }) => {
     for (const label of audit.questions) {
       await page.goto(`/q/${label.questionSlug}/`);
       const steps = page.locator('#todo li.step');
       expect(await steps.count(), label.questionSlug).toBeGreaterThan(0);
-      expect(
-        await page.locator(`#todo :is(${IN_PLACE})`).count(),
-        label.questionSlug,
-      ).toBeGreaterThan(0);
+      const inPlace = await page.locator(`#todo :is(${IN_PLACE})`).count();
+      // A result with no toggle effect and no read page left without a disclosure has nothing to
+      // act on in place; its list still ends with the copy button and the re-ask links.
+      const hasInPlaceItem = label.beforePaying.some(
+        (item) =>
+          item.kind === 'toggle' || (item.kind === 'no_disclosure_sources' && item.urls.length > 0),
+      );
+      if (hasInPlaceItem) expect(inPlace, label.questionSlug).toBeGreaterThan(0);
+      else {
+        expect(inPlace, label.questionSlug).toBe(0);
+        await expect(page.locator('#todo [data-copy-question]')).toHaveCount(1);
+      }
       await expect(page.locator('[data-todo-link]')).toHaveAttribute('href', '#todo');
       await expect(page.locator('[data-todo-link]')).toContainText(
         `${String(await steps.count())}가지`,
@@ -98,6 +120,143 @@ test.describe('결제 전에 할 일', () => {
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href') ?? ''))) {
       const params = [...new URL(href).searchParams.values()].join(' ');
       if (params !== '') expect(params).toBe(label?.questionText);
+    }
+  });
+});
+
+/**
+ * The question with a pair on a disclosed page, turned into one where the switch only folds the
+ * disclosed pages: no pair, no struck sentence, no struck answer. The real data has many such
+ * questions; the committed fixture has none.
+ */
+function foldOnly(label: QuestionLabel): QuestionLabel {
+  const effect = { sentences: 0, answers: 0, pages: label.toggleEffect.pages };
+  return {
+    ...label,
+    copiedPairs: 0,
+    pairs: [],
+    toggleEffect: effect,
+    counts: { ...label.counts, pairs: { k: 0, n: 0 } },
+    answers: label.answers.map((answer) => ({
+      ...answer,
+      strike: null,
+      sentences: answer.sentences.map((sentence) => ({ ...sentence, pairIds: [], strike: null })),
+    })),
+    beforePaying: label.beforePaying
+      .filter((item) => item.kind !== 'disclosed_pair')
+      .map((item) => (item.kind === 'toggle' ? { ...item, effect } : item)),
+  };
+}
+
+/** The audit with one question turned by `foldOnly`, its edition totals kept consistent. */
+function withFoldOnly(source: SiteAudit, slug: string): SiteAudit {
+  const turned = source.questions.find((label) => label.questionSlug === slug);
+  const removed = turned?.pairs.filter((pair) => pair.pageDisclosed).length ?? 0;
+  return SiteAuditSchema.parse({
+    ...source,
+    headline: {
+      ...source.headline,
+      pairsOnDisclosedPages: {
+        ...source.headline.pairsOnDisclosedPages,
+        k: source.headline.pairsOnDisclosedPages.k - removed,
+      },
+    },
+    questions: source.questions.map((label) =>
+      label.questionSlug === slug ? foldOnly(label) : label,
+    ),
+  });
+}
+
+const CONTENT_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.xml': 'application/xml',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+};
+
+/** Answers every request of `page` from `outDir`, as the preview server would. */
+async function serveFrom(page: Page, outDir: string): Promise<void> {
+  await page.route('**/*', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const decoded = decodeURIComponent(pathname);
+    const path = join(outDir, decoded.endsWith('/') ? `${decoded}index.html` : decoded);
+    const file = existsSync(path) && statSync(path).isFile() ? path : join(path, 'index.html');
+    if (!existsSync(file)) {
+      await route.fulfill({ status: 404, body: '' });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
+      body: readFileSync(file),
+    });
+  });
+}
+
+test.describe("'협찬 빼고 보기' on a question where it only folds pages", () => {
+  test('the step and both statuses speak of folded pages and never of a strike', async ({
+    browser,
+    browserName,
+  }, testInfo) => {
+    test.skip(browserName !== 'chromium', 'one engine is enough');
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'one build is enough');
+    test.setTimeout(180_000);
+    const source = audit.questions.find(
+      (label) =>
+        label.toggleEffect.pages > 0 &&
+        label.toggleEffect.answers === 0 &&
+        label.beforePaying.some((item) => item.kind === 'toggle'),
+    );
+    test.skip(source === undefined || site.audit === undefined, 'no question to turn');
+    if (source === undefined || site.audit === undefined) return;
+    const dir = mkdtempSync(join(tmpdir(), 'bn-fold-only-'));
+    try {
+      const variant: DerivedSite = {
+        ...site,
+        audit: withFoldOnly(site.audit, source.questionSlug),
+      };
+      const siteJson = join(dir, 'site.json');
+      writeFileSync(siteJson, JSON.stringify(variant));
+      const outDir = join(dir, 'dist');
+      buildSite(siteJson, outDir);
+
+      const { page, close } = await openPage(browser, { viewport: PHONE });
+      await serveFrom(page, outDir);
+      await page.goto(`/q/${source.questionSlug}/`);
+      const step = page.locator('#todo [data-step="toggle"]');
+      const status = step.locator('[data-filter-step-state]');
+      const pages = String(source.toggleEffect.pages);
+      await expect(step.locator('[data-toggle-what]')).toContainText(
+        `이 질문의 인용 페이지 가운데 협찬·제휴 표시가 있는 ${pages}곳을`,
+      );
+      await expect(step.locator('[data-toggle-what]')).toContainText('줄을 긋는 문장이 없어요');
+      await expect(status).toHaveText(
+        `꺼짐 · 켜면 아래 인용 페이지 목록에서 표시가 있는 ${pages}곳이 접혀요`,
+      );
+      const affectedLists = page.locator('details[data-fold-disclosed]');
+      expect(await affectedLists.count()).toBeGreaterThan(0);
+      await expect(page.locator('details[data-fold-disclosed][open]')).toHaveCount(0);
+      await expect(page.locator('[data-folded-note]:visible')).toHaveCount(0);
+      await step.locator('[data-filter-toggle]').click();
+      // On a phone the lists are folded, so the switch opens the ones it changed.
+      await expect(page.locator('details[data-fold-disclosed]:not([open])')).toHaveCount(0);
+      await expect(page.locator('[data-folded-note]:visible')).toHaveCount(
+        await affectedLists.count(),
+      );
+      await expect(status).toHaveText(
+        `켜짐 · 아래 인용 페이지 목록에서 표시가 있는 ${pages}곳을 접었어요`,
+      );
+      await expect(step).not.toContainText('줄을 그');
+      await expect(page.locator('[data-disclosed-group]:visible')).toHaveCount(0);
+      await step.locator('[data-filter-toggle]').click();
+      await expect(status).toContainText('꺼짐');
+      await close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
@@ -240,9 +399,23 @@ test.describe('text rules across built pages', () => {
 
   test('only question pages pair a brand name with the all-disclosed sentence', () => {
     test.skip(flaggedQuestion === undefined, 'no flagged brand in the fixture');
-    const flaggedOn = builtPages.filter(({ html }) => html.includes(FLAG_PHRASE));
+    const flaggedOn = builtPages.filter(({ html }) => FLAG_PHRASE.test(html));
     expect(flaggedOn.length).toBeGreaterThan(0);
     for (const { name } of flaggedOn) expect(name, name).toMatch(/^q\/[^/]+\/index\.html$/);
+  });
+
+  test('the rival-page step keeps the flagged sentence to read pages, with its disclaimer', async ({
+    page,
+  }) => {
+    const label = audit.questions.find((item) =>
+      item.beforePaying.some((step) => step.kind === 'rival_page'),
+    );
+    test.skip(label === undefined, 'no rival-page step in the fixture');
+    await page.goto(`/q/${label?.questionSlug ?? ''}/`);
+    const what = page.locator('#todo [data-rival-what]');
+    await expect(what).toContainText('읽은 인용 페이지 가운데');
+    await expect(what).toContainText('협찬이라는 뜻은 아니에요');
+    await expect(what).not.toContainText('인용 페이지는 모두');
   });
 });
 

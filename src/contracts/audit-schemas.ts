@@ -120,17 +120,17 @@ export function disclosureClassOfRule(rule: string): DisclosureClass {
   return 'label_text';
 }
 
-/** Whether a disclosure line names an affiliate programme (plan review M2). */
+/** Whether a disclosure line names an affiliate programme. */
 export function isAffiliateProgrammeRule(rule: string): boolean {
   return AFFILIATE_PROGRAMME_RULES.includes(rule);
 }
 
-/** Whether a disclosure line states a sponsorship (plan review S2). */
+/** Whether a disclosure line states a sponsorship. */
 export function isSponsorshipRule(rule: string): boolean {
   return SPONSORSHIP_RULES.includes(rule) || rule.startsWith('platform_');
 }
 
-/** The flag of the brand count line (plan review M1): N >= 2, K >= 1, M = 0 and O = 0. */
+/** The flag of the brand count line: N >= 2, K >= 1, M = 0 and O = 0. */
 export function allNamingPagesDisclosedOrOwn(counts: {
   named: number;
   disclosed: number;

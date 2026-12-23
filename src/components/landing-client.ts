@@ -82,6 +82,9 @@ function selectChip(chip: HTMLAnchorElement, chips: readonly HTMLAnchorElement[]
   for (const result of document.querySelectorAll<HTMLElement>('[data-result]')) {
     result.hidden = result.dataset['result'] !== key;
   }
+  // Focus stays on the chip, so the swapped result is announced through a polite status line.
+  const status = document.querySelector('[data-chip-status]');
+  if (status !== null) status.textContent = chip.dataset['chipSaid'] ?? '';
 }
 
 function mountChips(): void {

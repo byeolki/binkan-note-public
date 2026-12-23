@@ -1,7 +1,8 @@
 /**
  * Who a cited page belongs to: brand-name matches with the brands the citing answers name
  * (website, host token, blog name, branch title), self-declared business blogs, and the brands
- * the page text mentions. Only brand-name matches make a page brand-side (plan review M7).
+ * the page text mentions. Only brand-name matches make a page brand-side, since a mention alone
+ * does not say who owns the page.
  */
 import type { BusinessBlog, EntityId, SellerMatch, SellerSignal } from '@contracts/types.ts';
 import { htmlToText } from '../../pipeline/pagecheck.ts';
