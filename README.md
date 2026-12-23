@@ -73,9 +73,9 @@ DATA_DIR=./data npm run build
 
 | 화면 | 1440px |
 |---|---|
-| 첫 화면 | <img src=".github/readme/landing-desktop.webp" alt="첫 화면 1440px" width="720"> |
-| 질문 | <img src=".github/readme/question-desktop.webp" alt="질문 화면 1440px" width="720"> |
-| 카테고리 | <img src=".github/readme/category-desktop.webp" alt="카테고리 화면 1440px" width="720"> |
+| 첫 화면 | <img src=".github/readme/landing-desktop.webp" alt="첫 화면 1440px: 한 문장 제목, 이번 에디션의 두 숫자(인용이 있는 AI 답변 488개 중 적어도 94개가 협찬·제휴 표시가 있는 페이지를 인용, 거의 같은 문장 127쌍), 지난 에디션 비교와 다음 에디션 날짜, 출처 줄, 질문별 협찬 성분표(매트리스와 음식 배달 및 밀키트 카드, 질문마다 인용 페이지 수와 표시 수)" width="720"> |
+| 질문 | <img src=".github/readme/question-desktop.webp" alt="질문 화면 1440px: 가성비 좋은 매트리스는? 질문과 GenRank.com 링크, 왼쪽에 협찬 성분표(인용 페이지 42개, 줄마다 이번 에디션과 지난 에디션 수, 오래된 글 2, 거의 같은 문장 2쌍), 오른쪽에 가려지는 것(문장 2개, 답변 0개, 인용 페이지 12개)과 협찬 빼고 보기 버튼, 그 아래 AI 답변 6개" width="720"> |
+| 카테고리 | <img src=".github/readme/category-desktop.webp" alt="카테고리 화면 1440px: 매트리스 질문 8개의 협찬 성분표, 답변 48개 중 적어도 25개, 읽은 블로그·커뮤니티 페이지 80개 중 최소 18개, 거의 같은 문장 14쌍, 이미지를 읽지 않는다는 줄과 출처 줄, 카테고리 전체 성분표" width="720"> |
 
 ## 휴대폰 화면
 
@@ -83,7 +83,7 @@ DATA_DIR=./data npm run build
 
 | 첫 화면 | 질문 | 카테고리 |
 |---|---|---|
-| <img src=".github/readme/landing-mobile.webp" alt="첫 화면 390px" width="240"> | <img src=".github/readme/question-mobile.webp" alt="질문 화면 390px" width="240"> | <img src=".github/readme/category-mobile.webp" alt="카테고리 화면 390px" width="240"> |
+| <img src=".github/readme/landing-mobile.webp" alt="첫 화면 390px, 위에서부터: 사이트 이름과 메뉴, 출처와 에디션, 한 문장 제목, 파란 글씨의 두 숫자(답변 488개 중 적어도 94개, 거의 같은 문장 127쌍), 지난 에디션 비교와 다음 에디션 날짜, 자체 계산 출처 줄, 질문별 협찬 성분표 제목, 매트리스 카드의 첫 질문 두 개와 그 숫자" width="240"> | <img src=".github/readme/question-mobile.webp" alt="질문 화면 390px, 위에서부터: 카테고리와 에디션, 질문 가성비 좋은 매트리스는?, GenRank.com에서 이 질문 보기 링크, 협찬 성분표 표(인용 페이지 42개, 협찬·제휴 표시가 있음 12, 추천된 브랜드 쪽 페이지 3, 제휴 링크 1, 글자로 된 표시를 찾지 못함 14, 열리지 않음 1, 확인하지 않음 11, 오래된 글 2, 거의 같은 문장 2쌍, 지난 에디션 수), 이미지를 읽지 않는다는 줄, 출처 줄" width="240"> | <img src=".github/readme/category-mobile.webp" alt="카테고리 화면 390px, 위에서부터: 에디션, 매트리스 질문 8개의 협찬 성분표 제목, GenRank.com 카테고리 링크, 숫자 세 개(답변 48개 중 적어도 25개, 블로그·커뮤니티 페이지 80개 중 최소 18개, 거의 같은 문장 14쌍), 이미지를 읽지 않는다는 줄, 출처 줄, 카테고리 성분표의 시작" width="240"> |
 
 ## 매주 갱신
 
