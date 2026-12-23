@@ -394,17 +394,23 @@ describe('landing result', () => {
     expect(without.sources.map((s) => s.url)).toEqual(['c', 'a']);
   });
 
-  it('counts the to-do steps as lead items plus the closing group', () => {
+  it('counts the to-do steps as the brand step, lead items and the closing group', () => {
+    const beforePaying: QuestionLabel['beforePaying'] = [
+      { kind: 'toggle', effect: { sentences: 1, answers: 0, pages: 1 } },
+      { kind: 'copy_question', text: 'q' },
+      { kind: 're_ask', surfaceId: 's', label: 'l', url: 'https://x.example/' },
+    ];
+    expect(toDoSteps({ beforePaying, brandSupport: [] })).toBe(2);
     expect(
-      toDoSteps({
-        beforePaying: [
-          { kind: 'toggle', effect: { sentences: 1, answers: 0, pages: 1 } },
-          { kind: 'copy_question', text: 'q' },
-          { kind: 're_ask', surfaceId: 's', label: 'l', url: 'https://x.example/' },
-        ],
-      }),
-    ).toBe(2);
-    expect(toDoSteps({ beforePaying: [{ kind: 'copy_question', text: 'q' }] })).toBe(1);
+      toDoSteps({ beforePaying: [{ kind: 'copy_question', text: 'q' }], brandSupport: [] }),
+    ).toBe(1);
+    const named = SITE_AUDIT_FIXTURE.questions
+      .flatMap((label) => label.brandSupport)
+      .find((brand) => brand.counts.named > 0);
+    if (named === undefined) throw new Error('the fixture names no brand on a read page');
+    const unnamed = { ...named, counts: { ...named.counts, named: 0 } };
+    expect(toDoSteps({ beforePaying, brandSupport: [named] })).toBe(3);
+    expect(toDoSteps({ beforePaying, brandSupport: [unnamed] })).toBe(2);
   });
 
   it('says the landing switch strikes the one sentence it shows', () => {

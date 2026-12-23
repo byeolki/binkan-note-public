@@ -18,9 +18,10 @@ import type {
   ToggleEffect,
 } from '@contracts/types.ts';
 import { reAskLink } from './audit-data.ts';
+import { readableUrl } from './copy.ts';
 import { MINIMUM, floorCount, shortDate } from './label-copy.ts';
 import { unreadPages } from './label-view.ts';
-import { strikeTarget, toDoSteps } from './landing-result.ts';
+import { hasBrandStep, strikeTarget, toDoSteps } from './landing-result.ts';
 
 export { MAX_PICKED_BRANDS } from './question-pick.ts';
 
@@ -97,7 +98,14 @@ export function questionChange(
   };
 }
 
-/** One brand of the question as its count line shows it. */
+/** A read page naming the brand with no text label found, as its link shows it. */
+export interface BrandPageLink {
+  url: string;
+  title: string;
+  domain: string;
+}
+
+/** One brand of the question as its row and its line in step 1 show it. */
 export interface BrandLine {
   entityId: string;
   /** Short key for the URL hash and storage; unique within the question. */
@@ -107,8 +115,6 @@ export interface BrandLine {
   /** The brand's own page on this site, when one is built for the question's category. */
   sitePath: string | null;
   namedBy: SurfaceId[];
-  /** Named by two or more AI services, or carrying the flagged sentence: shown before the fold. */
-  isLead: boolean;
   counts: BrandSupport['counts'];
   /** The brand count line: N first with "최소", the parts that add up to N, never U inside N. */
   countLine: string;
@@ -118,19 +124,76 @@ export interface BrandLine {
   flag: string | null;
   /** Sponsorship lines of disclosed pages that carry the brand's name. */
   namedInDisclosure: string[];
+  /** The M pages themselves, the first `SHOWN_BRAND_PAGES` open and the rest behind a fold. */
+  noLabelPages: { shown: BrandPageLink[]; folded: BrandPageLink[] };
+  /** The brand's line in step 1 of "결제 전에 할 일". */
+  stepLine: string;
+  /** The status once the brand's source filter is on. */
+  filterSaid: string;
 }
 
 export const FLAG_DISCLAIMER = '표시가 이 브랜드의 협찬이라는 뜻은 아니에요.';
 
+/** Pages listed open under a brand before the rest fold away. */
+export const SHOWN_BRAND_PAGES = 3;
+
+/** M is what the text rules did not find, so it is never read as "no sponsorship". */
+export const NO_LABEL_CAUTION = '표시를 못 찾았다고 협찬이 없었다는 뜻은 아니에요.';
+
+export const NO_LABEL_HEAD = '글자로 된 표시를 못 찾은 곳';
+
+const NONE_NAMED = '읽은 인용 페이지 가운데 이 브랜드 이름이 나온 곳을 찾지 못했어요';
+
+/** Over the default rows, which stand in for a choice until the visitor makes one. */
+export const DEFAULT_BRANDS_NOTE =
+  'AI 서비스가 가장 많이 말한 두 브랜드예요. 위에서 고르면 바뀌어요.';
+export const DEFAULT_BRANDS_NOTE_NOSCRIPT =
+  'AI 서비스가 가장 많이 말한 두 브랜드예요. 나머지 브랜드는 아래 펼치기에 있어요.';
+
+/** Step 1, about the brands on screen: the default two or the picked ones, in pick order. */
+export const BRAND_STEP_WHAT = `위에 보이는 브랜드 이름이 나온 읽은 인용 페이지 가운데 ${NO_LABEL_HEAD}부터 열어 보세요. 브랜드 줄 아래에 그 페이지가 있어요. ${NO_LABEL_CAUTION}`;
+
 function brandCountLine(counts: BrandSupport['counts']): string {
+  if (counts.named === 0) return NONE_NAMED;
   const parts = [
-    `이 브랜드 이름이 나온 인용 페이지 ${floorCount(counts.named, '곳')}`,
+    `이름이 나온 읽은 인용 페이지 ${floorCount(counts.named, '곳')}`,
     `협찬·제휴 표시 있음 ${counts.disclosed === 0 ? '0' : `${MINIMUM} ${String(counts.disclosed)}`}`,
     `이 브랜드 쪽 ${String(counts.own)}`,
     ...(counts.otherBrand > 0 ? [`다른 브랜드 쪽 ${String(counts.otherBrand)}`] : []),
-    `글자 표시 못 찾음 ${String(counts.noTextLabel)}`,
+    `${NO_LABEL_HEAD} ${String(counts.noTextLabel)}`,
   ];
   return parts.join(' · ');
+}
+
+function unreadLine(counts: BrandSupport['counts']): string | null {
+  if (counts.notRead === 0) return null;
+  const pages = `읽지 못해 세지 못한 페이지 ${String(counts.notRead)}곳`;
+  return counts.named === 0 ? pages : `${pages} (위 ${String(counts.named)}곳과 따로)`;
+}
+
+function noLabelPages(
+  brand: Pick<BrandSupport, 'pages'>,
+  sources: readonly AuditSource[],
+): BrandLine['noLabelPages'] {
+  const urls = [
+    ...new Set(
+      brand.pages.filter((page) => page.pageClass === 'no_text_label').map((page) => page.url),
+    ),
+  ];
+  const links = urls.map((url): BrandPageLink => {
+    const source = sources.find((item) => item.url === url);
+    return {
+      url,
+      title: source?.title ?? readableUrl(url),
+      domain: source?.domain ?? readableUrl(url),
+    };
+  });
+  return { shown: links.slice(0, SHOWN_BRAND_PAGES), folded: links.slice(SHOWN_BRAND_PAGES) };
+}
+
+function brandStepLine(name: string, counts: BrandSupport['counts']): string {
+  if (counts.named === 0) return `${name}: ${NONE_NAMED}`;
+  return `${name}: ${NO_LABEL_HEAD} ${String(counts.noTextLabel)}`;
 }
 
 /**
@@ -167,7 +230,7 @@ function brandKeys(brands: readonly BrandSupport[]): Map<string, string> {
  * in the question's category, or null when none is built.
  */
 export function brandLines(
-  label: Pick<QuestionLabel, 'brandSupport' | 'categoryKey'>,
+  label: Pick<QuestionLabel, 'brandSupport' | 'categoryKey' | 'sources'>,
   sitePathOf: (entityId: string) => string | null,
 ): BrandLine[] {
   const keys = brandKeys(label.brandSupport);
@@ -178,13 +241,9 @@ export function brandLines(
     genrankUrl: brand.genrankUrl,
     sitePath: sitePathOf(brand.entityId),
     namedBy: brand.namedBy,
-    isLead: brand.namedBy.length >= 2 || brand.allNamingPagesDisclosedOrOwn,
     counts: brand.counts,
     countLine: brandCountLine(brand.counts),
-    unreadLine:
-      brand.counts.notRead > 0
-        ? `읽지 못해 세지 못한 페이지 ${String(brand.counts.notRead)}곳 (위 ${String(brand.counts.named)}곳과 따로)`
-        : null,
+    unreadLine: unreadLine(brand.counts),
     flag: brand.allNamingPagesDisclosedOrOwn ? flagSentence(brand.counts, ON_ITS_ROW) : null,
     namedInDisclosure: [
       ...new Set(
@@ -193,17 +252,37 @@ export function brandLines(
         ),
       ),
     ],
+    noLabelPages: noLabelPages(brand, label.sources),
+    stepLine: brandStepLine(brand.nameKo, brand.counts),
+    filterSaid: `${brand.nameKo} 이름이 나온 읽은 인용 페이지 가운데 ${NO_LABEL_HEAD}만 아래 답변별 출처 목록에 남겼어요. 이미지로 된 표시는 읽지 않아요.`,
   }));
 }
 
-/** Brands shown before the fold: the lead ones, or the first two when none leads. */
-export const FALLBACK_LEAD_BRANDS = 2;
+/** Brands shown before a choice is made. */
+export const DEFAULT_BRAND_COUNT = 2;
 
-export function leadBrands(lines: readonly BrandLine[]): { lead: BrandLine[]; rest: BrandLine[] } {
-  const leads = lines.filter((line) => line.isLead);
-  const lead = leads.length > 0 ? leads : lines.slice(0, FALLBACK_LEAD_BRANDS);
-  const shown = new Set(lead.map((line) => line.entityId));
-  return { lead, rest: lines.filter((line) => !shown.has(line.entityId)) };
+/**
+ * The rows shown before a choice: the two brands the most AI services named, ties in contract
+ * order, so the note above them stays true. The rest keep contract order behind one fold.
+ */
+export function defaultBrands(lines: readonly BrandLine[]): {
+  shown: BrandLine[];
+  rest: BrandLine[];
+} {
+  const shown = lines
+    .map((line, index) => ({ line, index }))
+    .sort((a, b) => b.line.namedBy.length - a.line.namedBy.length || a.index - b.index)
+    .slice(0, DEFAULT_BRAND_COUNT)
+    .sort((a, b) => a.index - b.index)
+    .map(({ line }) => line);
+  const keys = new Set(shown.map((line) => line.entityId));
+  return { shown, rest: lines.filter((line) => !keys.has(line.entityId)) };
+}
+
+/** The source filter of one brand: its M pages; null when it has none. */
+export function brandFilterUrls(line: Pick<BrandLine, 'noLabelPages'>): string[] | null {
+  const urls = [...line.noLabelPages.shown, ...line.noLabelPages.folded].map((page) => page.url);
+  return urls.length === 0 ? null : urls;
 }
 
 /** A brand the rival pages were picked for: its name and the counts of its flagged sentence. */
@@ -215,6 +294,8 @@ export interface FlaggedBrand {
 
 /** One step of "결제 전에 할 일": each lead item kind, then the closing group. */
 export type ToDoStep =
+  /** The brands on screen and their pages with no text label found; rendered from the rows. */
+  | { kind: 'brand_pages' }
   | {
       kind: 'rival_page';
       /** The flagged brands the pages were picked for, with the counts their sentence states. */
@@ -276,7 +357,7 @@ export function toDoList(label: QuestionLabel): ToDoStep[] {
     });
   const sourceOf = (url: string): AuditSource | undefined =>
     label.sources.find((source) => source.url === url);
-  const steps: ToDoStep[] = [];
+  const steps: ToDoStep[] = hasBrandStep(label) ? [{ kind: 'brand_pages' }] : [];
   const seen = new Set<string>();
   for (const item of label.beforePaying) {
     if (seen.has(item.kind)) continue;
@@ -324,7 +405,7 @@ export function toDoList(label: QuestionLabel): ToDoStep[] {
 }
 
 /** The number on the "결제 전에 할 일 N가지" button, the same rule as the landing's. */
-export function toDoCount(label: Pick<QuestionLabel, 'beforePaying'>): number {
+export function toDoCount(label: Pick<QuestionLabel, 'beforePaying' | 'brandSupport'>): number {
   return toDoSteps(label);
 }
 

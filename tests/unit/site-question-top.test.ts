@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
-import type { QuestionLabel } from '../../src/contracts/types.ts';
+import type {
+  BrandPageClass,
+  BrandSupportCounts,
+  BrandSupportPage,
+  QuestionLabel,
+} from '../../src/contracts/types.ts';
 import { groupBlocks, openGroupCount, sentenceBlocks } from '../../src/components/answer-view.ts';
 import { floorCount } from '../../src/components/label-copy.ts';
 import { toDoSteps } from '../../src/components/landing-result.ts';
 import { MAX_PICKED_BRANDS, hashFor, pickedFromHash } from '../../src/components/question-pick.ts';
 import {
+  BRAND_STEP_WHAT,
+  DEFAULT_BRANDS_NOTE,
   FLAG_DISCLAIMER,
+  NO_LABEL_CAUTION,
+  SHOWN_BRAND_PAGES,
+  brandFilterUrls,
   brandLines,
-  leadBrands,
+  defaultBrands,
   questionChange,
   rivalStepLines,
   toDoCount,
@@ -37,7 +47,7 @@ describe('결제 전에 할 일', () => {
     }
   });
 
-  it('keeps the contract order of the lead steps', () => {
+  it('keeps the contract order of the lead steps after the brand step', () => {
     for (const label of questions) {
       const order = label.beforePaying
         .map((item) => item.kind)
@@ -47,7 +57,7 @@ describe('결제 전에 할 일', () => {
         );
       const kinds = toDoList(label)
         .map((step) => step.kind)
-        .filter((kind) => kind !== 'closing');
+        .filter((kind) => kind !== 'closing' && kind !== 'brand_pages');
       expect([...new Set(kinds)]).toEqual(order);
     }
   });
@@ -183,21 +193,156 @@ describe('brand lines', () => {
       label.brandSupport.forEach((brand, index) => {
         const line = lines[index];
         expect(line?.flag !== null, brand.nameKo).toBe(brand.allNamingPagesDisclosedOrOwn);
-        expect(line?.countLine).toMatch(/^이 브랜드 이름이 나온 인용 페이지 (최소 [1-9]\d*|0)곳/);
+        if (brand.counts.named === 0) {
+          expect(line?.countLine).toBe(
+            '읽은 인용 페이지 가운데 이 브랜드 이름이 나온 곳을 찾지 못했어요',
+          );
+        } else {
+          expect(line?.countLine).toMatch(/^이름이 나온 읽은 인용 페이지 최소 [1-9]\d*곳/);
+          expect(line?.countLine).toContain(
+            `글자로 된 표시를 못 찾은 곳 ${String(brand.counts.noTextLabel)}`,
+          );
+        }
+        expect(line?.countLine).not.toMatch(/0곳 중 0곳|못 찾은 곳 최소/);
         expect(line?.countLine).not.toContain('읽지 못');
       });
     }
     expect(FLAG_DISCLAIMER).toContain('협찬이라는 뜻은 아니에요');
   });
 
-  it('keeps the keys unique and leads with brands named by two or more services', () => {
+  it('keeps the keys unique and opens with the two brands the most AI services named', () => {
     for (const label of questions) {
       const lines = brandLines(label, noSitePath);
       expect(new Set(lines.map((line) => line.key)).size).toBe(lines.length);
-      const { lead, rest } = leadBrands(lines);
-      expect(lead.length + rest.length).toBe(lines.length);
-      if (lines.some((line) => line.isLead)) expect(lead.every((line) => line.isLead)).toBe(true);
+      const { shown, rest } = defaultBrands(lines);
+      expect(shown.length).toBe(Math.min(2, lines.length));
+      expect(shown.length + rest.length).toBe(lines.length);
+      const most = Math.max(0, ...rest.map((line) => line.namedBy.length));
+      for (const line of shown) expect(line.namedBy.length).toBeGreaterThanOrEqual(most);
     }
+    expect(DEFAULT_BRANDS_NOTE).toContain('가장 많이 말한 두 브랜드');
+  });
+});
+
+describe('the pages under each brand and step 1', () => {
+  const page = (url: string, pageClass: BrandPageClass): BrandSupportPage => ({
+    url,
+    pageClass,
+    namedInDisclosure: null,
+  });
+  const counts = (over: Partial<BrandSupportCounts>): BrandSupportCounts => ({
+    named: 0,
+    disclosed: 0,
+    own: 0,
+    otherBrand: 0,
+    noTextLabel: 0,
+    notRead: 0,
+    ...over,
+  });
+  const base = questions.find((label) => label.brandSupport.length > 0);
+  if (base === undefined) throw new Error('the fixture has no brand');
+  const lineOf = (brand: QuestionLabel['brandSupport'][number], sources = base.sources) => {
+    const line = brandLines({ ...base, brandSupport: [brand], sources }, noSitePath)[0];
+    if (line === undefined) throw new Error('no line');
+    return line;
+  };
+  const brandWith = (
+    over: Partial<BrandSupportCounts>,
+    pages: BrandSupportPage[],
+  ): QuestionLabel['brandSupport'][number] => {
+    const first = base.brandSupport[0];
+    if (first === undefined) throw new Error('no brand');
+    return { ...first, nameKo: '포근침대', counts: counts(over), pages };
+  };
+
+  it('writes every part of N, K with "최소" and M plain, and lists the M pages', () => {
+    const urls = ['https://a.example/1', 'https://a.example/2', 'https://a.example/3'];
+    const line = lineOf(
+      brandWith({ named: 6, disclosed: 1, own: 2, noTextLabel: 3, notRead: 2 }, [
+        page('https://a.example/d', 'disclosed'),
+        page('https://a.example/o1', 'own'),
+        page('https://a.example/o2', 'own'),
+        ...urls.map((url) => page(url, 'no_text_label')),
+        page('https://a.example/u', 'not_read'),
+      ]),
+    );
+    expect(line.countLine).toBe(
+      '이름이 나온 읽은 인용 페이지 최소 6곳 · 협찬·제휴 표시 있음 최소 1 · 이 브랜드 쪽 2 · 글자로 된 표시를 못 찾은 곳 3',
+    );
+    expect(line.unreadLine).toBe('읽지 못해 세지 못한 페이지 2곳 (위 6곳과 따로)');
+    expect(line.noLabelPages.shown.map((item) => item.url)).toEqual(urls);
+    expect(line.noLabelPages.folded).toEqual([]);
+    expect(line.stepLine).toBe('포근침대: 글자로 된 표시를 못 찾은 곳 3');
+    expect(brandFilterUrls(line)).toEqual(urls);
+    expect(line.filterSaid).toContain('이미지');
+  });
+
+  it('shows three pages and folds the rest, titled from the sources or by address', () => {
+    const urls = Array.from({ length: 5 }, (_, index) => `https://b.example/p${String(index)}`);
+    const titled = base.sources[0];
+    if (titled === undefined) throw new Error('no source');
+    const sources = [{ ...titled, url: urls[0] ?? '', title: '긴 제목', domain: 'b.example' }];
+    const line = lineOf(
+      brandWith(
+        { named: 5, noTextLabel: 5 },
+        urls.map((url) => page(url, 'no_text_label')),
+      ),
+      sources,
+    );
+    expect(line.noLabelPages.shown).toHaveLength(SHOWN_BRAND_PAGES);
+    expect(line.noLabelPages.folded).toHaveLength(5 - SHOWN_BRAND_PAGES);
+    expect(line.noLabelPages.shown[0]).toEqual({
+      url: urls[0],
+      title: '긴 제목',
+      domain: 'b.example',
+    });
+    expect(line.noLabelPages.shown[1]?.title).toContain('b.example');
+  });
+
+  it('never writes "0곳 중 0곳": N = 0 says no read page named the brand, unread aside', () => {
+    const line = lineOf(brandWith({ notRead: 7 }, [page('https://a.example/u', 'not_read')]));
+    expect(line.countLine).toBe('읽은 인용 페이지 가운데 이 브랜드 이름이 나온 곳을 찾지 못했어요');
+    expect(line.unreadLine).toBe('읽지 못해 세지 못한 페이지 7곳');
+    expect(line.stepLine).toBe(
+      '포근침대: 읽은 인용 페이지 가운데 이 브랜드 이름이 나온 곳을 찾지 못했어요',
+    );
+    expect(brandFilterUrls(line)).toBeNull();
+  });
+
+  it('matches each fixture brand: M pages are its no-label count, all among the clean sources', () => {
+    for (const label of questions) {
+      const clean = new Set(
+        label.beforePaying.flatMap((item) =>
+          item.kind === 'no_disclosure_sources' ? item.urls : [],
+        ),
+      );
+      for (const line of brandLines(label, noSitePath)) {
+        const urls = brandFilterUrls(line) ?? [];
+        expect(urls).toHaveLength(line.counts.noTextLabel);
+        for (const url of urls) expect(clean.has(url), url).toBe(true);
+      }
+    }
+  });
+
+  it('opens the list with the brand step when a brand is named on a read page', () => {
+    for (const label of questions) {
+      const steps = toDoList(label);
+      const named = label.brandSupport.some((brand) => brand.counts.named > 0);
+      expect(steps[0]?.kind === 'brand_pages', label.questionSlug).toBe(named);
+    }
+  });
+
+  it('states counts only: no word that orders the brands', () => {
+    const ordering = /더 (많은|적은|깨끗|낫|좋)|앞서|깨끗한|근거가 많은 쪽|추천해요/u;
+    const texts = [BRAND_STEP_WHAT, DEFAULT_BRANDS_NOTE, NO_LABEL_CAUTION];
+    for (const label of questions) {
+      for (const line of brandLines(label, noSitePath)) {
+        texts.push(line.countLine, line.stepLine, line.filterSaid);
+      }
+    }
+    for (const text of texts) expect(text).not.toMatch(ordering);
+    expect(BRAND_STEP_WHAT).toContain(NO_LABEL_CAUTION);
+    expect(NO_LABEL_CAUTION).toBe('표시를 못 찾았다고 협찬이 없었다는 뜻은 아니에요.');
   });
 });
 

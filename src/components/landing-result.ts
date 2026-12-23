@@ -182,8 +182,19 @@ export function questionPageEffectNote(effect: ToggleEffect): string {
     : `${lead} ${target}에 줄을 긋고 ${fold}`;
 }
 
-/** How many separate steps "결제 전에 할 일" holds: each lead item, then the closing group. */
-export function toDoSteps(label: Pick<QuestionLabel, 'beforePaying'>): number {
+/**
+ * Whether "결제 전에 할 일" opens with the brand step: some brand of the question is named on a
+ * read cited page, so the step has pages to point at.
+ */
+export function hasBrandStep(label: Pick<QuestionLabel, 'brandSupport'>): boolean {
+  return label.brandSupport.some((brand) => brand.counts.named > 0);
+}
+
+/**
+ * How many separate steps "결제 전에 할 일" holds: the brand step when there is one, each lead
+ * item, then the closing group.
+ */
+export function toDoSteps(label: Pick<QuestionLabel, 'beforePaying' | 'brandSupport'>): number {
   const lead = new Set(
     label.beforePaying
       .map((item) => item.kind)
@@ -191,7 +202,7 @@ export function toDoSteps(label: Pick<QuestionLabel, 'beforePaying'>): number {
         ['rival_page', 'toggle', 'disclosed_pair', 'most_cited_pages'].includes(kind),
       ),
   );
-  return lead.size + 1;
+  return (hasBrandStep(label) ? 1 : 0) + lead.size + 1;
 }
 
 /** Up to two cited pages the result stands on when it has no pair on a disclosed page. */

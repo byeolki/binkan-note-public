@@ -29,6 +29,11 @@ const FLAG_PHRASE = /모두 협찬·제휴 표시가 있거나 [이그] 브랜�
 // The copy button is on every page by construction, so it does not count as acting in place.
 const IN_PLACE = '[data-filter-toggle], [data-clean-toggle]';
 const pickQuestion = audit.questions.find((label) => label.brandSupport.length >= 3);
+const compareQuestion = audit.questions.find(
+  (label) =>
+    label.brandSupport.length >= 2 &&
+    label.brandSupport.some((brand) => brand.counts.noTextLabel > 0),
+);
 const flaggedQuestion = audit.questions.find((label) =>
   label.brandSupport.some((brand) => brand.allNamingPagesDisclosedOrOwn),
 );
@@ -282,7 +287,101 @@ test.describe('brand picker', () => {
 
     await page.locator('[data-brand-chip][aria-pressed="true"]').first().click();
     await page.locator('[data-brand-chip][aria-pressed="true"]').first().click();
-    await expect(page.locator('[data-brand-row]:visible')).not.toHaveCount(2);
+    // With no choice the two default rows stand in, and the rest wait behind their fold.
+    await expect(page.locator('[data-brand-row][data-default-row]:visible')).toHaveCount(2);
+    await expect(page.locator('[data-brand-row]:not([data-default-row]):visible')).toHaveCount(0);
+    await expect(page.locator('[data-brands-note]')).toBeVisible();
+  });
+
+  test('picked brands come in pick order with their pages, and a brand filter keeps those pages', async ({
+    page,
+  }) => {
+    test.skip(
+      compareQuestion === undefined,
+      'no question with two brands and a page without a label',
+    );
+    const brands = compareQuestion?.brandSupport ?? [];
+    const withPages = brands.find((brand) => brand.counts.noTextLabel > 0);
+    const other = brands.find((brand) => brand !== withPages);
+    if (withPages === undefined || other === undefined) return;
+    const kept = new Set(
+      withPages.pages.filter((item) => item.pageClass === 'no_text_label').map((item) => item.url),
+    );
+    await page.goto(`/q/${compareQuestion?.questionSlug ?? ''}/`);
+    const pick = async (name: string): Promise<void> => {
+      const chip = page.locator('[data-brand-chip]', { hasText: name }).first();
+      if (!(await chip.isVisible())) await page.locator('.pick__more > summary').click();
+      await chip.click();
+    };
+    await pick(withPages.nameKo);
+    await pick(other.nameKo);
+    const rows = page.locator('[data-brand-row]:visible');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toHaveAttribute('aria-label', withPages.nameKo);
+    await expect(rows.nth(1)).toHaveAttribute('aria-label', other.nameKo);
+    await expect(rows.nth(0)).toContainText(
+      `글자로 된 표시를 못 찾은 곳 ${String(withPages.counts.noTextLabel)}`,
+    );
+    await expect(rows.nth(0)).toContainText('표시를 못 찾았다고 협찬이 없었다는 뜻은 아니에요.');
+    await expect(rows.nth(0)).not.toContainText(/못 찾은 곳 최소|0곳 중 0곳/u);
+    const pageLinks = rows.nth(0).locator('[data-brand-pages] a[href]:visible');
+    expect(await pageLinks.count()).toBe(Math.min(3, kept.size));
+    for (const href of await pageLinks.evaluateAll((links) =>
+      links.map((link) => link.getAttribute('href') ?? ''),
+    )) {
+      expect(kept.has(href), href).toBe(true);
+    }
+
+    const step = page.locator('#todo [data-step="brand_pages"]');
+    await expect(page.locator('#todo .step').first()).toHaveAttribute('data-step', 'brand_pages');
+    const entries = step.locator('[data-brand-step]:visible');
+    await expect(entries).toHaveCount(2);
+    await expect(entries.nth(0)).toContainText(withPages.nameKo);
+    await expect(entries.nth(1)).toContainText(other.nameKo);
+    await expect(step).not.toContainText(/더 (많은|깨끗|낫)|앞서/u);
+
+    await page.reload();
+    await expect(page.locator('[data-brand-row]:visible').nth(0)).toHaveAttribute(
+      'aria-label',
+      withPages.nameKo,
+    );
+
+    const filter = step.locator('[data-brand-filter]:visible');
+    await expect(filter).toHaveCount(1);
+    await filter.click();
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    await expect(step.locator('[data-brand-filter-said]')).toContainText('이미지');
+    const visibleUrls = await page
+      .locator('[data-source-url]:not([data-clean-hidden])')
+      .evaluateAll((items) => items.map((item) => item.getAttribute('data-source-url') ?? ''));
+    expect(visibleUrls.length).toBeGreaterThan(0);
+    for (const url of visibleUrls) expect(kept.has(url), url).toBe(true);
+    await expect(page.locator('[data-source-url]:not([data-clean-hidden])').first()).toBeVisible();
+
+    const clean = page.locator('[data-clean-toggle]');
+    if ((await clean.count()) > 0) {
+      await clean.click();
+      await expect(filter).toHaveAttribute('aria-pressed', 'false');
+      await clean.click();
+    }
+    await filter.click();
+    await pick(withPages.nameKo);
+    await expect(page.locator('[data-source-url][data-clean-hidden]')).toHaveCount(0);
+    await expect(step.locator('[data-brand-step]:visible')).toHaveCount(1);
+  });
+
+  test('with JavaScript off the two default brands, their pages and step 1 are in the first HTML', async ({
+    browser,
+  }) => {
+    test.skip(compareQuestion === undefined, 'no question with two brands');
+    const { page, close } = await openPage(browser, { viewport: PHONE, javaScriptEnabled: false });
+    await page.goto(`/q/${compareQuestion?.questionSlug ?? ''}/`);
+    await expect(page.locator('[data-brand-row]:visible')).toHaveCount(2);
+    await expect(page.locator('[data-brand-pages] a[href]:visible').first()).toBeVisible();
+    await expect(
+      page.locator('#todo [data-step="brand_pages"] [data-brand-step]:visible'),
+    ).toHaveCount(2);
+    await close();
   });
 
   test('with JavaScript off every brand row is in the first HTML', async ({ browser }) => {
@@ -293,6 +392,8 @@ test.describe('brand picker', () => {
       pickQuestion?.brandSupport.length ?? 0,
     );
     await expect(page.locator('[data-brand-picker]')).toBeHidden();
+    await expect(page.locator('[data-brand-row]:visible')).toHaveCount(2);
+    await expect(page.locator('[data-brands-note] [data-noscript-only]')).toBeVisible();
     await close();
   });
 });

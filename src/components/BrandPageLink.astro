@@ -1,0 +1,26 @@
+---
+/*
+ * One cited page under a brand row: its own title as the link, its host under it. Titles are
+ * third-party text, so the link is nofollow like every other link to a cited page.
+ */
+import { isWebUrl } from './copy.ts';
+import type { BrandPageLink } from './question-top.ts';
+
+interface Props {
+  page: BrandPageLink;
+}
+
+const { page } = Astro.props;
+---
+
+<li>
+  {isWebUrl(page.url) ? (
+    <a href={page.url} target="_blank" rel="nofollow noopener noreferrer">
+      {page.title}
+      <span class="sr"> (새 탭)</span>
+    </a>
+  ) : (
+    page.title
+  )}
+  <span class="step__meta">{page.domain}</span>
+</li>

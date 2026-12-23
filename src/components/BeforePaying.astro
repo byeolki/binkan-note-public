@@ -1,7 +1,9 @@
 ---
 /*
  * "결제 전에 할 일" on a question page: the line saying what the list was built from, the brand
- * picker with every brand's count line, then the numbered steps in the contract's fixed order.
+ * picker, the brand rows (the two brands the most AI services named open, the rest behind one fold;
+ * a choice shows the picked ones in pick order), each with its pages that carry no text label,
+ * then the numbered steps: the brands on screen first, then the contract's fixed order.
  * Every step ends in a control that acts on this page or a link that opens a page. All brand rows
  * are in the first HTML; the picker only filters them. A brand carries the flagged sentence only
  * here, on its question page, beside its counts.
@@ -13,10 +15,17 @@ import { pairAnchor, surfaceLabel } from './audit-data.ts';
 import { isWebUrl, readableUrl } from './copy.ts';
 import { bannerLinkText, disclosureView } from './disclosure-view.ts';
 import { COPIED, TOGGLE_LABEL, similarityLine } from './label-copy.ts';
+import PageLink from './BrandPageLink.astro';
 import {
+  BRAND_STEP_WHAT,
+  DEFAULT_BRANDS_NOTE,
+  DEFAULT_BRANDS_NOTE_NOSCRIPT,
   FLAG_DISCLAIMER,
   MAX_PICKED_BRANDS,
-  leadBrands,
+  NO_LABEL_CAUTION,
+  NO_LABEL_HEAD,
+  brandFilterUrls,
+  defaultBrands,
   rivalStepLines,
   toDoFromLine,
   toDoList,
@@ -31,7 +40,8 @@ interface Props {
 
 const { label, brands, surfaces } = Astro.props;
 const steps = toDoList(label);
-const { lead, rest } = leadBrands(brands);
+const { shown, rest } = defaultBrands(brands);
+const defaultKeys = new Set(shown.map((brand) => brand.key));
 const firstQuote = (url: string): string | undefined => {
   const source = label.sources.find((item) => item.url === url);
   const line = source === undefined ? undefined : disclosureView(source.disclosures).lines[0];
@@ -66,7 +76,7 @@ const chipNote = (brand: BrandLine): string | null =>
           </small>
         </p>
         <div class="pick__chips">
-          {lead.map((brand) => (
+          {shown.map((brand) => (
             <button class="chip" type="button" aria-pressed="false" data-brand-chip={brand.key}>
               {brand.name}
               {chipNote(brand) !== null && <small>{chipNote(brand)}</small>}
@@ -88,10 +98,22 @@ const chipNote = (brand: BrandLine): string | null =>
         <p class="pick__said" role="status" data-pick-said></p>
       </div>
 
+      {rest.length > 0 && (
+        <p class="brands__note" data-brands-note>
+          <span data-script-only>{DEFAULT_BRANDS_NOTE}</span>
+          <span data-noscript-only>{DEFAULT_BRANDS_NOTE_NOSCRIPT}</span>
+        </p>
+      )}
+
       <div class="brands__rows" data-brand-rows>
-        {[lead, rest].map((group, groupIndex) => {
+        {[shown, rest].map((group, groupIndex) => {
           const rows = group.map((brand) => (
-            <article class="brand" data-brand-row={brand.key} aria-label={brand.name}>
+            <article
+              class="brand"
+              data-brand-row={brand.key}
+              data-default-row={groupIndex === 0 ? '' : undefined}
+              aria-label={brand.name}
+            >
               <h3 class="brand__name">
                 {brand.sitePath === null ? brand.name : <a href={brand.sitePath}>{brand.name}</a>}
                 <GenrankDeepLink href={brand.genrankUrl} kind="brand" />
@@ -111,6 +133,28 @@ const chipNote = (brand: BrandLine): string | null =>
                   표시 문장에 이 브랜드 이름이 나와요 <q>{quote}</q>
                 </p>
               ))}
+              {brand.noLabelPages.shown.length > 0 && (
+                <div class="brand__pages" data-brand-pages>
+                  <p class="brand__pages-head">
+                    {NO_LABEL_HEAD} <span>{NO_LABEL_CAUTION}</span>
+                  </p>
+                  <ul class="step__links">
+                    {brand.noLabelPages.shown.map((page) => (
+                      <PageLink page={page} />
+                    ))}
+                  </ul>
+                  {brand.noLabelPages.folded.length > 0 && (
+                    <details class="brand__more-pages">
+                      <summary>나머지 {brand.noLabelPages.folded.length}곳 펼치기</summary>
+                      <ul class="step__links">
+                        {brand.noLabelPages.folded.map((page) => (
+                          <PageLink page={page} />
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
             </article>
           ));
           return groupIndex === 0 ? (
@@ -130,6 +174,43 @@ const chipNote = (brand: BrandLine): string | null =>
   <ol class="steps">
     {steps.map((step) => (
       <li class="step" data-step={step.kind}>
+        {step.kind === 'brand_pages' && (
+          <>
+            <p class="step__what" data-brand-step-what>
+              {BRAND_STEP_WHAT}
+            </p>
+            <ul class="step__brands" data-brand-step-list>
+              {brands.map((brand) => {
+                const urls = brandFilterUrls(brand);
+                return (
+                  <li
+                    class="step__brand"
+                    data-brand-step={brand.key}
+                    hidden={!defaultKeys.has(brand.key)}
+                  >
+                    <p>{brand.stepLine}</p>
+                    {urls !== null && (
+                      <button
+                        class="btn step__brand-filter"
+                        type="button"
+                        aria-pressed="false"
+                        data-script-only
+                        data-brand-filter={brand.key}
+                        data-clean-urls={JSON.stringify(urls)}
+                        data-filter-said={brand.filterSaid}
+                      >
+                        답변별 출처 목록에 이 곳만 남기기
+                        <span class="sr"> ({brand.name})</span>
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p class="step__note" role="status" data-brand-filter-said></p>
+          </>
+        )}
+
         {step.kind === 'rival_page' && (
           <>
             <p class="step__what" data-rival-what>

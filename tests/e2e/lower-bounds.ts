@@ -16,8 +16,9 @@ import type { OgCard } from '../../src/og/page-meta.ts';
 
 /*
  * The lower-bound check, driven by the derived data: for each page it takes the pair counts,
- * the paired answer-sentence counts, the answers-citing-disclosed counts and the page counts of
- * every lower-bound class (disclosed, brand side, affiliate link only, stale) that page renders, finds
+ * the paired answer-sentence counts, the answers-citing-disclosed counts, the page counts of
+ * every lower-bound class (disclosed, brand side, affiliate link only, stale) and each brand's
+ * named and disclosed pages that page renders, finds
  * every place the page writes one of those numbers as a count (the number with its unit, or a
  * table cell of a question row), and asks for '최소' right before it or a '(최소)' column head
  * above it. Images and unread pages are never read, so these counts can only be undercounts.
@@ -107,6 +108,12 @@ function addQuestion(floors: PageFloors, label: QuestionLabel): void {
   );
   addNumber(floors, '개', paired.length);
   for (const answer of label.answers) addAnswer(floors, label, answer);
+  // A brand's named and disclosed pages rest on the alias matcher and the text rules, so both can
+  // only grow; its pages with no text label found are what was read and stay exact.
+  for (const brand of label.brandSupport) {
+    addNumber(floors, '곳', brand.counts.named);
+    addNumber(floors, '곳', brand.counts.disclosed);
+  }
   if (label.previous !== null) {
     addNumber(floors, '쌍', label.previous.pairs.k);
     addNumber(floors, '곳', label.previous.disclosedPages.k);
@@ -192,7 +199,8 @@ export function pageFloors(
  * matched on the words right before the number.
  */
 const EXACT_BEFORE: readonly RegExp[] = [
-  /(인용|인용한|전체 인용|읽은 블로그·커뮤니티) 페이지 $/u,
+  // A brand's named pages ("이름이 나온 읽은 인용 페이지") are a floor, not the cited-page total.
+  /(?<!이름이 나온 (?:읽은 )?)(인용|인용한|전체 인용|읽은 블로그·커뮤니티) 페이지 $/u,
   /인용 \d+번, 페이지 $/u,
   /(읽지 못함|읽지 못한|읽지 못한 페이지|세지 못한 페이지|열리지 않음|열리지 않은 페이지가|확인하지 않음|찾지 못함|찾지 못한 페이지|못 찾음) $/u,
   /읽지 못한 페이지 \d+곳 → $/u,
@@ -232,9 +240,16 @@ const CONTEXT_CHARS = 60;
 // The site writes a zero plain on every label, line and description, so a page never mixes the two.
 const FLOORED_ZERO = /(?:최소|적어도) 0(?:쌍|곳|개)(?!\d)/gu;
 
+/*
+ * Pages with no text label found are what was read: unread pages and missed brand spellings can
+ * raise the number, image labels can lower it, so it is never a floor and never carries '최소'.
+ */
+const FLOORED_NO_LABEL =
+  /(?:표시를 못 찾은 곳|표시 못 찾음|표시를 찾지 못한 페이지) (?:최소|적어도) \d+/gu;
+
 /**
- * Lower-bound counts in `text` written without '최소', and zeros written with it, each with the
- * words around it.
+ * Lower-bound counts in `text` written without '최소', and zeros and no-label counts written with
+ * it, each with the words around it.
  */
 export function bareFloorCountsInText(text: string, floors: PageFloors): string[] {
   const hits: string[] = [];
@@ -251,6 +266,9 @@ export function bareFloorCountsInText(text: string, floors: PageFloors): string[
         hits.push(`${before.slice(-24)}[${match[0]}]${after}`);
       }
     }
+  }
+  for (const match of text.matchAll(FLOORED_NO_LABEL)) {
+    hits.push(`no-label count written as a lower bound: [${match[0]}]`);
   }
   for (const match of text.matchAll(FLOORED_ZERO)) {
     hits.push(

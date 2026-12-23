@@ -1,6 +1,7 @@
 /*
  * A question page's behaviour in the browser: watching the question, copying its link and its
- * text, the brand picker, the source filter of "결제 전에 할 일", and the folds that stay open on
+ * text, the brand picker with its comparison line, the source filters of "결제 전에 할 일" (all
+ * pages without a label found, or one picked brand's), and the folds that stay open on
  * wide screens. Nothing here makes a request: watches and the brand choice live in localStorage
  * (every access wrapped, so blocked storage leaves the page working), and the brand choice is
  * also in the URL hash so a copied link carries it. Text is set with DOM nodes, never HTML.
@@ -107,43 +108,147 @@ function parseUrls(raw: string | undefined): Set<string> {
   }
 }
 
-function mountCleanFilter(): void {
-  const button = document.querySelector<HTMLButtonElement>('[data-clean-toggle]');
-  const said = document.querySelector('[data-clean-said]');
-  if (button == null) return;
-  const keep = parseUrls(button.dataset['cleanUrls']);
-  const idle = said?.textContent ?? '';
-  button.addEventListener('click', () => {
-    const isOn = button.getAttribute('aria-pressed') !== 'true';
-    button.setAttribute('aria-pressed', String(isOn));
-    let hidden = 0;
-    for (const row of document.querySelectorAll<HTMLElement>('[data-source-url]')) {
-      const isKept = keep.has(row.dataset['sourceUrl'] ?? '');
-      row.toggleAttribute('data-clean-hidden', isOn && !isKept);
-      if (isOn && !isKept) hidden += 1;
-    }
-    if (isOn) {
-      for (const fold of document.querySelectorAll<HTMLDetailsElement>('[data-sources-fold]')) {
-        fold.open = true;
-      }
-    }
-    setText(
-      said,
-      isOn
-        ? `이 질문의 인용 페이지 가운데 표시를 찾지 못한 ${String(keep.size)}곳만 답변별 목록에 남기고 ${String(hidden)}줄을 접었어요. 이미지로 된 표시는 읽지 않아요.`
-        : idle,
-    );
-  });
+/** The source-list filters; one at a time, since each keeps its own set of rows. */
+interface SourceFilters {
+  /** Turns off the active filter when it matches `selector` and its button is not in `kept`. */
+  releaseExcept: (kept: ReadonlySet<HTMLButtonElement>, selector: string) => void;
 }
 
-function mountBrandPicker(): void {
+interface SourceFilter {
+  button: HTMLButtonElement;
+  keep: Set<string>;
+  said: Element | null;
+  idle: string;
+  onText: (hidden: number) => string;
+  /** Brings the kept rows into view; the brand filters sit far above the source lists. */
+  shouldScroll: boolean;
+}
+
+function sourceFilters(): SourceFilter[] {
+  const filters: SourceFilter[] = [];
+  const clean = document.querySelector<HTMLButtonElement>('[data-clean-toggle]');
+  if (clean !== null) {
+    const keep = parseUrls(clean.dataset['cleanUrls']);
+    const said = document.querySelector('[data-clean-said]');
+    filters.push({
+      button: clean,
+      keep,
+      said,
+      idle: said?.textContent ?? '',
+      onText: (hidden) =>
+        `이 질문의 인용 페이지 가운데 표시를 찾지 못한 ${String(keep.size)}곳만 답변별 목록에 남기고 ${String(hidden)}줄을 접었어요. 이미지로 된 표시는 읽지 않아요.`,
+      shouldScroll: false,
+    });
+  }
+  const brandSaid = document.querySelector('[data-brand-filter-said]');
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-brand-filter]')) {
+    const onSaid = button.dataset['filterSaid'] ?? '';
+    filters.push({
+      button,
+      keep: parseUrls(button.dataset['cleanUrls']),
+      said: brandSaid,
+      idle: '',
+      onText: () => onSaid,
+      shouldScroll: true,
+    });
+  }
+  return filters;
+}
+
+function mountSourceFilters(): SourceFilters {
+  const filters = sourceFilters();
+  const show = (active: SourceFilter | null): void => {
+    let hidden = 0;
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-source-url]')];
+    for (const row of rows) {
+      const isHidden = active !== null && !active.keep.has(row.dataset['sourceUrl'] ?? '');
+      row.toggleAttribute('data-clean-hidden', isHidden);
+      if (isHidden) hidden += 1;
+    }
+    for (const filter of filters) {
+      filter.button.setAttribute('aria-pressed', String(filter === active));
+    }
+    for (const said of new Set(filters.map((filter) => filter.said))) {
+      const owner = filters.find((filter) => filter.said === said && filter === active);
+      const idle = filters.find((filter) => filter.said === said)?.idle ?? '';
+      setText(said, owner === undefined ? idle : owner.onText(hidden));
+    }
+    if (active === null) return;
+    for (const fold of document.querySelectorAll<HTMLDetailsElement>('[data-sources-fold]')) {
+      fold.open = true;
+    }
+    if (active.shouldScroll) {
+      rows
+        .find((row) => !row.hasAttribute('data-clean-hidden'))
+        ?.scrollIntoView({ block: 'center' });
+    }
+  };
+  let active: SourceFilter | null = null;
+  for (const filter of filters) {
+    filter.button.addEventListener('click', () => {
+      active = active === filter ? null : filter;
+      show(active);
+    });
+  }
+  return {
+    releaseExcept: (kept, selector) => {
+      if (active === null || kept.has(active.button) || !active.button.matches(selector)) return;
+      active = null;
+      show(null);
+    },
+  };
+}
+
+/**
+ * Puts the brands on screen in order: with no choice the default rows in their first-HTML places,
+ * else the picked rows first in pick order. Step 1 lists the same brands in the same order. A
+ * brand filter left on for a brand no longer on screen is turned off, so the source list never
+ * stays narrowed by a line the visitor cannot see.
+ */
+function arrangeBrands(root: HTMLElement, picked: readonly string[], filters: SourceFilters): void {
+  const rowsRoot = root.querySelector<HTMLElement>('[data-brand-rows]');
+  const more = root.querySelector<HTMLDetailsElement>('[data-brand-more]');
+  const rows = [...root.querySelectorAll<HTMLElement>('[data-brand-row]')];
+  if (rowsRoot !== null) {
+    for (const row of rows) {
+      if (row.hasAttribute('data-default-row')) rowsRoot.insertBefore(row, more);
+      else more?.append(row);
+    }
+    for (const key of [...picked].reverse()) {
+      const row = rows.find((item) => item.dataset['brandRow'] === key);
+      if (row !== undefined) rowsRoot.prepend(row);
+    }
+  }
+  const list = document.querySelector('[data-brand-step-list]');
+  const entries = [...document.querySelectorAll<HTMLElement>('[data-brand-step]')];
+  const onScreen =
+    picked.length > 0
+      ? picked
+      : rows
+          .filter((row) => row.hasAttribute('data-default-row'))
+          .map((row) => row.dataset['brandRow'] ?? '');
+  const kept = new Set<HTMLButtonElement>();
+  for (const entry of entries) list?.append(entry);
+  for (const key of onScreen) {
+    const entry = entries.find((item) => item.dataset['brandStep'] === key);
+    if (entry === undefined) continue;
+    list?.append(entry);
+    const button = entry.querySelector<HTMLButtonElement>('[data-brand-filter]');
+    if (button !== null) kept.add(button);
+  }
+  for (const entry of entries) {
+    entry.toggleAttribute('hidden', !onScreen.includes(entry.dataset['brandStep'] ?? ''));
+  }
+  filters.releaseExcept(kept, '[data-brand-filter]');
+}
+
+function mountBrandPicker(filters: SourceFilters): void {
   const root = document.querySelector<HTMLElement>('[data-brands]');
   const picker = root?.querySelector<HTMLElement>('[data-brand-picker]');
   const slug = root?.dataset['slug'];
   if (root == null || picker == null || slug === undefined) return;
   const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-brand-chip]')];
   const rows = [...root.querySelectorAll<HTMLElement>('[data-brand-row]')];
-  const more = root.querySelector<HTMLDetailsElement>('[data-brand-more]');
   const said = root.querySelector('[data-pick-said]');
   const keys = chips.map((chip) => chip.dataset['brandChip'] ?? '');
   const nameOf = (key: string): string =>
@@ -159,7 +264,7 @@ function mountBrandPicker(): void {
     for (const row of rows)
       row.toggleAttribute('data-picked-row', chosen.has(row.dataset['brandRow'] ?? ''));
     root.toggleAttribute('data-picked', chosen.size > 0);
-    if (more !== null && chosen.size > 0) more.open = true;
+    arrangeBrands(root, picked, filters);
     setText(
       said,
       chosen.size === 0
@@ -225,6 +330,5 @@ export function mountQuestion(): void {
   mountWatch();
   mountCopyLink();
   mountCopyQuestion();
-  mountCleanFilter();
-  mountBrandPicker();
+  mountBrandPicker(mountSourceFilters());
 }

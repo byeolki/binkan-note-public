@@ -158,6 +158,31 @@ describe('pageFloors', () => {
     expect(found.has(90)).toBe(false);
   });
 
+  it("takes each brand's named and disclosed pages, never its pages with no text label", () => {
+    const { audit, label } = withQuestion((item) => ({
+      ...item,
+      brandSupport: item.brandSupport.slice(0, 1).map((brand) => ({
+        ...brand,
+        counts: { ...brand.counts, named: 41, disclosed: 42, noTextLabel: 93, notRead: 94 },
+      })),
+    }));
+    const found = pageFloors(audit, `/q/${label.questionSlug}/`).numbers.곳;
+    for (const value of [41, 42]) expect(found.has(value)).toBe(true);
+    for (const value of [93, 94]) expect(found.has(value)).toBe(false);
+  });
+
+  it('accepts the brand count line and flags its no-label count written with "최소"', () => {
+    const line =
+      '이름이 나온 읽은 인용 페이지 최소 6곳 · 협찬·제휴 표시 있음 최소 1 · 이 브랜드 쪽 2 · 글자로 된 표시를 못 찾은 곳 3';
+    expect(bareFloorCountsInText(line, floors({ pages: [6, 1] }))).toEqual([]);
+    expect(
+      bareFloorCountsInText('글자로 된 표시를 못 찾은 곳 최소 3', floors({ pages: [] })),
+    ).toEqual([expect.stringContaining('no-label count')]);
+    expect(
+      bareFloorCountsInText('이름이 나온 읽은 인용 페이지 6곳', floors({ pages: [6] })),
+    ).toHaveLength(1);
+  });
+
   it("takes each answer's paired sentences, its folded paired sentences and the question total", () => {
     const opening = '1. 예산별 대표 모델';
     const { audit, label } = withQuestion((item) => ({

@@ -1,6 +1,17 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import type { DerivedSite } from '../../src/contracts/types.ts';
+import { buildSite } from './astro-build.ts';
 
 /*
  * Every standalone link or control on a phone has a tap area at least 44px high. A link inside a
@@ -239,4 +250,115 @@ test.describe('tap targets on phones', () => {
       expect(small).toEqual([]);
     });
   }
+});
+
+/*
+ * The brand rows and step 1 carry brand names and cited-page titles as they come. This build makes
+ * both long (a spaced name with a bracket, an unbroken name, a long title and an unbroken title)
+ * on a question with two brands and a page without a label, and sweeps that page with every fold
+ * open at each phone width.
+ */
+const LONG_NAMES = [
+  '코웨이 비렉스 (안마의자 브랜드) 프리미엄 하이브리드 스프링 매트리스',
+  '슬립랩하이브리드스프링매트리스공방본점직영온라인스토어',
+];
+const LONG_TITLES = [
+  '매트리스 고르는 법 총정리: 스프링, 메모리폼, 라텍스 차이와 허리 통증별 추천 기준, 실제 3개월 사용 후기까지 한 번에 정리했어요',
+  '자취방매트리스바꾼후기슈퍼싱글퀸사이즈비교하이브리드스프링매트리스구매가이드',
+];
+const LONG_TEXT_WIDTHS = [320, 360, 390];
+const CONTENT_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+};
+
+function withLongText(site: DerivedSite): { site: DerivedSite; slug: string } | null {
+  const audit = site.audit;
+  const target = audit?.questions.find(
+    (label) =>
+      label.brandSupport.length >= 2 &&
+      label.brandSupport.some((brand) => brand.counts.noTextLabel > 0),
+  );
+  if (audit === undefined || target === undefined) return null;
+  const questions = audit.questions.map((label) =>
+    label !== target
+      ? label
+      : {
+          ...label,
+          brandSupport: label.brandSupport.map((brand, index) => ({
+            ...brand,
+            nameKo: LONG_NAMES[index % LONG_NAMES.length] ?? brand.nameKo,
+          })),
+          sources: label.sources.map((source, index) => ({
+            ...source,
+            title: LONG_TITLES[index % LONG_TITLES.length] ?? source.title,
+          })),
+        },
+  );
+  return { site: { ...site, audit: { ...audit, questions } }, slug: target.questionSlug };
+}
+
+async function serveFrom(page: Page, outDir: string): Promise<void> {
+  await page.route('**/*', async (route) => {
+    const decoded = decodeURIComponent(new URL(route.request().url()).pathname);
+    const path = join(outDir, decoded.endsWith('/') ? `${decoded}index.html` : decoded);
+    const file = existsSync(path) && statSync(path).isFile() ? path : join(path, 'index.html');
+    if (!existsSync(file)) {
+      await route.fulfill({ status: 404, body: '' });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
+      body: readFileSync(file),
+    });
+  });
+}
+
+test.describe('long brand names and page titles on phones', () => {
+  test('the brand rows and step 1 hold with folds open: no sideways scroll, 44px targets', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+    test.setTimeout(SWEEP_TIMEOUT_MS);
+    const site = JSON.parse(
+      readFileSync('fixtures/snapshot/site-derived.json', 'utf8'),
+    ) as DerivedSite;
+    const variant = withLongText(site);
+    test.skip(variant === null, 'no question with two brands and a page without a label');
+    if (variant === null) return;
+    const dir = mkdtempSync(join(tmpdir(), 'bn-long-text-'));
+    try {
+      const siteJson = join(dir, 'site.json');
+      writeFileSync(siteJson, JSON.stringify(variant.site));
+      const outDir = join(dir, 'dist');
+      buildSite(siteJson, outDir);
+      const problems: string[] = [];
+      for (const width of LONG_TEXT_WIDTHS) {
+        const context = await browser.newContext({ viewport: { width, height: 800 } });
+        const page = await context.newPage();
+        await serveFrom(page, outDir);
+        await page.goto(`http://long-text.test/q/${variant.slug}/`);
+        await expect(
+          page.locator('[data-brand-row]', { hasText: LONG_NAMES[0] ?? '' }),
+        ).toHaveCount(1);
+        for (const target of await page.evaluate(smallTargets, MIN_TARGET - ROUNDING)) {
+          problems.push(`${String(width)} ${target}`);
+        }
+        const overflow = await page.evaluate(() => {
+          for (const fold of document.querySelectorAll('details')) fold.open = true;
+          return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+        });
+        if (overflow > 0) problems.push(`${String(width)} scrolls sideways +${String(overflow)}px`);
+        await context.close();
+      }
+      expect(problems).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

@@ -80,10 +80,8 @@ const reAsk = reAskLink(answer);
       )}
       {margin.kind === 'all_unread' && (
         <p class="answer__blank">
-          <span class="bin" aria-hidden="true">
-            빈
-          </span>
-          {margin.cited}곳 모두 읽지 못함
+          <strong>읽지 못함</strong>
+          인용 페이지 {margin.cited}곳 모두
         </p>
       )}
       {margin.kind === 'no_citations' && <p class="answer__of">인용 페이지 없음</p>}
