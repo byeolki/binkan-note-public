@@ -3,6 +3,7 @@
  * among the pages it cited), the one-line ledger of its other findings, and its sentences grouped
  * into paragraphs. Pure over the derived audit.
  */
+import { sourcesByCitedUrl } from '@contracts/audit-schemas.ts';
 import type { AnswerSentence, AnswerView, AuditSource, QuestionLabel } from '@contracts/types.ts';
 import { pageCount } from './label-view.ts';
 
@@ -13,7 +14,7 @@ export type AnswerMargin =
   | { kind: 'count'; cited: number; disclosed: number; unread: number; figure: string };
 
 function citedSources(label: QuestionLabel, answer: Pick<AnswerView, 'citedUrls'>): AuditSource[] {
-  const byUrl = new Map(label.sources.map((source) => [source.url, source]));
+  const byUrl = sourcesByCitedUrl(label.sources);
   return answer.citedUrls.flatMap((url) => {
     const source = byUrl.get(url);
     return source === undefined ? [] : [source];

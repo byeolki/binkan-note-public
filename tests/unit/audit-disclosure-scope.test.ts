@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { pageDisclosures, scopedAudit } from '../../src/analysis/audit/disclosure-scope.ts';
+import {
+  pageDisclosures,
+  scopedAudit,
+  uncountedDisclosureOf,
+} from '../../src/analysis/audit/disclosure-scope.ts';
 import { pageLabel } from '../../src/analysis/audit/label-class.ts';
 import type { DisclosureItem, PageAudit } from '../../src/contracts/types.ts';
 
@@ -97,6 +101,36 @@ describe('pageDisclosures', () => {
     expect(pageDisclosures(page)).toEqual([PARTNERS, COMMISSION, BANNER_LINK]);
     const lookalike = audit('https://notajd.co.kr/post', [PARTNERS]);
     expect(pageDisclosures(lookalike)).toEqual([PARTNERS]);
+  });
+
+  it('keeps the ajd.co.kr line on a page that stores a Coupang link of its own', () => {
+    const handLinked = audit(
+      'https://www.ajd.co.kr/contents/basic-tip/detail/정수기_렌탈_가격_비용_비교_:_TOP_7-42093',
+      [PARTNERS, { ...PRODUCT_LINK, quote: 'https://link.coupang.com/a/cbd7PR' }],
+    );
+    expect(pageDisclosures(handLinked)).toEqual(handLinked.disclosures);
+    expect(pageLabel(scopedAudit(handLinked), NONE).labelClass).toBe('disclosed');
+    expect(uncountedDisclosureOf(handLinked)).toBeNull();
+  });
+
+  it("keeps the line on another tilnote author's banner page", () => {
+    const otherAuthor = audit('https://tilnote.io/pages/6a00000000000000000000aa', [
+      PARTNERS,
+      { ...BANNER_LINK, quote: 'https://link.coupang.com/re/AFFSDP?lptag=AF1111111&pageKey=1' },
+    ]);
+    expect(pageDisclosures(otherAuthor)).toEqual(otherAuthor.disclosures);
+    expect(pageLabel(scopedAudit(otherAuthor), NONE).labelClass).toBe('disclosed');
+    expect(uncountedDisclosureOf(otherAuthor)).toBeNull();
+  });
+
+  it('says why a dropped line was not counted', () => {
+    const footer = audit('https://www.ajd.co.kr/contents/basic-tip/detail/y-6835', [PARTNERS]);
+    expect(uncountedDisclosureOf(footer)).toBe('site_footer');
+    const banner = audit('https://tilnote.io/pages/6ac51b67', [PARTNERS, BANNER_LINK]);
+    expect(uncountedDisclosureOf(banner)).toBe('unrelated_banner');
+    const noLine = audit('https://www.ajd.co.kr/contents/basic-tip/detail/z-1', []);
+    expect(uncountedDisclosureOf(noLine)).toBeNull();
+    expect(uncountedDisclosureOf(audit('https://blog.example/post', [PARTNERS]))).toBeNull();
   });
 
   it('leaves the stored record untouched', () => {

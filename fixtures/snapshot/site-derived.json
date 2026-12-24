@@ -11570,6 +11570,7 @@
         "sources": [
           {
             "url": "https://blog.naver.com/sample-diary/224000000003",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "자취방 매트리스 바꾼 후기",
             "labelClass": "no_text_label",
@@ -11581,11 +11582,13 @@
             "brandNames": [],
             "bannerImageCandidate": true,
             "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/sample-sleeper/224000000001",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "하이브리드 매트리스 한 달 사용기",
             "labelClass": "disclosed",
@@ -11603,6 +11606,7 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt", "google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": [
               {
                 "week": "2026-12-06",
@@ -11619,6 +11623,7 @@
           },
           {
             "url": "https://sample-bed.tistory.com/12",
+            "twinUrls": [],
             "domain": "sample-bed.tistory.com",
             "title": "신혼 침대 매트리스 고른 이야기",
             "labelClass": "disclosed",
@@ -11636,6 +11641,7 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
             "citedWeeks": [
               {
                 "week": "2026-12-13",
@@ -11647,6 +11653,7 @@
           },
           {
             "url": "https://www.sleeplab.example/mattress/hybrid",
+            "twinUrls": [],
             "domain": "sleeplab.example",
             "title": "슬립랩하이브리드스프링매트리스공방 하이브리드 매트리스",
             "labelClass": "brand_side",
@@ -11658,11 +11665,13 @@
             "brandNames": ["슬립랩하이브리드스프링매트리스공방"],
             "bannerImageCandidate": false,
             "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/sample-deals/224000000002",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "매트리스 최저가 모음",
             "labelClass": "affiliate_link_only",
@@ -11680,11 +11689,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://old-review.example/mattress-2021",
+            "twinUrls": [],
             "domain": "old-review.example",
             "title": null,
             "labelClass": "unreachable",
@@ -11696,11 +11707,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://app.sample-compare.example/mattress",
+            "twinUrls": [],
             "domain": "app.sample-compare.example",
             "title": "매트리스 비교",
             "labelClass": "not_checked",
@@ -11712,11 +11725,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://mattress-review.example/best-hybrid",
+            "twinUrls": [],
             "domain": "mattress-review.example",
             "title": "Best hybrid mattresses",
             "labelClass": "not_checked",
@@ -11728,6 +11743,7 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           }
@@ -11975,6 +11991,7 @@
         "sources": [
           {
             "url": "https://blog.naver.com/sample-posture/224000000006",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "바른 자세로 자는 법",
             "labelClass": "no_text_label",
@@ -11986,11 +12003,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt", "anthropic/claude"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/sample-back/224000000005",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "허리 디스크 3년 차의 매트리스 고르기",
             "labelClass": "disclosed",
@@ -12008,6 +12027,7 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
             "citedWeeks": [
               {
                 "week": "2026-12-13",
@@ -12177,6 +12197,7 @@
         "sources": [
           {
             "url": "https://blog.naver.com/sample-room/224000000007",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "침실 가구 배치 메모",
             "labelClass": "no_text_label",
@@ -12188,11 +12209,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-mode"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen",
+            "twinUrls": [],
             "domain": "xn--2e0b17hq4brr3c9vbxzhn2dsample.example",
             "title": "퀸사이즈매트리스크기비교-슈퍼싱글vs퀸vs킹vs라지킹vs패밀리침대사이즈총정리",
             "labelClass": "no_text_label",
@@ -12204,6 +12227,7 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-mode"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           }
@@ -12437,6 +12461,7 @@
         "sources": [
           {
             "url": "https://ranking.example/cafe-top10",
+            "twinUrls": [],
             "domain": "ranking.example",
             "title": "카페 TOP 10",
             "labelClass": "no_text_label",
@@ -12448,11 +12473,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/someone/2230001",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "카페 투어",
             "labelClass": "no_text_label",
@@ -12464,11 +12491,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
+            "twinUrls": [],
             "domain": "lead-coffee.example",
             "title": "리드커피 소개",
             "labelClass": "brand_side",
@@ -12480,11 +12509,13 @@
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
             "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://n.news.naver.com/article/001/0001",
+            "twinUrls": [],
             "domain": "n.news.naver.com",
             "title": "카페 업계 소식",
             "labelClass": "unreachable",
@@ -12496,11 +12527,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://gureum.example/menu",
+            "twinUrls": [],
             "domain": "gureum.example",
             "title": "구름다방 메뉴",
             "labelClass": "not_checked",
@@ -12512,11 +12545,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
+            "twinUrls": [],
             "domain": "place.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -12528,11 +12563,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://www.hwahae.co.kr/reviews/1",
+            "twinUrls": [],
             "domain": "hwahae.co.kr",
             "title": "카페 후기",
             "labelClass": "not_checked",
@@ -12544,11 +12581,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://unknown.example/page",
+            "twinUrls": [],
             "domain": "unknown.example",
             "title": null,
             "labelClass": "not_checked",
@@ -12560,11 +12599,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
+            "twinUrls": [],
             "domain": "search.example",
             "title": null,
             "labelClass": "not_checked",
@@ -12576,11 +12617,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
+            "twinUrls": [],
             "domain": "cafe.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -12592,6 +12635,7 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           }
@@ -12965,6 +13009,7 @@
         "sources": [
           {
             "url": "https://ranking.example/cafe-top10",
+            "twinUrls": [],
             "domain": "ranking.example",
             "title": "카페 TOP 10",
             "labelClass": "no_text_label",
@@ -12976,11 +13021,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/someone/2230001",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "카페 투어",
             "labelClass": "no_text_label",
@@ -12992,11 +13039,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
+            "twinUrls": [],
             "domain": "lead-coffee.example",
             "title": "리드커피 소개",
             "labelClass": "brand_side",
@@ -13008,11 +13057,13 @@
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
             "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://n.news.naver.com/article/001/0001",
+            "twinUrls": [],
             "domain": "n.news.naver.com",
             "title": "카페 업계 소식",
             "labelClass": "unreachable",
@@ -13024,11 +13075,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://gureum.example/menu",
+            "twinUrls": [],
             "domain": "gureum.example",
             "title": "구름다방 메뉴",
             "labelClass": "not_checked",
@@ -13040,11 +13093,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
+            "twinUrls": [],
             "domain": "place.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -13056,11 +13111,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://www.hwahae.co.kr/reviews/1",
+            "twinUrls": [],
             "domain": "hwahae.co.kr",
             "title": "카페 후기",
             "labelClass": "not_checked",
@@ -13072,11 +13129,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://unknown.example/page",
+            "twinUrls": [],
             "domain": "unknown.example",
             "title": null,
             "labelClass": "not_checked",
@@ -13088,11 +13147,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
+            "twinUrls": [],
             "domain": "search.example",
             "title": null,
             "labelClass": "not_checked",
@@ -13104,11 +13165,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
+            "twinUrls": [],
             "domain": "cafe.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -13120,6 +13183,7 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           }
@@ -13488,6 +13552,7 @@
         "sources": [
           {
             "url": "https://ranking.example/cafe-top10",
+            "twinUrls": [],
             "domain": "ranking.example",
             "title": "카페 TOP 10",
             "labelClass": "no_text_label",
@@ -13499,11 +13564,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/someone/2230001",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "카페 투어",
             "labelClass": "no_text_label",
@@ -13515,11 +13582,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
+            "twinUrls": [],
             "domain": "lead-coffee.example",
             "title": "리드커피 소개",
             "labelClass": "brand_side",
@@ -13531,11 +13600,13 @@
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
             "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://n.news.naver.com/article/001/0001",
+            "twinUrls": [],
             "domain": "n.news.naver.com",
             "title": "카페 업계 소식",
             "labelClass": "unreachable",
@@ -13547,11 +13618,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://gureum.example/menu",
+            "twinUrls": [],
             "domain": "gureum.example",
             "title": "구름다방 메뉴",
             "labelClass": "not_checked",
@@ -13563,11 +13636,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
+            "twinUrls": [],
             "domain": "place.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -13579,11 +13654,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://www.hwahae.co.kr/reviews/1",
+            "twinUrls": [],
             "domain": "hwahae.co.kr",
             "title": "카페 후기",
             "labelClass": "not_checked",
@@ -13595,11 +13672,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://unknown.example/page",
+            "twinUrls": [],
             "domain": "unknown.example",
             "title": null,
             "labelClass": "not_checked",
@@ -13611,11 +13690,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
+            "twinUrls": [],
             "domain": "search.example",
             "title": null,
             "labelClass": "not_checked",
@@ -13627,11 +13708,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
+            "twinUrls": [],
             "domain": "cafe.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -13643,6 +13726,7 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           }
@@ -14052,6 +14136,7 @@
         "sources": [
           {
             "url": "https://blog.naver.com/someone/2230001",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "카페 투어",
             "labelClass": "no_text_label",
@@ -14063,11 +14148,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://ranking.example/cafe-top10",
+            "twinUrls": [],
             "domain": "ranking.example",
             "title": "카페 TOP 10",
             "labelClass": "no_text_label",
@@ -14079,11 +14166,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
+            "twinUrls": [],
             "domain": "lead-coffee.example",
             "title": "리드커피 소개",
             "labelClass": "brand_side",
@@ -14095,11 +14184,13 @@
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
             "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
+            "twinUrls": [],
             "domain": "place.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -14111,11 +14202,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
+            "twinUrls": [],
             "domain": "search.example",
             "title": null,
             "labelClass": "not_checked",
@@ -14127,11 +14220,13 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
+            "twinUrls": [],
             "domain": "cafe.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -14143,6 +14238,7 @@
             "brandNames": [],
             "bannerImageCandidate": false,
             "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
           }

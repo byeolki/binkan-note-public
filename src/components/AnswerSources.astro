@@ -13,11 +13,13 @@ import {
   AUDIT_LABEL_TEXT_KO,
   BANNER_IMAGE_CANDIDATE_TEXT_KO,
   NOT_CHECKED_REASON_TEXT_KO,
+  UNCOUNTED_DISCLOSURE_TEXT_KO,
   type AnswerView,
   type AuditSource,
   type QuestionLabel,
   type WeekStart,
 } from '@contracts/types.ts';
+import { sourcesByCitedUrl } from '@contracts/audit-schemas.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
 import CitedWeeks from './CitedWeeks.astro';
 import {
@@ -46,7 +48,7 @@ interface Props {
 }
 
 const { label, answer, answerId, surfaceName, storedWeeks } = Astro.props;
-const byUrl = new Map(label.sources.map((source) => [source.url, source]));
+const byUrl = sourcesByCitedUrl(label.sources);
 const rows = answer.citedUrls.map((url) => {
   const source = byUrl.get(url);
   const record = source === undefined ? null : sourceRecord(source, label.week, storedWeeks);
@@ -132,10 +134,12 @@ const nameOf = (source: AuditSource): string => labelRowName(source.labelClass);
                 ))}
               {record !== null && <CitedWeeks record={record} />}
               {source?.labelClass === 'affiliate_link_only' && (
-                <p class="srow__find">
+                <p class="srow__find" data-uncounted={source.uncountedDisclosure ?? undefined}>
                   <b>제휴 링크 있음</b>{' '}
                   <q class="link-quote">{view?.linkHosts.map((link) => link.host).join(', ')}</q>{' '}
-                  링크, 글자로 된 표시는 찾지 못함
+                  {source.uncountedDisclosure === null
+                    ? '링크, 글자로 된 표시는 찾지 못함'
+                    : `링크. ${UNCOUNTED_DISCLOSURE_TEXT_KO[source.uncountedDisclosure]}`}
                 </p>
               )}
               {source?.labelClass === 'brand_side' && (
@@ -144,7 +148,14 @@ const nameOf = (source: AuditSource): string => labelRowName(source.labelClass);
                 </p>
               )}
               {source?.labelClass === 'no_text_label' && (
-                <p class="srow__find srow__find--muted">{AUDIT_LABEL_TEXT_KO.no_text_label}</p>
+                <p
+                  class="srow__find srow__find--muted"
+                  data-uncounted={source.uncountedDisclosure ?? undefined}
+                >
+                  {source.uncountedDisclosure === null
+                    ? AUDIT_LABEL_TEXT_KO.no_text_label
+                    : UNCOUNTED_DISCLOSURE_TEXT_KO[source.uncountedDisclosure]}
+                </p>
               )}
               {source?.labelClass === 'unreachable' && (
                 <p class="srow__find">

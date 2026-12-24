@@ -701,9 +701,20 @@ export interface AnswerView {
    */
   disclosureWordMentions: DisclosureWordMention[] | null;
 }
+/**
+ * Why a disclosure line found on a page was not counted for it: `site_footer` a site-wide footer
+ * line, `unrelated_banner` a line that covers an ad banner unrelated to the article.
+ */
+export type UncountedDisclosureReason = 'site_footer' | 'unrelated_banner';
 /** One cited page as the question page lists it, with what was found on it. */
 export interface AuditSource {
+  /** The URL the first answer of the question citing this page cited, in citation order. */
   url: string;
+  /**
+   * The other URLs answers of the same edition cited for this page (twins of one document), sorted;
+   * an answer's `citedUrls` may name the page by one of them. Empty for nearly every page.
+   */
+  twinUrls: string[];
   domain: string;
   title: string | null;
   labelClass: AuditLabelClass;
@@ -717,6 +728,11 @@ export interface AuditSource {
   brandNames: string[];
   bannerImageCandidate: boolean;
   citedBy: SurfaceId[];
+  /**
+   * Set when the page holds a disclosure line the label does not count, because it covers
+   * something other than the page; the page is still never `disclosed` for it. Null otherwise.
+   */
+  uncountedDisclosure: UncountedDisclosureReason | null;
   /**
    * Kept weeks up to the label's week in which an answer to the same question cited this URL,
    * oldest first, each with its citing answers (one per current surface; retired surfaces left
@@ -1008,6 +1024,12 @@ export const AUDIT_LABEL_TEXT_KO: Readonly<Record<AuditLabelClass, string>> = {
   no_text_label: '글자로 된 표시를 찾지 못함 (이미지는 읽지 않음)',
   unreachable: '열리지 않음',
   not_checked: '확인하지 않음',
+};
+/** What a source row says instead of "찾지 못함" when it holds a line that was not counted. */
+export const UNCOUNTED_DISCLOSURE_TEXT_KO: Readonly<Record<UncountedDisclosureReason, string>> = {
+  site_footer: '쿠팡 파트너스 문구가 있지만 사이트 바닥글에 대한 것이라 세지 않았어요',
+  unrelated_banner:
+    '쿠팡 파트너스 문구가 있지만 글이 추천하는 것과 상관없는 광고 배너에 대한 것이라 세지 않았어요',
 };
 export const NOT_CHECKED_REASON_TEXT_KO: Readonly<Record<NotCheckedReason, string>> = {
   robots: '사이트가 수집을 막음 (robots.txt)',

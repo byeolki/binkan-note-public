@@ -268,17 +268,20 @@ export function titleTopicParticle(title: string): '은' | '는' | null {
 }
 
 /**
- * The question-page path of the first source row that lists `url`, in the order the page shows
- * its answers, so the page's hash handler opens that row's fold. Falls back to the page itself.
+ * The question-page path of the first source row that lists `url` or one of its `twinUrls`, in
+ * the order the page shows its answers, so the page's hash handler opens that row's fold. Falls
+ * back to the page itself.
  */
 export function sourceRowPath(
   questionSlug: string,
   orderedAnswers: readonly Pick<AnswerView, 'citedUrls'>[],
   url: string,
+  twinUrls: readonly string[] = [],
 ): string {
   const path = questionLabelPath(questionSlug);
+  const urls = new Set([url, ...twinUrls]);
   for (const [index, answer] of orderedAnswers.entries()) {
-    const row = answer.citedUrls.indexOf(url);
+    const row = answer.citedUrls.findIndex((cited) => urls.has(cited));
     if (row !== -1) return `${path}#${sourceRowElementId(answerElementId(index + 1), row + 1)}`;
   }
   return path;

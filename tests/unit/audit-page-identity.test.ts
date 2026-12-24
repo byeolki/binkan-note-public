@@ -49,16 +49,18 @@ describe('youtubeVideoId', () => {
 });
 
 describe('pageIdentity', () => {
-  it('names a YouTube video by its plain watch URL, whatever the start time', () => {
+  it('keys a YouTube video as one page, whatever the start time', () => {
     const bare = 'https://www.youtube.com/watch?v=7xgFk0TINA8';
     const timed = 'https://www.youtube.com/watch?t=128&v=7xgFk0TINA8';
     const identity = pageIdentity([
       audit(timed, { contentHash: HASH_B, title: '영상' }),
       audit(bare, { contentHash: HASH_A, title: '다른 제목' }),
     ]);
-    expect(identity(timed)).toBe(bare);
-    expect(identity(bare)).toBe(bare);
-    expect(identity('https://youtu.be/7xgFk0TINA8')).toBe(bare);
+    const key = identity.keyOf(bare);
+    expect(identity.keyOf(timed)).toBe(key);
+    expect(identity.keyOf('https://youtu.be/7xgFk0TINA8')).toBe(key);
+    expect(identity.membersOf(key)).toEqual([bare, timed]);
+    expect(identity.membersOf(timed)).toEqual([bare, timed]);
   });
 
   it('joins a page and its /en/ twin with the same title even when the text hash differs', () => {
@@ -68,8 +70,8 @@ describe('pageIdentity', () => {
       audit(english, { contentHash: HASH_B }),
       audit(korean, { contentHash: HASH_A }),
     ]);
-    expect(identity(english)).toBe(korean);
-    expect(identity(korean)).toBe(korean);
+    expect(identity.keyOf(english)).toBe(identity.keyOf(korean));
+    expect(identity.membersOf(identity.keyOf(english))).toEqual([korean, english]);
   });
 
   it('joins fetched pages of one host with the same title and text hash', () => {
@@ -77,8 +79,8 @@ describe('pageIdentity', () => {
     const pc = 'https://blog.naver.com/writer/224465915491?viewType=pc';
     const www = 'https://www.blog.naver.com/writer/224465915491/';
     const identity = pageIdentity([audit(pc), audit(plain), audit(www)]);
-    expect(identity(pc)).toBe(plain);
-    expect(identity(www)).toBe(plain);
+    expect(identity.keyOf(pc)).toBe(identity.keyOf(plain));
+    expect(identity.keyOf(www)).toBe(identity.keyOf(plain));
   });
 
   it('keeps pages apart when the title, the host or the hash differs', () => {
@@ -92,7 +94,8 @@ describe('pageIdentity', () => {
       audit(other),
       audit(three, { contentHash: HASH_B }),
     ]);
-    expect([one, two, other, three].map(identity)).toEqual([one, two, other, three]);
+    expect([one, two, other, three].map(identity.keyOf)).toEqual([one, two, other, three]);
+    expect(identity.membersOf(one)).toEqual([one]);
   });
 
   it('never joins script-rendered shells or pages that were not read', () => {
@@ -115,13 +118,20 @@ describe('pageIdentity', () => {
       audit(goneA, unread),
       audit(goneB, unread),
     ]);
-    expect([shellA, shellB, goneA, goneB].map(identity)).toEqual([shellA, shellB, goneA, goneB]);
+    expect([shellA, shellB, goneA, goneB].map(identity.keyOf)).toEqual([
+      shellA,
+      shellB,
+      goneA,
+      goneB,
+    ]);
   });
 
-  it('returns a URL as cited when its own record stands for the page, fragment included', () => {
+  it('keys a URL by itself when its own record stands for the page, fragment included', () => {
     const page = 'https://kcsi.example/report.pdf';
     const identity = pageIdentity([audit(page)]);
-    expect(identity(`${page}#page=42`)).toBe(`${page}#page=42`);
-    expect(identity('https://unknown.example/page')).toBe('https://unknown.example/page');
+    expect(identity.keyOf(`${page}#page=42`)).toBe(`${page}#page=42`);
+    expect(identity.membersOf(`${page}#page=42`)).toEqual([page]);
+    expect(identity.keyOf('https://unknown.example/page')).toBe('https://unknown.example/page');
+    expect(identity.membersOf('https://unknown.example/page')).toEqual([]);
   });
 });

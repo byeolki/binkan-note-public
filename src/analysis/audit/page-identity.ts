@@ -13,8 +13,16 @@ import { normalizeAuditUrl } from '@contracts/load-page-audits.ts';
 import type { PageAudit } from '@contracts/types.ts';
 import { hostOf } from './seller.ts';
 
-/** Maps a cited URL to the URL that stands for its document; a URL without a twin maps to itself. */
-export type PageIdentity = (url: string) => string;
+/**
+ * Which cited URLs are one document. The key is for counting, set membership and dedupe only: it
+ * may be a twin the answer did not cite, so it is never shown as a cited URL.
+ */
+export interface PageIdentity {
+  /** The key of a cited URL's document; a URL without a twin is its own key. */
+  keyOf: (url: string) => string;
+  /** The record URLs of the document a key names, representative first; empty without a record. */
+  membersOf: (key: string) => string[];
+}
 
 const YOUTUBE_HOSTS: ReadonlySet<string> = new Set(['youtube.com', 'm.youtube.com']);
 const YOUTUBE_SHORT_HOST = 'youtu.be';
@@ -94,10 +102,10 @@ class Groups {
  * The page identity of one edition's page audits.
  *
  * @param audits every record of the edition.
- * @returns a mapper from a cited URL to its document's URL: the shortest record URL of its group.
- *   A URL whose own record stands for the group comes back as given, so a cited `#page=` or text
- *   fragment survives. A YouTube URL without a record maps to the record of the same video when
- *   there is one.
+ * @returns the edition's identity. A key is the shortest record URL of the group; a URL whose own
+ *   record stands for the group is its own key, so `#page=` and text-fragment variants of one
+ *   record stay apart as before. A YouTube URL without a record joins the record of the same video
+ *   when there is one.
  */
 export function pageIdentity(audits: readonly PageAudit[]): PageIdentity {
   const groups = new Groups();
@@ -121,14 +129,29 @@ export function pageIdentity(audits: readonly PageAudit[]): PageIdentity {
       representative.set(root, { node, url });
     }
   }
-  return (url) => {
+  const members = new Map<string, string[]>();
+  for (const [node, url] of urlOf) {
+    const root = groups.find(node);
+    members.set(root, [...(members.get(root) ?? []), url]);
+  }
+  for (const urls of members.values()) urls.sort(representativeOrder);
+  const groupOf = (url: string): string | undefined => {
     const node = normalizeAuditUrl(url);
-    const known = urlOf.has(node) ? node : null;
-    const video = known === null ? youtubeVideoId(url) : null;
-    const member = known ?? (video === null ? undefined : firstWithKey.get(`video|${video}`));
-    if (member === undefined) return url;
-    const document = representative.get(groups.find(member));
-    if (document === undefined || document.node === node) return url;
-    return document.url;
+    if (urlOf.has(node)) return groups.find(node);
+    const video = youtubeVideoId(url);
+    const member = video === null ? undefined : firstWithKey.get(`video|${video}`);
+    return member === undefined ? undefined : groups.find(member);
+  };
+  return {
+    keyOf: (url) => {
+      const root = groupOf(url);
+      const document = root === undefined ? undefined : representative.get(root);
+      if (document === undefined || document.node === normalizeAuditUrl(url)) return url;
+      return document.url;
+    },
+    membersOf: (key) => {
+      const root = groupOf(key);
+      return root === undefined ? [] : [...(members.get(root) ?? [])];
+    },
   };
 }
