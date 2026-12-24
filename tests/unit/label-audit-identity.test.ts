@@ -1,0 +1,221 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  loadRaw,
+  normalizeAuditUrl,
+  type DisclosureItem,
+  type PageAudit,
+  type PageAuditStore,
+  type QuestionLabel,
+  type SiteAudit,
+} from '@contracts/index';
+import { readRawView, type RawView } from '../../src/analysis/raw-view.ts';
+import { buildSiteAudit } from '../../src/analysis/site-audit.ts';
+import { writeStore, type AnswerSpec, type StoreSpec } from './derive-store.ts';
+
+const WEEK = '2026-12-13';
+const PREVIOUS = '2026-12-06';
+const S1 = 'openai/gpt';
+const S2 = 'anthropic/claude';
+const MATTRESS = 'products-home-mattresses';
+
+const VIDEO = 'https://www.youtube.com/watch?v=7xgFk0TINA8';
+const VIDEO_TIMED = 'https://www.youtube.com/watch?t=128&v=7xgFk0TINA8';
+const POST = 'https://tilnote.io/pages/6ad39e9b';
+const POST_EN = 'https://tilnote.io/en/pages/6ad39e9b';
+const BROKER = 'https://www.ajd.co.kr/contents/basic-tip/detail/bidet-23511';
+const PLAIN = 'https://blog.example/plain';
+
+const ANSWER_SENTENCE = '독립 스프링 구조라 옆 사람이 뒤척여도 진동이 거의 전해지지 않습니다.';
+const PAGE_SENTENCE = '독립 스프링 구조라서 옆 사람이 뒤척여도 진동이 거의 전해지지 않아요.';
+const PARTNERS_LINE =
+  '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
+const PARTNERS: DisclosureItem = {
+  rule: 'coupang_partners',
+  class: 'label_text',
+  quote: PARTNERS_LINE,
+};
+const BANNER_LINK: DisclosureItem = {
+  rule: 'affiliate_link',
+  class: 'affiliate_link_only',
+  quote: 'https://link.coupang.com/re/AFFSDP?lptag=AF3742148&amp;pageKey=9506356094',
+};
+
+function cite(...urls: string[]) {
+  return urls.map((url) => ({ url, title: '인용 페이지', type: 'portal' }));
+}
+
+/** S1 cites both video URLs and both post URLs; S2 cites the timed video and the broker page. */
+function answers(week: string, slug: string): AnswerSpec[] | null {
+  if (slug !== 'qa') return null;
+  if (week === PREVIOUS)
+    return [{ model: S1, entities: [], text: '지난주 답변입니다.', citations: cite(VIDEO_TIMED) }];
+  return [
+    {
+      model: S1,
+      entities: [],
+      text: `하이브리드가 무난합니다. ${ANSWER_SENTENCE}`,
+      citations: cite(VIDEO, VIDEO_TIMED, POST, POST_EN),
+    },
+    {
+      model: S2,
+      entities: [],
+      text: '렌탈 조건을 먼저 확인하세요.',
+      citations: cite(VIDEO_TIMED, BROKER, PLAIN),
+    },
+  ];
+}
+
+function spec(): StoreSpec {
+  const entity = { id: 'ent-x', slug: 'x', name: '엑스', rank: 1 };
+  return {
+    weeks: [
+      { week: PREVIOUS, version: '7.1' },
+      { week: WEEK, version: '7.1' },
+    ],
+    surfaces: [
+      { id: S1, name: 'GPT', weight: 0.5 },
+      { id: S2, name: 'Claude', weight: 0.5 },
+    ],
+    categories: [
+      {
+        key: MATTRESS,
+        questions: [{ slug: 'qa', text: '가성비 매트리스 추천해줘', score: 90 }],
+        rankings: [entity],
+        total: 30,
+      },
+    ],
+    entities: [entity],
+    answers,
+  };
+}
+
+function audit(url: string, fields: Partial<PageAudit> = {}): PageAudit {
+  return {
+    schemaVersion: 2,
+    url,
+    week: WEEK,
+    fetchedAt: `${WEEK}T20:00:00Z`,
+    outcome: 'fetched',
+    httpStatus: 200,
+    pageType: 'blog',
+    textChars: 2000,
+    scriptRendered: false,
+    title: `제목 ${url}`,
+    contentHash: null,
+    language: 'ko',
+    publishDate: null,
+    stale: false,
+    disclosures: [],
+    sellerOwned: [],
+    businessBlog: null,
+    brandMentions: [],
+    bannerImageCandidate: false,
+    pairs: [],
+    ...fields,
+  };
+}
+
+function pairOn(surfaceId: string) {
+  return {
+    questionSlug: 'qa',
+    surfaceId,
+    answerSentenceIndex: 1,
+    answerSentence: ANSWER_SENTENCE,
+    pageSentence: PAGE_SENTENCE,
+    jaccard: 0.7,
+  };
+}
+
+const VIDEO_LABEL: DisclosureItem = { ...PARTNERS, quote: `${PARTNERS_LINE} (영상 설명)` };
+const AUDITS: readonly PageAudit[] = [
+  audit(VIDEO, { pageType: 'video', disclosures: [VIDEO_LABEL], pairs: [pairOn(S1)] }),
+  audit(VIDEO_TIMED, { pageType: 'video', disclosures: [VIDEO_LABEL], pairs: [pairOn(S1)] }),
+  audit(POST, { title: '보험회사 순위', disclosures: [PARTNERS, BANNER_LINK] }),
+  audit(POST_EN, { title: '보험회사 순위', disclosures: [PARTNERS, BANNER_LINK] }),
+  audit(BROKER, { disclosures: [PARTNERS] }),
+  audit(PLAIN),
+];
+
+function auditStore(week: string, audits: readonly PageAudit[]): PageAuditStore {
+  const byUrl = new Map(audits.map((record) => [normalizeAuditUrl(record.url), record]));
+  return { week, get: (url) => byUrl.get(normalizeAuditUrl(url)) ?? null, all: () => audits };
+}
+
+let root: string;
+let view: RawView;
+
+function build(): SiteAudit {
+  return buildSiteAudit({
+    view,
+    categories: [{ key: MATTRESS, nameKo: '매트리스', coveredTopN: 1 }],
+    current: auditStore(WEEK, AUDITS),
+    previous: auditStore(PREVIOUS, [
+      audit(VIDEO_TIMED, { week: PREVIOUS, pageType: 'video', disclosures: [VIDEO_LABEL] }),
+    ]),
+    keeperOf: (id) => id,
+  });
+}
+
+function question(site: SiteAudit): QuestionLabel {
+  const found = site.questions.find((label) => label.questionSlug === 'qa');
+  if (found === undefined) throw new Error('no label for qa');
+  return found;
+}
+
+beforeAll(() => {
+  root = mkdtempSync(join(tmpdir(), 'bn-identity-'));
+  writeStore(root, spec());
+  view = readRawView(loadRaw(root), [MATTRESS]);
+});
+
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('buildSiteAudit with twin URLs and out-of-scope disclosure lines', () => {
+  it('counts twin URLs of one document as one cited page', () => {
+    const qa = question(build());
+    expect(qa.sources.map((source) => [source.url, source.labelClass])).toEqual([
+      [BROKER, 'no_text_label'],
+      [PLAIN, 'no_text_label'],
+      [VIDEO, 'disclosed'],
+      [POST, 'affiliate_link_only'],
+    ]);
+    expect(qa.pagesCited).toBe(4);
+    expect(qa.counts.disclosedPages).toEqual({ k: 1, n: 4 });
+    const s1 = qa.answers.find((answer) => answer.surfaceId === S1);
+    expect(s1?.citedUrls).toEqual([VIDEO, POST]);
+  });
+
+  it('keeps a pair stored on both twins once', () => {
+    const qa = question(build());
+    expect(qa.pairs.map((pair) => [pair.surfaceId, pair.url, pair.pageDisclosed])).toEqual([
+      [S1, VIDEO, true],
+    ]);
+    expect(qa.counts.pairs).toEqual({ k: 1, n: 1 });
+  });
+
+  it('reads the footer and banner lines as no label of the page', () => {
+    const site = build();
+    const qa = question(site);
+    expect(qa.counts.answersCitingDisclosed).toEqual({ k: 2, n: 2 });
+    const broker = qa.sources.find((source) => source.url === BROKER);
+    expect(broker?.disclosures).toEqual([]);
+    const post = qa.sources.find((source) => source.url === POST);
+    expect(post?.disclosures).toEqual([BANNER_LINK]);
+    expect(site.headline.leadPair?.pair.url).toBe(VIDEO);
+  });
+
+  it('merges the twins in the cited-week record and against the previous edition', () => {
+    const site = build();
+    const video = question(site).sources.find((source) => source.url === VIDEO);
+    expect(video?.citedWeeks).toEqual([
+      { week: PREVIOUS, answers: 1, surfaces: [S1] },
+      { week: WEEK, answers: 2, surfaces: [S1, S2] },
+    ]);
+    expect(site.headline.newDisclosedPages).toBe(0);
+  });
+});

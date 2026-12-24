@@ -21,10 +21,10 @@ export interface PageFootprint {
   surfaces: SurfaceId[];
 }
 
-function citedUrlsOf(response: AnsweredResponse): Set<string> {
+function citedUrlsOf(response: AnsweredResponse, identityOf: (url: string) => string): Set<string> {
   return new Set(
     (response.citations ?? []).flatMap((citation) =>
-      citation.url === null || citation.url === undefined ? [] : [citation.url],
+      citation.url === null || citation.url === undefined ? [] : [identityOf(citation.url)],
     ),
   );
 }
@@ -33,11 +33,15 @@ function citedUrlsOf(response: AnsweredResponse): Set<string> {
  * Indexes one question's citations over `weeks` (oldest first), with surfaces in `surfaceIds`
  * order. A week enters a URL's list only when an answered response that week cites it; an answer
  * citing a URL twice counts once.
+ *
+ * @param identityOf names each cited URL by its document, so an answer citing two twin URLs of
+ *   one page counts once for that page; by default every URL is its own document.
  */
 export function citationIndex(
   question: QuestionWeeks,
   weeks: readonly WeekStart[],
   surfaceIds: readonly SurfaceId[],
+  identityOf: (url: string) => string = (url) => url,
 ): CitationIndex {
   const index = new Map<string, CitedWeek[]>();
   for (const week of [...weeks].sort()) {
@@ -46,7 +50,7 @@ export function citationIndex(
     for (const surfaceId of surfaceIds) {
       const answer = answers.get(surfaceId);
       if (answer?.state !== 'answered') continue;
-      for (const url of citedUrlsOf(answer.response)) {
+      for (const url of citedUrlsOf(answer.response, identityOf)) {
         const entries = index.get(url) ?? [];
         const last = entries.at(-1);
         if (last?.week === week) {

@@ -51,7 +51,9 @@ import { buildBeforePaying, buildBrandSupport, type QuoteNames } from './brand-s
 import { PURCHASE_CATEGORY_KEYS } from './data/purchase-categories.ts';
 import { genrankUrl } from './genrank-url.ts';
 import { brandTerms, matchBrands, prepareText } from './mention.ts';
+import { scopedAudit } from './audit/disclosure-scope.ts';
 import { pageLabel, type PageLabel } from './audit/label-class.ts';
+import { pageIdentity, type PageIdentity } from './audit/page-identity.ts';
 import { normalizeCitedUrl } from './cited-url.ts';
 import { labelRows, wasRead } from './label-class.ts';
 import type { QuestionWeeks, SurfaceAnswer } from './missing.ts';
@@ -86,6 +88,7 @@ interface CitingAnswer {
   surfaceId: SurfaceId;
   response: AnsweredResponse;
   entityIds: ReadonlySet<EntityId>;
+  /** One URL per cited document (`identityOf`). */
   citedUrls: string[];
 }
 
@@ -97,6 +100,8 @@ interface EditionContext {
   keeperOf: (id: EntityId) => EntityId;
   aliasesOf: (id: EntityId) => readonly string[];
   options: SiteAuditOptions;
+  /** One URL per document, so twin URLs of one page are one cited page. */
+  identityOf: PageIdentity;
   /** Citations of every curated question over the kept weeks up to `week`, by slug. */
   citations: ReadonlyMap<string, CitationIndex>;
 }
@@ -118,6 +123,7 @@ interface Edition {
   categories: CategoryEdition[];
   citedUrls: ReadonlySet<string>;
   hasBrandMentions: boolean;
+  identityOf: PageIdentity;
 }
 
 function citedUrlsOf(response: AnsweredResponse): string[] {
@@ -127,14 +133,10 @@ function citedUrlsOf(response: AnsweredResponse): string[] {
   return [...new Set(urls)];
 }
 
-function answersOf(
-  question: QuestionWeeks,
-  week: WeekStart,
-  surfaces: readonly Surface[],
-): CitingAnswer[] {
-  const answers = question.weeks.get(week);
+function answersOf(context: EditionContext, question: QuestionWeeks): CitingAnswer[] {
+  const answers = question.weeks.get(context.week);
   if (answers === null || answers === undefined) return [];
-  return surfaces.flatMap((surface): CitingAnswer[] => {
+  return context.surfaces.flatMap((surface): CitingAnswer[] => {
     const answer = answers.get(surface.id);
     if (answer?.state !== 'answered') return [];
     return [
@@ -142,7 +144,7 @@ function answersOf(
         surfaceId: surface.id,
         response: answer.response,
         entityIds: answer.entityIds,
-        citedUrls: citedUrlsOf(answer.response),
+        citedUrls: [...new Set(citedUrlsOf(answer.response).map(context.identityOf))],
       },
     ];
   });
@@ -162,11 +164,13 @@ function namedBrandsByUrl(answers: readonly CitingAnswer[]): Map<string, Set<Ent
 }
 
 /**
- * The audit of a cited URL. Records are stored at `pageAuditPath(week, normalizeCitedUrl(url).url)`
- * and `PageAuditStore.get` hashes the same normalized form.
+ * The audit of a cited URL, with only the disclosures about the page itself (`scopedAudit`).
+ * Records are stored at `pageAuditPath(week, normalizeCitedUrl(url).url)` and
+ * `PageAuditStore.get` hashes the same normalized form.
  */
 function auditOf(context: EditionContext, url: string): PageAudit | null {
-  return context.store.get(normalizeCitedUrl(url).url);
+  const audit = context.store.get(normalizeCitedUrl(url).url);
+  return audit === null ? null : scopedAudit(audit);
 }
 
 /** `pageLabel` compares seller matches with the citing answers' brands after id merges. */
@@ -312,14 +316,26 @@ function sourceRank(source: AuditSource): number {
   return 2 + AUDIT_LABEL_CLASSES.indexOf(source.labelClass);
 }
 
-/** The stored pairs of one answer: its question and surface, on pages that answer cites. */
+/**
+ * The stored pairs of one answer: its question and surface, on pages that answer cites. A pair is
+ * stored on the record of the URL the answer cited, so twins are read one by one; a pair stored on
+ * two twins of one document is kept once.
+ */
 function storedPairsOf(context: EditionContext, slug: string, answer: CitingAnswer) {
   const surfaces = new Set([answer.surfaceId, answer.response.model_id]);
-  return answer.citedUrls.flatMap((url) =>
-    (auditOf(context, url)?.pairs ?? [])
+  const seen = new Set<string>();
+  return citedUrlsOf(answer.response).flatMap((cited) => {
+    const url = context.identityOf(cited);
+    return (auditOf(context, cited)?.pairs ?? [])
       .filter((pair) => pair.questionSlug === slug && surfaces.has(pair.surfaceId))
-      .map((pair) => ({ url, pair })),
-  );
+      .filter((pair) => {
+        const key = JSON.stringify([url, pair.answerSentenceIndex, pair.pageSentence]);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((pair) => ({ url, pair }));
+  });
 }
 
 interface MarkedAnswer {
@@ -415,7 +431,7 @@ function buildQuestion(
   category: { config: CategoryConfig; view: CategoryView },
   question: QuestionWeeks,
 ): QuestionEdition | null {
-  const answers = answersOf(question, context.week, context.surfaces);
+  const answers = answersOf(context, question);
   if (answers.length === 0) return null;
   const text = questionText(category.view, question.slug);
   const classes = classify(context, answers);
@@ -646,15 +662,19 @@ function headlineOrder(a: CategoryAudit, b: CategoryAudit): number {
   return share(b.answersCitingDisclosed) - share(a.answersCitingDisclosed);
 }
 
-/** Each curated question once, indexed over the kept weeks up to `week`. */
-function curatedCitations(inputs: SiteAuditInputs, week: WeekStart): Map<string, CitationIndex> {
+/** Each curated question once, indexed over the kept weeks up to `week`, one URL per document. */
+function curatedCitations(
+  inputs: SiteAuditInputs,
+  week: WeekStart,
+  identityOf: PageIdentity,
+): Map<string, CitationIndex> {
   const weeks = inputs.view.keptWeeks.filter((kept) => kept <= week);
   const surfaceIds = inputs.view.surfaces.map((surface) => surface.id);
   const indexes = new Map<string, CitationIndex>();
   for (const config of inputs.categories) {
     for (const question of inputs.view.categories.get(config.key)?.answers ?? []) {
       if (indexes.has(question.slug)) continue;
-      indexes.set(question.slug, citationIndex(question, weeks, surfaceIds));
+      indexes.set(question.slug, citationIndex(question, weeks, surfaceIds, identityOf));
     }
   }
   return indexes;
@@ -667,6 +687,7 @@ function buildEdition(
   options: SiteAuditOptions,
 ): Edition {
   if (store.week !== week) throw new Error(`page audits are for ${store.week}, not ${week}`);
+  const identityOf = pageIdentity(store.all());
   const context: EditionContext = {
     week,
     store,
@@ -675,7 +696,8 @@ function buildEdition(
     keeperOf: inputs.keeperOf,
     aliasesOf: inputs.aliasesOf ?? (() => []),
     options,
-    citations: curatedCitations(inputs, week),
+    identityOf,
+    citations: curatedCitations(inputs, week, identityOf),
   };
   const claimed = new Set<string>();
   const categories = inputs.categories
@@ -692,7 +714,7 @@ function buildEdition(
       category.questions.flatMap((question) => question.answers.flatMap((a) => a.citedUrls)),
     ),
   );
-  return { week, categories, citedUrls, hasBrandMentions: hasBrandMentions(store) };
+  return { week, categories, citedUrls, hasBrandMentions: hasBrandMentions(store), identityOf };
 }
 
 function sumCounts(counts: readonly Count[]): Count {
@@ -727,10 +749,12 @@ function buildHeadline(
   const pairs = current.categories.flatMap((category) =>
     category.questions.flatMap((question) => question.label.pairs),
   );
+  const previouslyCited =
+    previous === null ? null : new Set([...previous.citedUrls].map(current.identityOf));
   const newDisclosed =
-    previous === null
+    previouslyCited === null
       ? null
-      : [...disclosedUrls(current)].filter((url) => !previous.citedUrls.has(url)).length;
+      : [...disclosedUrls(current)].filter((url) => !previouslyCited.has(url)).length;
   return {
     week: current.week,
     answersCitingDisclosed: sumCounts(audits.map((audit) => audit.answersCitingDisclosed)),
@@ -849,11 +873,20 @@ function disclosedSourceUrls(label: QuestionLabel): Set<string> {
   );
 }
 
-/** Each question's disclosed pages in an edition, by slug. */
-function disclosedPagesBySlug(edition: Edition | null): Map<string, Set<string>> {
+/**
+ * Each question's disclosed pages in an edition, by slug, as `identityOf` names them, so a page
+ * whose twin stood for it last week is not counted as new.
+ */
+function disclosedPagesBySlug(
+  edition: Edition | null,
+  identityOf: PageIdentity,
+): Map<string, Set<string>> {
   return new Map(
     (edition?.categories ?? []).flatMap((category) =>
-      category.questions.map(({ label }) => [label.questionSlug, disclosedSourceUrls(label)]),
+      category.questions.map(({ label }) => [
+        label.questionSlug,
+        new Set([...disclosedSourceUrls(label)].map(identityOf)),
+      ]),
     ),
   );
 }
@@ -911,6 +944,8 @@ export function buildSiteAudit(inputs: SiteAuditInputs, options: SiteAuditOption
     categories: current.categories.map((category) => category.audit),
     questions,
     changedQuestions:
-      previous === null ? [] : changedQuestions(questions, disclosedPagesBySlug(previous)),
+      previous === null
+        ? []
+        : changedQuestions(questions, disclosedPagesBySlug(previous, current.identityOf)),
   };
 }
