@@ -423,7 +423,7 @@ interface MarkedAnswer {
 
 function markAnswer(
   context: EditionContext,
-  question: { slug: string; text: string; shown: ReadonlyMap<string, string> },
+  question: { slug: string; text: string },
   answer: CitingAnswer,
   classes: ReadonlyMap<string, PageLabel>,
   nextPairId: () => string,
@@ -437,7 +437,9 @@ function markAnswer(
     const copied: CopiedPair = {
       id: nextPairId(),
       surfaceId: answer.surfaceId,
-      url: question.shown.get(page) ?? page,
+      // The pair's own answer cited this URL; a twin another answer cited is the same document but
+      // not the address this answer gave.
+      url: answer.citedUrls[answer.pages.indexOf(page)] ?? page,
       answerSentence: pair.answerSentence,
       pageSentence: pair.pageSentence,
       jaccard: pair.jaccard,
@@ -515,7 +517,7 @@ function buildQuestion(
   let pairCount = 0;
   const nextPairId = () => `${PAIR_ID_PREFIX}${String((pairCount += 1))}`;
   const marked = answers.map((answer) =>
-    markAnswer(context, { slug: question.slug, text, shown }, answer, classes, nextPairId),
+    markAnswer(context, { slug: question.slug, text }, answer, classes, nextPairId),
   );
   const sources = [...classes]
     .map(([key, pageClass]) =>

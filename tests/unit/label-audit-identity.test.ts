@@ -160,11 +160,11 @@ function auditStore(week: string, audits: readonly PageAudit[]): PageAuditStore 
 let root: string;
 let view: RawView;
 
-function build(): SiteAudit {
+function build(audits: readonly PageAudit[] = AUDITS): SiteAudit {
   return buildSiteAudit({
     view,
     categories: [{ key: MATTRESS, nameKo: '매트리스', coveredTopN: 1 }],
-    current: auditStore(WEEK, AUDITS),
+    current: auditStore(WEEK, audits),
     previous: auditStore(PREVIOUS, [
       audit(VIDEO_TIMED, { week: PREVIOUS, pageType: 'video', disclosures: [VIDEO_LABEL] }),
     ]),
@@ -236,6 +236,17 @@ describe('buildSiteAudit with twin URLs and out-of-scope disclosure lines', () =
       [S1, VIDEO_TIMED, true],
     ]);
     expect(qa.counts.pairs).toEqual({ k: 1, n: 1 });
+  });
+
+  it("links a pair to the twin its own answer cited, not the page's shown URL", () => {
+    const pairOnPlainVideo = AUDITS.map((record) =>
+      record.url === VIDEO || record.url === VIDEO_TIMED
+        ? { ...record, pairs: record.url === VIDEO ? [pairOn(S2)] : [] }
+        : record,
+    );
+    const qa = question(build(pairOnPlainVideo));
+    expect(qa.sources.find((source) => source.twinUrls.includes(VIDEO))?.url).toBe(VIDEO_TIMED);
+    expect(qa.pairs.map((pair) => [pair.surfaceId, pair.url])).toEqual([[S2, VIDEO]]);
   });
 
   it('reads the footer and banner lines as no label of the page, and says why', () => {
