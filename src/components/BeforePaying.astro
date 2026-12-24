@@ -14,7 +14,7 @@ import GenrankDeepLink from './GenrankDeepLink.astro';
 import { pairAnchor, surfaceLabel } from './audit-data.ts';
 import { isWebUrl, readableUrl } from './copy.ts';
 import { bannerLinkText, disclosureView } from './disclosure-view.ts';
-import { COPIED, TOGGLE_LABEL, similarityLine } from './label-copy.ts';
+import { COPIED, TOGGLE_LABEL, noDisclosedPageLine, similarityLine } from './label-copy.ts';
 import PageLink from './BrandPageLink.astro';
 import {
   BRAND_STEP_WHAT,
@@ -295,8 +295,7 @@ const chipNote = (brand: BrandLine): string | null =>
         {step.kind === 'most_cited_pages' && (
           <>
             <p class="step__what">
-              인용 페이지에서 글자로 된 협찬·제휴 표시를 찾지 못했어요. 가장 많이 인용된 곳을 먼저
-              열어 보세요.
+              {noDisclosedPageLine(label.sources)} 가장 많이 인용된 곳을 먼저 열어 보세요.
             </p>
             <ul class="step__links">
               {step.sources.map((source) => (

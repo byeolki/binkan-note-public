@@ -7,11 +7,11 @@
  * button that cannot work, and one plain sentence says so; the page already shows every sentence
  * with its marks. Not rendered at all when it would hide nothing.
  */
-import type { ToggleEffect } from '@contracts/types.ts';
+import type { AuditSource, ToggleEffect } from '@contracts/types.ts';
 import {
   NO_SCRIPT_TOGGLE_LINE,
-  NO_TOGGLE_LINE,
   TOGGLE_LABEL,
+  noToggleLine,
   toggleEffectLine,
 } from './label-copy.ts';
 
@@ -21,9 +21,10 @@ interface Props {
   answers: readonly { id: string; name: string }[];
   hasPairs: boolean;
   hasCleanPages: boolean;
+  sources: readonly Pick<AuditSource, 'uncountedDisclosure'>[];
 }
 
-const { effect, answers, hasPairs, hasCleanPages } = Astro.props;
+const { effect, answers, hasPairs, hasCleanPages, sources } = Astro.props;
 const isUseful = effect.sentences + effect.answers + effect.pages > 0;
 ---
 
@@ -74,7 +75,7 @@ const isUseful = effect.sentences + effect.answers + effect.pages > 0;
   </>
 ) : (
   <p class="filter-none" data-filter-none>
-    {NO_TOGGLE_LINE}
+    {noToggleLine(sources)}
   </p>
 )}
 

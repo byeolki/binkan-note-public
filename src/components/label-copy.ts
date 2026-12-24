@@ -3,7 +3,13 @@
  * line shows it; a page without one is never called clean; an answer's order is never quality;
  * every number we computed is labelled as our calculation from GenRank.com data.
  */
-import type { AuditPageType, Count, WeekStart } from '@contracts/types.ts';
+import type {
+  AuditPageType,
+  AuditSource,
+  Count,
+  UncountedDisclosureReason,
+  WeekStart,
+} from '@contracts/types.ts';
 import { staleBefore } from '@contracts/audit-schemas.ts';
 import { withObject } from './copy.ts';
 
@@ -138,8 +144,30 @@ export function toggleEffectLine(effect: {
 export const NO_SCRIPT_TOGGLE_LINE =
   "'협찬 빼고 보기'는 자바스크립트가 켜져 있어야 쓸 수 있어요. 지금은 모든 문장과 인용 페이지를 그대로 보여 줘요.";
 
-export const NO_TOGGLE_LINE =
-  "이 질문의 인용 페이지에서는 글자로 된 협찬·제휴 표시를 찾지 못해 '협찬 빼고 보기'로 가릴 것이 없어요. 이미지는 읽지 않았어요.";
+const UNCOUNTED_PLACE_KO: Readonly<Record<UncountedDisclosureReason, string>> = {
+  unrelated_banner: '글이 추천하는 것과 상관없는 광고 배너',
+  site_footer: '사이트 바닥글',
+};
+
+/**
+ * What a question with no disclosed cited page says it found. A Partners line we did not count is
+ * still text on the page, so "찾지 못했어요" alone would be false where one exists.
+ */
+export function noDisclosedPageLine(
+  sources: readonly Pick<AuditSource, 'uncountedDisclosure'>[],
+): string {
+  const reasons = new Set(sources.map((source) => source.uncountedDisclosure));
+  const places = (['unrelated_banner', 'site_footer'] as const)
+    .filter((reason) => reasons.has(reason))
+    .map((reason) => UNCOUNTED_PLACE_KO[reason]);
+  if (places.length === 0) return '인용 페이지에서 글자로 된 협찬·제휴 표시를 찾지 못했어요.';
+  return `인용 페이지에서 찾은 글자 표시는 ${places.join('나 ')}의 쿠팡 파트너스 문구뿐이라 세지 않았어요.`;
+}
+
+/** The line shown instead of the "협찬 빼고 보기" bar when it would hide nothing. */
+export function noToggleLine(sources: readonly Pick<AuditSource, 'uncountedDisclosure'>[]): string {
+  return `이 질문의 ${noDisclosedPageLine(sources)} '협찬 빼고 보기'로 가릴 것이 없어요. 이미지는 읽지 않았어요.`;
+}
 
 export const SENTENCE_STRIKE_REASON = '협찬·제휴 표시가 있는 인용 페이지의 문장과 거의 같음';
 
