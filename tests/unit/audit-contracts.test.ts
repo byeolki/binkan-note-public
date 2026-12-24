@@ -286,6 +286,42 @@ describe('SiteAuditSchema and the fixture', () => {
     expect(() => SiteAuditSchema.parse(withQuestion(1, { ...question, sources }))).toThrow();
   });
 
+  it('finds a source by a twin URL an answer cited, and only then', () => {
+    const question = questionAt(0);
+    const gpt = question.answers[0];
+    const banner = question.sources.find(
+      (source) => source.labelClass === 'disclosed' && source.citedBy.length === 1,
+    );
+    if (gpt === undefined || banner === undefined) throw new Error('fixture answer missing');
+    const twin = `${banner.url}?viewType=pc`;
+    const answers = [
+      { ...gpt, citedUrls: gpt.citedUrls.map((url) => (url === banner.url ? twin : url)) },
+      ...question.answers.slice(1),
+    ];
+    const withTwin = (twinUrls: string[]) => ({
+      ...question,
+      answers,
+      sources: question.sources.map((source) =>
+        source.url === banner.url ? { ...source, twinUrls } : source,
+      ),
+    });
+    expect(() => SiteAuditSchema.parse(withQuestion(0, withTwin([twin])))).not.toThrow();
+    expect(() => SiteAuditSchema.parse(withQuestion(0, withTwin([])))).toThrow();
+    expect(() => SiteAuditSchema.parse(withQuestion(0, withTwin([banner.url])))).toThrow();
+  });
+
+  it('keeps an uncounted disclosure line off disclosed pages', () => {
+    const question = questionAt(0);
+    const reasons = question.sources.map((source) => source.uncountedDisclosure);
+    expect(reasons).toContain('unrelated_banner');
+    const sources = question.sources.map((source) =>
+      source.labelClass === 'disclosed'
+        ? { ...source, uncountedDisclosure: 'site_footer' as const }
+        : source,
+    );
+    expect(() => SiteAuditSchema.parse(withQuestion(0, { ...question, sources }))).toThrow();
+  });
+
   it('keeps previous counts on an earlier edition', () => {
     const question = questionAt(0);
     if (question.previous === null) throw new Error('fixture previous missing');

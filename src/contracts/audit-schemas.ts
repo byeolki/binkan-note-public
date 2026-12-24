@@ -15,6 +15,7 @@ import {
   SPONSORSHIP_RULES,
   type AnswerView,
   type AuditLabelClass,
+  type AuditSource,
   type AuditPageType,
   type BeforePayingItem,
   type BeforePayingKind,
@@ -27,6 +28,7 @@ import {
   type DisclosureClass,
   type LabelRow,
   type NotCheckedReason,
+  type UncountedDisclosureReason,
   type PageAudit,
   type PageAuditOutcome,
   type PageAuditReason,
@@ -116,6 +118,10 @@ export const NOT_CHECKED_REASONS = [
   'not_korean',
   'no_audit',
 ] as const satisfies readonly NotCheckedReason[];
+export const UNCOUNTED_DISCLOSURE_REASONS = [
+  'site_footer',
+  'unrelated_banner',
+] as const satisfies readonly UncountedDisclosureReason[];
 
 /** The disclosure class a detector rule name implies; the stored class must agree with it. */
 export function disclosureClassOfRule(rule: string): DisclosureClass {
@@ -347,6 +353,7 @@ const CitedWeekSchema = z
 const AuditSourceSchema = z
   .strictObject({
     url: z.string().min(1),
+    twinUrls: z.array(z.string().min(1)),
     domain: z.string(),
     title: z.string().nullable(),
     labelClass: z.enum(AUDIT_LABEL_CLASSES),
@@ -358,6 +365,7 @@ const AuditSourceSchema = z
     brandNames: z.array(z.string().min(1)),
     bannerImageCandidate: z.boolean(),
     citedBy: z.array(z.string().min(1)),
+    uncountedDisclosure: z.enum(UNCOUNTED_DISCLOSURE_REASONS).nullable(),
     citedWeeks: z.array(CitedWeekSchema).nullable(),
     citedWeeksNotes: z.array(ContinuityNoteSchema).nullable(),
   })
@@ -382,7 +390,46 @@ const AuditSourceSchema = z
   )
   .refine((source) => source.labelClass !== 'brand_side' || source.brandNames.length > 0, {
     error: 'a brand_side page shows the matched brand name',
-  });
+  })
+  .refine((source) => source.uncountedDisclosure === null || source.labelClass !== 'disclosed', {
+    error: 'a page with an uncounted disclosure line is not disclosed for it',
+  })
+  .refine(
+    (source) =>
+      isUnique(source.twinUrls) &&
+      !source.twinUrls.includes(source.url) &&
+      source.twinUrls.every((url, i) => i === 0 || (source.twinUrls[i - 1] ?? url) < url),
+    { error: "twinUrls are sorted, unique and never the source's own url" },
+  );
+
+/**
+ * The question's sources by every URL an answer may cite them under: the source URL and its twin
+ * URLs, so an answer that cited a twin finds the page the question lists.
+ */
+export function sourcesByCitedUrl<S extends Pick<AuditSource, 'url' | 'twinUrls'>>(
+  sources: readonly S[],
+): Map<string, S> {
+  const byUrl = new Map<string, S>();
+  for (const source of sources) {
+    for (const url of [source.url, ...source.twinUrls]) byUrl.set(url, source);
+  }
+  return byUrl;
+}
+
+/**
+ * One key per page across the edition's questions: two questions may show one page under
+ * different twin URLs, and the source URL with its twins is the same set in each.
+ */
+export function pageKeyOf(source: Pick<AuditSource, 'url' | 'twinUrls'>): string {
+  return [source.url, ...source.twinUrls].reduce((least, url) => (url < least ? url : least));
+}
+
+/** Label classes by every URL an answer may cite a source under (`sourcesByCitedUrl`). */
+function classesByCitedUrl(
+  sources: readonly Pick<AuditSource, 'url' | 'twinUrls' | 'labelClass'>[],
+): Map<string, AuditLabelClass> {
+  return new Map([...sourcesByCitedUrl(sources)].map(([url, source]) => [url, source.labelClass]));
+}
 
 const CopiedPairSchema = z.strictObject({
   id: z.string().min(1),
@@ -436,7 +483,7 @@ function sentenceMarksResolve(label: QuestionLabel) {
 
 /** An answer strike means every page that answer cited is a `disclosed` source. */
 function answerStrikesHold(label: QuestionLabel) {
-  const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
+  const classOf = classesByCitedUrl(label.sources);
   return label.answers.every((answer) => {
     const allDisclosed =
       answer.citedUrls.length > 0 &&
@@ -459,7 +506,7 @@ function containsWord(quote: string, word: string) {
  * its index and that sentence contains the word.
  */
 function disclosureWordMentionsHold(label: QuestionLabel) {
-  const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
+  const classOf = classesByCitedUrl(label.sources);
   return label.answers.every((answer) => {
     const mentions = answer.disclosureWordMentions;
     if (mentions === null) return !citesDisclosed(answer, classOf);
@@ -651,7 +698,7 @@ function rivalPagesHold(label: QuestionLabel) {
       .filter((brand) => brand.allNamingPagesDisclosedOrOwn)
       .map((brand) => brand.entityId),
   );
-  const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
+  const classOf = classesByCitedUrl(label.sources);
   return itemsOf(label, 'rival_page').every(
     (item) =>
       classOf.get(item.url) === 'no_text_label' &&
@@ -742,7 +789,7 @@ function brandSupportSorted(label: QuestionLabel) {
 export function questionCountsOf(
   label: Pick<QuestionLabel, 'answers' | 'sources' | 'pairs' | 'rows' | 'pagesCited'>,
 ): QuestionCounts {
-  const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
+  const classOf = classesByCitedUrl(label.sources);
   const citing = label.answers.filter((answer) => answer.citedUrls.length > 0);
   return {
     answersCitingDisclosed: {
@@ -1113,7 +1160,7 @@ function silentCount(labels: readonly QuestionLabel[], surfaceId?: string): Coun
   let k = 0;
   let n = 0;
   for (const label of labels) {
-    const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
+    const classOf = classesByCitedUrl(label.sources);
     for (const answer of label.answers) {
       if (surfaceId !== undefined && answer.surfaceId !== surfaceId) continue;
       if (!citesDisclosed(answer, classOf)) continue;

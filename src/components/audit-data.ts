@@ -3,7 +3,12 @@
  * routes, and the orderings the pages share. Everything here is pure over the derived site except
  * `getAudit`, which reads the build's site once.
  */
-import { NOT_CHECKED_REASONS, SiteAuditSchema } from '@contracts/audit-schemas.ts';
+import {
+  NOT_CHECKED_REASONS,
+  SiteAuditSchema,
+  pageKeyOf,
+  sourcesByCitedUrl,
+} from '@contracts/audit-schemas.ts';
 import { SITE_AUDIT_FIXTURE } from '@contracts/fixtures/audit.ts';
 import type {
   AnswerView,
@@ -96,7 +101,9 @@ export function questionsOf(audit: SiteAudit, categoryKey: string): QuestionLabe
 }
 
 function classOf(label: QuestionLabel): Map<string, AuditLabelClass> {
-  return new Map(label.sources.map((source) => [source.url, source.labelClass]));
+  return new Map(
+    [...sourcesByCitedUrl(label.sources)].map(([url, source]) => [url, source.labelClass]),
+  );
 }
 
 /** Pages an answer cited, and how many of them carry a visible disclosure. */
@@ -264,7 +271,7 @@ export interface PageReads {
 export function pageReads(audit: Pick<SiteAudit, 'questions'>): PageReads {
   const byUrl = new Map<string, Pick<AuditSource, 'labelClass' | 'notCheckedReason'>>();
   for (const label of audit.questions) {
-    for (const source of label.sources) byUrl.set(source.url, source);
+    for (const source of label.sources) byUrl.set(pageKeyOf(source), source);
   }
   const pages = [...byUrl.values()];
   const unreachable = pages.filter((page) => page.labelClass === 'unreachable').length;

@@ -73,6 +73,7 @@ const longest = (() => {
       footprint.questionSlug,
       label === undefined ? [] : answersByEvidence(label),
       footprint.url,
+      source?.twinUrls,
     ),
     note: footprintNote(record, category.week),
   };

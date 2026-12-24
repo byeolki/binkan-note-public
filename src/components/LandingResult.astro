@@ -33,7 +33,7 @@ import {
   toDoSteps,
   type LandingChip,
 } from './landing-result.ts';
-import { PAIR_SOURCE_NOTE, floorCount, shortDate } from './label-copy.ts';
+import { PAIR_SOURCE_NOTE, floorCount, noDisclosedPageLine, shortDate } from './label-copy.ts';
 import { watchReason } from './watch.ts';
 import { diffParts } from './pair-diff.ts';
 import { leadBrands } from './landing-brands.ts';
@@ -326,7 +326,7 @@ const firstQuote = (url: string): string | undefined => {
         <p class="exhibit__lead">
           {fallback.kind === 'disclosed'
             ? `대신 답변이 인용한 페이지 ${String(disclosed.n)}곳 중 최소 ${String(disclosed.k)}곳에 협찬·제휴 표시가 있어요. 가장 많이 인용된 곳:`
-            : `답변이 인용한 페이지에서 글자로 된 협찬·제휴 표시를 찾지 못했어요. 가장 많이 인용된 곳:`}
+            : `${noDisclosedPageLine(label.sources)} 가장 많이 인용된 곳:`}
         </p>
         <ul class="pages">
           {fallback.sources.map((source) => (

@@ -8,6 +8,7 @@
 import {
   BANNER_IMAGE_CANDIDATE_TEXT_KO,
   NO_TEXT_LABEL_GROUP_TEXT_KO,
+  UNCOUNTED_DISCLOSURE_TEXT_KO,
   type AuditSource,
   type QuestionLabel,
   type Surface,
@@ -38,6 +39,7 @@ const sections: { title: string | null; sources: AuditSource[] }[] = [
   <p class="intro">
     한국어 글을 읽었지만 글자로 된 협찬·제휴 문구를 찾지 못한 페이지예요. {IMAGE_LIMIT} 표시가
     이미지로만 있으면 이 표에 들어가요. 리뷰 플랫폼 배너는 그 링크나 캠페인 이미지 주소로 찾아요.
+    사이트 바닥글의 쿠팡 파트너스 문구만 있는 페이지도 이 표에 들어가고, 그 줄에 그렇게 적어요.
     표시가 없다는 뜻은 아니에요.
   </p>
   {total === 0 ? (
@@ -80,6 +82,14 @@ const sections: { title: string | null; sources: AuditSource[] }[] = [
                     </a>
                   ) : (
                     (source.title ?? readableUrl(source.url))
+                  )}
+                  {source.uncountedDisclosure !== null && (
+                    <p
+                      class="srow__find srow__find--muted"
+                      data-uncounted={source.uncountedDisclosure}
+                    >
+                      {UNCOUNTED_DISCLOSURE_TEXT_KO[source.uncountedDisclosure]}
+                    </p>
                   )}
                 </th>
                 <td class="host">{source.domain}</td>

@@ -258,6 +258,7 @@ function source(
 ): AuditSource {
   return {
     url,
+    twinUrls: [],
     domain: new URL(url).hostname.replace(/^www\./, ''),
     title: null,
     notCheckedReason: null,
@@ -266,6 +267,7 @@ function source(
     disclosures: [],
     brandNames: [],
     bannerImageCandidate: false,
+    uncountedDisclosure: null,
     citedWeeks: null,
     citedWeeksNotes: null,
     ...fields,
@@ -493,6 +495,7 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           publishDate: '2026-12-01',
           disclosures: [DISCLOSURE_LINK],
           citedBy: [NAVER],
+          uncountedDisclosure: 'unrelated_banner',
         }),
         source(URL_GONE, { labelClass: 'unreachable', pageType: 'other', citedBy: [NAVER] }),
         source(URL_SCRIPT, {
