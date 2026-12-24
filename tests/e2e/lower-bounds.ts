@@ -12,15 +12,13 @@ import {
   sentenceBlocks,
   type BlockGroup,
 } from '../../src/components/answer-view.ts';
-import { landingFinding } from '../../src/components/landing-finding.ts';
 import type { OgCard } from '../../src/og/page-meta.ts';
 
 /*
  * The lower-bound check, driven by the derived data: for each page it takes the pair counts,
  * the paired answer-sentence counts, the answers-citing-disclosed counts, the page counts of
  * every lower-bound class (disclosed, brand side, affiliate link only, stale) and each brand's
- * named and disclosed pages that page renders, plus the landing finding's counts and the counts of
- * answers whose text holds no disclosure word (overall, per surface and in the finding), finds
+ * named and disclosed pages that page renders, finds
  * every place the page writes one of those numbers as a count (the number with its unit, or a
  * table cell of a question row), and asks for '최소' right before it or a '(최소)' column head
  * above it. Images and unread pages are never read, so these counts can only be undercounts.
@@ -130,20 +128,7 @@ function addQuestion(floors: PageFloors, label: QuestionLabel): void {
 
 function addHeadline(floors: PageFloors, audit: SiteAudit): void {
   const { headline } = audit;
-  const finding = landingFinding(audit);
-  if (finding !== undefined) {
-    addNumber(floors, '개', finding.answers.k);
-    addNumber(floors, '개', finding.silent.k);
-    if (finding.part.kind === 'disclosed_sentences')
-      addNumber(floors, '개', finding.part.sentences);
-    else if (finding.part.pages > 0) addNumber(floors, '곳', finding.part.pages);
-  }
   addNumber(floors, '개', headline.answersCitingDisclosed.k);
-  // Any listed word in any sense counts as a mention, so these can only be undercounts.
-  addNumber(floors, '개', headline.answersSilentOnDisclosure.k);
-  for (const entry of headline.answersSilentOnDisclosureBySurface) {
-    addNumber(floors, '개', entry.count.k);
-  }
   for (const entry of headline.byCategory) addNumber(floors, '개', entry.count.k);
   addNumber(floors, '쌍', headline.copiedPairs.total);
   for (const entry of headline.copiedPairs.bySurface) addNumber(floors, '쌍', entry.pairs);
@@ -210,9 +195,8 @@ export function pageFloors(
 /*
  * Counts the site states as exact even when the number equals a lower bound on the same page:
  * totals (pages cited, answers, questions, categories), unread pages, the rows of classes that
- * are not lower bounds, what the toggle hides and pages where a disclosure "was found". Each is
- * matched on the words right before the number. Week records are exempt by element instead (see
- * `WEEK_RECORD_COUNT`).
+ * are not lower bounds, what the toggle hides, and pages where a disclosure "was found". Each is
+ * matched on the words right before the number.
  */
 const EXACT_BEFORE: readonly RegExp[] = [
   // A brand's named pages ("이름이 나온 읽은 인용 페이지") are a floor, not the cited-page total.
@@ -397,61 +381,18 @@ export function questionRowSlugs(html: string): string[] {
   return [...html.matchAll(/data-question-row="([^"]+)"/g)].map((match) => match[1] ?? '');
 }
 
-/*
- * The landing's two-brand row holds only no-label counts (M), which are never floors: its links
- * must not carry '최소', and the row is then left out of the floor check, where an M equal to a
- * floor of the page would read as a bare floor. The block holds paragraphs only, no nested div.
- */
-const LEAD_BRANDS = /<div\b[^>]*\bdata-lead-brands\b[^>]*>[\s\S]*?<\/div>/g;
-
-function checkLeadBrands(html: string, hits: string[]): string {
-  return html.replace(LEAD_BRANDS, (block) => {
-    for (const link of block.matchAll(/<a\b[^>]*\bdata-lead-brand\b[^>]*>([\s\S]*?)<\/a>/g)) {
-      const text = cellText(link[1] ?? '');
-      if (/최소|적어도/u.test(text))
-        hits.push(`no-label count written as a lower bound: [${text}]`);
-    }
-    return ' ';
-  });
-}
-
-/*
- * A week record counts stored citations, which nothing unread can raise, so its count line
- * ("8주 중 6주 인용 · 답변 6개") and the category sentence ("8주 중 8주 동안 질문 5개의 답변 16개에
- * 인용됐어요.") are exact. They are exempt by the elements that hold them, which hold text only, so
- * the same words anywhere else on a page are still checked.
- */
-const WEEK_RECORD_COUNT =
-  /<span\b[^>]*\s(?:data-cited-weeks-count|data-longest-sentence)(?=[\s=>])[^>]*>[^<]*<\/span>/g;
-
-function dropWeekRecordCounts(html: string): string {
-  return html.replace(WEEK_RECORD_COUNT, ' ');
-}
-
 /** Every lower-bound count of `floors` that `html` writes without '최소' or a '(최소)' column. */
 export function bareFloorCounts(html: string, floors: PageFloors): string[] {
   const hits: string[] = [];
-  const rest = checkTables(checkLeadBrands(dropWeekRecordCounts(html), hits), floors, hits);
+  const rest = checkTables(html, floors, hits);
   return [...hits, ...bareFloorCountsInText(pageText(rest), floors)];
 }
 
-// Astro writes the 404 page to dist/404.html, not 404/index.html, so hosts serve it for any
-// unknown address; its page meta still names it by the directory-style route.
-const NOT_FOUND_ROUTE = '/404/';
-const NOT_FOUND_FILE = '404.html';
-
-/** The route a built file under dist/ serves: `q/x/index.html` → `/q/x/`, `404.html` → `/404/`. */
+/** The route a built file under dist/ serves: `q/x/index.html` → `/q/x/`. */
 export function routeOf(file: string): string {
-  if (file === NOT_FOUND_FILE) return NOT_FOUND_ROUTE;
   if (file === 'index.html') return '/';
   if (file.endsWith('/index.html')) return `/${file.slice(0, -'index.html'.length)}`;
   return `/${file}`;
-}
-
-/** The built file under dist/ for a page route, the inverse of `routeOf` for page routes. */
-export function distFileOf(route: string): string {
-  if (route === NOT_FOUND_ROUTE) return NOT_FOUND_FILE;
-  return `${route.slice(1)}index.html`;
 }
 
 /** The words a share card draws, in reading order. */

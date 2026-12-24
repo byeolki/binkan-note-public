@@ -1,6 +1,5 @@
 /** Schema building blocks shared by the store and audit schemas. */
 import { z } from 'zod';
-import type { ContinuityNote } from './types.ts';
 
 const WEEK_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const SUNDAY = 0;
@@ -20,10 +19,3 @@ export const WeekStartSchema = z
   .refine((week) => new Date(`${week}T00:00:00Z`).getUTCDay() === SUNDAY, {
     error: 'week must start on a Sunday',
   });
-
-export const CONTINUITY_NOTES = [
-  'panel_change',
-  'entity_merge',
-  'surface_model_change',
-] as const satisfies readonly ContinuityNote[];
-export const ContinuityNoteSchema = z.enum(CONTINUITY_NOTES);

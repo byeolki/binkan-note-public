@@ -280,15 +280,6 @@ export function defaultBrands(lines: readonly BrandLine[]): {
   return { shown, rest: lines.filter((line) => !keys.has(line.entityId)) };
 }
 
-/** A hidden brand was named by as many AI services as the fewest-named default brand. */
-export function isDefaultTied(split: {
-  shown: readonly Pick<BrandLine, 'namedBy'>[];
-  rest: readonly Pick<BrandLine, 'namedBy'>[];
-}): boolean {
-  const fewest = Math.min(...split.shown.map((line) => line.namedBy.length));
-  return split.rest.some((line) => line.namedBy.length === fewest);
-}
-
 /**
  * The note over the default rows, which stand in for a choice until the visitor makes one; the
  * no-JS variant points at the fold instead of the picker.
@@ -297,7 +288,9 @@ export function defaultBrandsNote(split: {
   shown: readonly Pick<BrandLine, 'namedBy'>[];
   rest: readonly Pick<BrandLine, 'namedBy'>[];
 }): { script: string; noscript: string } {
-  const lead = isDefaultTied(split) ? MOST_NAMED_TIED : MOST_NAMED_TWO;
+  const fewest = Math.min(...split.shown.map((line) => line.namedBy.length));
+  const isTied = split.rest.some((line) => line.namedBy.length === fewest);
+  const lead = isTied ? MOST_NAMED_TIED : MOST_NAMED_TWO;
   return {
     script: `${lead} 위에서 고르면 바뀌어요.`,
     noscript: `${lead} 나머지 브랜드는 아래 펼치기에 있어요.`,

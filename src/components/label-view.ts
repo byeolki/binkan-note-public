@@ -159,8 +159,7 @@ export const FACTS_FRAME_NOTE = IMAGE_LIMIT;
 const ROW_NOTES: readonly { key: string; note: (week: WeekStart) => string }[] = [
   {
     key: 'affiliate_link_only',
-    note: () =>
-      '‘제휴 링크만 있음’은 글자로 된 표시를 찾지 못했거나, 글이 추천하는 것과 상관없는 광고 배너의 쿠팡 파트너스 문구만 있는 페이지예요.',
+    note: () => '‘제휴 링크만 있음’은 글자로 된 표시를 찾지 못한 페이지예요.',
   },
   { key: 'brand_side', note: () => '‘추천된 브랜드 쪽 페이지’는 이름이 일치한 곳이에요.' },
   {

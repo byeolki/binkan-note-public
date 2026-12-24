@@ -1,7 +1,6 @@
 /*
  * The landing's behaviour in the browser: chips swap the result already in the page, the switch
- * strikes the paired sentence in place, the watch and copy buttons work without any request, and a
- * copied scene link (`#c=<category>`) reopens its chip's result.
+ * strikes the paired sentence in place, and the watch and copy buttons work without any request.
  * Watched questions live in localStorage only (watch.ts). Text is set with DOM nodes, never HTML
  * strings, since question text comes from data.
  */
@@ -12,7 +11,6 @@ import {
   openStorage,
   readWatches,
   removeWatch,
-  watchReason,
   watchRows,
   type StorageLike,
   type WatchData,
@@ -89,18 +87,8 @@ function selectChip(chip: HTMLAnchorElement, chips: readonly HTMLAnchorElement[]
   if (status !== null) status.textContent = chip.dataset['chipSaid'] ?? '';
 }
 
-/*
- * Kept in step with CHIP_HASH_PREFIX in landing-result.ts. Importing it would pull that module and
- * its data helpers into the browser bundle for one string.
- */
-const CHIP_HASH = /^#c=([\w-]+)$/u;
-
 function mountChips(): void {
   const chips = [...document.querySelectorAll<HTMLAnchorElement>('[data-chip]')];
-  // A copied scene link names its chip in the hash; an unknown key leaves the first result.
-  const fromHash = CHIP_HASH.exec(window.location.hash)?.[1];
-  const linked = chips.find((chip) => chip.dataset['chip'] === fromHash);
-  if (linked !== undefined) selectChip(linked, chips);
   for (const chip of chips) {
     chip.addEventListener('click', (event) => {
       // A modified click still opens the question page, as the link says.
@@ -129,11 +117,6 @@ function said(button: HTMLElement, text: string): void {
   if (line != null) line.textContent = text;
 }
 
-function showWatchReason(button: HTMLButtonElement, data: WatchData, isOn: boolean): void {
-  const why = button.closest('[data-block="actions"]')?.querySelector('[data-watch-why]');
-  if (why != null) why.textContent = watchReason(data.nextEdition, isOn);
-}
-
 function showWatchState(button: HTMLButtonElement, isOn: boolean): void {
   // aria-pressed alone carries the state; changing the text too would announce it twice.
   button.setAttribute('aria-pressed', String(isOn));
@@ -143,9 +126,7 @@ function mountWatch(data: WatchData): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-watch-button]')) {
     const slug = button.dataset['slug'];
     if (slug === undefined) continue;
-    const isOn = isWatching(storage(), slug);
-    showWatchState(button, isOn);
-    if (isOn) showWatchReason(button, data, true);
+    showWatchState(button, isWatching(storage(), slug));
     button.addEventListener('click', () => {
       const wasOn = button.getAttribute('aria-pressed') === 'true';
       const stored = wasOn
@@ -156,9 +137,13 @@ function mountWatch(data: WatchData): void {
         return;
       }
       showWatchState(button, !wasOn);
-      // The strip waits for the next visit: drawn now above the finding, it would push the pressed
-      // button out of the screen, so the line under the button carries the confirmation.
-      showWatchReason(button, data, !wasOn);
+      said(
+        button,
+        wasOn
+          ? '지켜보기를 그만뒀어요.'
+          : `지켜보는 중이에요. ${shortDate(data.nextEdition)} 새 에디션에서 바뀌면 첫 화면에 알려 줘요. 이 기기에만 저장돼요.`,
+      );
+      renderStrip(data);
     });
   }
 }
@@ -170,7 +155,7 @@ function mountCopy(): void {
     button.addEventListener('click', () => {
       const url = new URL(path, window.location.origin).href;
       const failed = (): void => {
-        said(button, '복사하지 못했어요. 주소 창의 주소를 복사해 주세요.');
+        said(button, '복사하지 못했어요. 질문을 열고 주소 창의 주소를 복사해 주세요.');
       };
       // Absent outside secure contexts, whatever the DOM types say.
       const clipboard = navigator.clipboard as Clipboard | undefined;
@@ -179,25 +164,14 @@ function mountCopy(): void {
         return;
       }
       clipboard.writeText(url).then(() => {
-        said(button, '이 장면의 첫 화면 링크를 복사했어요.');
+        said(button, '링크를 복사했어요.');
       }, failed);
-    });
-  }
-}
-
-/** The chip row's search link moves focus into the search, which sits below the result. */
-function mountFindLink(): void {
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-find-link]')) {
-    link.addEventListener('click', () => {
-      const input = document.getElementById(link.hash.slice(1));
-      if (input instanceof HTMLInputElement) input.focus({ preventScroll: false });
     });
   }
 }
 
 export function mountLanding(): void {
   mountChips();
-  mountFindLink();
   mountToggles();
   mountCopy();
   const data = readWatchData();

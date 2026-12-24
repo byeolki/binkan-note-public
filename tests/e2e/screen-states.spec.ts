@@ -1,21 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { COLLECTION_LATE, STALE_AFTER_DAYS } from '../../src/components/edition-age.ts';
-import { BUILD_BANNER_IDS, buildPrintsEditionBanner } from './edition-notice.ts';
 
 /*
- * Result states that depend on the data rather than on the network: a landing result whose
- * answers hold no sentence close to a page with a visible disclosure, the pages a question's
- * label could not read, and an edition that is late because a weekly GenRank collection was late
- * or failed, which leaves the last good edition on screen under one notice. Routes come from
- * dist/, so the checks run on the fixture and real builds.
+ * Two result states that depend on the data rather than on the network: a landing result whose
+ * answers hold no sentence close to a page with a visible disclosure, and the pages a question's
+ * label could not read. Routes come from dist/, so the checks run on the fixture and real builds.
  */
-const DAY_MS = 86_400_000;
-const EDITION_NOTICES = [
-  ...BUILD_BANNER_IDS.map((id) => `[data-testid="${id}"]`),
-  '[data-edition-age]:visible',
-].join(', ');
 
 const PROJECT = 'mobile-390';
 const DIST = 'dist';
@@ -66,66 +57,5 @@ test.describe('result states', () => {
     for (const line of await page.locator('.brand__unread').allTextContents()) {
       expect(line).toMatch(/읽지 못해 세지 못한 페이지 \d+곳/);
     }
-  });
-
-  test('an edition past the stale threshold shows the band with the last good edition', async ({
-    page,
-  }) => {
-    test.skip(buildPrintsEditionBanner(DIST), 'this build prints a build-time banner instead');
-    const band = page.locator('[data-edition-age]');
-    await page.goto('/');
-    await expect(band).toHaveCount(1);
-    const week = String(await band.getAttribute('data-week'));
-    const editionDay = new Date(`${week}T12:00:00+09:00`);
-    const [year, month, day] = week.split('-').map(Number);
-    await page.clock.setFixedTime(new Date(editionDay.getTime() + (STALE_AFTER_DAYS + 1) * DAY_MS));
-    await page.reload();
-    await expect(band).toBeVisible();
-    await expect(band).toContainText(COLLECTION_LATE);
-    await expect(band).toContainText(
-      `마지막으로 성공한 ${String(month)}월 ${String(day)}일 에디션`,
-    );
-    await expect(page.locator('[data-source-line]:visible [data-edition]').first()).toHaveText(
-      `${String(year)}년 ${String(month)}월 ${String(day)}일 에디션`,
-    );
-  });
-
-  test('a build that knew its edition was behind shows one notice, with or without scripts', async ({
-    browser,
-    page,
-  }) => {
-    test.skip(
-      !buildPrintsEditionBanner(DIST),
-      'this build was made from an edition that was current',
-    );
-    const noScript = await browser.newContext({ javaScriptEnabled: false });
-    try {
-      const noScriptPage = await noScript.newPage();
-      // Past the threshold on the visitor's clock as well, where the band would otherwise show.
-      const late = new Date(Date.now() + (STALE_AFTER_DAYS + 30) * DAY_MS);
-      await page.clock.setFixedTime(late);
-      for (const view of [page, noScriptPage]) {
-        for (const route of ['/', '/about/', '/status/']) {
-          await view.goto(route);
-          const notices = view.locator(EDITION_NOTICES);
-          await expect(notices, route).toHaveCount(1);
-          await expect(notices, route).toBeVisible();
-          await expect(notices, route).toContainText(COLLECTION_LATE);
-          const edition = await view
-            .getByTestId('footer-source')
-            .locator('.nowrap')
-            .nth(1)
-            .textContent();
-          await expect(notices, route).toContainText(`마지막으로 성공한 ${String(edition)}`);
-        }
-      }
-    } finally {
-      await noScript.close();
-    }
-  });
-
-  test('/status prints the same day count the band waits for', async ({ page }) => {
-    await page.goto('/status/');
-    await expect(page.getByTestId('status-stale-days')).toHaveText(`${String(STALE_AFTER_DAYS)}일`);
   });
 });

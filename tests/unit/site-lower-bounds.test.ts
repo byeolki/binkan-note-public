@@ -9,12 +9,9 @@ import type {
 import {
   bareFloorCounts,
   bareFloorCountsInText,
-  distFileOf,
   pageFloors,
-  routeOf,
   type PageFloors,
 } from '../e2e/lower-bounds.ts';
-import { landingFinding } from '../../src/components/landing-finding.ts';
 
 function floors(input: {
   pairs?: number[];
@@ -78,33 +75,6 @@ describe('bareFloorCountsInText', () => {
   });
 });
 
-describe('bareFloorCounts on week records', () => {
-  const recordFloors = floors({ answers: [2, 3, 6, 16] });
-
-  it('reads the counts inside the record elements as exact', () => {
-    const html = [
-      '<p class="cw__row"><span class="cw__count" data-cited-weeks-count>8주 중 6주 인용 · 답변 6개</span></p>',
-      '<p class="cw__note"><span data-cited-weeks-count>8주 중 12월 20일 주에만 인용 · 답변 2개</span> · <span data-cited-weeks-unmeasured>11월 15일에는 측정 기록이 없어요</span></p>',
-      '<li><span data-longest-sentence>8주 중 8주 동안 질문 5개의 답변 16개에 인용됐어요.</span></li>',
-      '<li><span data-longest-sentence>8주 중 12월 20일 주에만 질문 1개의 답변 3개에 인용됐어요.</span></li>',
-    ].join('');
-    expect(bareFloorCounts(html, recordFloors)).toEqual([]);
-  });
-
-  it('checks the same words outside the record elements', () => {
-    const html = [
-      '<p>8주 중 6주 인용 · 답변 6개</p>',
-      '<p data-cited-weeks-note>8주 중 12월 20일 주에만 인용 · 답변 2개</p>',
-      '<span data-cited-weeks-counts>8주 중 8주 동안 질문 5개의 답변 16개에 인용됐어요.</span>',
-    ].join('');
-    expect(bareFloorCounts(html, recordFloors)).toEqual([
-      expect.stringContaining('[2개]'),
-      expect.stringContaining('[6개]'),
-      expect.stringContaining('[16개]'),
-    ]);
-  });
-});
-
 describe('bareFloorCounts on question tables', () => {
   const head =
     '<thead><tr><th>질문</th><th>답변 <span>(최소)</span></th><th>거의 같은 문장</th></tr></thead>';
@@ -149,27 +119,6 @@ describe('bareFloorCounts on answer text', () => {
   it('accepts a fold summary that says "최소"', () => {
     const html = answer('답변 나머지 펼치기 · 문장 5개 더 · 거의 같은 문장 최소 3개가 들어 있어요');
     expect(bareFloorCounts(html, floors({ answers: [3, 5] }))).toEqual([]);
-  });
-});
-
-describe('routeOf and distFileOf', () => {
-  const pairs = [
-    ['/', 'index.html'],
-    ['/about/', 'about/index.html'],
-    ['/q/some-question/', 'q/some-question/index.html'],
-    ['/b/brand/category/', 'b/brand/category/index.html'],
-    ['/404/', '404.html'],
-  ] as const;
-
-  it('maps each page route to the file the build writes, and back', () => {
-    for (const [route, file] of pairs) {
-      expect(distFileOf(route)).toBe(file);
-      expect(routeOf(file)).toBe(route);
-    }
-  });
-
-  it('keeps a non-page file such as the feed at its own path', () => {
-    expect(routeOf('rss.xml')).toBe('/rss.xml');
   });
 });
 
@@ -252,50 +201,5 @@ describe('pageFloors', () => {
     // 14 paired in the answer, 13 of them after the first heading and paragraph, which stay open.
     expect(found.has(14)).toBe(true);
     expect(found.has(13)).toBe(true);
-  });
-});
-
-describe('the landing finding and two-brand line', () => {
-  const audit: SiteAudit = SITE_AUDIT_FIXTURE;
-
-  it('counts the finding numbers among the landing floors', () => {
-    const finding = landingFinding(audit);
-    if (finding === undefined) throw new Error('the fixture has a finding');
-    const landing = pageFloors(audit, '/');
-    expect(landing.numbers['개'].has(finding.answers.k)).toBe(true);
-    if (finding.part.kind === 'disclosed_sentences') {
-      expect(landing.numbers['개'].has(finding.part.sentences)).toBe(true);
-    }
-    const bare = `<p>${finding.sentence.replace('최소 ', '')}</p>`;
-    expect(bareFloorCounts(bare, landing).length).toBeGreaterThan(0);
-    expect(bareFloorCounts(`<p>${finding.sentence}</p>`, landing)).toEqual([]);
-  });
-
-  it('counts the silent answers among the floors of the landing and /about', () => {
-    const finding = landingFinding(audit);
-    if (finding?.silentSentence == null) throw new Error('the fixture has a silent count');
-    const { headline } = audit;
-    for (const route of ['/', '/about/']) {
-      const page = pageFloors(audit, route);
-      expect(page.numbers['개'].has(headline.answersSilentOnDisclosure.k), route).toBe(true);
-      for (const entry of headline.answersSilentOnDisclosureBySurface) {
-        if (entry.count.k > 0) expect(page.numbers['개'].has(entry.count.k), route).toBe(true);
-      }
-    }
-    const landing = pageFloors(audit, '/');
-    expect(landing.numbers['개'].has(finding.silent.k)).toBe(true);
-    expect(bareFloorCounts(`<p>${finding.silentSentence}</p>`, landing)).toEqual([]);
-    const bare = `<p>${finding.silentSentence.replace('최소 ', '')}</p>`;
-    expect(bareFloorCounts(bare, landing).length).toBeGreaterThan(0);
-  });
-
-  it('flags a no-label count written with 최소 in the two-brand row and reads the rest as exact', () => {
-    const line = (text: string): string =>
-      `<div class="result__brands" data-lead-brands><p class="result__brands-row"><span class="result__brands-k">남는 인용 페이지</span> <span class="result__brand" data-lead-brand-item><a href="/q/x/#b=a,b" data-lead-brand data-no-label="3"><span class="result__brand-name">템퍼</span> <span class="result__brand-n">${text}</span></a></span></p><p class="result__brands-note" data-lead-caution>표시를 못 찾았다고 협찬이 없던 건 아니에요</p></div>`;
-    const page = floors({ pages: [3] });
-    expect(bareFloorCounts(line('3곳'), page)).toEqual([]);
-    expect(bareFloorCounts(line('최소 3곳'), page)).toEqual([
-      'no-label count written as a lower bound: [템퍼 최소 3곳]',
-    ]);
   });
 });

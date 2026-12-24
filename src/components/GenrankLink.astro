@@ -8,7 +8,7 @@ import OutArrow from './OutArrow.astro';
 interface Props {
   href: string;
   /** Read after the link text by screen readers when the text alone does not name the page. */
-  label?: string | undefined;
+  label?: string;
 }
 
 const { href, label } = Astro.props;

@@ -1,33 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
-import { editionLabelFor, runRequestsLine } from '../../src/components/copy.ts';
+import { runRequestsLine } from '../../src/components/copy.ts';
 import {
   allPageMeta,
   categoryMeta,
   changesCardLeads,
   changesMeta,
-  DESCRIPTION_MAX_CHARS,
-  brandMeta,
-  fitDescription,
   fitsLead,
   landingMeta,
-  notFoundMeta,
   ogImagePath,
-  questionDescriptionCandidates,
   ogSquarePath,
   questionLabelMeta,
   squareCards,
   statusMeta,
 } from '../../src/og/page-meta.ts';
 import { cardTree } from '../../src/og/render.ts';
-import { LANDING_TITLE, landingFinding } from '../../src/components/landing-finding.ts';
-import { silentAllLine } from '../../src/components/answer-words.ts';
+import { landingChips } from '../../src/components/landing-result.ts';
+import { IMAGE_LIMIT } from '../../src/components/label-copy.ts';
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
 const audit = SITE_AUDIT_FIXTURE;
-const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
-const graphemeCount = (text: string): number => Array.from(graphemes.segment(text)).length;
 const BANNED_IN_TITLES = /감사|점검|진단|리포트|노출|가시성|언급률/;
 
 function treeText(node: unknown): string {
@@ -78,9 +71,9 @@ describe('share card paths', () => {
 describe('page meta', () => {
   const metas = allPageMeta(site, audit);
 
-  it('covers the landing, about, status, changes, 404 and every category, question and brand page once', () => {
+  it('covers the landing, about, status, changes and every category, question and brand page once', () => {
     expect(metas).toHaveLength(
-      5 + audit.categories.length + audit.questions.length + site.worklists.length,
+      4 + audit.categories.length + audit.questions.length + site.worklists.length,
     );
     expect(new Set(metas.map((meta) => meta.imagePath)).size).toBe(metas.length);
   });
@@ -103,32 +96,24 @@ describe('page meta', () => {
     }
   });
 
-  it('builds the landing card and description from the finding', () => {
-    const { card, description, title } = landingMeta(site, audit);
-    const finding = landingFinding(audit);
-    if (finding === undefined) throw new Error('the fixture has a finding');
+  it('puts the headline answer count and the featured question label on the landing card', () => {
+    const { card, description } = landingMeta(site, audit);
     expect(card.title).toBe('협찬 성분표');
-    const silentAll = silentAllLine(audit.headline.answersSilentOnDisclosure);
-    if (silentAll === null) throw new Error('the fixture has silent answers');
-    expect(card.leads).toEqual([finding.sentence, silentAll]);
-    expect(fitsLead(silentAll)).toBe(true);
-    expect(silentAll).toContain(`${String(audit.headline.answersSilentOnDisclosure.n)}개 중 최소`);
-    expect(silentAll.startsWith('전체 분야에서 ')).toBe(true);
-    expect(card.isDerived).toBe(true);
-    expect(card.editionLabel).toBe(editionLabelFor(audit.week));
-    expect(card.facts).toBeUndefined();
-    expect(title).toBe(LANDING_TITLE);
-    expect(description).toContain(finding.sentence);
-    expect(description).toContain(silentAll);
-    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
-    expect(card.leads.join(' ')).not.toMatch(/Gemini|ChatGPT/);
+    const leads = card.leads.join(' ');
+    expect(leads).toContain('인용이 있는 AI 답변 4개 중 적어도 2개');
+    expect(description).toContain('4쌍');
+    expect(leads).not.toMatch(/Gemini|ChatGPT/);
+    const featured = landingChips(audit)[0]?.question;
+    expect(featured).toBeDefined();
+    expect(leads).toContain(featured?.questionText ?? '');
+    expect(card.facts?.pagesCited).toBe(featured?.pagesCited);
   });
 
-  it('draws the source and the edition on the landing card', () => {
+  it('keeps the label footnote the page shows: the lead line and the image limit', () => {
     const { card } = landingMeta(site, audit);
     const text = treeText(cardTree(card));
-    expect(text).toContain('출처: GenRank.com');
-    expect(text).toContain(card.editionLabel);
+    expect(text).toContain(card.facts?.noteLead ?? 'missing');
+    expect(text).toContain(IMAGE_LIMIT);
   });
 
   it('gives every card without a label a second fact', () => {
@@ -215,105 +200,11 @@ describe('page meta', () => {
 
   it('falls back to a plain landing card without an audit', () => {
     expect(landingMeta(site, undefined).card.isDerived).toBe(false);
-    expect(allPageMeta(site, undefined)).toHaveLength(5 + site.worklists.length);
+    expect(allPageMeta(site, undefined)).toHaveLength(4 + site.worklists.length);
   });
 
   it('words the status card request count as the page does', () => {
     const count = site.manifest.provenance.requestCount;
     expect(statusMeta(site).card.leads.join(' ')).toContain(runRequestsLine(count));
-  });
-
-  it('keeps every description within the length a search result shows', () => {
-    for (const meta of metas) {
-      expect(graphemeCount(meta.description), meta.route).toBeLessThanOrEqual(
-        DESCRIPTION_MAX_CHARS,
-      );
-    }
-  });
-
-  it('leaves the result definition to the landing title and describes the finding', () => {
-    const finding = landingFinding(audit);
-    if (finding === undefined) throw new Error('the fixture has a finding');
-    const { description, title } = landingMeta(site, audit);
-    expect(title).toBe(LANDING_TITLE);
-    expect(description.startsWith(finding.sentence)).toBe(true);
-    expect(description).toMatch(/자체 계산이에요\.$/u);
-  });
-
-  it('names the edition in the /changes/ description and labels the counts as our calculation', () => {
-    const { description } = changesMeta(site, audit);
-    expect(description.startsWith(`${editionLabelFor(audit.week)}:`)).toBe(true);
-    expect(description).toMatch(/자체 계산이에요\.$/u);
-  });
-
-  it('shortens a question description around a long question text and keeps the text whole', () => {
-    const label = audit.questions[0];
-    if (label === undefined) throw new Error('fixture has no question');
-    const questionText = `${'아주 긴 질문 문장 '.repeat(6)}어디야?`;
-    const { description } = questionLabelMeta({ ...label, questionText }, audit.categories[0]);
-    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
-    expect(description).toContain(`「${questionText}」`);
-    expect(description).toMatch(/자체 계산이에요\.$/u);
-  });
-
-  it('says only the direction of the found count in the /changes/ description', () => {
-    const { description } = changesMeta(site, audit);
-    expect(description).toContain('늘어난 질문');
-    expect(description).toContain('찾은 표시 페이지가 늘어난 질문');
-  });
-
-  it('takes the shortest question description, uncut, when no candidate fits', () => {
-    const label = audit.questions[0];
-    if (label === undefined) throw new Error('fixture has no question');
-    const questionText = `${'아주 아주 긴 질문 문장 '.repeat(12)}어디야?`;
-    const long = { ...label, questionText };
-    const candidates = questionDescriptionCandidates(long);
-    const shortest = candidates.at(-1) ?? '';
-    expect(candidates.every((text) => graphemeCount(text) > DESCRIPTION_MAX_CHARS)).toBe(true);
-    expect(candidates.every((text) => graphemeCount(shortest) <= graphemeCount(text))).toBe(true);
-    const { description } = questionLabelMeta(long, audit.categories[0]);
-    expect(description).toBe(shortest);
-    expect(description).toContain(`「${questionText}」`);
-  });
-
-  it('shortens a brand description around a long brand name and keeps the name whole', () => {
-    const worklist = site.worklists[0];
-    if (worklist === undefined) throw new Error('fixture has no worklist');
-    const name = '아주 긴 브랜드 이름 '.repeat(8).trim();
-    const long = { ...worklist, brand: { ...worklist.brand, name } };
-    const { description } = brandMeta(long, audit);
-    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
-    expect(description).toContain(name);
-    expect(description).toContain(worklist.category.nameKo);
-  });
-
-  it('gives the 404 page its own card and description, apart from the landing', () => {
-    const notFound = notFoundMeta(site, audit);
-    const landing = landingMeta(site, audit);
-    expect(notFound.imagePath).toBe('/og/404.png');
-    expect(notFound.imagePath).not.toBe(landing.imagePath);
-    expect(notFound.description).not.toBe(landing.description);
-    expect(notFound.card.title).toBe('페이지를 찾을 수 없음');
-    expect(notFound.card.editionLabel).toBe(editionLabelFor(audit.week));
-    expect(treeText(cardTree(notFound.card))).toContain('출처: GenRank.com');
-  });
-
-  it('tells a 404 visitor there are no labels yet when the build has none', () => {
-    for (const empty of [undefined, { ...audit, questions: [] }]) {
-      const { card } = notFoundMeta(site, empty);
-      expect(card.leads).toContain('이번 에디션의 성분표는 아직 없어요.');
-      expect(card.leads.join(' ')).not.toMatch(/질문 0개/u);
-      expect(card.isDerived).toBe(false);
-    }
-    expect(notFoundMeta(site, audit).card.isDerived).toBe(true);
-  });
-});
-
-describe('fitDescription', () => {
-  it('takes the first candidate that fits and the shortest when none does', () => {
-    const long = '가'.repeat(DESCRIPTION_MAX_CHARS + 1);
-    const exact = '나'.repeat(DESCRIPTION_MAX_CHARS);
-    expect(fitDescription([long, exact, '다'])).toBe(exact);
-    expect(fitDescription([long, `${long}라`])).toBe(long);
   });
 });

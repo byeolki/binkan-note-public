@@ -4,22 +4,8 @@ import type { CategoryAudit } from '@contracts/types.ts';
 import AuditSourceLine from '../../components/AuditSourceLine.astro';
 import LabelTable from '../../components/LabelTable.astro';
 import QuestionIndexTable from '../../components/QuestionIndexTable.astro';
-import {
-  answersByEvidence,
-  categoryPath,
-  genrankCategoryUrl,
-  getAudit,
-} from '../../components/audit-data.ts';
-import {
-  footprintLinkText,
-  footprintNote,
-  footprintRecord,
-  footprintSentence,
-  sourceRecord,
-  sourceRowPath,
-  titleTopicParticle,
-} from '../../components/cited-weeks-view.ts';
-import { editionLabelFor, readableUrl } from '../../components/copy.ts';
+import { categoryPath, genrankCategoryUrl, getAudit } from '../../components/audit-data.ts';
+import { editionLabelFor } from '../../components/copy.ts';
 import {
   IMAGE_LIMIT,
   QUESTION_TABLE_NOTE,
@@ -49,35 +35,6 @@ const site = getSite();
 const audit = getAudit();
 const questions = audit === undefined ? [] : questionsByShare(audit, category.categoryKey);
 const genrankUrl = genrankCategoryUrl(site, category.categoryKey);
-const longest = (() => {
-  const footprint = category.longestRunningDisclosed;
-  if (footprint === null) return null;
-  const label = audit?.questions.find((item) => item.questionSlug === footprint.questionSlug);
-  const source = label?.sources.find((item) => item.url === footprint.url);
-  const record = footprintRecord(footprint, category.week, site.manifest.weeks);
-  const title = source?.title ?? readableUrl(footprint.url);
-  return {
-    footprint,
-    record,
-    sentence: footprintSentence(footprint, record),
-    title,
-    particle: titleTopicParticle(title),
-    domain: source?.domain ?? null,
-    linkText: footprintLinkText(
-      label?.questionText ?? null,
-      source === undefined || label === undefined
-        ? null
-        : sourceRecord(source, label.week, site.manifest.weeks),
-    ),
-    href: sourceRowPath(
-      footprint.questionSlug,
-      label === undefined ? [] : answersByEvidence(label),
-      footprint.url,
-      source?.twinUrls,
-    ),
-    note: footprintNote(record, category.week),
-  };
-})();
 ---
 
 <Base
@@ -140,27 +97,6 @@ const longest = (() => {
               <li data-derived>
                 답변 문장과 거의 같은 인용 페이지 문장은 {pairsCount(category.copiedPairs)}이에요.
               </li>
-              {longest !== null && (
-                <li
-                  data-longest-disclosed
-                  data-url={longest.footprint.url}
-                  data-questions={longest.footprint.questions}
-                  data-span={longest.record.span}
-                  data-weeks={longest.record.weeksCited}
-                  data-answers={longest.record.answers}
-                >
-                  협찬·제휴 표시가 있는 {longest.domain !== null && `${longest.domain}의 `}
-                  <q>{longest.title}</q>
-                  {longest.particle === null ? ' 페이지는' : `\u2060${longest.particle}`}{' '}
-                  <span data-longest-sentence>{longest.sentence}</span>{' '}
-                  <a class="summary__link" href={longest.href}>
-                    {longest.linkText}
-                  </a>
-                  <span class="summary__sub" data-cited-weeks-note>
-                    {longest.note}
-                  </span>
-                </li>
-              )}
             </ul>
             <p class="summary__more">{IMAGE_LIMIT}</p>
             <AuditSourceLine week={category.week} href={genrankUrl} />

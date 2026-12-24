@@ -13,22 +13,16 @@ import {
   PAIR_SENTENCE_MAX_CHARS,
   SCHEMA_VERSION,
   SPONSORSHIP_RULES,
-  type AnswerView,
   type AuditLabelClass,
-  type AuditSource,
   type AuditPageType,
   type BeforePayingItem,
   type BeforePayingKind,
   type BrandPageClass,
   type BrandSupport,
-  type CategoryAudit,
   type ChangedQuestion,
-  type CitedWeek,
-  type Count,
   type DisclosureClass,
   type LabelRow,
   type NotCheckedReason,
-  type UncountedDisclosureReason,
   type PageAudit,
   type PageAuditOutcome,
   type PageAuditReason,
@@ -41,7 +35,7 @@ import {
   type SiteAudit,
   type WeekStart,
 } from './types.ts';
-import { ContinuityNoteSchema, WeekStartSchema } from './schema-primitives.ts';
+import { WeekStartSchema } from './schema-primitives.ts';
 
 export const AUDIT_PAGE_TYPES = [
   'blog',
@@ -118,10 +112,6 @@ export const NOT_CHECKED_REASONS = [
   'not_korean',
   'no_audit',
 ] as const satisfies readonly NotCheckedReason[];
-export const UNCOUNTED_DISCLOSURE_REASONS = [
-  'site_footer',
-  'unrelated_banner',
-] as const satisfies readonly UncountedDisclosureReason[];
 
 /** The disclosure class a detector rule name implies; the stored class must agree with it. */
 export function disclosureClassOfRule(rule: string): DisclosureClass {
@@ -332,28 +322,9 @@ function rowPages(rows: readonly LabelRow[], labelClass: AuditLabelClass): numbe
   return rows.find((row) => row.labelClass === labelClass)?.pages ?? 0;
 }
 
-function strictlyAscending(weeks: readonly WeekStart[]): boolean {
-  return weeks.every((week, i) => i === 0 || (weeks[i - 1] ?? week) < week);
-}
-
-function isUnique(values: readonly string[]): boolean {
-  return new Set(values).size === values.length;
-}
-
-const CitedWeekSchema = z
-  .strictObject({
-    week: WeekStartSchema,
-    answers: z.number().int().positive(),
-    surfaces: z.array(z.string().min(1)).min(1),
-  })
-  .refine((entry) => isUnique(entry.surfaces) && entry.answers === entry.surfaces.length, {
-    error: 'a cited week lists each citing surface once, one answer per surface',
-  });
-
 const AuditSourceSchema = z
   .strictObject({
     url: z.string().min(1),
-    twinUrls: z.array(z.string().min(1)),
     domain: z.string(),
     title: z.string().nullable(),
     labelClass: z.enum(AUDIT_LABEL_CLASSES),
@@ -365,23 +336,7 @@ const AuditSourceSchema = z
     brandNames: z.array(z.string().min(1)),
     bannerImageCandidate: z.boolean(),
     citedBy: z.array(z.string().min(1)),
-    uncountedDisclosure: z.enum(UNCOUNTED_DISCLOSURE_REASONS).nullable(),
-    citedWeeks: z.array(CitedWeekSchema).nullable(),
-    citedWeeksNotes: z.array(ContinuityNoteSchema).nullable(),
   })
-  .refine(
-    (source) =>
-      (source.citedWeeks === null) === (source.labelClass !== 'disclosed') &&
-      (source.citedWeeksNotes === null) === (source.citedWeeks === null),
-    { error: 'citedWeeks and citedWeeksNotes are set exactly on disclosed pages' },
-  )
-  .refine(
-    (source) =>
-      source.citedWeeks === null ||
-      (strictlyAscending(source.citedWeeks.map((entry) => entry.week)) &&
-        isUnique(source.citedWeeksNotes ?? [])),
-    { error: 'citedWeeks run oldest first, one entry per week, and notes are unique' },
-  )
   .refine(
     (source) => (source.notCheckedReason !== null) === (source.labelClass === 'not_checked'),
     {
@@ -390,46 +345,7 @@ const AuditSourceSchema = z
   )
   .refine((source) => source.labelClass !== 'brand_side' || source.brandNames.length > 0, {
     error: 'a brand_side page shows the matched brand name',
-  })
-  .refine((source) => source.uncountedDisclosure === null || source.labelClass !== 'disclosed', {
-    error: 'a page with an uncounted disclosure line is not disclosed for it',
-  })
-  .refine(
-    (source) =>
-      isUnique(source.twinUrls) &&
-      !source.twinUrls.includes(source.url) &&
-      source.twinUrls.every((url, i) => i === 0 || (source.twinUrls[i - 1] ?? url) < url),
-    { error: "twinUrls are sorted, unique and never the source's own url" },
-  );
-
-/**
- * The question's sources by every URL an answer may cite them under: the source URL and its twin
- * URLs, so an answer that cited a twin finds the page the question lists.
- */
-export function sourcesByCitedUrl<S extends Pick<AuditSource, 'url' | 'twinUrls'>>(
-  sources: readonly S[],
-): Map<string, S> {
-  const byUrl = new Map<string, S>();
-  for (const source of sources) {
-    for (const url of [source.url, ...source.twinUrls]) byUrl.set(url, source);
-  }
-  return byUrl;
-}
-
-/**
- * One key per page across the edition's questions: two questions may show one page under
- * different twin URLs, and the source URL with its twins is the same set in each.
- */
-export function pageKeyOf(source: Pick<AuditSource, 'url' | 'twinUrls'>): string {
-  return [source.url, ...source.twinUrls].reduce((least, url) => (url < least ? url : least));
-}
-
-/** Label classes by every URL an answer may cite a source under (`sourcesByCitedUrl`). */
-function classesByCitedUrl(
-  sources: readonly Pick<AuditSource, 'url' | 'twinUrls' | 'labelClass'>[],
-): Map<string, AuditLabelClass> {
-  return new Map([...sourcesByCitedUrl(sources)].map(([url, source]) => [url, source.labelClass]));
-}
+  });
 
 const CopiedPairSchema = z.strictObject({
   id: z.string().min(1),
@@ -456,15 +372,6 @@ const AnswerViewSchema = z.strictObject({
   strike: z
     .strictObject({ kind: z.literal('all_cited_disclosed'), pages: z.number().int().positive() })
     .nullable(),
-  disclosureWordMentions: z
-    .array(
-      z.strictObject({
-        sentenceIndex: z.number().int().nonnegative(),
-        word: z.string().min(1),
-        quote: z.string().min(1),
-      }),
-    )
-    .nullable(),
 });
 
 /** Every pair id a sentence marks exists, and a struck sentence marks a pair on a disclosed page. */
@@ -483,41 +390,13 @@ function sentenceMarksResolve(label: QuestionLabel) {
 
 /** An answer strike means every page that answer cited is a `disclosed` source. */
 function answerStrikesHold(label: QuestionLabel) {
-  const classOf = classesByCitedUrl(label.sources);
+  const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
   return label.answers.every((answer) => {
     const allDisclosed =
       answer.citedUrls.length > 0 &&
       answer.citedUrls.every((url) => classOf.get(url) === 'disclosed');
     if (answer.strike === null) return !allDisclosed;
     return allDisclosed && answer.strike.pages === answer.citedUrls.length;
-  });
-}
-
-function citesDisclosed(answer: AnswerView, classOf: ReadonlyMap<string, AuditLabelClass>) {
-  return answer.citedUrls.some((url) => classOf.get(url) === 'disclosed');
-}
-
-function containsWord(quote: string, word: string) {
-  return quote.normalize('NFKC').toLowerCase().includes(word.normalize('NFKC').toLowerCase());
-}
-
-/**
- * Word mentions are listed exactly on answers citing a disclosed page; each quotes the sentence at
- * its index and that sentence contains the word.
- */
-function disclosureWordMentionsHold(label: QuestionLabel) {
-  const classOf = classesByCitedUrl(label.sources);
-  return label.answers.every((answer) => {
-    const mentions = answer.disclosureWordMentions;
-    if (mentions === null) return !citesDisclosed(answer, classOf);
-    return (
-      citesDisclosed(answer, classOf) &&
-      mentions.every(
-        (mention) =>
-          answer.sentences[mention.sentenceIndex]?.text === mention.quote &&
-          containsWord(mention.quote, mention.word),
-      )
-    );
   });
 }
 
@@ -534,20 +413,6 @@ function toggleEffectMatches(label: QuestionLabel) {
     effect.sentences === struckSentences.length &&
     effect.pages === rowPages(label.rows, 'disclosed')
   );
-}
-
-function sameMembers(a: readonly string[], b: readonly string[]): boolean {
-  const left = new Set(a);
-  return left.size === new Set(b).size && b.every((value) => left.has(value));
-}
-
-/** A disclosed page's record ends in the label's week, cited by exactly the surfaces citing it. */
-function citedWeeksEndThisWeek(label: QuestionLabel) {
-  return label.sources.every((source) => {
-    if (source.citedWeeks === null) return true;
-    const last: CitedWeek | undefined = source.citedWeeks.at(-1);
-    return last?.week === label.week && sameMembers(last.surfaces, source.citedBy);
-  });
 }
 
 function sourcesMatchRows(label: QuestionLabel) {
@@ -698,7 +563,7 @@ function rivalPagesHold(label: QuestionLabel) {
       .filter((brand) => brand.allNamingPagesDisclosedOrOwn)
       .map((brand) => brand.entityId),
   );
-  const classOf = classesByCitedUrl(label.sources);
+  const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
   return itemsOf(label, 'rival_page').every(
     (item) =>
       classOf.get(item.url) === 'no_text_label' &&
@@ -789,7 +654,7 @@ function brandSupportSorted(label: QuestionLabel) {
 export function questionCountsOf(
   label: Pick<QuestionLabel, 'answers' | 'sources' | 'pairs' | 'rows' | 'pagesCited'>,
 ): QuestionCounts {
-  const classOf = classesByCitedUrl(label.sources);
+  const classOf = new Map(label.sources.map((source) => [source.url, source.labelClass]));
   const citing = label.answers.filter((answer) => answer.citedUrls.length > 0);
   return {
     answersCitingDisclosed: {
@@ -853,9 +718,6 @@ const QuestionLabelSchema = z
   .refine(sourcesMatchRows, {
     error: 'sources must list every cited page once, matching the label rows',
   })
-  .refine(citedWeeksEndThisWeek, {
-    error: "a disclosed page's citedWeeks end in the label's week, with the surfaces citing it",
-  })
   .refine((label) => label.stalePages === label.sources.filter((source) => source.stale).length, {
     error: 'stalePages must count the stale sources',
   })
@@ -868,10 +730,6 @@ const QuestionLabelSchema = z
   .refine(sentenceMarksResolve, {
     error:
       "pair ids must be unique and resolve to the answer's surface; a struck sentence needs a pair on a disclosed page",
-  })
-  .refine(disclosureWordMentionsHold, {
-    error:
-      'disclosureWordMentions is set exactly on answers citing a disclosed page, and each mention quotes its own sentence holding the word',
   })
   .refine(answerStrikesHold, {
     error: 'an answer is struck exactly when every page it cited is disclosed',
@@ -905,28 +763,6 @@ const QuestionLabelSchema = z
       'beforePaying ends with copy_question, one re_ask per re-ask link and the no-disclosure filter',
   });
 
-const DisclosedPageFootprintSchema = z
-  .strictObject({
-    url: z.string().min(1),
-    questionSlug: z.string().min(1),
-    weeks: z.array(WeekStartSchema).min(1),
-    questions: z.number().int().positive(),
-    answers: z.number().int().positive(),
-    surfaces: z.array(z.string().min(1)).min(1),
-    notes: z.array(ContinuityNoteSchema),
-  })
-  .refine(
-    (footprint) =>
-      strictlyAscending(footprint.weeks) &&
-      footprint.answers >= footprint.weeks.length &&
-      isUnique(footprint.surfaces) &&
-      isUnique(footprint.notes),
-    {
-      error:
-        'a footprint lists weeks oldest first, at least one answer per week, unique surfaces and notes',
-    },
-  );
-
 const CategoryAuditSchema = z
   .strictObject({
     categoryKey: z.string().min(1),
@@ -937,30 +773,18 @@ const CategoryAuditSchema = z
     pagesCited: NonNegativeInt,
     rows: z.array(LabelRowSchema),
     answersCitingDisclosed: CountSchema,
-    answersSilentOnDisclosure: CountSchema,
     blogCommunityDisclosed: CountSchema,
     copiedPairs: NonNegativeInt,
     brandsAllNamingPagesDisclosed: CountSchema,
-    longestRunningDisclosed: DisclosedPageFootprintSchema.nullable(),
   })
   .refine((category) => rowsAreComplete(category.rows, category.pagesCited), {
     error: ROWS_MESSAGE,
-  })
-  .refine(
-    (category) => category.answersSilentOnDisclosure.n === category.answersCitingDisclosed.k,
-    {
-      error: 'answersSilentOnDisclosure.n must equal answersCitingDisclosed.k',
-    },
-  );
+  });
 
 const HeadlineSchema = z
   .strictObject({
     week: WeekStartSchema,
     answersCitingDisclosed: CountSchema,
-    answersSilentOnDisclosure: CountSchema,
-    answersSilentOnDisclosureBySurface: z.array(
-      z.strictObject({ surfaceId: z.string().min(1), count: CountSchema }),
-    ),
     byCategory: z.array(
       z.strictObject({
         categoryKey: z.string().min(1),
@@ -1012,18 +836,6 @@ const HeadlineSchema = z
       )
       .nullable(),
   })
-  .refine(
-    (headline) =>
-      headline.answersSilentOnDisclosure.n === headline.answersCitingDisclosed.k &&
-      sameCount(
-        sumCounts(headline.answersSilentOnDisclosureBySurface.map((surface) => surface.count)),
-        headline.answersSilentOnDisclosure,
-      ),
-    {
-      error:
-        'answersSilentOnDisclosure.n must equal answersCitingDisclosed.k, and the per-surface counts must sum to it',
-    },
-  )
   .refine((headline) => headline.pairsOnDisclosedPages.n === headline.copiedPairs.total, {
     error: 'pairsOnDisclosedPages.n must equal copiedPairs.total',
   })
@@ -1144,84 +956,6 @@ function changedEntryHolds(entry: ChangedQuestion, label: QuestionLabel | undefi
   );
 }
 
-function sumCounts(counts: readonly Count[]): Count {
-  return counts.reduce((sum, count) => ({ k: sum.k + count.k, n: sum.n + count.n }), {
-    k: 0,
-    n: 0,
-  });
-}
-
-/**
- * The silent count over some answers of the audit's questions: k with no word mention, n citing a
- * disclosed page. It repeats the count in site-audit on purpose, so the schema checks derive's
- * output on its own.
- */
-function silentCount(labels: readonly QuestionLabel[], surfaceId?: string): Count {
-  let k = 0;
-  let n = 0;
-  for (const label of labels) {
-    const classOf = classesByCitedUrl(label.sources);
-    for (const answer of label.answers) {
-      if (surfaceId !== undefined && answer.surfaceId !== surfaceId) continue;
-      if (!citesDisclosed(answer, classOf)) continue;
-      n += 1;
-      if (answer.disclosureWordMentions?.length === 0) k += 1;
-    }
-  }
-  return { k, n };
-}
-
-function sameCount(a: Count, b: Count) {
-  return a.k === b.k && a.n === b.n;
-}
-
-/** Silent counts per category, overall and per surface all count the questions' answers. */
-function silentCountsHold(audit: SiteAudit) {
-  const { headline } = audit;
-  const surfaces = headline.answersSilentOnDisclosureBySurface;
-  return (
-    audit.categories.every((category) =>
-      sameCount(
-        category.answersSilentOnDisclosure,
-        silentCount(audit.questions.filter((q) => q.categoryKey === category.categoryKey)),
-      ),
-    ) &&
-    sameCount(headline.answersSilentOnDisclosure, silentCount(audit.questions)) &&
-    new Set(surfaces.map((surface) => surface.surfaceId)).size === surfaces.length &&
-    surfaces.every((surface) =>
-      sameCount(surface.count, silentCount(audit.questions, surface.surfaceId)),
-    )
-  );
-}
-
-function answersOver(weeks: readonly CitedWeek[]): number {
-  return weeks.reduce((sum, entry) => sum + entry.answers, 0);
-}
-
-/**
- * The pointer names a disclosed page of its own question in the category, covers that question's
- * record, and is at least as long as every disclosed page's record in the category.
- */
-function footprintHolds(audit: SiteAudit, category: CategoryAudit) {
-  const labels = audit.questions.filter((label) => label.categoryKey === category.categoryKey);
-  const records = labels.flatMap((label) =>
-    label.sources.flatMap((source) => (source.citedWeeks === null ? [] : [source.citedWeeks])),
-  );
-  const footprint = category.longestRunningDisclosed;
-  if (footprint === null) return records.length === 0;
-  const own = labels
-    .find((label) => label.questionSlug === footprint.questionSlug)
-    ?.sources.find((source) => source.url === footprint.url)?.citedWeeks;
-  if (own === null || own === undefined) return false;
-  const weeks = new Set(footprint.weeks);
-  return (
-    weeks.has(audit.week) &&
-    own.every((entry) => weeks.has(entry.week)) &&
-    answersOver(own) <= footprint.answers &&
-    records.every((record) => record.length <= footprint.weeks.length)
-  );
-}
-
 function changedQuestionsHold(audit: SiteAudit) {
   const changed = audit.changedQuestions;
   if (audit.headline.previous === null) return changed.length === 0;
@@ -1292,14 +1026,6 @@ export const SiteAuditSchema = z
   .refine(leadPairHolds, {
     error:
       'leadPair is a pair of its question, on a disclosed page whenever a candidate there exists',
-  })
-  .refine(silentCountsHold, {
-    error:
-      'answersSilentOnDisclosure must count the answers with no word mention among those citing a disclosed page, per category, overall and per surface',
-  })
-  .refine((audit) => audit.categories.every((category) => footprintHolds(audit, category)), {
-    error:
-      "longestRunningDisclosed names a disclosed page of the category's question, covers its record and is the longest record there",
   })
   .refine(changedQuestionsHold, {
     error:

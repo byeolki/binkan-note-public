@@ -7,13 +7,10 @@ import {
   NOT_CHECKED_REASON_TEXT_KO,
 } from '@contracts/types.ts';
 import { AUDIT_LABEL_CLASSES, NOT_CHECKED_REASONS } from '@contracts/audit-schemas.ts';
-import { DISCLOSURE_WORDS } from '../analysis/answer-disclosure.ts';
 import AuditSourceLine from '../components/AuditSourceLine.astro';
-import { ANSWER_WORDS_TERM, silentSurfaceCell } from '../components/answer-words.ts';
 import { getAudit, surfaceLabel } from '../components/audit-data.ts';
-import { recordWindow } from '../components/cited-weeks-view.ts';
 import { STATUS_TITLE, kstDateTime } from '../components/copy.ts';
-import { SITE_NAME, TOGGLE_LABEL, pairsCount, shortDate } from '../components/label-copy.ts';
+import { SITE_NAME, TOGGLE_LABEL, pairsCount } from '../components/label-copy.ts';
 import { labelRowName } from '../components/label-view.ts';
 import { ABOUT_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
@@ -33,9 +30,9 @@ const LABEL_MEANING: Readonly<Record<(typeof AUDIT_LABEL_CLASSES)[number], strin
   brand_side:
     '그 질문의 답변이 이름을 댄 브랜드와 주소·블로그 이름·지점 이름이 일치하는 페이지. 일치한 이름을 함께 적어요.',
   affiliate_link_only:
-    '쿠팡·알리익스프레스·링크프라이스 같은 제휴 링크는 있지만 글자로 된 표시는 찾지 못한 페이지. 헤드라인 숫자에는 넣지 않아요. 글이 추천하는 것과 상관없는 광고 배너에 대한 쿠팡 파트너스 문구만 있는 페이지도 여기에 들어가고, 그 줄에 그렇게 적어요.',
+    '쿠팡·알리익스프레스·링크프라이스 같은 제휴 링크는 있지만 글자로 된 표시는 찾지 못한 페이지. 헤드라인 숫자에는 넣지 않아요.',
   no_text_label:
-    '한국어 글을 읽었지만 글자로 된 표시를 찾지 못한 페이지. 표시가 이미지로만 있으면 여기에 들어가요. 사이트 바닥글의 쿠팡 파트너스 문구만 있는 페이지도 여기에 들어가고, 그 줄에 그렇게 적어요.',
+    '한국어 글을 읽었지만 글자로 된 표시를 찾지 못한 페이지. 표시가 이미지로만 있으면 여기에 들어가요.',
   unreachable: '주소를 열었지만 오류나 시간 초과로 글을 받지 못한 페이지.',
   not_checked: '규칙을 적용하지 않은 페이지. 이유는 아래와 같아요.',
 };
@@ -88,21 +85,13 @@ const pairSurfaces = (() => {
   );
 })();
 
-const silentBySurface = audit?.headline.answersSilentOnDisclosureBySurface ?? [];
-
-const recordWeek = audit?.week ?? manifest.latestWeek;
-const recordSpan = recordWindow(recordWeek).length;
-const recordDate = shortDate(recordWeek);
-
 const sections = [
   { id: 'sources', title: '두 가지 데이터' },
   { id: 'label', title: '성분표의 줄' },
   { id: 'rules', title: '협찬·제휴 표시 규칙' },
   { id: 'not-counted', title: '세지 않는 것과 읽지 못하는 것' },
   { id: 'pairs', title: '거의 같은 문장 찾기' },
-  { id: 'answer-words', title: `답변 속 ${ANSWER_WORDS_TERM} 같은 말` },
   { id: 'toggle', title: TOGGLE_LABEL },
-  { id: 'cited-weeks', title: `${String(recordSpan)}주 인용 기록` },
   { id: 'precision', title: '손으로 확인한 결과' },
   { id: 'provenance', title: '데이터 출처와 수집 기록' },
   { id: 'license', title: '데이터 이용 범위' },
@@ -295,76 +284,8 @@ const sections = [
                   </table>
                 </div>
                 <p>
-                  표시가 있는 페이지를 인용한 답변 중에서 센 수를 측정한 그대로 적었고, 서비스
-                  순서는 고정이에요. 서비스마다 답변 길이와 인용 수가 달라서, 이 숫자로 서비스의
-                  좋고 나쁨을 말할 수 없어요.
-                </p>
-                <AuditSourceLine week={audit.week} />
-              </>
-            )}
-          </section>
-
-          <section id="answer-words" aria-labelledby="answer-words-title">
-            <h2 id="answer-words-title">답변 속 {ANSWER_WORDS_TERM} 같은 말</h2>
-            <ul>
-              <li>
-                협찬·제휴 표시가 있는 페이지를 하나 이상 인용한 AI 답변마다, 답변 글에 아래 낱말이
-                하나라도 들어 있는지 봐요. 하나도 없으면 '답변에 {ANSWER_WORDS_TERM} 같은 말이
-                없어요'라고 적고, 있으면 처음 나온 낱말과 그 문장을 그대로 옮겨요.
-              </li>
-              <li data-testid="disclosure-words">
-                낱말 목록: {DISCLOSURE_WORDS.join(', ')}. 한글 낱말은 글자가 그대로 나오면 어디서든
-                세요. 더 긴 말 안에 있어도(광고형, 제휴카드), 한 말과 뒤에 붙은 조사에 걸쳐 있어도
-                ('가격대가'의 '대가') 세요. 영어 낱말은 대소문자를 가리지 않고 낱말 전체가 맞을 때만
-                세요.
-              </li>
-              <li>
-                어떤 뜻으로 쓰였든 낱말이 한 번이라도 나오면 말이 있다고 세요. '광고 없는 요금제'나
-                '협찬은 받지 않았어요'도 들어가요. 그래서 목록이 넓을수록 말이 없는 답변 수는 줄기만
-                하고, 그 수에는 '최소'를 붙여요. 문장이 무슨 뜻인지는 판단하지 않아요.
-              </li>
-              <li>
-                2026년 12월 20일 에디션에서 말이 없다고 센 답변은 모두 손으로 읽었어요. 읽다가 찾은
-                '밀기 위한'을 목록에 넣은 뒤에는, 말이 없다고 센 답변 가운데 협찬이나 광고라는 뜻을
-                담은 답변은 없었어요.
-              </li>
-              <li>
-                검색 요약처럼 출처 카드를 함께 보여 주는 서비스는 화면의 카드에 광고·협찬 표시를
-                붙일 수 있어요. 이 사이트는 답변 글만 받기 때문에 그런 표시는 볼 수 없어요.
-              </li>
-            </ul>
-            {silentBySurface.length > 0 && audit !== undefined && (
-              <>
-                <div
-                  class="table-scroll"
-                  tabindex="0"
-                  role="region"
-                  aria-label={`AI 서비스별 ${ANSWER_WORDS_TERM} 같은 말이 없는 답변 수`}
-                >
-                  <table class="about-table" data-testid="silent-by-surface">
-                    <caption>
-                      AI 서비스별, {ANSWER_WORDS_TERM} 같은 말이 없는 답변 (자체 계산)
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">AI 서비스</th>
-                        <th scope="col">말이 없는 답변</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {silentBySurface.map((entry) => (
-                        <tr>
-                          <th scope="row">{surfaceLabel(site.surfaces, entry.surfaceId)}</th>
-                          <td>{silentSurfaceCell(entry.count)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p>
-                  표시가 있는 페이지를 인용한 답변 중에서 센 수를 측정한 그대로 적었고, 서비스
-                  순서는 고정이에요. 서비스마다 답변 길이와 인용 수가 달라서, 이 숫자로 서비스의
-                  좋고 나쁨을 말할 수 없어요.
+                  서비스마다 답변 길이와 인용 수가 달라서, 이 숫자로 서비스의 좋고 나쁨을 말할 수
+                  없어요.
                 </p>
                 <AuditSourceLine week={audit.week} />
               </>
@@ -394,85 +315,17 @@ const sections = [
             </p>
           </section>
 
-          <section id="cited-weeks" aria-labelledby="cited-weeks-title" data-block="cited-weeks">
-            <h2 id="cited-weeks-title">{recordSpan}주 인용 기록</h2>
-            <ul>
-              <li>
-                질문 화면의 인용 페이지 목록에서 협찬·제휴 표시가 있는 페이지마다, 그 에디션까지의
-                최근 {recordSpan}주 가운데 같은 질문의 AI 답변이 그 페이지를 인용한 주를 칸 하나씩
-                채워 보여 줘요. 칸은 오래된 주부터 놓아요.
-              </li>
-              <li>
-                '{recordSpan}주 중 N주 인용 · 답변 M개'의 답변 수는 그 주들에 그 페이지를 인용한
-                답변을 더한 수예요. 한 주에 AI 서비스 한 곳의 답변은 하나로 세고, 한 답변이 같은
-                주소를 두 번 인용해도 한 번으로 세요. 지금 패널에 있는 AI 서비스의 답변만 세고,
-                패널에서 빠진 서비스의 답변은 넣지 않으며, 모델 이름이 바뀐 서비스는 지금 이름으로
-                묶어요.
-              </li>
-              <li>
-                {`${recordDate} 주에만 인용된 페이지는 칸 없이 '${String(recordSpan)}주 중 ${recordDate} 주에만 인용 · 답변 M개'로 한 줄만 적어요.`}
-              </li>
-              <li>
-                저장한 답변의 인용을 그대로 센 수라서 '최소'를 붙이지 않아요. 그 주의 에디션이
-                저장되어 있지 않으면 빈칸으로 두고 측정 기록이 없다고 적어요.
-              </li>
-              <li>
-                {`협찬·제휴 표시는 ${recordDate} 에디션에서 페이지를 읽어 확인했어요.`} 칸은 그 주에
-                같은 질문의 답변이 그 페이지를 인용했는지만 나타내고, 그 주에도 표시가 있었는지는
-                알려 주지 않아요.
-              </li>
-              <li>
-                주마다 표시 페이지를 세어 비율로 그리지 않아요. 표시를 읽은 에디션이 최근뿐이라,
-                오래된 주일수록 표시 페이지가 적게 잡히기 때문이에요.
-              </li>
-              <li>
-                기록의 기간에 GenRank의 AI 패널이 바뀐 점(AI 서비스 구성, 브랜드 이름 묶기, AI
-                서비스 한 곳의 모델)이 있으면 인용 페이지 목록 끝에 한 번 적어요. 패널 전체의
-                변화이고, 그 페이지를 인용한 서비스가 바뀌었다는 뜻은 아니에요.
-              </li>
-              <li>
-                분야 화면은 그 분야 질문에 인용된 표시 페이지 가운데 가장 많은 주에 인용된 페이지
-                하나를 적어요. 주 수가 같으면 답변이 많은 페이지를 골라요. 그 줄의 질문 수, 주 수,
-                답변 수는 이 사이트가 모으는 모든 질문의 답변을 합친 수이고, 질문 화면의 기록은 그
-                질문 하나의 답변만 세요.
-              </li>
-            </ul>
-            {audit !== undefined && <AuditSourceLine week={audit.week} />}
-          </section>
-
           <section id="precision" aria-labelledby="precision-title">
             <h2 id="precision-title">손으로 확인한 결과</h2>
             <ul>
               <li>
-                처음 규칙으로 표시를 찾은 페이지 30곳을 따로 손으로 열어 보니 28곳이 실제
+                이전 규칙으로 표시를 찾은 페이지 30곳을 따로 손으로 열어 보니 28곳이 실제
                 표시였어요. 틀린 2곳은 언론사 바닥글의 원고료 문구여서, 지금 규칙은 그런 줄을 빼요.
-              </li>
-              <li>
-                2026년 12월 20일 에디션에서 표시를 찾은 페이지 40곳을 따로 손으로 열어 보니 39곳이
-                실제 협찬·제휴 표시였어요. 그중 3곳은 글 내용과 상관없는 쿠팡 광고 배너에 대한
-                표시였어요. 이 40곳은 아래처럼 규칙을 고치기 전에 고른 페이지예요.
-              </li>
-              <li>
-                그래서 규칙을 고쳤어요. 사이트 전체 바닥글에 '어떠한 경제적 대가없이'라는 문장과
-                함께 붙은 쿠팡 파트너스 문구(아정당, 쿠팡 링크가 없는 글), 글이 추천하는 것과
-                상관없는 쿠팡 광고 배너에만 붙은 쿠팡 파트너스 문구(틸노트의 한 작성자 글)는 그
-                페이지의 표시로 세지 않아요. 위 40곳 가운데 틀린 1곳과 배너 표시 3곳이 여기에
-                해당해요.
-              </li>
-              <li>
-                같은 글이 주소 두 개로 인용되면(유튜브 시작 시각만 다른 주소, 언어 경로만 다른 주소,
-                한 사이트에서 제목과 읽은 글이 똑같은 주소) 한 페이지로 세요. 화면에는 답변이 인용한
-                주소를 그대로 보여 주고, 두 주소 가운데 하나라도 표시를 찾지 못했으면 표시가 있는
-                페이지로 세지 않아요.
+                지금 규칙의 비율은 다시 재지 않아서 백분율을 적지 않아요.
               </li>
               <li>
                 표시를 찾지 못한 페이지 30곳 가운데 4곳에는 표시가 있었고, 그중 3곳은 이미지였어요.
               </li>
-              <li>
-                12월 20일 에디션에서 표시를 찾지 못한 페이지 40곳을 손으로 열어 보니 1곳에 표시가
-                있었고, 이미지였어요.
-              </li>
-              <li>모두 한 번 뽑은 표본의 결과라서 에디션 전체의 비율로 적지 않아요.</li>
             </ul>
           </section>
 

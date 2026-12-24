@@ -1,38 +1,17 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { answersByEvidence, resolveAudit } from '../../src/components/audit-data.ts';
+import { resolveAudit } from '../../src/components/audit-data.ts';
 import { loadSite } from '../../src/components/site-data.ts';
-import { editionLabelFor } from '../../src/components/copy.ts';
-import {
-  editionWeekOnlyLine,
-  footprintLinkText,
-  footprintNote,
-  footprintRecord,
-  footprintSentence,
-  readNote,
-  recordWindow,
-  sourceRecord,
-  sourceRowPath,
-  weeksCountLine,
-} from '../../src/components/cited-weeks-view.ts';
-import { landingFinding } from '../../src/components/landing-finding.ts';
-import {
-  ANSWER_WORDS_MEANING_NOTE,
-  answerWords,
-  answerWordsLine,
-} from '../../src/components/answer-words.ts';
 import { allPageMeta } from '../../src/og/page-meta.ts';
 import {
   bareFloorCounts,
   bareFloorCountsInText,
   cardText,
-  distFileOf,
   pageFloors,
   questionRowSlugs,
   routeOf,
 } from './lower-bounds.ts';
-import { buildPrintsEditionBanner } from './edition-notice.ts';
 
 /*
  * Data-agnostic smoke checks: they run against any build, fixture or real store, so they read
@@ -53,8 +32,6 @@ const FEED = 'rss.xml';
 const SWEEP_TIMEOUT_MS = 600_000;
 const PHONE_WIDTHS = [320, 360, 390] as const;
 const SWEEP_PROJECT = 'desktop-1280';
-const ANSWER_WORDS_SAMPLE = 6;
-const CITED_WEEKS_SAMPLE = 8;
 
 /** Every built HTML file under dist/, as a path relative to it. */
 function builtHtmlFiles(dir = ''): string[] {
@@ -148,12 +125,6 @@ async function expectSourcedPage(page: Page, path: string): Promise<void> {
   expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
 }
 
-/** The README's first paragraph: the text between the title and the next blank line. */
-function readmeLead(readme: string): string {
-  const afterTitle = readme.replace(/^# [^\n]*\n+/u, '');
-  return afterTitle.split(/\n\s*\n/u)[0] ?? '';
-}
-
 test.describe('real-data smoke', () => {
   test('landing leads with a finished result and the headline fact @data-smoke', async ({
     page,
@@ -175,15 +146,10 @@ test.describe('real-data smoke', () => {
   }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
-    // Seen on the edition's own day, so the edition age line does not take part of the screen. A
-    // build-time banner has no such day and stays, so the row must fit under it.
-    if (!buildPrintsEditionBanner(DIST)) {
-      const band = page.locator('[data-edition-age]');
-      await expect(band).toHaveCount(1);
-      const week = await band.getAttribute('data-week');
-      await page.clock.setFixedTime(new Date(`${week ?? ''}T12:00:00+09:00`));
-      await page.reload();
-    }
+    // Seen on the edition's own day, so the edition age line does not take part of the screen.
+    const week = await page.locator('[data-edition-age]').getAttribute('data-week');
+    await page.clock.setFixedTime(new Date(`${week ?? ''}T12:00:00+09:00`));
+    await page.reload();
     const actions = await page
       .locator('[data-result]:visible [data-block="actions"]')
       .boundingBox();
@@ -270,221 +236,6 @@ test.describe('real-data smoke', () => {
     expect(overflowing).toEqual([]);
   });
 
-  test('the landing with the finding and the two-brand line open holds at 320, 360 and 390 @data-smoke', async ({
-    browser,
-  }, testInfo) => {
-    test.skip(testInfo.project.name !== SWEEP_PROJECT, 'sets its own viewports');
-    const overflowing: string[] = [];
-    for (const width of PHONE_WIDTHS) {
-      const context = await browser.newContext({ viewport: { width, height: 800 } });
-      const page = await context.newPage();
-      await page.goto('/', { waitUntil: 'load' });
-      await openEveryFold(page);
-      const overflow = await sidewaysOverflow(page);
-      if (overflow !== undefined) overflowing.push(`${String(width)} ${overflow}`);
-      await context.close();
-    }
-    expect(overflowing).toEqual([]);
-  });
-
-  /*
-   * The finding is built from the derived data, so the landing must print exactly its numbers: the
-   * finding, the silent count of its category under it and the category's own count in that
-   * category's result block. The README's first paragraph quotes the finding and the edition-wide
-   * silent count for the edition it names; when it names the edition this build read, a new
-   * edition cannot leave them stale without failing here.
-   */
-  test('the landing finding and the README first paragraph carry the derived numbers @data-smoke', async ({
-    page,
-  }) => {
-    const site = loadSite(process.env);
-    const audit = resolveAudit(site, process.env);
-    test.skip(audit === undefined, 'no audit in this build');
-    if (audit === undefined) return;
-    const finding = landingFinding(audit);
-    await page.goto('/');
-    if (finding === undefined) {
-      await expect(page.locator('[data-block="finding"]')).toHaveCount(0);
-      return;
-    }
-    const block = page.locator('[data-block="finding"]');
-    await expect(block.locator('[data-finding-sentence]')).toHaveText(finding.sentence);
-    if (finding.silentSentence === null) {
-      await expect(block.locator('[data-finding-silent]')).toHaveCount(0);
-    } else {
-      await expect(block.locator('[data-finding-silent]')).toHaveText(finding.silentSentence);
-    }
-    if (finding.partSentence !== null) {
-      const result = page.locator(`[data-result="${finding.categoryKey}"]`);
-      if ((await result.count()) > 0) {
-        await expect(result.locator('[data-finding-part]')).toHaveText(finding.partSentence);
-      }
-    }
-    await expect(block).toContainText(editionLabelFor(audit.week));
-    await expect(block).toContainText(DERIVED_SOURCE);
-    await expect(block.locator('a.gr[data-deep-link="category"]')).toHaveAttribute(
-      'href',
-      /^https:\/\/www\.genrank\.com\/ko-kr\/c\//,
-    );
-
-    const lead = readmeLead(readFileSync('README.md', 'utf8'));
-    test.skip(
-      !lead.includes(editionLabelFor(audit.week)),
-      'the README names another edition than this build',
-    );
-    const numbers = [
-      finding.nameKo,
-      `${String(finding.answers.n)}개 중 최소 ${String(finding.answers.k)}개`,
-      finding.part.kind === 'disclosed_sentences'
-        ? `최소 ${String(finding.part.sentences)}개`
-        : `${String(finding.part.pagesCited)}곳 중 최소 ${String(finding.part.pages)}곳`,
-    ];
-    const silent = audit.headline.answersSilentOnDisclosure;
-    if (silent.k > 0) {
-      numbers.push(
-        `AI 답변 ${String(silent.n)}개 중 최소 ${String(silent.k)}개는 답변 어디에도 협찬·광고·제휴 같은 말이 없었습니다`,
-      );
-    }
-    for (const text of numbers) expect(lead, text).toContain(text);
-  });
-
-  // The line states only which listed words the answer's text holds, so it must match the data.
-  test('answers citing a disclosed page say whether their text holds a disclosure word @data-smoke', async ({
-    page,
-  }) => {
-    const audit = resolveAudit(loadSite(process.env), process.env);
-    test.skip(audit === undefined, 'no audit in this build');
-    if (audit === undefined) return;
-    const labels = audit.questions
-      .filter((label) => label.answers.some((answer) => answer.disclosureWordMentions !== null))
-      .slice(0, ANSWER_WORDS_SAMPLE);
-    test.skip(labels.length === 0, 'no answer of this build cites a disclosed page');
-    for (const label of labels) {
-      await page.goto(`/q/${label.questionSlug}/`);
-      for (const answer of label.answers) {
-        const line = page.locator(`[data-answer="${answer.surfaceId}"] [data-answer-words]`);
-        const words = answerWords(answer);
-        if (words === null) {
-          await expect(line).toHaveCount(0);
-          continue;
-        }
-        const quote =
-          words.kind === 'mention' ? `: ${words.mention.quote} ${ANSWER_WORDS_MEANING_NOTE}` : '';
-        await expect(line).toHaveText(`${answerWordsLine(words)}${quote}`);
-        await expect(line.locator('s, [data-struck]')).toHaveCount(0);
-      }
-    }
-  });
-
-  // The marks and counts restate stored citations, so each must equal the derived record.
-  test('disclosed sources show their week record as the derived data counts it @data-smoke', async ({
-    page,
-  }) => {
-    const site = loadSite(process.env);
-    const audit = resolveAudit(site, process.env);
-    test.skip(audit === undefined, 'no audit in this build');
-    if (audit === undefined) return;
-    const labels = audit.questions
-      .filter((label) => label.sources.some((source) => source.citedWeeks !== null))
-      .slice(0, CITED_WEEKS_SAMPLE);
-    test.skip(labels.length === 0, 'no question of this build cites a disclosed page');
-    const span = recordWindow(audit.week).length;
-    for (const label of labels) {
-      await page.goto(`/q/${label.questionSlug}/`);
-      const shown = await page.evaluate(() =>
-        [...document.querySelectorAll('[data-source-url]')].flatMap((row) => {
-          const record = row.querySelector('[data-cited-weeks]');
-          if (record === null) return [];
-          return [
-            {
-              url: row.getAttribute('data-source-url') ?? '',
-              filled: [...record.querySelectorAll('[data-cited]')].map(
-                (mark) => mark.getAttribute('data-week') ?? '',
-              ),
-              marks: record.querySelectorAll('[data-week]').length,
-              count: record.querySelector('[data-cited-weeks-count]')?.textContent?.trim() ?? '',
-              note: record.querySelector('[data-cited-weeks-note]')?.textContent?.trim() ?? null,
-              unmeasured:
-                record.querySelector('[data-cited-weeks-unmeasured]')?.textContent?.trim() ?? null,
-            },
-          ];
-        }),
-      );
-      for (const source of label.sources) {
-        const rows = shown.filter((row) => row.url === source.url);
-        if (source.citedWeeks === null) {
-          expect(rows, `${label.questionSlug} ${source.url}`).toEqual([]);
-          continue;
-        }
-        const weeks = source.citedWeeks.map((entry) => entry.week);
-        const answers = source.citedWeeks.reduce((sum, entry) => sum + entry.answers, 0);
-        expect(rows.length, `${label.questionSlug} ${source.url}`).toBeGreaterThan(0);
-        const isEditionWeekOnly = weeks.length === 1 && weeks[0] === label.week;
-        // A kept week missing from the store adds its own element; the count and note stay as is.
-        const unmeasured =
-          sourceRecord(source, label.week, site.manifest.weeks)?.unmeasuredLine ?? null;
-        for (const row of rows) {
-          expect(row.unmeasured, source.url).toBe(unmeasured);
-          if (isEditionWeekOnly) {
-            expect(row.marks, source.url).toBe(0);
-            expect(row.note, source.url).toBeNull();
-            expect(row.count, source.url).toBe(editionWeekOnlyLine(span, label.week, answers));
-            continue;
-          }
-          expect(row.filled, source.url).toEqual(weeks);
-          expect(row.count, source.url).toBe(weeksCountLine(span, weeks.length, answers));
-          expect(row.note, source.url).toBe(readNote(label.week));
-        }
-      }
-    }
-  });
-
-  test('each category names its longest-running disclosed page as derived @data-smoke', async ({
-    page,
-  }) => {
-    const site = loadSite(process.env);
-    const audit = resolveAudit(site, process.env);
-    test.skip(audit === undefined, 'no audit in this build');
-    if (audit === undefined) return;
-    for (const category of audit.categories) {
-      await page.goto(`/c/${category.categoryKey}/`);
-      const line = page.locator('[data-longest-disclosed]');
-      const footprint = category.longestRunningDisclosed;
-      if (footprint === null) {
-        await expect(line).toHaveCount(0);
-        continue;
-      }
-      const record = footprintRecord(footprint, category.week, site.manifest.weeks);
-      await expect(line.locator('[data-longest-sentence]')).toHaveText(
-        footprintSentence(footprint, record),
-      );
-      const label = audit.questions.find((item) => item.questionSlug === footprint.questionSlug);
-      const target = label?.sources.find((item) => item.url === footprint.url);
-      await expect(line.locator('a')).toHaveText(
-        footprintLinkText(
-          label?.questionText ?? null,
-          label === undefined || target === undefined
-            ? null
-            : sourceRecord(target, label.week, site.manifest.weeks),
-        ),
-      );
-      await expect(line.locator('a')).toHaveAttribute(
-        'href',
-        sourceRowPath(
-          footprint.questionSlug,
-          label === undefined ? [] : answersByEvidence(label),
-          footprint.url,
-        ),
-      );
-      await expect(line.locator('[data-cited-weeks-note]')).toHaveText(
-        footprintNote(record, category.week),
-      );
-      await expect(page.locator('[data-block="category-facts"] [data-source-line]')).toContainText(
-        editionLabelFor(category.week),
-      );
-    }
-  });
-
   test('every lower-bound count of the derived data says "최소" where it is written @data-smoke', () => {
     const audit = resolveAudit(loadSite(process.env), process.env);
     test.skip(audit === undefined, 'this build has no audit, so it writes no lower-bound count');
@@ -524,7 +275,7 @@ test.describe('real-data smoke', () => {
     test.skip(audit === undefined, 'this build has no audit, so its cards carry no lower bound');
     if (audit === undefined) return;
     const bare = allPageMeta(site, audit).flatMap((meta) => {
-      const html = readFileSync(join(DIST, distFileOf(meta.route)), 'utf8');
+      const html = readFileSync(join(DIST, meta.route.slice(1), 'index.html'), 'utf8');
       const floors = pageFloors(audit, meta.route, questionRowSlugs(html));
       return bareFloorCountsInText(cardText(meta.card), floors).map(
         (hit) => `${meta.imagePath}: ${hit}`,

@@ -3,42 +3,45 @@
  * line shows it; a page without one is never called clean; an answer's order is never quality;
  * every number we computed is labelled as our calculation from GenRank.com data.
  */
-import type {
-  AuditPageType,
-  AuditSource,
-  Count,
-  UncountedDisclosureReason,
-  WeekStart,
-} from '@contracts/types.ts';
+import type { AuditPageType, Count, WeekStart } from '@contracts/types.ts';
 import { staleBefore } from '@contracts/audit-schemas.ts';
-import { withObject } from './copy.ts';
+import { editionLabelFor, withObject } from './copy.ts';
 
 export const SITE_NAME = '협찬 성분표';
+export const HEADLINE =
+  'AI 추천을 따르기 전에, 그 답변이 인용한 페이지에 협찬·제휴 표시가 있는지 질문마다 매주 보여 주는 협찬 성분표';
+/** The landing's lede: what a buyer gets and when. */
+export const HEADLINE_LEDE =
+  '협찬 성분표는 AI 추천을 따르기 전에, 그 답변이 인용한 페이지에 협찬·제휴 표시가 있는지 질문마다 매주 보여 줘요. 추천된 브랜드 쪽 페이지, 제휴 링크, 오래된 글, 열리지 않는 페이지, 답변 문장과 거의 같은 문장도 함께 적어요.';
+export const DERIVED_SOURCE = '자체 계산 · 출처: GenRank.com 답변과 인용 페이지';
 // A no-break space keeps "자체 계산" on one line when a source line wraps.
 export const AUDIT_DERIVED_NOTE = '수치는 자체\u00a0계산';
 export const ANSWER_SOURCE_NOTE = '밑줄과 줄긋기는 자체\u00a0계산';
 export const PAIR_SOURCE_NOTE = '비교는 자체\u00a0계산';
-export const CITED_WEEKS_SOURCE_NOTE = '주별 기록은 자체\u00a0계산';
 export const TOGGLE_LABEL = '협찬 빼고 보기';
 export const SELF_MARK = '자체 표시';
 export const MINIMUM = '최소';
 /** Marks a table column whose counts are lower bounds, in its head and in the note above it. */
 export const FLOOR_COLUMN = `(${MINIMUM})`;
-/**
- * What the two count columns of a question table hold; every question table carries it. A word
- * joiner keeps each particle on the line of its closing quote.
- */
-export const QUESTION_TABLE_NOTE = `‘답변’\u2060은 인용이 있는 답변 가운데 협찬·제휴 표시가 있는 페이지를 인용한 답변의 수${FLOOR_COLUMN}이고, ‘거의 같은 문장’\u2060은 쌍의 수${FLOOR_COLUMN}이며 쌍이 없으면 비워 둬요.`;
+/** What the two count columns of a question table hold; every question table carries it. */
+export const QUESTION_TABLE_NOTE = `‘답변’은 인용이 있는 답변 가운데 협찬·제휴 표시가 있는 페이지를 인용한 답변의 수${FLOOR_COLUMN}이고, ‘거의 같은 문장’은 쌍의 수${FLOOR_COLUMN}이며 쌍이 없으면 비워 둬요.`;
 export const IMAGE_LIMIT = '이미지는 읽지 않아서, 표시 수는 최소예요.';
 export const ABOUT_LINK = '계산 방법';
 export const INDEX_LINK = '질문 목록';
+export const QUESTION_INDEX_TITLE = '질문별 협찬 성분표';
 export const NO_AUDIT_TITLE = '이번 에디션의 성분표가 아직 없어요';
 export const NO_AUDIT_BODY =
   '인용 페이지를 아직 읽지 않은 에디션이에요. 페이지를 읽고 나면 질문마다 성분표가 생겨요.';
 export const PAIR_TITLE = '답변 문장이 인용 페이지 문장과 거의 같음';
 export const PAIR_ANSWER_SIDE = 'AI 답변 문장';
 export const PAIR_PAGE_SIDE = '인용 페이지 문장';
+export const COPY_QUESTION = '질문 복사';
 export const COPIED = '복사했어요';
+export const REASK_TITLE = '같은 질문 다시 묻기';
+export const REASK_NOTE =
+  '지금 다시 물으면 위에 적은 답변과 다를 수 있어요. 질문 글자는 GenRank.com 질문 그대로예요.';
+export const SOURCES_TITLE = '인용 페이지';
+export const ANSWERS_TITLE = 'AI 답변';
 export const ANSWERS_ORDER_NOTE =
   '근거 표시가 많은 답변부터 놓았어요. 순서는 답변의 좋고 나쁨과 관계없어요.';
 
@@ -92,6 +95,10 @@ export function answersLine(count: Count): string {
   return `인용이 있는 AI 답변 ${String(count.n)}개 중 ${found}${share === null ? '' : ` (${share})`}`;
 }
 
+export function headlineFact(count: Count): string {
+  return `${answersLine(count)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`;
+}
+
 /**
  * A lower-bound count: "최소 k{unit}", or a plain "0{unit}". Nothing was found among the pages that
  * were read, so a zero is written the same way on every label, line and description.
@@ -105,6 +112,10 @@ export function pairsCount(pairs: number): string {
   return pairs === 0 ? '0쌍' : `${MINIMUM} ${String(pairs)}쌍`;
 }
 
+export function nextEditionLine(week: WeekStart): string {
+  return `다음 에디션: ${koreanDate(week)} 주`;
+}
+
 /** "최소 k곳" reads as a lower bound; for k = 0 nothing was found, so the bound adds nothing. */
 function atLeastCount(count: number): string {
   return count === 0 ? '0곳' : `${MINIMUM} ${String(count)}곳`;
@@ -115,6 +126,10 @@ export function pageShareLine(count: Count): string {
   return `${String(count.n)}곳 중 ${atLeastCount(count.k)}`;
 }
 
+export function pagesCitedLine(pages: number): string {
+  return `인용 페이지 ${String(pages)}곳`;
+}
+
 export function staleLine(week: WeekStart): string {
   return `오래된 글 (발행 ${String(STALE_MONTHS)}개월 넘음, ${staleBeforeDate(week)} 이전)`;
 }
@@ -122,6 +137,10 @@ export function staleLine(week: WeekStart): string {
 /** The publish date before which a page counts as stale in this edition, e.g. "2024년 12월 20일". */
 export function staleBeforeDate(week: WeekStart): string {
   return koreanDate(staleBefore(week));
+}
+
+export function publishedLine(date: string): string {
+  return `${koreanDate(date)} 발행`;
 }
 
 /**
@@ -144,30 +163,8 @@ export function toggleEffectLine(effect: {
 export const NO_SCRIPT_TOGGLE_LINE =
   "'협찬 빼고 보기'는 자바스크립트가 켜져 있어야 쓸 수 있어요. 지금은 모든 문장과 인용 페이지를 그대로 보여 줘요.";
 
-const UNCOUNTED_PLACE_KO: Readonly<Record<UncountedDisclosureReason, string>> = {
-  unrelated_banner: '글이 추천하는 것과 상관없는 광고 배너',
-  site_footer: '사이트 바닥글',
-};
-
-/**
- * What a question with no disclosed cited page says it found. A Partners line we did not count is
- * still text on the page, so "찾지 못했어요" alone would be false where one exists.
- */
-export function noDisclosedPageLine(
-  sources: readonly Pick<AuditSource, 'uncountedDisclosure'>[],
-): string {
-  const reasons = new Set(sources.map((source) => source.uncountedDisclosure));
-  const places = (['unrelated_banner', 'site_footer'] as const)
-    .filter((reason) => reasons.has(reason))
-    .map((reason) => UNCOUNTED_PLACE_KO[reason]);
-  if (places.length === 0) return '인용 페이지에서 글자로 된 협찬·제휴 표시를 찾지 못했어요.';
-  return `인용 페이지에서 찾은 글자 표시는 ${places.join('나 ')}의 쿠팡 파트너스 문구뿐이라 세지 않았어요.`;
-}
-
-/** The line shown instead of the "협찬 빼고 보기" bar when it would hide nothing. */
-export function noToggleLine(sources: readonly Pick<AuditSource, 'uncountedDisclosure'>[]): string {
-  return `이 질문의 ${noDisclosedPageLine(sources)} '협찬 빼고 보기'로 가릴 것이 없어요. 이미지는 읽지 않았어요.`;
-}
+export const NO_TOGGLE_LINE =
+  "이 질문의 인용 페이지에서는 글자로 된 협찬·제휴 표시를 찾지 못해 '협찬 빼고 보기'로 가릴 것이 없어요. 이미지는 읽지 않았어요.";
 
 export const SENTENCE_STRIKE_REASON = '협찬·제휴 표시가 있는 인용 페이지의 문장과 거의 같음';
 
@@ -198,6 +195,13 @@ export function questionRowCounts(input: {
 }): string {
   return `인용 페이지 ${String(input.pagesCited)}곳 · 협찬·제휴 표시 ${atLeastCount(input.disclosed)} · 거의 같은 문장 ${pairsCount(input.pairs)}`;
 }
+
+export function editionOf(week: WeekStart): string {
+  return editionLabelFor(week);
+}
+
+export const PREVIOUS_COLUMN = '지난 에디션';
+export const THIS_COLUMN = '이번 에디션';
 
 export function brandPageTitle(brand: string): string {
   return `AI가 ${withObject(brand)} 추천한 질문`;

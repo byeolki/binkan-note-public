@@ -7,8 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { Manifest, WeekStart } from '@contracts/types.ts';
-import { STALE_AFTER_DAYS } from './edition-age.ts';
+import type { WeekStart } from '@contracts/types.ts';
 import type { BuildEnv } from './site-data.ts';
 
 const LEDGER_FILE = 'ledger.jsonl';
@@ -18,6 +17,12 @@ const HTTP_OK_MIN = 200;
 const HTTP_OK_MAX = 299;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_SERVICE_UNAVAILABLE = 503;
+
+/**
+ * Days after an edition's week start past which the site calls it overdue: GenRank.com measures
+ * weekly, so by then one refresh has been missed with a week of slack.
+ */
+export const EDITION_OVERDUE_DAYS = 14;
 
 // Only the fields the summary reads; the ledger lines carry more (params, quota headers).
 const LedgerLineSchema = z.object({
@@ -128,40 +133,6 @@ export function editionAgeDays(latestWeek: WeekStart, at: Date): number {
   return Math.floor((at.getTime() - weekTime(latestWeek)) / DAY_MS);
 }
 
-/** Past the same day count as the browser's edition age line, so both say "late" together. */
 export function isEditionOverdue(latestWeek: WeekStart, at: Date): boolean {
-  return editionAgeDays(latestWeek, at) > STALE_AFTER_DAYS;
-}
-
-/** The notice about a late edition a page carries; see `editionNotice`. */
-export type EditionNotice = 'stale' | 'overdue' | 'band';
-
-/**
- * Which one notice about a late edition a page carries. A build that already knew the edition was
- * behind ('stale': GenRank.com had a newer run; 'overdue': the edition was past the threshold when
- * the site data was made) prints its banner in the HTML, so visitors without scripts see it too;
- * only a build that knew of neither leaves the visitor's browser to decide ('band'). Two notices
- * with the same meaning never share a screen.
- */
-export function editionNotice(
-  manifest: Pick<Manifest, 'latestWeek' | 'generatedAt' | 'newerRunAtBuild'>,
-): EditionNotice {
-  if (manifest.newerRunAtBuild !== null) return 'stale';
-  if (isEditionOverdue(manifest.latestWeek, new Date(manifest.generatedAt))) return 'overdue';
-  return 'band';
-}
-
-/** What the /status page says about the edition; see `editionState`. */
-export type EditionState = 'sample' | 'stale' | 'overdue' | 'current';
-
-/**
- * The /status edition state. It follows `editionNotice`, so the state line and the page's banner
- * never disagree; sample data says so first, since its dates are not a real collection.
- */
-export function editionState(
-  manifest: Pick<Manifest, 'dataMode' | 'latestWeek' | 'generatedAt' | 'newerRunAtBuild'>,
-): EditionState {
-  if (manifest.dataMode === 'sample') return 'sample';
-  const notice = editionNotice(manifest);
-  return notice === 'band' ? 'current' : notice;
+  return editionAgeDays(latestWeek, at) > EDITION_OVERDUE_DAYS;
 }

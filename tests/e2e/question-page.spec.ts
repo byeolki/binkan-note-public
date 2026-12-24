@@ -1,12 +1,19 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, sep } from 'node:path';
+import { extname, join, relative, sep } from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { SiteAuditSchema } from '../../src/contracts/audit-schemas.ts';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DerivedSite, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
 import { buildSite } from './astro-build.ts';
-import { serveFrom } from './serve-dir.ts';
 
 /*
  * The question page's "결제 전에 할 일", the brand picker, watch and copy without requests, the
@@ -162,6 +169,36 @@ function withFoldOnly(source: SiteAudit, slug: string): SiteAudit {
     questions: source.questions.map((label) =>
       label.questionSlug === slug ? foldOnly(label) : label,
     ),
+  });
+}
+
+const CONTENT_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.xml': 'application/xml',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+};
+
+/** Answers every request of `page` from `outDir`, as the preview server would. */
+async function serveFrom(page: Page, outDir: string): Promise<void> {
+  await page.route('**/*', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const decoded = decodeURIComponent(pathname);
+    const path = join(outDir, decoded.endsWith('/') ? `${decoded}index.html` : decoded);
+    const file = existsSync(path) && statSync(path).isFile() ? path : join(path, 'index.html');
+    if (!existsSync(file)) {
+      await route.fulfill({ status: 404, body: '' });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
+      body: readFileSync(file),
+    });
   });
 }
 

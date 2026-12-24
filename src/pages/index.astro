@@ -33,37 +33,14 @@ import { ABOUT_PATH, SEARCH_INDEX_PATH, getSite } from '../components/site-data.
 import type { WatchData } from '../components/watch.ts';
 import Base from '../layouts/Base.astro';
 import { landingMeta } from '../og/page-meta.ts';
-import {
-  LANDING_HED,
-  LANDING_HED_TERM,
-  LANDING_SUB,
-  landingFinding,
-} from '../components/landing-finding.ts';
-import {
-  ANSWER_WORDS_LINK_TEXT,
-  ANSWER_WORDS_PATH,
-  ANSWER_WORDS_TERM,
-} from '../components/answer-words.ts';
 
 const site = getSite();
 const audit = getAudit();
-const SILENT_LINKED_TERM = `${ANSWER_WORDS_TERM} ${ANSWER_WORDS_LINK_TEXT}`;
 const purchase = audit === undefined ? [] : byShare(audit.categories.filter((c) => c.purchase));
 const others = audit === undefined ? [] : byShare(audit.categories.filter((c) => !c.purchase));
 const headline = audit?.headline;
 const chips = audit === undefined ? [] : landingChips(audit);
-const finding = audit === undefined ? undefined : landingFinding(audit);
-const meta = landingMeta(site, audit);
 const spread = headline === undefined ? undefined : categorySpread(headline);
-// GenRank.com has no page for all categories together, so the headline's source line opens the
-// category the block names first; without that category line it stays plain text.
-const headlineSource =
-  spread === undefined
-    ? undefined
-    : {
-        href: genrankCategoryUrl(site, spread.highest.categoryKey),
-        label: `${spread.highest.nameKo} 카테고리 페이지`,
-      };
 const questionTotal = audit?.questions.length ?? 0;
 const otherQuestions = others.reduce((sum, category) => sum + category.questions, 0);
 const periodId = (key: string): string => `cat-${key}`;
@@ -89,15 +66,12 @@ const watchData: WatchData | undefined =
           ]),
         ),
       };
-// The product's key term never breaks at its middle dot in the first screen's two statements:
-// each text is split around it and the term is set in a no-wrap span.
-const termParts = (text: string): string[] => text.split(LANDING_HED_TERM);
 // "<" is escaped so no question text can close the script element it sits in.
 const watchJson =
   watchData === undefined ? '' : JSON.stringify(watchData).replaceAll('<', '\\u003c');
 ---
 
-<Base title={meta.title ?? ''} meta={meta}>
+<Base title="" meta={landingMeta(site, audit)}>
   {audit !== undefined && headline !== undefined && (
     <section class="first" aria-labelledby="first-hed">
       <div class="container grid first__grid">
@@ -105,104 +79,47 @@ const watchJson =
           <div class="first__lead">
             <div class="first__hed" data-block="h1">
               <h1 id="first-hed" class="hero__hed">
-                {termParts(LANDING_HED).map((part, index) =>
-                  index === 0 ? (
-                    part
-                  ) : (
-                    <>
-                      <span class="nowrap">{LANDING_HED_TERM}</span>
-                      {part}
-                    </>
-                  ),
-                )}
+                AI가 추천한 대로 <span class="nowrap">결제하기 전에,</span>{' '}
+                <span class="nowrap">그 답변이</span> 인용한 페이지에{' '}
+                <span class="nowrap">협찬·제휴</span> 표시가 있는지 보세요
               </h1>
-              <p class="hero__sub" data-block="sub">
-                {LANDING_SUB}
+              <p class="hero__sub">
+                내일 매트리스를 결제할 사람이 오늘 밤, 협찬·제휴 표시가 있는 페이지와 거의 같은 답변
+                문장에 줄을 그어 보는 곳이에요
               </p>
             </div>
             <aside class="watch" aria-label="지켜보는 질문" data-watch-strip hidden>
               <ul data-watch-rows />
             </aside>
-            {finding !== undefined && (
-              <section
-                class="finding"
-                aria-label="이번 에디션에서 찾은 것"
-                data-block="finding"
-                data-testid="landing-finding"
-              >
-                <p class="finding__line" data-finding-sentence>
-                  {termParts(finding.sentence).map((part, index) =>
-                    index === 0 ? (
-                      part
-                    ) : (
-                      <>
-                        <span class="nowrap">{LANDING_HED_TERM}</span>
-                        {part}
-                      </>
-                    ),
-                  )}
-                </p>
-                <p class="finding__more">
-                  {finding.silentSentence !== null && (
-                    <>
-                      <span data-finding-silent>
-                        {finding.silentSentence.split(SILENT_LINKED_TERM).map((part, index) =>
-                          index === 0 ? (
-                            part
-                          ) : (
-                            <>
-                              <span class="nowrap">{ANSWER_WORDS_TERM}</span>{' '}
-                              <a href={ANSWER_WORDS_PATH}>{ANSWER_WORDS_LINK_TEXT}</a>
-                              {part}
-                            </>
-                          ),
-                        )}
-                      </span>{' '}
-                    </>
-                  )}
-                  <span class="finding__src">
-                    <span class="finding__part">출처: GenRank.com</span>{' '}
-                    <span class="finding__part">
-                      <GenrankDeepLink
-                        href={genrankCategoryUrl(site, finding.categoryKey)}
-                        kind="category"
-                      />
-                    </span>{' '}
-                    <span class="finding__part" data-edition>
-                      {editionLabelFor(audit.week)}
-                    </span>{' '}
-                    <span class="finding__part" data-derived-note>
-                      자체 계산
-                    </span>
-                  </span>
-                </p>
-              </section>
-            )}
             <div class="picker" data-block="chips">
-              <div class="picker__head">
-                <h2 class="picker__q" id="picker-q">
-                  무엇을 결제하려고 하나요?
-                </h2>
-                <a class="picker__find" href="#landing-search" data-find-link>
-                  질문 {questionTotal}개에서 찾기
-                </a>
+              <h2 class="picker__q" id="picker-q">
+                무엇을 결제하려고 하나요?
+              </h2>
+              <div class="picker__pick">
+                <nav class="chips" aria-labelledby="picker-q">
+                  {chips.map((chip, index) => (
+                    <a
+                      class="chip"
+                      href={questionLabelPath(chip.question.questionSlug)}
+                      title={chip.nameKo}
+                      aria-current={index === 0 ? 'true' : undefined}
+                      aria-controls={`result-${chip.categoryKey}`}
+                      data-chip={chip.categoryKey}
+                      data-chip-said={chipSaidLine(chip)}
+                    >
+                      {chip.name}
+                    </a>
+                  ))}
+                </nav>
+                <p class="sr" role="status" data-chip-status></p>
+                <QuestionSearch
+                  id="landing-search"
+                  indexPath={SEARCH_INDEX_PATH}
+                  listHref={`#${QUESTION_INDEX_ANCHOR}`}
+                  questionCount={questionTotal}
+                  week={audit.week}
+                />
               </div>
-              <nav class="chips" aria-labelledby="picker-q">
-                {chips.map((chip, index) => (
-                  <a
-                    class="chip"
-                    href={questionLabelPath(chip.question.questionSlug)}
-                    title={chip.nameKo}
-                    aria-current={index === 0 ? 'true' : undefined}
-                    aria-controls={`result-${chip.categoryKey}`}
-                    data-chip={chip.categoryKey}
-                    data-chip-said={chipSaidLine(chip)}
-                  >
-                    {chip.name}
-                  </a>
-                ))}
-              </nav>
-              <p class="sr" role="status" data-chip-status></p>
             </div>
           </div>
 
@@ -212,20 +129,9 @@ const watchJson =
               nextEdition={headline.nextEditionDate}
               surfaces={site.surfaces}
               isActive={index === 0}
-              isFirst={index === 0}
-              findingPart={chip.categoryKey === finding?.categoryKey ? finding.partSentence : null}
               part="main"
             />
           ))}
-          <div class="picker__search" data-block="search">
-            <QuestionSearch
-              id="landing-search"
-              indexPath={SEARCH_INDEX_PATH}
-              listHref={`#${QUESTION_INDEX_ANCHOR}`}
-              questionCount={questionTotal}
-              week={audit.week}
-            />
-          </div>
         </div>
 
         <div class="first__right">
@@ -235,7 +141,6 @@ const watchJson =
               nextEdition={headline.nextEditionDate}
               surfaces={site.surfaces}
               isActive={index === 0}
-              isFirst={index === 0}
               part="label"
             />
           ))}
@@ -296,12 +201,7 @@ const watchJson =
             <p class="fact__next">
               다음 에디션 <b>{koreanDate(headline.nextEditionDate)}</b>
             </p>
-            <AuditSourceLine
-              week={audit.week}
-              href={headlineSource?.href}
-              label={headlineSource?.label}
-              note="수치는 자체 계산, 모두 최소값"
-            />
+            <AuditSourceLine week={audit.week} note="수치는 자체 계산, 모두 최소값" />
           </aside>
         </div>
       </div>

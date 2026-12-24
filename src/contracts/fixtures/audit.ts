@@ -40,7 +40,6 @@ const SENTENCE_FOAM = '메모리폼 상단층이 몸의 굴곡을 따라 눌려 
 const PAGE_FOAM = '메모리폼 상단층이 몸의 굴곡을 따라 눌리면서 허리 부담을 줄여 줍니다.';
 const SENTENCE_TRIAL = '100일 체험 기간 동안 써 보고 맞지 않으면 무료로 반품할 수 있습니다.';
 const PAGE_TRIAL = '100일 체험 기간 동안 써 보고 맞지 않으면 무료로 반품할 수 있어요.';
-const SENTENCE_MENTION = '일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다.';
 const SENTENCE_CAFE = '콘센트가 자리마다 있고 오후 시간에도 비교적 조용한 편입니다.';
 const PAGE_CAFE = '콘센트가 자리마다 있고 오후 시간에도 비교적 조용한 편이에요.';
 
@@ -258,7 +257,6 @@ function source(
 ): AuditSource {
   return {
     url,
-    twinUrls: [],
     domain: new URL(url).hostname.replace(/^www\./, ''),
     title: null,
     notCheckedReason: null,
@@ -267,9 +265,6 @@ function source(
     disclosures: [],
     brandNames: [],
     bannerImageCandidate: false,
-    uncountedDisclosure: null,
-    citedWeeks: null,
-    citedWeeksNotes: null,
     ...fields,
   };
 }
@@ -279,12 +274,6 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
   headline: {
     week: AUDIT_FIXTURE_WEEK,
     answersCitingDisclosed: { k: 2, n: 4 },
-    answersSilentOnDisclosure: { k: 1, n: 2 },
-    answersSilentOnDisclosureBySurface: [
-      { surfaceId: GEMINI, count: { k: 0, n: 1 } },
-      { surfaceId: GPT, count: { k: 1, n: 1 } },
-      { surfaceId: NAVER, count: { k: 0, n: 0 } },
-    ],
     byCategory: [
       { categoryKey: MATTRESS, nameKo: '매트리스', purchase: true, count: { k: 2, n: 3 } },
       { categoryKey: CAFES, nameKo: '카페', purchase: false, count: { k: 0, n: 1 } },
@@ -343,19 +332,9 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
         not_checked: 2,
       }),
       answersCitingDisclosed: { k: 2, n: 3 },
-      answersSilentOnDisclosure: { k: 1, n: 2 },
       blogCommunityDisclosed: { k: 2, n: 4 },
       copiedPairs: 3,
       brandsAllNamingPagesDisclosed: { k: 1, n: 3 },
-      longestRunningDisclosed: {
-        url: URL_SPONSORED,
-        questionSlug: Q_MATTRESS,
-        weeks: ['2026-12-06', AUDIT_FIXTURE_PREVIOUS_WEEK, AUDIT_FIXTURE_WEEK],
-        questions: 1,
-        answers: 4,
-        surfaces: [GEMINI, GPT],
-        notes: ['entity_merge'],
-      },
     },
     {
       categoryKey: CAFES,
@@ -366,11 +345,9 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       pagesCited: 2,
       rows: rows({ no_text_label: 1, not_checked: 1 }),
       answersCitingDisclosed: { k: 0, n: 1 },
-      answersSilentOnDisclosure: { k: 0, n: 0 },
       blogCommunityDisclosed: { k: 0, n: 1 },
       copiedPairs: 1,
       brandsAllNamingPagesDisclosed: { k: 0, n: 0 },
-      longestRunningDisclosed: null,
     },
   ],
   questions: [
@@ -416,7 +393,6 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           ],
           citedUrls: [URL_SPONSORED, URL_BANNER],
           strike: { kind: 'all_cited_disclosed', pages: 2 },
-          disclosureWordMentions: [],
         },
         {
           surfaceId: GEMINI,
@@ -427,14 +403,9 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
             { text: '슬립랩 하이브리드가 자주 언급됩니다.', pairIds: [], strike: null },
             { text: SENTENCE_FOAM, pairIds: ['p2'], strike: 'paired_with_disclosed_page' },
             { text: SENTENCE_TRIAL, pairIds: ['p3'], strike: null },
-            { text: SENTENCE_MENTION, pairIds: [], strike: null },
           ],
           citedUrls: [URL_SPONSORED, URL_BRAND, URL_NO_LABEL],
           strike: null,
-          disclosureWordMentions: [
-            { sentenceIndex: 4, word: '광고', quote: SENTENCE_MENTION },
-            { sentenceIndex: 4, word: '파트너스', quote: SENTENCE_MENTION },
-          ],
         },
         {
           surfaceId: NAVER,
@@ -445,7 +416,6 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           ],
           citedUrls: [URL_LINK_ONLY, URL_GONE, URL_SCRIPT, URL_ENGLISH],
           strike: null,
-          disclosureWordMentions: null,
         },
       ],
       sources: [
@@ -464,12 +434,6 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           publishDate: '2026-11-30',
           disclosures: [DISCLOSURE_SPONSORED],
           citedBy: [GPT, GEMINI],
-          citedWeeks: [
-            { week: '2026-12-06', answers: 1, surfaces: [GPT] },
-            { week: AUDIT_FIXTURE_PREVIOUS_WEEK, answers: 1, surfaces: [GEMINI] },
-            { week: AUDIT_FIXTURE_WEEK, answers: 2, surfaces: [GEMINI, GPT] },
-          ],
-          citedWeeksNotes: ['entity_merge'],
         }),
         source(URL_BANNER, {
           labelClass: 'disclosed',
@@ -478,8 +442,6 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           publishDate: '2026-10-02',
           disclosures: [DISCLOSURE_BANNER],
           citedBy: [GPT],
-          citedWeeks: [{ week: AUDIT_FIXTURE_WEEK, answers: 1, surfaces: [GPT] }],
-          citedWeeksNotes: [],
         }),
         source(URL_BRAND, {
           labelClass: 'brand_side',
@@ -495,7 +457,6 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           publishDate: '2026-12-01',
           disclosures: [DISCLOSURE_LINK],
           citedBy: [NAVER],
-          uncountedDisclosure: 'unrelated_banner',
         }),
         source(URL_GONE, { labelClass: 'unreachable', pageType: 'other', citedBy: [NAVER] }),
         source(URL_SCRIPT, {
@@ -633,7 +594,6 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
           sentences: [{ text: SENTENCE_CAFE, pairIds: ['p1'], strike: null }],
           citedUrls: [URL_CAFE_BLOG, URL_CAFE_POLICY],
           strike: null,
-          disclosureWordMentions: null,
         },
       ],
       sources: [

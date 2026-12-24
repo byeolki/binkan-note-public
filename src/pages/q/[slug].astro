@@ -254,7 +254,6 @@ const crumbs = [
           }))}
           hasPairs={label.pairs.length > 0}
           hasCleanPages={hasCleanPages}
-          sources={label.sources}
         />
         <div id="answers">
           {answers.map((answer, index) => (
@@ -263,7 +262,6 @@ const crumbs = [
               answer={answer}
               surfaces={site.surfaces}
               position={index + 1}
-              storedWeeks={site.manifest.weeks}
             />
           ))}
         </div>

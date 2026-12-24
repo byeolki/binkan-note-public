@@ -47,7 +47,6 @@ import {
   watchRows,
   type StorageLike,
   type WatchData,
-  watchReason,
 } from '../../src/components/watch.ts';
 
 const audit: SiteAudit = SITE_AUDIT_FIXTURE;
@@ -180,13 +179,10 @@ describe('edition age line', () => {
     expect(editionAgeDays('not a date', new Date())).toBeNull();
   });
 
-  it('stays silent up to nine days, then says the refresh is late or failed', () => {
+  it('stays silent up to nine days and states the age after', () => {
     expect(staleEditionLine('2026-12-20', new Date('2026-12-29T14:59:00Z'))).toBeNull();
     expect(staleEditionLine('2026-12-20', new Date('2026-12-30T00:00:00Z'))).toBe(
-      '새 에디션 수집이 늦어지거나 실패했어요. 마지막으로 성공한 12월 20일 에디션(10일 전)을 보여 주고 있어요.',
-    );
-    expect(staleEditionLine('2027-01-03', new Date('2027-01-20T00:00:00Z'))).toContain(
-      '1월 3일 에디션',
+      '이 에디션은 10일 전 것이에요. 새 에디션 수집이 늦어지고 있어요.',
     );
   });
 });
@@ -419,7 +415,7 @@ describe('landing result', () => {
   });
 
   it('says the landing switch strikes the one sentence it shows', () => {
-    expect(SWITCH_OFF_LINE).toContain('답변 속에서도 이 문장에 줄을 그어요');
+    expect(SWITCH_OFF_LINE).toContain('이 문장에 줄을 그어요');
     expect(SWITCH_ON_LINE).toContain('이 문장에 줄을 그었어요');
   });
 
@@ -479,16 +475,5 @@ describe('landing result', () => {
       (q) => !audit.changedQuestions.some((c) => c.questionSlug === q.questionSlug),
     );
     if (unchanged !== undefined) expect(watchChangeText(audit, unchanged)).toBeNull();
-  });
-});
-
-describe('watchReason', () => {
-  it('says what watching does before a press and confirms in the same place after it', () => {
-    expect(watchReason('2026-12-27', false)).toBe(
-      '지켜보면 12월 27일 에디션에서 바뀔 때 첫 화면에 알려 줘요',
-    );
-    expect(watchReason('2026-12-27', true)).toBe(
-      '지켜보는 중 · 12월 27일 에디션에서 바뀌면 첫 화면 맨 위에 알려 줘요 · 이 기기에만 저장',
-    );
   });
 });

@@ -675,16 +675,6 @@ export interface AnswerStrike {
   kind: 'all_cited_disclosed';
   pages: number;
 }
-/**
- * One listed disclosure word in one answer sentence, found by plain word matching (our
- * calculation): any occurrence counts, whatever the sentence means. `quote` is
- * `sentences[sentenceIndex].text`.
- */
-export interface DisclosureWordMention {
-  sentenceIndex: number;
-  word: string;
-  quote: string;
-}
 /** One AI surface's answer to the question in the label's week, sentence by sentence. */
 export interface AnswerView {
   surfaceId: SurfaceId;
@@ -694,27 +684,10 @@ export interface AnswerView {
   sentences: AnswerSentence[];
   citedUrls: string[];
   strike: AnswerStrike | null;
-  /**
-   * Every listed disclosure word in the answer, by sentence then list order, when the answer cites
-   * a `disclosed` page (empty when it uses none of the words); null when it cites no `disclosed`
-   * page.
-   */
-  disclosureWordMentions: DisclosureWordMention[] | null;
 }
-/**
- * Why a disclosure line found on a page was not counted for it: `site_footer` a site-wide footer
- * line, `unrelated_banner` a line that covers an ad banner unrelated to the article.
- */
-export type UncountedDisclosureReason = 'site_footer' | 'unrelated_banner';
 /** One cited page as the question page lists it, with what was found on it. */
 export interface AuditSource {
-  /** The URL the first answer of the question citing this page cited, in citation order. */
   url: string;
-  /**
-   * The other URLs answers of the same edition cited for this page (twins of one document), sorted;
-   * an answer's `citedUrls` may name the page by one of them. Empty for nearly every page.
-   */
-  twinUrls: string[];
   domain: string;
   title: string | null;
   labelClass: AuditLabelClass;
@@ -728,42 +701,6 @@ export interface AuditSource {
   brandNames: string[];
   bannerImageCandidate: boolean;
   citedBy: SurfaceId[];
-  /**
-   * Set when the page holds a disclosure line the label does not count, because it covers
-   * something other than the page; the page is still never `disclosed` for it. Null otherwise.
-   */
-  uncountedDisclosure: UncountedDisclosureReason | null;
-  /**
-   * Kept weeks up to the label's week in which an answer to the same question cited this URL,
-   * oldest first, each with its citing answers (one per current surface; retired surfaces left
-   * out) and their surfaces in panel order; set only on `disclosed` pages, null otherwise. The
-   * disclosure was read only in audited editions: earlier weeks show the citation, not the label.
-   */
-  citedWeeks: CitedWeek[] | null;
-  /** Continuity notes for the weeks of `citedWeeks`; null exactly when `citedWeeks` is null. */
-  citedWeeksNotes: ContinuityNote[] | null;
-}
-/** One kept week in which answers to a question cited a page. */
-export interface CitedWeek {
-  week: WeekStart;
-  answers: number;
-  surfaces: SurfaceId[];
-}
-/**
- * A category's `disclosed` page cited in the most kept weeks by any answer to any curated
- * question (then most answers, most questions, URL). `weeks`, `questions`, `answers` and
- * `surfaces` count those answers across every curated question, current surfaces only;
- * `questionSlug` is the category's question listing the page whose `citedWeeks` is longest
- * (then most answers, slug). `notes` are the continuity notes for `weeks`.
- */
-export interface DisclosedPageFootprint {
-  url: string;
-  questionSlug: string;
-  weeks: WeekStart[];
-  questions: number;
-  answers: number;
-  surfaces: SurfaceId[];
-  notes: ContinuityNote[];
 }
 /**
  * What the "협찬 빼고 보기" control hides on one question: struck sentences (not counting those inside
@@ -916,20 +853,10 @@ export interface CategoryAudit {
   pagesCited: number;
   rows: LabelRow[];
   answersCitingDisclosed: Count;
-  /**
-   * k = answers citing a `disclosed` page whose `disclosureWordMentions` is empty, n = answers
-   * citing a `disclosed` page (`answersCitingDisclosed.k`). Any occurrence of a listed word counts
-   * as a mention, so k is a lower bound of the answers that say nothing about paid sources as long
-   * as the list covers the wording the answers use; derive logs every mention so a refresh can be
-   * checked.
-   */
-  answersSilentOnDisclosure: Count;
   blogCommunityDisclosed: Count;
   copiedPairs: number;
   /** k = flagged brand entries (`allNamingPagesDisclosedOrOwn`), n = brand entries (per question). */
   brandsAllNamingPagesDisclosed: Count;
-  /** Null when no question of the category cites a `disclosed` page this edition. */
-  longestRunningDisclosed: DisclosedPageFootprint | null;
 }
 /** The headline numbers of an earlier edition, for the change line. */
 export interface HeadlinePrevious {
@@ -948,13 +875,6 @@ export interface HeadlinePrevious {
 export interface Headline {
   week: WeekStart;
   answersCitingDisclosed: Count;
-  /** Summed over the categories' `answersSilentOnDisclosure`. */
-  answersSilentOnDisclosure: Count;
-  /**
-   * `answersSilentOnDisclosure` per surface, every surface in panel order; the counts sum to the
-   * total. Measured counts, not a ranking.
-   */
-  answersSilentOnDisclosureBySurface: { surfaceId: SurfaceId; count: Count }[];
   byCategory: { categoryKey: string; nameKo: string; purchase: boolean; count: Count }[];
   copiedPairs: { total: number; bySurface: { surfaceId: SurfaceId; pairs: number }[] };
   previous: HeadlinePrevious | null;
@@ -1024,12 +944,6 @@ export const AUDIT_LABEL_TEXT_KO: Readonly<Record<AuditLabelClass, string>> = {
   no_text_label: '글자로 된 표시를 찾지 못함 (이미지는 읽지 않음)',
   unreachable: '열리지 않음',
   not_checked: '확인하지 않음',
-};
-/** What a source row says instead of "찾지 못함" when it holds a line that was not counted. */
-export const UNCOUNTED_DISCLOSURE_TEXT_KO: Readonly<Record<UncountedDisclosureReason, string>> = {
-  site_footer: '쿠팡 파트너스 문구가 있지만 사이트 바닥글에 대한 것이라 세지 않았어요',
-  unrelated_banner:
-    '쿠팡 파트너스 문구가 있지만 글이 추천하는 것과 상관없는 광고 배너에 대한 것이라 세지 않았어요',
 };
 export const NOT_CHECKED_REASON_TEXT_KO: Readonly<Record<NotCheckedReason, string>> = {
   robots: '사이트가 수집을 막음 (robots.txt)',

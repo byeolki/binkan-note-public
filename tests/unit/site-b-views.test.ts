@@ -11,8 +11,13 @@ import {
   splitQualifier,
 } from '../../src/components/label-view.ts';
 import { pageReads } from '../../src/components/audit-data.ts';
-import { noDisclosedPageLine, noToggleLine } from '../../src/components/label-copy.ts';
-import { byShare, percentText, questionCount, shareOf } from '../../src/components/landing-view.ts';
+import {
+  byShare,
+  pairTotals,
+  percentText,
+  questionCount,
+  shareOf,
+} from '../../src/components/landing-view.ts';
 import { diffParts } from '../../src/components/pair-diff.ts';
 
 const audit = SITE_AUDIT_FIXTURE;
@@ -105,40 +110,11 @@ describe('label rows and footnote', () => {
       label.week,
     );
     expect(rest).toContain('읽지 못한 페이지도 세지 않아서');
-    expect(rest).toContain(
-      '‘제휴 링크만 있음’은 글자로 된 표시를 찾지 못했거나, 글이 추천하는 것과 상관없는 광고 배너의 쿠팡 파트너스 문구만 있는 페이지예요.',
-    );
+    expect(rest).toContain('‘제휴 링크만 있음’은 글자로 된 표시를 찾지 못한 페이지예요.');
     expect(rest).toContain('robots.txt');
     expect(rest).not.toContain('브랜드 쪽');
     // Sentences are joined with a space, never glued ("최소예요.읽지").
     expect(rest).not.toMatch(/요\.\S/u);
-  });
-});
-
-describe('the no-disclosed-page line', () => {
-  it('says no text label was found only when no Partners line was left uncounted', () => {
-    expect(noDisclosedPageLine([{ uncountedDisclosure: null }])).toBe(
-      '인용 페이지에서 글자로 된 협찬·제휴 표시를 찾지 못했어요.',
-    );
-    expect(
-      noDisclosedPageLine([{ uncountedDisclosure: null }, { uncountedDisclosure: 'site_footer' }]),
-    ).toBe(
-      '인용 페이지에서 찾은 글자 표시는 사이트 바닥글의 쿠팡 파트너스 문구뿐이라 세지 않았어요.',
-    );
-    expect(
-      noDisclosedPageLine([
-        { uncountedDisclosure: 'site_footer' },
-        { uncountedDisclosure: 'unrelated_banner' },
-      ]),
-    ).toBe(
-      '인용 페이지에서 찾은 글자 표시는 글이 추천하는 것과 상관없는 광고 배너나 사이트 바닥글의 쿠팡 파트너스 문구뿐이라 세지 않았어요.',
-    );
-  });
-
-  it('keeps the toggle line free of "찾지 못" when a banner line was left uncounted', () => {
-    const line = noToggleLine([{ uncountedDisclosure: 'unrelated_banner' }]);
-    expect(line).not.toContain('찾지 못');
-    expect(line).toContain("'협찬 빼고 보기'로 가릴 것이 없어요.");
   });
 });
 
@@ -183,6 +159,13 @@ describe('landing view', () => {
     const sorted = byShare(audit.categories);
     const shares = sorted.map((category) => shareOf(category.answersCitingDisclosed));
     expect(shares).toEqual([...shares].sort((a, b) => b - a));
+  });
+
+  it('totals pairs across questions to the headline count', () => {
+    const totals = pairTotals(audit);
+    expect(totals.pairs).toBe(audit.headline.copiedPairs.total);
+    expect(totals.sentences).toBeGreaterThan(0);
+    expect(totals.identical).toBeLessThanOrEqual(totals.pairs);
   });
 });
 

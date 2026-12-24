@@ -30,8 +30,7 @@ import {
   pairsCount,
   questionRowCounts,
 } from '../components/label-copy.ts';
-import { LANDING_TITLE, landingFinding } from '../components/landing-finding.ts';
-import { silentAllLine } from '../components/answer-words.ts';
+import { landingChips } from '../components/landing-result.ts';
 import { questionCount } from '../components/landing-view.ts';
 import {
   CHANGES_PATH,
@@ -50,8 +49,6 @@ export const OG_SQUARE = 1080;
 export const OG_DIR = '/og/';
 /** The card cuts a longer lead with '…', so card leads are written to stay within it. */
 export const LEAD_MAX_CHARS = 80;
-/** Search results cut a longer meta description, so every description is written to fit. */
-export const DESCRIPTION_MAX_CHARS = 160;
 const SQUARE_SUFFIX = '.square';
 
 /** The ingredient label as a card draws it, the same lines the page's label shows. */
@@ -81,8 +78,6 @@ export interface OgCard {
 export interface PageMeta {
   /** Site path of the page, with the trailing slash the build writes. */
   route: string;
-  /** The page title before the site name, when the page sets it here rather than in its route. */
-  title?: string;
   description: string;
   /** Site path of the page's share card. */
   imagePath: string;
@@ -93,26 +88,7 @@ export interface PageMeta {
 const DERIVED_SUFFIX = '수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.';
 const ABOUT_TITLE = '계산 방법과 데이터 출처';
 const NOT_FOUND_ROUTE = '/404/';
-const NOT_FOUND_TITLE = '페이지를 찾을 수 없음';
 const LANDING_KICKER = 'AI 답변이 인용한 페이지의 협찬·제휴 표시';
-
-const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
-
-function graphemeCount(text: string): number {
-  return Array.from(graphemes.segment(text)).length;
-}
-
-/**
- * The first description that fits a search result, from candidates written longest first; when
- * none fits, the shortest, since a cut description would end mid-sentence.
- */
-export function fitDescription(candidates: readonly string[]): string {
-  const fitting = candidates.find((text) => graphemeCount(text) <= DESCRIPTION_MAX_CHARS);
-  if (fitting !== undefined) return fitting;
-  return candidates.reduce((shortest, text) =>
-    graphemeCount(text) < graphemeCount(shortest) ? text : shortest,
-  );
-}
 
 function routeStem(route: string): string {
   const trimmed = route.replace(/^\/+|\/+$/g, '');
@@ -185,23 +161,6 @@ function disclosedPages(rows: readonly LabelRow[]): number {
   return rows.find((row) => row.labelClass === 'disclosed')?.pages ?? 0;
 }
 
-// The result definition stays in the title: with it the description would run past what a search
-// result shows, so the description carries the finding's numbers instead.
-function landingDescription(leads: readonly string[]): string {
-  const [first = ''] = leads;
-  return fitDescription([`${leads.join(' ')} ${DERIVED_SUFFIX}`, `${first} ${DERIVED_SUFFIX}`]);
-}
-
-/**
- * The landing card's second fact: the edition-wide count of answers whose text holds no disclosure
- * word, else the finding's category count.
- */
-function landingSecondLead(headline: SiteAudit['headline'], partLead: string | null): string[] {
-  const silent = silentAllLine(headline.answersSilentOnDisclosure);
-  if (silent !== null && fitsLead(silent)) return [silent];
-  return partLead === null ? [] : [partLead];
-}
-
 export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
   if (audit === undefined) {
     return meta(
@@ -216,55 +175,45 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
       },
     );
   }
-  const finding = landingFinding(audit);
   const { headline } = audit;
-  const leads =
-    finding === undefined
-      ? [
-          `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
-          `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`,
-        ]
-      : [finding.sentence, ...landingSecondLead(audit.headline, finding.partLead)];
-  return {
-    ...meta('/', landingDescription(leads), {
+  const fact = `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용 · 거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}`;
+  // The card shows the label of the question the landing opens with, as the first screen does.
+  const featured = landingChips(audit)[0]?.question;
+  return meta(
+    '/',
+    `${SITE_NAME}: ${fact}. 질문마다 AI 답변 문장과 인용 페이지, 협찬 빼고 보기를 보여 줘요. ${DERIVED_SUFFIX}`,
+    {
       kicker: LANDING_KICKER,
       title: SITE_NAME,
-      leads,
+      leads: [
+        `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
+        featured === undefined
+          ? `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`
+          : `오른쪽은 「${featured.questionText}」의 성분표예요.`,
+      ],
       isDerived: true,
       editionLabel: editionLabelFor(audit.week),
-    }),
-    title: LANDING_TITLE,
-  };
-}
-
-/**
- * A question page's description candidates, longest first. Each holds the whole question text, so
- * a long enough text leaves every one over the search-result length; the page then takes the
- * shortest rather than cut the question.
- */
-export function questionDescriptionCandidates(label: QuestionLabel): string[] {
-  const fact = questionRowCounts({
-    pagesCited: label.pagesCited,
-    disclosed: disclosedPages(label.rows),
-    pairs: label.copiedPairs,
-  });
-  return [
-    `「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
-    `「${label.questionText}」의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
-  ];
+      ...(featured === undefined ? {} : { facts: questionFacts(featured) }),
+    },
+  );
 }
 
 export function questionLabelMeta(
   label: QuestionLabel,
   category: Pick<CategoryAudit, 'nameKo'> | undefined,
 ): PageMeta {
+  const fact = questionRowCounts({
+    pagesCited: label.pagesCited,
+    disclosed: disclosedPages(label.rows),
+    pairs: label.copiedPairs,
+  });
   const count = questionCount(label);
   const pairedSentences = label.answers
     .flatMap((answer) => answer.sentences)
     .filter((sentence) => sentence.pairIds.length > 0).length;
   return meta(
     questionLabelPath(label.questionSlug),
-    fitDescription(questionDescriptionCandidates(label)),
+    `「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
     {
       kicker: `${category === undefined ? '' : `${category.nameKo} 질문 · `}${koreanDate(label.week)} 주`,
       title: label.questionText,
@@ -318,11 +267,7 @@ export function brandMeta(worklist: Worklist, audit: SiteAudit | undefined): Pag
   ).length;
   return meta(
     brandPath(worklist),
-    fitDescription([
-      `${worklist.category.nameKo} 질문 가운데 AI 답변에 ${worklist.brand.name}의 이름이 나온 질문과 그 인용 페이지의 ${SITE_NAME}. ${DERIVED_SUFFIX}`,
-      `${worklist.category.nameKo} 질문 중 AI 답변에 ${worklist.brand.name}의 이름이 나온 질문. ${DERIVED_SUFFIX}`,
-      `${worklist.category.nameKo} · ${worklist.brand.name}`,
-    ]),
+    `${worklist.category.nameKo} 질문 가운데 AI 답변에 ${worklist.brand.name}의 이름이 나온 질문과 그 인용 페이지의 ${SITE_NAME}. ${DERIVED_SUFFIX}`,
     {
       kicker: `${SITE_NAME} · ${worklist.category.nameKo}`,
       title: brandPageTitle(worklist.brand.name),
@@ -388,7 +333,7 @@ export function changesMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
     });
   }
   const summary = changesSummary(audit);
-  return meta(CHANGES_PATH, changesDescription(editionLabel, summary), {
+  return meta(CHANGES_PATH, `${changesLede(summary)} ${DERIVED_SUFFIX}`, {
     kicker: `${SITE_NAME} · ${editionLabel}`,
     title: CHANGES_TITLE,
     leads: changesCardLeads(summary, audit.headline),
@@ -397,20 +342,11 @@ export function changesMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
   });
 }
 
-/** The /changes/ description: the edition it compares, then as much of the page's lede as fits. */
-function changesDescription(editionLabel: string, summary: ChangesSummary): string {
-  const changed = `질문 ${String(summary.questions)}개 중 ${String(summary.changed)}개에서 협찬·제휴 표시가 있는 인용 페이지나 답변이 바뀌었어요.`;
-  const direction = `찾은 표시 페이지가 늘어난 질문 ${String(summary.more)}개, 줄어든 질문 ${String(summary.fewer)}개예요.`;
-  return fitDescription([
-    `${editionLabel}: ${changesLede(summary)} ${DERIVED_SUFFIX}`,
-    `${editionLabel}: ${changed} ${direction} ${DERIVED_SUFFIX}`,
-    `${editionLabel}: ${changed} ${DERIVED_SUFFIX}`,
-  ]);
-}
+const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
 
 /** Whether the card draws `text` as a lead without cutting it, counted as the card counts. */
 export function fitsLead(text: string): boolean {
-  return graphemeCount(text) <= LEAD_MAX_CHARS;
+  return Array.from(graphemes.segment(text)).length <= LEAD_MAX_CHARS;
 }
 
 /**
@@ -434,28 +370,12 @@ export function changesCardLeads(
   return [changed, fitsLead(withBefore) ? withBefore : now];
 }
 
-/** The 404 page has no data of its own, so its card says what it is and where the labels are. */
+/** The 404 page shares the landing card, since it has no data of its own, but says what it is. */
 export function notFoundMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
-  const editionLabel =
-    audit === undefined ? site.manifest.editionLabel : editionLabelFor(audit.week);
-  const questions = audit?.questions.length ?? 0;
-  const whereLead =
-    questions === 0
-      ? '이번 에디션의 성분표는 아직 없어요.'
-      : `질문 ${String(questions)}개의 성분표는 처음 화면에서 이름으로 찾을 수 있어요.`;
   return {
-    ...meta(
-      NOT_FOUND_ROUTE,
-      `없는 주소예요. ${SITE_NAME}에서 질문이나 카테고리 이름으로 찾아보세요.`,
-      {
-        kicker: SITE_NAME,
-        title: NOT_FOUND_TITLE,
-        leads: ['주소가 바뀌었거나 없는 페이지예요.', whereLead],
-        isDerived: questions > 0,
-        editionLabel,
-      },
-    ),
-    title: NOT_FOUND_TITLE,
+    ...landingMeta(site, audit),
+    route: NOT_FOUND_ROUTE,
+    description: `없는 주소예요. ${SITE_NAME}에서 질문이나 카테고리 이름으로 찾아보세요.`,
   };
 }
 
@@ -466,7 +386,6 @@ export function allPageMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
     aboutMeta(site, audit),
     statusMeta(site),
     changesMeta(site, audit),
-    notFoundMeta(site, audit),
     ...(audit?.categories ?? []).map(categoryMeta),
     ...(audit?.questions ?? []).map((label) =>
       questionLabelMeta(
