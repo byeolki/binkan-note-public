@@ -1,18 +1,74 @@
 # 협찬 성분표
 
-내일 매트리스를 결제할 사람이 오늘 밤, AI가 추천한 브랜드 둘 가운데 하나를 고르기 직전에 여는 사이트입니다. 첫 화면은 설명 대신 매트리스 질문 하나의 결과를 펼쳐 둡니다: 그 질문의 AI 답변들이 인용한 페이지 가운데 협찬·제휴 표시가 있는 곳의 수, 지난 에디션과 바뀐 수와 다음 에디션 날짜, '협찬 빼고 보기' 버튼과 그 버튼이 줄을 긋는 답변 문장, 그리고 '결제 전에 할 일'로 가는 버튼입니다. 밀키트, 학습지, 여행, 인강을 결제하려는 사람도 칩 하나로 같은 화면을 엽니다.
+내일 매트리스를 결제할 사람이 오늘 밤, AI가 추천한 브랜드 둘 가운데 하나를 고르기 직전에 여는 사이트입니다. 첫 화면에 매트리스 질문 하나의 결과(협찬·제휴 표시가 있는 인용 페이지 수, 지난 에디션과 바뀐 수, 다음 에디션 날짜, '협찬 빼고 보기'와 그 버튼이 줄을 긋는 문장, '결제 전에 할 일' 버튼)를 펼쳐 두고, 밀키트, 학습지, 여행, 인강도 칩 하나로 엽니다.
 
 이 사이트에서만 보이는 것은 세 가지입니다.
 
-1. 판매자 쪽 페이지를 따로 셉니다. 인용 페이지가 답변에 나온 브랜드 자신의 페이지이면(이름 일치) 협찬 표시와 섞지 않고 '추천된 브랜드 쪽 페이지' 줄에 따로 세고, 질문 화면에서는 브랜드마다 그 이름이 나온 인용 페이지를 표시 있음, 그 브랜드 쪽, 표시 못 찾음, 읽지 못함으로 나눠 셉니다.
+1. 판매자 쪽 페이지를 따로 셉니다. 답변에 나온 브랜드 자신의 페이지(이름 일치)는 협찬 표시와 섞지 않고 '추천된 브랜드 쪽 페이지' 줄에 세고, 질문 화면에서는 브랜드마다 그 이름이 나온 인용 페이지를 표시 있음, 그 브랜드 쪽, 표시 못 찾음, 읽지 못함으로 나눠 셉니다.
 2. 답변이 협찬·제휴 표시가 보이는 페이지의 문장을 거의 그대로 가져온 경우, 답변 문장과 페이지 문장을 나란히 놓고 그 페이지에 적힌 표시 문구와 유사도를 함께 보여 줍니다.
-3. 그 문장들에 줄을 그은 답변을 보여 줍니다. '협찬 빼고 보기'를 켜면 그런 문장, 그리고 인용한 페이지가 모두 표시가 있는 답변에 줄이 그어지고, 무엇이 가려지는지(문장 N개, 답변 N개, 인용 페이지 N곳)를 먼저 알려 줍니다.
+3. 그 문장들에 줄을 그은 답변을 보여 줍니다. '협찬 빼고 보기'를 켜면 그 문장들과, 인용한 페이지가 모두 표시가 있는 답변에 줄을 긋고, 무엇이 가려지는지(문장, 답변, 인용 페이지 수)를 먼저 알려 줍니다.
 
 2026년 12월 20일 에디션에서 찾은 것 (자체 계산, 출처: GenRank.com 답변과 이 사이트가 읽은 인용 페이지): 인용이 있는 AI 답변 488개 중 최소 94개(19.3%)가 협찬·제휴 표시가 있는 페이지를 하나 이상 인용했습니다. 매트리스는 48개 중 최소 25개, 가장 낮은 외식 프랜차이즈는 42개 중 최소 1개입니다. 답변 문장이 인용 페이지 문장과 거의 같은 쌍은 최소 125쌍이고, 그중 최소 11쌍은 표시가 있는 페이지의 문장입니다. 질문마다 답변에 나온 브랜드 1,487줄 가운데 8줄은 그 이름이 나온, 읽은 인용 페이지가 모두 표시가 있거나 그 브랜드 쪽 페이지였습니다. 이미지로 된 표시는 읽지 않으므로 모든 수는 최소값입니다.
 
 - 배포 주소: https://binkan-note.pages.dev
 - 저장소: https://github.com/byeolki/binkan-note-public
 - 범위: 12개 카테고리의 질문 86개(`config/curated.json`), 구매 카테고리 다섯 개(매트리스, 학습지, 밀키트, 여행, 인강)를 먼저 놓습니다
+
+## 실행 방법
+
+Node 26(`.nvmrc`). 키 없이 저장소 안의 샘플 데이터로 빌드합니다(화면에 "샘플 데이터 (실제 최신 데이터 아님)" 띠).
+
+```sh
+npm ci
+npm run check     # 포맷, 린트, 타입, 단위 테스트
+npm run build     # DATA_DIR 없이: 샘플 데이터, 키 없음
+npx playwright install chromium-headless-shell
+npm run test:e2e  # dist/를 headless Chromium으로 검사
+```
+
+실제 데이터(`.env`에 `GENRANK_API_KEY`와 `SITE_URL`(배포 주소), 저장소에 올리지 않음):
+
+```sh
+set -a; . ./.env; set +a
+npm run prefetch -- --data-dir ./data   # API 할당량을 씀
+npm run pageaudit -- --data-dir ./data  # 인용 페이지 읽기
+npm run derive -- --data-dir ./data     # 화면용 JSON, API 호출 없음
+DATA_DIR=./data npm run build
+```
+
+## GenRank API 경로
+
+배포된 사이트는 화면을 열 때 GenRank API를 부르지 않습니다. 아래 요청은 모두 주간 수집(`npm run prefetch`)이 보내고, 응답은 `data` 브랜치에 저장된 뒤 `npm run derive`가 화면용 JSON으로 바꿉니다. 경로 하나를 `src/genrank/client.ts`의 함수 하나가 맡습니다.
+
+| 요청 | 함수 | 화면에서 쓰는 곳 |
+|---|---|---|
+| `GET /api/v2/runs?weeks=` | `getRuns` | 에디션 날짜: 모든 화면의 출처 줄, `/status`, 다음 에디션 날짜 |
+| `GET /api/v2/models` | `getModels` | AI 서비스 이름: 답변 머리, 브랜드 줄, 다시 묻기 링크 |
+| `GET /api/v2/categories/{key}/questions` | `getCategoryQuestions` | 질문 문장: 첫 화면, 질문 찾기, `/c/`, `/q/` 제목, 다시 묻기 검색어 |
+| `GET /api/v2/categories/{key}/rankings?limit=` | `getRankings` | 브랜드 화면(`/b/`)의 브랜드 목록 |
+| `GET /api/v2/questions/results?slugs=` | `getQuestionResultsBulk` | 답변 원문과 인용 주소: 답변 문장, 성분표, 브랜드 줄, 할 일, 첫 화면 결과, 인용 페이지 읽기의 주소 목록 |
+| `GET /api/v2/questions/{slug}/results?week=` | `getQuestionResultsWeek` | 지난 에디션 답변: 바뀐 줄, `/changes/`, `/rss.xml` |
+| `GET /api/v2/entities/{id}` | `getEntity` | 브랜드 이름과 별칭: 브랜드 줄, '원 브랜드' 링크, '추천된 브랜드 쪽 페이지' 줄 |
+| `GET /api/v2/categories/{key}/history`, `GET /api/v2/categories/{key}/graph` | `getHistory`, `getGraph` | 저장만 하고 지금 화면에는 안 씀 |
+
+새 에디션 확인: `.github/workflows/refresh.yml`의 'Prefetch' 단계에서 `PrefetchRun.readRuns`(`src/pipeline/prefetch.ts`)가 `/runs`로 새로 끝난 에디션을 찾아 그 주의 응답을 저장하고, 'Decide whether to publish' 단계가 예약 실행에서는 원본이 바뀐 날에만 다시 계산(`npm run derive`), 빌드, 배포를 켭니다. 키 거절, API 장애, 할당량 부족이 아닌데 닫히지 않은 주로 끝나면 `prefetchExitCode`가 0이 아니어서 작업이 실패로 남습니다([주간 갱신](#주간-갱신)).
+
+## 화면 상태
+
+질문 찾기의 네 상태는 첫 HTML에 미리 들어 있고 스크립트가 하나만 보여 줍니다. 질문 목록 요청에는 8초 제한이 있습니다. 상태 규칙은 `src/components/search-state.ts`(`visibleBlock`, `SLOW_AFTER_MS` 3초, `INDEX_TIMEOUT_MS` 8초), 상태 전환과 '다시 시도' 버튼은 `src/components/search-client.ts`의 `mountQuestionSearch`, 에디션 나이는 `src/components/edition-age.ts`(`STALE_AFTER_DAYS` = 9)에 있습니다. 수집 중 `429`는 `Retry-After`만큼 기다려 다시 묻고, `503`이 이어지거나 오래된 캐시 응답만 받으면 그 주를 닫지 않아 화면은 마지막으로 닫힌 에디션을 그대로 보여 줍니다(`src/genrank/client.ts`, `src/pipeline/prefetch.ts`). 캡처는 모두 390px입니다.
+
+| 상태 | 화면에 나오는 말 | 그리는 파일 | e2e 검사 | 390px |
+|---|---|---|---|---|
+| 검색 불러오는 중 | '질문 목록을 불러오고 있어요.' | `src/components/QuestionSearch.astro`, `src/components/search-client.ts` | `tests/e2e/landing.spec.ts` "loading, then slow after three seconds, then results" (첫 화면과 404 화면) | <img src=".github/readme/state-loading.webp" alt="검색칸에 매트리스를 넣은 뒤 막대 표시와 '질문 목록을 불러오고 있어요.'" width="200"> |
+| 3초가 넘게 느림 | '오래 걸리고 있어요. 아래 질문 목록에서 바로 고를 수 있어요.'와 '질문 목록으로 가기' | 같은 두 파일 (`src/components/search-state.ts`의 3초 기준) | 같은 검사 | <img src=".github/readme/state-slow.webp" alt="검색칸 아래 '오래 걸리고 있어요. 아래 질문 목록에서 바로 고를 수 있어요.'와 질문 목록으로 가기 링크" width="200"> |
+| 결과 없음 | ''없는낱말쀍' 낱말이 들어간 질문은 이번 에디션에 없어요. 낱말을 줄여 보거나 아래 질문 목록에서 골라 주세요.' | 같은 두 파일 | `tests/e2e/landing.spec.ts` "empty for a word no question holds" | <img src=".github/readme/state-empty.webp" alt="없는 낱말로 찾은 뒤 그 낱말이 들어간 질문이 없다는 문장과 질문 목록으로 가기 링크" width="200"> |
+| 불러오지 못함 | '질문 목록을 불러오지 못했어요. 아래 질문 목록은 그대로 쓸 수 있어요.'와 '다시 시도' 버튼 | 같은 두 파일 | `tests/e2e/landing.spec.ts` "failed with a retry that recovers" (다시 시도 뒤 결과가 나오는지까지) | <img src=".github/readme/state-failed.webp" alt="검색칸 아래 '질문 목록을 불러오지 못했어요. 아래 질문 목록은 그대로 쓸 수 있어요.'와 다시 시도 버튼" width="200"> |
+| 스크립트 꺼짐 | '스크립트가 꺼져 있어 검색을 쓸 수 없어요. 아래 질문 목록에서 골라 주세요.' 질문 화면은 줄 긋기 없이 모든 문장과 근거 표시를 그대로 보여 줍니다 | `src/components/QuestionSearch.astro`, `src/components/FilterToggle.astro` | `tests/e2e/landing.spec.ts` "with scripts off every state stays hidden and the no-script line shows", `tests/e2e/labels.spec.ts` (모든 경로를 스크립트를 켜고 끄고) | <img src=".github/readme/state-noscript.webp" alt="스크립트를 끈 첫 화면의 검색칸과 그 아래 검색을 쓸 수 없다는 문장" width="200"> |
+| 에디션이 오래됨 | 에디션이 9일보다 오래되면 모든 화면 위에 '이 에디션은 N일 전 것이에요. 새 에디션 수집이 늦어지고 있어요.' (방문자의 브라우저 시계로 계산) | `src/layouts/Base.astro`, `src/components/edition-age.ts` | `tests/e2e/landing.spec.ts` "appears only when the edition is more than nine days old" | <img src=".github/readme/state-stale.webp" alt="머리띠 바로 아래 흰 띠에 '이 에디션은 13일 전 것이에요. 새 에디션 수집이 늦어지고 있어요.' (브라우저 시계를 2027년 1월 2일로 맞춰 찍음)" width="200"> |
+| 표시 페이지와 같은 문장 없음 | '이 질문의 답변에는 협찬·제휴 표시가 있는 페이지와 거의 같은 문장이 없어요'와 표시가 있는 페이지(없으면 가장 많이 인용된 페이지)의 표시 문구 | `src/components/LandingResult.astro` | `tests/e2e/screen-states.spec.ts` "a landing result without a pair on a disclosed page says so and lists its pages" | <img src=".github/readme/state-nopair.webp" alt="학습지 칩의 결과: 거의 같은 문장이 없다는 제목, '대신 답변이 인용한 페이지 35곳 중 최소 7곳에 협찬·제휴 표시가 있어요', 블로그 두 곳의 제목과 원고료 제공 표시 문구, 질문 화면에서 인용 페이지 7곳을 접는다는 줄과 출처 줄" width="200"> |
+| 읽지 못한 페이지 | 성분표의 '열리지 않음', '확인하지 않음'(이유별: 사이트가 수집을 막음 등) 줄과 '읽지 못한 페이지도 세지 않아서, '최소'가 붙은 수는 실제보다 적을 수 있어요.', 브랜드 줄의 '읽지 못해 세지 못한 페이지 N곳' | `src/components/LabelTable.astro`, `src/components/label-view.ts`, `src/components/BeforePaying.astro` | `tests/e2e/screen-states.spec.ts` "a question label counts the pages it could not read on their own rows" | <img src=".github/readme/state-notread.webp" alt="가성비 좋은 밀키트 서비스는? 질문의 협찬 성분표 390px: 인용 페이지 34곳 가운데 열리지 않음 6곳, 확인하지 않음 9곳(사이트가 수집을 막음 9곳)이 각자 줄에 있고 아래에 읽지 못한 페이지는 세지 않는다는 설명" width="200"> |
+
+갱신이 실패한 경우는 [주간 갱신](#주간-갱신)에 적었습니다. `/status`는 마지막 수집의 요청 기록과 읽지 못한 페이지 수를 이유별로 보여 줍니다.
 
 ## 휴대폰 화면
 
@@ -28,23 +84,14 @@
 | <img src=".github/readme/phone-changes.webp" alt="이번 주 바뀐 질문 화면 390px: 경로 '질문 목록 › 이번 주 바뀐 질문', 명조 제목 '이번 주 바뀐 질문'과 '12월 13일 에디션 → 12월 20일 에디션', '질문 86개 중 58개에서 협찬·제휴 표시가 있는 인용 페이지나 그 페이지를 인용한 답변이 바뀌었어요. 찾은 표시 페이지가 늘어난 질문 28개, 줄어든 질문 25개, 찾은 수는 같고 페이지나 답변이 바뀐 질문 5개예요.', 두 에디션의 답변 수(인용이 있는 AI 답변 484개 중 최소 90개 18.6%에서 488개 중 최소 94개 19.3%), 다음 에디션 12월 27일, 최소값 설명, 출처 줄, 순서 설명 두 줄, 첫 질문 '투어나 액티비티 예약하기 좋은 플랫폼 추천해 줘'의 표시 페이지 최소 0곳에서 최소 5곳, 새로 표시를 찾은 곳 5곳, 표시 페이지를 인용한 답변 5개 중 최소 0개에서 최소 3개" width="240"> | 두 에디션의 수를 화살표 양쪽에 나란히 두고, 둘 다 최소값이라 차이는 빼지 않습니다. 바뀐 폭이 큰 질문부터 놓고 질문마다 원 질문 링크를 답니다. |
 | <img src=".github/readme/phone320-landing.webp" alt="첫 화면 320px: 사이트 이름과 메뉴 둘(질문 찾기, 바뀐 질문), 다섯 줄로 내려간 명조 제목, 네 줄의 한 줄 설명, '무엇을 결제하려고 하나요?' 아래 칩 다섯 개가 세 개와 두 개의 두 줄로 나뉨, 질문 찾기 입력칸, 두 줄로 내려간 결과 질문 '모션베드 괜찮은 브랜드 추천해 줘'와 원 질문 링크" width="240"> | 376px보다 좁으면 칩을 3개와 2개 두 줄로 나눠 칩 하나가 홀로 늘어나지 않게 했습니다. 360px보다 좁으면 메뉴에서 '계산 방법'을 빼고 바닥글에만 둡니다. 가로 스크롤은 없습니다(아래 측정 표). |
 
-## 넓은 화면
-
-같은 빌드를 너비 1440px(배율 1)로 찍은 첫 화면입니다.
-
-| 화면 | 1440px |
-|---|---|
-| 첫 화면 | <img src=".github/readme/desktop-landing.webp" alt="첫 화면 1440px: 왼쪽에 세 줄 명조 제목과 '내일 매트리스를 결제할 사람이 오늘 밤'으로 시작하는 두 줄, 칩 다섯 개와 검색칸이 한 줄, 질문 '모션베드 괜찮은 브랜드 추천해 줘'와 바뀐 줄, 버튼 셋, '이 질문의 답변 문장 최소 4개가 협찬·제휴 표시가 있는 페이지의 문장과 거의 같아요'와 '협찬 빼고 보기', 답변 문장과 인용 페이지 문장이 나란한 두 칸. 오른쪽에 그 질문의 협찬 성분표(인용 페이지 30곳: 표시 있음 최소 4곳 13%, 추천된 브랜드 쪽 최소 5곳 17%, 글자로 된 표시를 찾지 못함 8곳 27%, 확인하지 않음 13곳 43%, 거의 같은 문장 최소 4쌍)" width="720"> |
-| 질문 | <img src=".github/readme/desktop-question.webp" alt="질문 화면 1440px: 왼쪽에 '가성비 좋은 밀키트 서비스는?' 제목, 출처 줄과 원 질문, 펼친 바뀐 줄 네 개(표시 페이지 최소 5곳에서 최소 4곳, 표시 페이지를 인용한 답변 6개 중 최소 2개에서 최소 3개, 거의 같은 문장 최소 0쌍에서 최소 1쌍, 읽지 못한 페이지 19곳에서 15곳), 버튼 넷, '결제 전에 할 일'과 브랜드 칩. 오른쪽에 고정된 협찬 성분표(인용 페이지 34곳)" width="720"> |
-| 바뀐 질문 | <img src=".github/readme/desktop-changes.webp" alt="이번 주 바뀐 질문 화면 1440px: 제목과 두 에디션, 바뀐 질문 58개 요약, 두 에디션의 답변 수, 다음 에디션 날짜, 최소값 설명과 출처 줄, 첫 질문의 두 에디션 수와 원 질문 링크" width="720"> |
-
 ## 디자인
 
+- 토큰: `src/styles/global.css` `:root`의 크기 `--scale-2`부터 `--scale5`(1.2배), 여백 `--spacing-2`부터 `--spacing3`, 쓰임 `--small`, `--table`, `--text`, 색 `--color-bg` #f9fafa, `--text-meta` #707070, `--blue-70` #006997, 제목 글꼴 `--font-hed`(Noto Serif KR). `@media (width >= 60em)`가 기준 크기를 120%로 올립니다.
+- 끊는 지점: 340px(두 문장 칸을 위아래로), 360px(메뉴 하나를 바닥글로), 376px(칩을 두 줄로), 480px(경로와 접는 목록의 머리를 줄바꿈), 768px(가장자리 여백), 960px(두 칸 배치: 성분표를 오른쪽에 고정, 표를 블록에서 표로, 접은 답변과 바뀐 줄을 펼침), 1248px, 1408px(본문 폭 고정).
 - 순서: 화면마다 결과를 먼저 놓고 근거를 뒤에 둡니다. 첫 화면은 제목, 누가 언제 쓰는지, 결제할 것 고르기, 그 결과, 할 일입니다. 질문 화면은 질문, 바뀐 줄, 할 일 버튼, 성분표, 할 일 목록, 브랜드 줄, 답변, 거의 같은 문장, 인용 페이지 순입니다. 결제를 앞둔 사람이 처음 묻는 것("이 추천을 믿고 결제해도 되나")에 답하는 줄이 위에 오도록 정했습니다.
 - 글꼴: 명조(Noto Serif KR 900)는 사이트 이름, 화면 제목, 성분표 머리에만 쓰고 나머지는 Pretendard 한 가지입니다. 읽는 글은 모든 너비에서 16px, 작은 글(출처 줄, 버튼, 표 머리)은 한글 획이 뭉개지지 않는 가장 작은 크기인 13.33px입니다. 글자 크기는 1.2배 단계(13.33, 16, 19.2, 23, 27.6px …)에서만 고릅니다. 960px부터는 기준 크기를 120%로 올려 표 글자가 16px이 됩니다. 비율과 수는 자릿수가 맞는 숫자(tabular)로 오른쪽 정렬합니다.
-- 여백: 1.44배 단계(4.6, 9.3, 16, 23, 33, 48px) 하나만 씁니다. 화면 가장자리 여백은 휴대폰 24px(1.5rem), 768px부터 3rem입니다.
+- 여백: 여섯 단계(4.6, 9.3, 16, 23, 33, 48px)를 씁니다. 화면 가장자리 여백은 휴대폰 24px(1.5rem), 768px부터 3rem입니다.
 - 색: 글자 #303030, 바탕 #f9fafa, 머리띠와 성분표 틀은 검정, 링크와 버튼은 파랑 #006997 한 가지입니다. 보조 글은 #707070인데, #777777이 바탕 위에서 4.28:1이라 4.5:1을 넘는 가장 가까운 회색으로 골랐습니다. 빨강·초록 같은 상태 색, 그라데이션, 그림자, 이모지 아이콘은 쓰지 않습니다. 협찬 표시는 색이 아니라 표시 문구 원문과 줄 긋기로 드러냅니다.
-- 끊는 지점: 340px(두 문장 칸을 위아래로), 360px(메뉴 하나를 바닥글로), 376px(칩을 두 줄로), 480px(경로와 접는 목록의 머리를 줄바꿈), 768px(가장자리 여백), 960px(두 칸 배치: 성분표를 오른쪽에 고정, 표를 블록에서 표로, 접은 답변과 바뀐 줄을 펼침), 1248px, 1408px(본문 폭 고정).
 
 너비별 측정 (실제 데이터 빌드, `tests/e2e/width-audit.spec.ts`, headless Chromium). 측정한 화면: `/`, `/q/affordable-mattresses-ko/`, `/c/places-cafes/`, `/changes/`, `/about/`. 따로 선 버튼·링크는 `tests/e2e/tap-targets.spec.ts`와 같은 방법으로 셉니다. 접힌 내용은 모두 펼쳐서 세고, 가로 넘침도 처음 열린 화면과 접힌 내용을 모두 펼친 화면에서 함께 잽니다. 링크와 같은 줄에 다른 글자가 있으면 문장 안 링크로 보아 세지 않습니다(WCAG 2.5.8의 문장 안 예외). 높이는 버튼·링크의 가운데를 세로로 0.25px씩 `elementFromPoint`로 찍어 실제로 눌리는 높이를 잽니다. 그래서 넓힌 눌리는 영역은 세고, 이웃이 덮은 부분은 빼고 셉니다.
 
@@ -57,26 +104,19 @@
 | 1024 | 0 | 해당 없음 | 해당 없음 | 0 |
 | 1440 | 0 | 해당 없음 | 해당 없음 | 0 |
 
-320, 360, 390px에서 44px 미만이 0개인 것은 이 검사가 단언합니다. 44px 눌리는 영역은 손가락으로 누르는 960px보다 좁은 화면에만 주므로, 마우스로 누르는 1024px부터는 이 칸을 재지 않고 '해당 없음'으로 적었습니다. 대비 계산에서는 두 에디션 사이의 화살표처럼 화면 읽기 프로그램에서 숨긴 장식 글자를 뺐습니다.
+320, 360, 390px에서 44px 미만이 0개인 것은 이 검사가 단언합니다. 44px 눌리는 영역은 손가락으로 누르는 960px보다 좁은 화면에만 주므로, 마우스로 누르는 1024px부터는 이 칸을 재지 않고 '해당 없음'으로 적었습니다. 대비 계산에서는 두 에디션 사이의 화살표처럼 화면 읽기 프로그램에서 숨긴 장식 글자를 뺐습니다. 너비별 측정 표를 파일로 받으려면 `WIDTH_AUDIT_OUT=/tmp/width npx playwright test tests/e2e/width-audit.spec.ts`처럼 출력 경로를 줍니다.
 
 폭과 크기를 지키는 다른 e2e 검사: `tests/e2e/tap-targets.spec.ts`(320과 390px에서 첫 화면, `/about/`, `/changes/`, 질문 화면 네 곳, 모든 카테고리 화면의 따로 선 버튼·링크가 모두 눌리는 높이 44px 이상이고, 링크마다 제 글자 위를 누르면 그 링크가 열림), `tests/e2e/landing.spec.ts`(320, 360, 390px에서 첫 화면 가로 넘침 없음, 320과 390px에서 칩·버튼·입력칸 44px 이상), `tests/e2e/question-page.spec.ts`(만든 모든 화면이 320, 360, 390px에서 접힌 내용을 펼쳐도 가로 넘침 없음), `tests/e2e/labels.spec.ts`(390px 첫 화면에서 제목, 칩, 결과, 버튼 줄의 순서, 좁은 너비에서 표 글자 겹침 없음), `tests/e2e/data-smoke.spec.ts`(실제 데이터의 질문과 브랜드 화면 320px 가로 넘침 없음, 모든 질문 화면이 접힌 내용을 펼친 채 320, 360, 390px에서 가로 넘침 없음, 데이터에서 읽은 실제보다 적을 수 있는 수(거의 같은 문장 쌍과 그 답변 문장, 표시 페이지를 인용한 답변과 그런 답변이 있는 질문, 표시가 있는 페이지, 추천된 브랜드 쪽 페이지, 제휴 링크만 있는 페이지, 오래된 글)가 화면, 피드, 공유 이미지에 나오는 곳마다 바로 앞에 '최소'(답변을 'N개 중 적어도 K개'로 적는 문장은 '적어도')가 있거나 '(최소)'라고 적은 표 열 안에 있음).
 
-## 화면 상태
+## 넓은 화면
 
-질문 찾기의 네 상태는 첫 HTML에 미리 들어 있고 스크립트가 하나만 보여 줍니다. 질문 목록 요청에는 8초 제한이 있습니다. 캡처는 모두 390px입니다.
+같은 빌드를 너비 1440px(배율 1)로 찍은 첫 화면입니다.
 
-| 상태 | 화면에 나오는 말 | 그리는 파일 | e2e 검사 | 390px |
-|---|---|---|---|---|
-| 검색 불러오는 중 | '질문 목록을 불러오고 있어요.' | `src/components/QuestionSearch.astro`, `src/components/search-client.ts` | `tests/e2e/landing.spec.ts` "loading, then slow after three seconds, then results" (첫 화면과 404 화면) | <img src=".github/readme/state-loading.webp" alt="검색칸에 매트리스를 넣은 뒤 막대 표시와 '질문 목록을 불러오고 있어요.'" width="200"> |
-| 3초가 넘게 느림 | '오래 걸리고 있어요. 아래 질문 목록에서 바로 고를 수 있어요.'와 '질문 목록으로 가기' | 같은 두 파일 (`src/components/search-state.ts`의 3초 기준) | 같은 검사 | <img src=".github/readme/state-slow.webp" alt="검색칸 아래 '오래 걸리고 있어요. 아래 질문 목록에서 바로 고를 수 있어요.'와 질문 목록으로 가기 링크" width="200"> |
-| 결과 없음 | ''없는낱말쀍' 낱말이 들어간 질문은 이번 에디션에 없어요. 낱말을 줄여 보거나 아래 질문 목록에서 골라 주세요.' | 같은 두 파일 | `tests/e2e/landing.spec.ts` "empty for a word no question holds" | <img src=".github/readme/state-empty.webp" alt="없는 낱말로 찾은 뒤 그 낱말이 들어간 질문이 없다는 문장과 질문 목록으로 가기 링크" width="200"> |
-| 불러오지 못함 | '질문 목록을 불러오지 못했어요. 아래 질문 목록은 그대로 쓸 수 있어요.'와 '다시 시도' 버튼 | 같은 두 파일 | `tests/e2e/landing.spec.ts` "failed with a retry that recovers" (다시 시도 뒤 결과가 나오는지까지) | <img src=".github/readme/state-failed.webp" alt="검색칸 아래 '질문 목록을 불러오지 못했어요. 아래 질문 목록은 그대로 쓸 수 있어요.'와 다시 시도 버튼" width="200"> |
-| 스크립트 꺼짐 | '스크립트가 꺼져 있어 검색을 쓸 수 없어요. 아래 질문 목록에서 골라 주세요.' 질문 화면은 줄 긋기 없이 모든 문장과 근거 표시를 그대로 보여 줍니다 | `src/components/QuestionSearch.astro`, `src/components/FilterToggle.astro` | `tests/e2e/landing.spec.ts` "with scripts off every state stays hidden and the no-script line shows", `tests/e2e/labels.spec.ts` (모든 경로를 스크립트를 켜고 끄고) | <img src=".github/readme/state-noscript.webp" alt="스크립트를 끈 첫 화면의 검색칸과 그 아래 검색을 쓸 수 없다는 문장" width="200"> |
-| 에디션이 오래됨 | 에디션이 9일보다 오래되면 모든 화면 위에 '이 에디션은 N일 전 것이에요. 새 에디션 수집이 늦어지고 있어요.' (방문자의 브라우저 시계로 계산) | `src/layouts/Base.astro`, `src/components/edition-age.ts` | `tests/e2e/landing.spec.ts` "appears only when the edition is more than nine days old" | <img src=".github/readme/state-stale.webp" alt="머리띠 바로 아래 흰 띠에 '이 에디션은 13일 전 것이에요. 새 에디션 수집이 늦어지고 있어요.' (브라우저 시계를 2027년 1월 2일로 맞춰 찍음)" width="200"> |
-| 표시 페이지와 같은 문장 없음 | '이 질문의 답변에는 협찬·제휴 표시가 있는 페이지와 거의 같은 문장이 없어요'와 표시가 있는 페이지(없으면 가장 많이 인용된 페이지)의 표시 문구 | `src/components/LandingResult.astro` | `tests/e2e/screen-states.spec.ts` "a landing result without a pair on a disclosed page says so and lists its pages" | <img src=".github/readme/state-nopair.webp" alt="학습지 칩의 결과: 거의 같은 문장이 없다는 제목, '대신 답변이 인용한 페이지 35곳 중 최소 7곳에 협찬·제휴 표시가 있어요', 블로그 두 곳의 제목과 원고료 제공 표시 문구, 질문 화면에서 인용 페이지 7곳을 접는다는 줄과 출처 줄" width="200"> |
-| 읽지 못한 페이지 | 성분표의 '열리지 않음', '확인하지 않음'(이유별: 사이트가 수집을 막음 등) 줄과 '읽지 못한 페이지도 세지 않아서, '최소'가 붙은 수는 실제보다 적을 수 있어요.', 브랜드 줄의 '읽지 못해 세지 못한 페이지 N곳' | `src/components/LabelTable.astro`, `src/components/label-view.ts`, `src/components/BeforePaying.astro` | `tests/e2e/screen-states.spec.ts` "a question label counts the pages it could not read on their own rows" | <img src=".github/readme/state-notread.webp" alt="가성비 좋은 밀키트 서비스는? 질문의 협찬 성분표 390px: 인용 페이지 34곳 가운데 열리지 않음 6곳, 확인하지 않음 9곳(사이트가 수집을 막음 9곳)이 각자 줄에 있고 아래에 읽지 못한 페이지는 세지 않는다는 설명" width="200"> |
-
-갱신이 실패한 경우는 [주간 갱신](#주간-갱신)에 적었습니다. `/status`는 마지막 수집의 요청 기록과 읽지 못한 페이지 수를 이유별로 보여 줍니다.
+| 화면 | 1440px |
+|---|---|
+| 첫 화면 | <img src=".github/readme/desktop-landing.webp" alt="첫 화면 1440px: 왼쪽에 세 줄 명조 제목과 '내일 매트리스를 결제할 사람이 오늘 밤'으로 시작하는 두 줄, 칩 다섯 개와 검색칸이 한 줄, 질문 '모션베드 괜찮은 브랜드 추천해 줘'와 바뀐 줄, 버튼 셋, '이 질문의 답변 문장 최소 4개가 협찬·제휴 표시가 있는 페이지의 문장과 거의 같아요'와 '협찬 빼고 보기', 답변 문장과 인용 페이지 문장이 나란한 두 칸. 오른쪽에 그 질문의 협찬 성분표(인용 페이지 30곳: 표시 있음 최소 4곳 13%, 추천된 브랜드 쪽 최소 5곳 17%, 글자로 된 표시를 찾지 못함 8곳 27%, 확인하지 않음 13곳 43%, 거의 같은 문장 최소 4쌍)" width="720"> |
+| 질문 | <img src=".github/readme/desktop-question.webp" alt="질문 화면 1440px: 왼쪽에 '가성비 좋은 밀키트 서비스는?' 제목, 출처 줄과 원 질문, 펼친 바뀐 줄 네 개(표시 페이지 최소 5곳에서 최소 4곳, 표시 페이지를 인용한 답변 6개 중 최소 2개에서 최소 3개, 거의 같은 문장 최소 0쌍에서 최소 1쌍, 읽지 못한 페이지 19곳에서 15곳), 버튼 넷, '결제 전에 할 일'과 브랜드 칩. 오른쪽에 고정된 협찬 성분표(인용 페이지 34곳)" width="720"> |
+| 바뀐 질문 | <img src=".github/readme/desktop-changes.webp" alt="이번 주 바뀐 질문 화면 1440px: 제목과 두 에디션, 바뀐 질문 58개 요약, 두 에디션의 답변 수, 다음 에디션 날짜, 최소값 설명과 출처 줄, 첫 질문의 두 에디션 수와 원 질문 링크" width="720"> |
 
 ## 다시 찾아올 이유
 
@@ -94,62 +134,26 @@
 3. 저장 위치(공개하지 않는 `data` 브랜치): 원본 응답은 `raw/{주}/` 아래 요청 하나당 파일 하나(`runs.json`, `models.json`, 카테고리별 질문 목록과 순위, `questions-results-*.json`에 답변 원문과 인용 주소), 브랜드 별칭은 `raw/entities/`, 모든 요청의 경로와 상태와 남은 할당량은 `ledger.jsonl`, 닫힌 주 목록과 최신 에디션은 `manifest.json`, 인용 페이지 읽기 결과는 `pageaudit/{주}/{주소의 sha1}.json`(페이지 글 없이 결과만), 화면용 데이터는 `derived/{주}/site.json`입니다.
 4. 인용 페이지 읽기(`npm run pageaudit`): 저장소 변수 `PAGECHECK_ENABLED`가 켜져 있을 때 Actions에서 돌고, 기록을 하나씩 남겨 끊겨도 다음 실행에서 이어 읽습니다. 2026년 12월 13일과 12월 20일 에디션은 같은 명령을 별도 서버에서 돌려 같은 위치에 저장했습니다.
 5. 다시 계산(`npm run derive`, API 호출 없음): 저장된 응답과 페이지 읽기 기록을 다시 읽어 `derived/{주}/site.json`을 만들고, 지난 에디션과의 비교도 여기서 계산합니다. 이어서 `astro build`, 실제 데이터용 e2e(`--grep @data-smoke`), 키 모양 문자열 검사를 거쳐 Cloudflare Pages에 올리고, 배포가 성공한 뒤에만 `derived/`를 `data` 브랜치에 올립니다.
-6. 실패했을 때: 어느 단계든 실패하면 배포하지 않으므로 이전 사이트가 그대로 남고, 그때까지 받은 원본은 저장됩니다. 화면에는 에디션 날짜가 그대로 보이고, 에디션이 9일보다 오래되면 모든 화면에 '이 에디션은 N일 전 것이에요. 새 에디션 수집이 늦어지고 있어요.' 줄이 뜹니다(위 화면 상태). 작업은 실패로 끝나 GitHub Actions 기록에 남습니다.
-
-## GenRank API 경로
-
-배포된 사이트는 화면을 열 때 GenRank API를 부르지 않습니다. 아래 요청은 모두 주간 수집이 보내고, 응답은 `data` 브랜치에 저장된 뒤 `npm run derive`가 화면용 JSON으로 바꿉니다. 경로 하나를 `src/genrank/client.ts`의 함수 하나가 맡습니다.
-
-| 요청 | 부르는 함수 (`src/genrank/client.ts`) | 화면에서 쓰는 곳 |
-|---|---|---|
-| `GET /api/v2/runs?weeks=` | `getRuns` | 에디션 날짜와 실행 ID: 모든 화면의 출처 줄과 바닥글, `/status`, 다음 에디션 날짜 |
-| `GET /api/v2/models` | `getModels` | AI 서비스 이름: 답변 블록 머리, 브랜드 줄의 '말한 AI', 다시 묻기 링크, `/about`의 서비스별 문장 쌍 표 |
-| `GET /api/v2/categories/{key}/questions` | `getCategoryQuestions` | 질문 문장: 첫 화면 칩과 질문 목록, 질문 찾기, 카테고리 화면(`/c/`), 질문 화면(`/q/`) 제목, '질문 글자 복사'와 다시 묻기 링크의 검색어 |
-| `GET /api/v2/categories/{key}/rankings?limit=` | `getRankings` | 브랜드 화면(`/b/`)을 만들 브랜드 목록(카테고리마다 상위 30개) |
-| `GET /api/v2/questions/results?slugs=` | `getQuestionResultsBulk` | 답변 원문과 인용 주소: 질문 화면의 답변 문장, 성분표의 모든 줄, 브랜드 줄, '결제 전에 할 일', 첫 화면 결과. 인용 페이지 읽기가 여는 주소 목록도 여기서 나옵니다 |
-| `GET /api/v2/questions/{slug}/results?week=` | `getQuestionResultsWeek` | 지난 에디션 답변 채우기: 바뀐 줄, `/changes/`, `/rss.xml`의 지난 에디션 수 |
-| `GET /api/v2/entities/{id}` | `getEntity` | 브랜드 이름, 별칭, 홈페이지 주소, GenRank 브랜드 주소: 브랜드 줄과 '원 브랜드' 링크, 성분표의 '추천된 브랜드 쪽 페이지 (이름 일치)' 줄 |
-| `GET /api/v2/categories/{key}/history`, `GET /api/v2/categories/{key}/graph` | `getHistory`, `getGraph` | 주간 수집이 받아 저장합니다. 지금 화면에는 쓰지 않습니다 |
-
-범위를 정할 때 한 번 쓴 조사 도구(`scripts/probe.ts`)는 위 경로 외에 `/categories`, `/categories/{key}`, `/categories/{key}/matrix`, `/categories/{key}/citations`, `/sources`, `/methodology`, `/entities/search`도 읽었습니다. 주간 수집과 화면 계산에는 쓰지 않습니다.
-
-샘플 데이터로 빌드 (API 키 없음, Node 26, `.nvmrc`):
-
-```sh
-npm ci
-npm run check        # 포맷, 린트, 타입 검사, 단위 테스트
-npm run build        # DATA_DIR 없이 빌드하면 저장소 안의 샘플 데이터로 만들어집니다
-```
-
-실제 데이터로 빌드 (GenRank API 키는 저장소에 올라가지 않는 `.env`에만 둡니다):
-
-```sh
-echo 'GENRANK_API_KEY=...' > .env
-set -a; . ./.env; set +a                  # .env의 키를 현재 셸에 불러옵니다
-npm run prefetch -- --data-dir ./data     # GenRank API 할당량을 씁니다
-npm run pageaudit -- --data-dir ./data    # 인용 페이지 읽기, GenRank 요청 없음
-npm run derive -- --data-dir ./data       # 화면용 JSON, API 호출 없음
-DATA_DIR=./data npm run build
-```
-
-샘플 데이터로 만든 화면에는 "샘플 데이터 (실제 GenRank.com 최신 데이터 아님)" 띠가 붙습니다. e2e 검사는 `npx playwright install chromium-headless-shell` 뒤 `npm run test:e2e`로 돌립니다(headless). 너비별 측정 표를 파일로 받으려면 `WIDTH_AUDIT_OUT=/tmp/width npx playwright test tests/e2e/width-audit.spec.ts`처럼 출력 경로를 줍니다.
+6. 실패했을 때: 'Prefetch', 'Page audit', 'Page check' 단계는 실패해도 작업이 이어져 그때까지 받은 원본과 기록을 저장합니다. 'Prefetch'가 실패하면 'Decide whether to publish' 조건대로 배포까지 간 뒤 마지막 단계('Fail when prefetch needs attention')에서 작업을 실패로 끝냅니다. 원본 저장, 다시 계산, 빌드, 공유 그림 검사, e2e, 키 모양 문자열 검사 가운데 하나가 실패하면 배포하지 않아 이전 사이트가 그대로 남고 작업은 실패로 끝납니다. 화면에는 에디션 날짜가 그대로 보이고, 에디션이 9일보다 오래되면 모든 화면에 '이 에디션은 N일 전 것이에요. 새 에디션 수집이 늦어지고 있어요.' 줄이 뜹니다(위 화면 상태). 실패한 작업은 GitHub Actions 기록에 남습니다.
 
 ## 화면
 
-| 화면 | 경로 | 내용 |
-|---|---|---|
-| 첫 화면 | `/` | 결제할 것 칩 다섯 개와 각 칩의 결과(성분표 요약, 바뀐 줄, 할 일 버튼, 표시 페이지와 거의 같은 문장과 '협찬 빼고 보기'), 질문 찾기, 지켜보는 질문, 카테고리별 비율(가장 높은 곳과 낮은 곳을 n과 함께), 질문 목록 |
-| 질문 | `/q/{질문}/` | 바뀐 줄, 성분표, '결제 전에 할 일', 브랜드 고르기와 브랜드 줄, AI 서비스별 답변 문장, 거의 같은 문장 쌍, 인용 페이지(글자로 된 표시를 찾지 못한 페이지가 먼저), 지켜보기, 링크 복사, 라벨 이미지 저장 |
-| 카테고리 | `/c/{카테고리}/` | 카테고리의 블로그·커뮤니티 인용 페이지 가운데 표시가 있는 비율(n과 '최소'), 질문 목록 |
-| 브랜드 | `/b/{브랜드}/{카테고리}/` | 그 브랜드 이름이 답변에 나온 질문들과 각 질문의 성분표 수 |
-| 바뀐 질문 | `/changes/` | 지난 에디션과 수가 달라진 질문, 바뀐 폭이 큰 순서 |
-| 피드 | `/rss.xml` | 에디션과 바뀐 질문 |
-| 계산 방법 | `/about` | 두 데이터, 성분표의 줄, 표시 규칙과 예시, 세지 않는 것, 거의 같은 문장 찾기, '협찬 빼고 보기' 규칙, 손으로 확인한 결과, 이 기기에 남기는 것, 고칠 곳 알려 주기 |
-| 데이터 상태 | `/status` | 에디션 상태, 수집 시각, 요청 기록(429, 503, 오래된 캐시 응답 수), 읽지 못한 페이지 수와 이유 |
+| 화면 | 경로 | 파일 | 내용 |
+|---|---|---|---|
+| 첫 화면 | `/` | `src/pages/index.astro` | 결제할 것 칩 다섯 개와 각 칩의 결과(성분표 요약, 바뀐 줄, 할 일 버튼, 표시 페이지와 거의 같은 문장과 '협찬 빼고 보기'), 질문 찾기, 지켜보는 질문, 카테고리별 비율(가장 높은 곳과 낮은 곳을 n과 함께), 질문 목록 |
+| 질문 | `/q/{질문}/` | `src/pages/q/[slug].astro` | 바뀐 줄, 성분표, '결제 전에 할 일', 브랜드 고르기와 브랜드 줄, AI 서비스별 답변 문장, 거의 같은 문장 쌍, 인용 페이지(글자로 된 표시를 찾지 못한 페이지가 먼저), 지켜보기, 링크 복사, 라벨 이미지 저장 |
+| 카테고리 | `/c/{카테고리}/` | `src/pages/c/[categoryKey].astro` | 카테고리의 블로그·커뮤니티 인용 페이지 가운데 표시가 있는 비율(n과 '최소'), 질문 목록 |
+| 브랜드 | `/b/{브랜드}/{카테고리}/` | `src/pages/b/[entityId]/[categoryKey]/index.astro` | 그 브랜드 이름이 답변에 나온 질문들과 각 질문의 성분표 수 |
+| 바뀐 질문 | `/changes/` | `src/pages/changes/index.astro` | 지난 에디션과 수가 달라진 질문, 바뀐 폭이 큰 순서 |
+| 피드 | `/rss.xml` | `src/pages/rss.xml.ts` | 에디션과 바뀐 질문 |
+| 계산 방법 | `/about` | `src/pages/about.astro` | 두 데이터, 성분표의 줄, 표시 규칙과 예시, 세지 않는 것, 거의 같은 문장 찾기, '협찬 빼고 보기' 규칙, 손으로 확인한 결과, 이 기기에 남기는 것, 고칠 곳 알려 주기 |
+| 데이터 상태 | `/status` | `src/pages/status.astro` | 에디션 상태, 수집 시각, 요청 기록(429, 503, 오래된 캐시 응답 수), 읽지 못한 페이지 수와 이유 |
 
-페이지마다 제목, 설명, 공유 그림(og:image, 1200x630 PNG)을 따로 답니다. 문구는 `src/og/page-meta.ts`(`landingMeta`, `questionLabelMeta`, `categoryMeta`, `brandMeta`, `changesMeta` 등)가 만들고 `src/layouts/Base.astro`가 머리에 넣으며, 그림은 `src/pages/og/[...path].png.ts`가 빌드 때 그 화면의 성분표로 그립니다(검사: `tests/e2e/share-meta.spec.ts`).
+경로 예시(배포된 사이트): https://binkan-note.pages.dev/q/home-mattresses-best-motion-bed/, https://binkan-note.pages.dev/c/products-home-mattresses/, https://binkan-note.pages.dev/b/1873bdbc-ef43-4890-b00c-fb6771771982/products-home-mattresses/
 
-모든 숫자에는 '자체 계산'과 출처 줄이 붙고, 데이터가 나오는 블록마다 그 질문, 카테고리, 브랜드의 원래 페이지로 가는 짧은 링크('원 질문', '원 카테고리', '원 브랜드')가 있습니다.
+페이지마다 제목, 설명, 공유 그림(og:image, 1200x630 PNG)을 따로 답니다. 문구는 `src/og/page-meta.ts`(`landingMeta`, `questionLabelMeta`, `categoryMeta`, `brandMeta`, `changesMeta`, `aboutMeta`, `statusMeta`, 이들을 모으는 `allPageMeta`, 404 화면의 `notFoundMeta`)가 만들고 `src/layouts/Base.astro`가 머리에 넣으며, 그림은 `src/pages/og/[...path].png.ts`가 빌드 때 그 화면의 성분표로 그립니다(검사: `tests/e2e/share-meta.spec.ts`).
+
+모든 숫자에는 '자체 계산'과 출처 줄이 붙고, 데이터가 나오는 블록마다 그 질문, 카테고리, 브랜드의 원래 페이지로 가는 짧은 링크('원 질문', '원 카테고리', '원 브랜드')가 있습니다. 링크는 `src/components/GenrankLink.astro`와 `src/components/GenrankDeepLink.astro`가 그리고, 주소는 `src/analysis/genrank-url.ts`의 `genrankUrl`과 `src/components/audit-data.ts`의 `genrankCategoryUrl`이 만듭니다.
 
 ## 두 번째 데이터: 인용 페이지 읽기
 
@@ -202,6 +206,8 @@ DATA_DIR=./data npm run build
 | `src/og/` | 페이지별 공유 이미지와 설명 |
 | `src/pages/`, `src/components/`, `src/layouts/`, `src/styles/` | Astro 사이트 |
 | `tests/` | Vitest 단위 테스트와 Playwright e2e |
+
+범위를 정할 때 한 번 쓴 조사 도구(`scripts/probe.ts`)는 [GenRank API 경로](#genrank-api-경로)의 경로 외에 `/categories`, `/categories/{key}`, `/categories/{key}/matrix`, `/categories/{key}/citations`, `/sources`, `/methodology`, `/entities/search`도 읽었습니다. 주간 수집과 화면 계산에는 쓰지 않습니다.
 
 ## AI 도구 사용
 
