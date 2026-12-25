@@ -11038,6 +11038,54 @@
         "k": 3,
         "n": 24
       },
+      "answersSilentOnDisclosure": {
+        "k": 2,
+        "n": 3
+      },
+      "answersSilentOnDisclosureBySurface": [
+        {
+          "surfaceId": "openai/gpt",
+          "count": {
+            "k": 2,
+            "n": 2
+          }
+        },
+        {
+          "surfaceId": "serpapi/naver-ai-overview",
+          "count": {
+            "k": 0,
+            "n": 0
+          }
+        },
+        {
+          "surfaceId": "anthropic/claude",
+          "count": {
+            "k": 0,
+            "n": 0
+          }
+        },
+        {
+          "surfaceId": "google/gemini-new",
+          "count": {
+            "k": 0,
+            "n": 1
+          }
+        },
+        {
+          "surfaceId": "serpapi/google-ai-overview",
+          "count": {
+            "k": 0,
+            "n": 0
+          }
+        },
+        {
+          "surfaceId": "serpapi/naver-ai-mode",
+          "count": {
+            "k": 0,
+            "n": 0
+          }
+        }
+      ],
       "byCategory": [
         {
           "categoryKey": "products-home-mattresses",
@@ -11141,6 +11189,21 @@
             "quote": "이 글은 업체로부터 제품을 협찬받아 직접 써 보고 작성했습니다."
           }
         ]
+      },
+      "agreement": {
+        "pages": 48,
+        "sharedPages": {
+          "k": 9,
+          "n": 48
+        }
+      },
+      "steady": {
+        "pairs": 11,
+        "questions": 4,
+        "addresses": 29,
+        "inFourWeeks": 29,
+        "rows": 61,
+        "rowsInFourWeeks": 46
       }
     },
     "categories": [
@@ -11181,6 +11244,10 @@
           "k": 3,
           "n": 6
         },
+        "answersSilentOnDisclosure": {
+          "k": 2,
+          "n": 3
+        },
         "blogCommunityDisclosed": {
           "k": 3,
           "n": 8
@@ -11189,7 +11256,17 @@
         "brandsAllNamingPagesDisclosed": {
           "k": 1,
           "n": 3
-        }
+        },
+        "longestRunningDisclosed": {
+          "url": "https://blog.naver.com/sample-sleeper/224000000001",
+          "questionSlug": "mattress-best-value",
+          "weeks": ["2026-12-06", "2026-12-13"],
+          "questions": 1,
+          "answers": 3,
+          "surfaces": ["openai/gpt", "google/gemini-new"],
+          "notes": ["entity_merge"]
+        },
+        "agreementQuestionSlug": "mattress-best-value"
       },
       {
         "categoryKey": "test-cafes",
@@ -11228,6 +11305,10 @@
           "k": 0,
           "n": 18
         },
+        "answersSilentOnDisclosure": {
+          "k": 0,
+          "n": 0
+        },
         "blogCommunityDisclosed": {
           "k": 0,
           "n": 1
@@ -11236,7 +11317,9 @@
         "brandsAllNamingPagesDisclosed": {
           "k": 0,
           "n": 14
-        }
+        },
+        "longestRunningDisclosed": null,
+        "agreementQuestionSlug": "q-out"
       },
       {
         "categoryKey": "test-desserts",
@@ -11275,6 +11358,10 @@
           "k": 0,
           "n": 0
         },
+        "answersSilentOnDisclosure": {
+          "k": 0,
+          "n": 0
+        },
         "blogCommunityDisclosed": {
           "k": 0,
           "n": 0
@@ -11283,7 +11370,9 @@
         "brandsAllNamingPagesDisclosed": {
           "k": 0,
           "n": 4
-        }
+        },
+        "longestRunningDisclosed": null,
+        "agreementQuestionSlug": "q-cake"
       }
     ],
     "questions": [
@@ -11407,7 +11496,8 @@
             "strike": {
               "kind": "all_cited_disclosed",
               "pages": 2
-            }
+            },
+            "disclosureWordMentions": []
           },
           {
             "surfaceId": "google/gemini-new",
@@ -11433,6 +11523,11 @@
                 "text": "100일 체험 기간 동안 써 보고 맞지 않으면 무료로 반품할 수 있습니다.",
                 "pairIds": ["p3"],
                 "strike": null
+              },
+              {
+                "text": "일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다.",
+                "pairIds": [],
+                "strike": null
               }
             ],
             "citedUrls": [
@@ -11440,7 +11535,19 @@
               "https://www.sleeplab.example/mattress/hybrid",
               "https://blog.naver.com/sample-diary/224000000003"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": [
+              {
+                "sentenceIndex": 4,
+                "word": "광고",
+                "quote": "일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다."
+              },
+              {
+                "sentenceIndex": 4,
+                "word": "파트너스",
+                "quote": "일부 추천 글은 쿠팡 파트너스 링크가 포함된 광고성 글입니다."
+              }
+            ]
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -11459,7 +11566,8 @@
               "https://app.sample-compare.example/mattress",
               "https://mattress-review.example/best-hybrid"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -11473,12 +11581,14 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
           {
             "url": "https://blog.naver.com/sample-diary/224000000003",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "자취방 매트리스 바꾼 후기",
             "labelClass": "no_text_label",
@@ -11489,10 +11599,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": true,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/sample-sleeper/224000000001",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "하이브리드 매트리스 한 달 사용기",
             "labelClass": "disclosed",
@@ -11509,10 +11623,25 @@
             ],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt", "google/gemini-new"]
+            "citedBy": ["openai/gpt", "google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": [
+              {
+                "week": "2026-12-06",
+                "answers": 1,
+                "surfaces": ["openai/gpt"]
+              },
+              {
+                "week": "2026-12-13",
+                "answers": 2,
+                "surfaces": ["openai/gpt", "google/gemini-new"]
+              }
+            ],
+            "citedWeeksNotes": ["entity_merge"]
           },
           {
             "url": "https://sample-bed.tistory.com/12",
+            "twinUrls": [],
             "domain": "sample-bed.tistory.com",
             "title": "신혼 침대 매트리스 고른 이야기",
             "labelClass": "disclosed",
@@ -11529,10 +11658,20 @@
             ],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
+            "citedWeeks": [
+              {
+                "week": "2026-12-13",
+                "answers": 1,
+                "surfaces": ["openai/gpt"]
+              }
+            ],
+            "citedWeeksNotes": []
           },
           {
             "url": "https://www.sleeplab.example/mattress/hybrid",
+            "twinUrls": [],
             "domain": "sleeplab.example",
             "title": "슬립랩하이브리드스프링매트리스공방 하이브리드 매트리스",
             "labelClass": "brand_side",
@@ -11543,10 +11682,14 @@
             "disclosures": [],
             "brandNames": ["슬립랩하이브리드스프링매트리스공방"],
             "bannerImageCandidate": false,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/sample-deals/224000000002",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "매트리스 최저가 모음",
             "labelClass": "affiliate_link_only",
@@ -11563,10 +11706,14 @@
             ],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://old-review.example/mattress-2021",
+            "twinUrls": [],
             "domain": "old-review.example",
             "title": null,
             "labelClass": "unreachable",
@@ -11577,10 +11724,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://app.sample-compare.example/mattress",
+            "twinUrls": [],
             "domain": "app.sample-compare.example",
             "title": "매트리스 비교",
             "labelClass": "not_checked",
@@ -11591,10 +11742,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://mattress-review.example/best-hybrid",
+            "twinUrls": [],
             "domain": "mattress-review.example",
             "title": "Best hybrid mattresses",
             "labelClass": "not_checked",
@@ -11605,7 +11760,10 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [
@@ -11751,7 +11909,100 @@
               "https://blog.naver.com/sample-deals/224000000002"
             ]
           }
-        ]
+        ],
+        "agreement": {
+          "brand": {
+            "entityId": "ent-sleeplab",
+            "nameKo": "슬립랩하이브리드스프링매트리스공방",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/sleeplab"
+          },
+          "surfaces": ["openai/gpt", "google/gemini-new"],
+          "tiedBrands": [],
+          "rows": [
+            {
+              "surfaceId": "openai/gpt",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-sleeplab",
+                "nameKo": "슬립랩하이브리드스프링매트리스공방",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/sleeplab"
+              },
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/sample-sleeper/224000000001",
+                  "labelClass": "disclosed"
+                },
+                {
+                  "url": "https://sample-bed.tistory.com/12",
+                  "labelClass": "disclosed"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-overview",
+              "namesBrand": false,
+              "firstBrand": null,
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/sample-deals/224000000002",
+                  "labelClass": "affiliate_link_only"
+                },
+                {
+                  "url": "https://old-review.example/mattress-2021",
+                  "labelClass": "unreachable"
+                },
+                {
+                  "url": "https://app.sample-compare.example/mattress",
+                  "labelClass": "not_checked"
+                },
+                {
+                  "url": "https://mattress-review.example/best-hybrid",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "anthropic/claude",
+              "namesBrand": false,
+              "firstBrand": null,
+              "pages": []
+            },
+            {
+              "surfaceId": "google/gemini-new",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-sleeplab",
+                "nameKo": "슬립랩하이브리드스프링매트리스공방",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/sleeplab"
+              },
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/sample-sleeper/224000000001",
+                  "labelClass": "disclosed"
+                },
+                {
+                  "url": "https://www.sleeplab.example/mattress/hybrid",
+                  "labelClass": "brand_side"
+                },
+                {
+                  "url": "https://blog.naver.com/sample-diary/224000000003",
+                  "labelClass": "no_text_label"
+                }
+              ]
+            }
+          ],
+          "pages": 8,
+          "sharedPages": {
+            "k": 1,
+            "n": 8
+          },
+          "possibleTwinPages": 0,
+          "disclosedPages": {
+            "k": 2,
+            "n": 8
+          }
+        },
+        "steady": null
       },
       {
         "questionSlug": "mattress-back-pain",
@@ -11829,7 +12080,8 @@
               "https://blog.naver.com/sample-back/224000000005",
               "https://blog.naver.com/sample-posture/224000000006"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": []
           },
           {
             "surfaceId": "anthropic/claude",
@@ -11843,12 +12095,14 @@
               }
             ],
             "citedUrls": ["https://blog.naver.com/sample-posture/224000000006"],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
           {
             "url": "https://blog.naver.com/sample-posture/224000000006",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "바른 자세로 자는 법",
             "labelClass": "no_text_label",
@@ -11859,10 +12113,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt", "anthropic/claude"]
+            "citedBy": ["openai/gpt", "anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/sample-back/224000000005",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "허리 디스크 3년 차의 매트리스 고르기",
             "labelClass": "disclosed",
@@ -11879,7 +12137,16 @@
             ],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
+            "citedWeeks": [
+              {
+                "week": "2026-12-13",
+                "answers": 1,
+                "surfaces": ["openai/gpt"]
+              }
+            ],
+            "citedWeeksNotes": []
           }
         ],
         "pairs": [
@@ -11956,7 +12223,9 @@
             "kind": "no_disclosure_sources",
             "urls": ["https://blog.naver.com/sample-posture/224000000006"]
           }
-        ]
+        ],
+        "agreement": null,
+        "steady": null
       },
       {
         "questionSlug": "mattress-queen-size",
@@ -12034,12 +12303,14 @@
               "https://blog.naver.com/sample-room/224000000007",
               "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
           {
             "url": "https://blog.naver.com/sample-room/224000000007",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "침실 가구 배치 메모",
             "labelClass": "no_text_label",
@@ -12050,10 +12321,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-mode"]
+            "citedBy": ["serpapi/naver-ai-mode"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen",
+            "twinUrls": [],
             "domain": "xn--2e0b17hq4brr3c9vbxzhn2dsample.example",
             "title": "퀸사이즈매트리스크기비교-슈퍼싱글vs퀸vs킹vs라지킹vs패밀리침대사이즈총정리",
             "labelClass": "no_text_label",
@@ -12064,7 +12339,10 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-mode"]
+            "citedBy": ["serpapi/naver-ai-mode"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [
@@ -12099,7 +12377,9 @@
               "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen"
             ]
           }
-        ]
+        ],
+        "agreement": null,
+        "steady": null
       },
       {
         "questionSlug": "q-best",
@@ -12178,7 +12458,8 @@
               "https://n.news.naver.com/article/001/0001",
               "https://gureum.example/menu"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -12201,7 +12482,8 @@
               "https://ranking.example/cafe-top10",
               "https://place.naver.com/restaurant/111"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -12224,7 +12506,8 @@
               "https://www.hwahae.co.kr/reviews/1",
               "https://unknown.example/page"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -12246,7 +12529,8 @@
               "https://blog.naver.com/someone/2230001",
               "https://lead-coffee.example/about"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -12265,7 +12549,8 @@
               }
             ],
             "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -12284,12 +12569,14 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
           {
             "url": "https://ranking.example/cafe-top10",
+            "twinUrls": [],
             "domain": "ranking.example",
             "title": "카페 TOP 10",
             "labelClass": "no_text_label",
@@ -12300,10 +12587,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"]
+            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/someone/2230001",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "카페 투어",
             "labelClass": "no_text_label",
@@ -12314,10 +12605,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
+            "twinUrls": [],
             "domain": "lead-coffee.example",
             "title": "리드커피 소개",
             "labelClass": "brand_side",
@@ -12328,10 +12623,14 @@
             "disclosures": [],
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://n.news.naver.com/article/001/0001",
+            "twinUrls": [],
             "domain": "n.news.naver.com",
             "title": "카페 업계 소식",
             "labelClass": "unreachable",
@@ -12342,10 +12641,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://gureum.example/menu",
+            "twinUrls": [],
             "domain": "gureum.example",
             "title": "구름다방 메뉴",
             "labelClass": "not_checked",
@@ -12356,10 +12659,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
+            "twinUrls": [],
             "domain": "place.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -12370,10 +12677,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://www.hwahae.co.kr/reviews/1",
+            "twinUrls": [],
             "domain": "hwahae.co.kr",
             "title": "카페 후기",
             "labelClass": "not_checked",
@@ -12384,10 +12695,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://unknown.example/page",
+            "twinUrls": [],
             "domain": "unknown.example",
             "title": null,
             "labelClass": "not_checked",
@@ -12398,10 +12713,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
+            "twinUrls": [],
             "domain": "search.example",
             "title": null,
             "labelClass": "not_checked",
@@ -12412,10 +12731,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
+            "twinUrls": [],
             "domain": "cafe.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -12426,7 +12749,10 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [],
@@ -12596,7 +12922,209 @@
             "kind": "no_disclosure_sources",
             "urls": ["https://ranking.example/cafe-top10", "https://blog.naver.com/someone/2230001"]
           }
-        ]
+        ],
+        "agreement": {
+          "brand": {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+          },
+          "surfaces": [
+            "openai/gpt",
+            "serpapi/naver-ai-overview",
+            "anthropic/claude",
+            "google/gemini-new",
+            "serpapi/google-ai-overview",
+            "serpapi/naver-ai-mode"
+          ],
+          "tiedBrands": [
+            {
+              "entityId": "ent-rival",
+              "nameKo": "라이벌커피",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/rival-coffee",
+              "surfaces": [
+                "openai/gpt",
+                "serpapi/naver-ai-overview",
+                "anthropic/claude",
+                "google/gemini-new",
+                "serpapi/google-ai-overview",
+                "serpapi/naver-ai-mode"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "surfaceId": "openai/gpt",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://ranking.example/cafe-top10",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://n.news.naver.com/article/001/0001",
+                  "labelClass": "unreachable"
+                },
+                {
+                  "url": "https://gureum.example/menu",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/someone/2230001",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://ranking.example/cafe-top10",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://place.naver.com/restaurant/111",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "anthropic/claude",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://ranking.example/cafe-top10",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://www.hwahae.co.kr/reviews/1",
+                  "labelClass": "not_checked"
+                },
+                {
+                  "url": "https://unknown.example/page",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "google/gemini-new",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/someone/2230001",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://lead-coffee.example/about",
+                  "labelClass": "brand_side"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/google-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://search.example/portal",
+                  "labelClass": "not_checked"
+                },
+                {
+                  "url": "https://cafe.naver.com/club/1",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-mode",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            }
+          ],
+          "pages": 10,
+          "sharedPages": {
+            "k": 2,
+            "n": 10
+          },
+          "possibleTwinPages": 0,
+          "disclosedPages": {
+            "k": 0,
+            "n": 10
+          }
+        },
+        "steady": {
+          "shown": {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "brand": {
+              "entityId": "ent-lead",
+              "nameKo": "리드커피",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+            },
+            "weeks": [
+              "2026-10-25",
+              "2026-11-01",
+              "2026-11-08",
+              "2026-11-15",
+              "2026-11-22",
+              "2026-11-29",
+              "2026-12-06",
+              "2026-12-13"
+            ],
+            "citations": 24,
+            "addresses": 3,
+            "inTwoWeeks": 3,
+            "inFourWeeks": 3,
+            "longestPage": {
+              "url": "https://blog.naver.com/someone/2230001",
+              "title": "카페 투어",
+              "domain": "blog.naver.com",
+              "weeks": [
+                "2026-10-25",
+                "2026-11-01",
+                "2026-11-08",
+                "2026-11-15",
+                "2026-11-22",
+                "2026-11-29",
+                "2026-12-06",
+                "2026-12-13"
+              ],
+              "labelClass": "no_text_label"
+            },
+            "notes": ["panel_change", "entity_merge"],
+            "modelChangeWeek": null
+          },
+          "qualifying": 3
+        }
       },
       {
         "questionSlug": "q-premium",
@@ -12675,7 +13203,8 @@
               "https://n.news.naver.com/article/001/0001",
               "https://gureum.example/menu"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -12698,7 +13227,8 @@
               "https://ranking.example/cafe-top10",
               "https://place.naver.com/restaurant/111"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -12726,7 +13256,8 @@
               "https://www.hwahae.co.kr/reviews/1",
               "https://unknown.example/page"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -12748,7 +13279,8 @@
               "https://blog.naver.com/someone/2230001",
               "https://lead-coffee.example/about"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -12767,7 +13299,8 @@
               }
             ],
             "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -12786,12 +13319,14 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
           {
             "url": "https://ranking.example/cafe-top10",
+            "twinUrls": [],
             "domain": "ranking.example",
             "title": "카페 TOP 10",
             "labelClass": "no_text_label",
@@ -12802,10 +13337,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"]
+            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/someone/2230001",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "카페 투어",
             "labelClass": "no_text_label",
@@ -12816,10 +13355,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
+            "twinUrls": [],
             "domain": "lead-coffee.example",
             "title": "리드커피 소개",
             "labelClass": "brand_side",
@@ -12830,10 +13373,14 @@
             "disclosures": [],
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://n.news.naver.com/article/001/0001",
+            "twinUrls": [],
             "domain": "n.news.naver.com",
             "title": "카페 업계 소식",
             "labelClass": "unreachable",
@@ -12844,10 +13391,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://gureum.example/menu",
+            "twinUrls": [],
             "domain": "gureum.example",
             "title": "구름다방 메뉴",
             "labelClass": "not_checked",
@@ -12858,10 +13409,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
+            "twinUrls": [],
             "domain": "place.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -12872,10 +13427,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://www.hwahae.co.kr/reviews/1",
+            "twinUrls": [],
             "domain": "hwahae.co.kr",
             "title": "카페 후기",
             "labelClass": "not_checked",
@@ -12886,10 +13445,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://unknown.example/page",
+            "twinUrls": [],
             "domain": "unknown.example",
             "title": null,
             "labelClass": "not_checked",
@@ -12900,10 +13463,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
+            "twinUrls": [],
             "domain": "search.example",
             "title": null,
             "labelClass": "not_checked",
@@ -12914,10 +13481,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
+            "twinUrls": [],
             "domain": "cafe.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -12928,7 +13499,10 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [],
@@ -13098,7 +13672,209 @@
             "kind": "no_disclosure_sources",
             "urls": ["https://ranking.example/cafe-top10", "https://blog.naver.com/someone/2230001"]
           }
-        ]
+        ],
+        "agreement": {
+          "brand": {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+          },
+          "surfaces": [
+            "openai/gpt",
+            "serpapi/naver-ai-overview",
+            "anthropic/claude",
+            "google/gemini-new",
+            "serpapi/google-ai-overview",
+            "serpapi/naver-ai-mode"
+          ],
+          "tiedBrands": [
+            {
+              "entityId": "ent-rival",
+              "nameKo": "라이벌커피",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/rival-coffee",
+              "surfaces": [
+                "openai/gpt",
+                "serpapi/naver-ai-overview",
+                "anthropic/claude",
+                "google/gemini-new",
+                "serpapi/google-ai-overview",
+                "serpapi/naver-ai-mode"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "surfaceId": "openai/gpt",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://ranking.example/cafe-top10",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://n.news.naver.com/article/001/0001",
+                  "labelClass": "unreachable"
+                },
+                {
+                  "url": "https://gureum.example/menu",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/someone/2230001",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://ranking.example/cafe-top10",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://place.naver.com/restaurant/111",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "anthropic/claude",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://ranking.example/cafe-top10",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://www.hwahae.co.kr/reviews/1",
+                  "labelClass": "not_checked"
+                },
+                {
+                  "url": "https://unknown.example/page",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "google/gemini-new",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/someone/2230001",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://lead-coffee.example/about",
+                  "labelClass": "brand_side"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/google-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://search.example/portal",
+                  "labelClass": "not_checked"
+                },
+                {
+                  "url": "https://cafe.naver.com/club/1",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-mode",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            }
+          ],
+          "pages": 10,
+          "sharedPages": {
+            "k": 2,
+            "n": 10
+          },
+          "possibleTwinPages": 0,
+          "disclosedPages": {
+            "k": 0,
+            "n": 10
+          }
+        },
+        "steady": {
+          "shown": {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "brand": {
+              "entityId": "ent-lead",
+              "nameKo": "리드커피",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+            },
+            "weeks": [
+              "2026-10-25",
+              "2026-11-01",
+              "2026-11-08",
+              "2026-11-15",
+              "2026-11-22",
+              "2026-11-29",
+              "2026-12-06",
+              "2026-12-13"
+            ],
+            "citations": 24,
+            "addresses": 3,
+            "inTwoWeeks": 3,
+            "inFourWeeks": 3,
+            "longestPage": {
+              "url": "https://blog.naver.com/someone/2230001",
+              "title": "카페 투어",
+              "domain": "blog.naver.com",
+              "weeks": [
+                "2026-10-25",
+                "2026-11-01",
+                "2026-11-08",
+                "2026-11-15",
+                "2026-11-22",
+                "2026-11-29",
+                "2026-12-06",
+                "2026-12-13"
+              ],
+              "labelClass": "no_text_label"
+            },
+            "notes": ["panel_change", "entity_merge"],
+            "modelChangeWeek": null
+          },
+          "qualifying": 3
+        }
       },
       {
         "questionSlug": "q-dessert",
@@ -13177,7 +13953,8 @@
               "https://n.news.naver.com/article/001/0001",
               "https://gureum.example/menu"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -13200,7 +13977,8 @@
               "https://ranking.example/cafe-top10",
               "https://place.naver.com/restaurant/111"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -13223,7 +14001,8 @@
               "https://www.hwahae.co.kr/reviews/1",
               "https://unknown.example/page"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -13245,7 +14024,8 @@
               "https://blog.naver.com/someone/2230001",
               "https://lead-coffee.example/about"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -13264,7 +14044,8 @@
               }
             ],
             "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -13283,12 +14064,14 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
           {
             "url": "https://ranking.example/cafe-top10",
+            "twinUrls": [],
             "domain": "ranking.example",
             "title": "카페 TOP 10",
             "labelClass": "no_text_label",
@@ -13299,10 +14082,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"]
+            "citedBy": ["openai/gpt", "serpapi/naver-ai-overview", "anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://blog.naver.com/someone/2230001",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "카페 투어",
             "labelClass": "no_text_label",
@@ -13313,10 +14100,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
+            "twinUrls": [],
             "domain": "lead-coffee.example",
             "title": "리드커피 소개",
             "labelClass": "brand_side",
@@ -13327,10 +14118,14 @@
             "disclosures": [],
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://n.news.naver.com/article/001/0001",
+            "twinUrls": [],
             "domain": "n.news.naver.com",
             "title": "카페 업계 소식",
             "labelClass": "unreachable",
@@ -13341,10 +14136,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://gureum.example/menu",
+            "twinUrls": [],
             "domain": "gureum.example",
             "title": "구름다방 메뉴",
             "labelClass": "not_checked",
@@ -13355,10 +14154,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["openai/gpt"]
+            "citedBy": ["openai/gpt"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
+            "twinUrls": [],
             "domain": "place.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -13369,10 +14172,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://www.hwahae.co.kr/reviews/1",
+            "twinUrls": [],
             "domain": "hwahae.co.kr",
             "title": "카페 후기",
             "labelClass": "not_checked",
@@ -13383,10 +14190,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://unknown.example/page",
+            "twinUrls": [],
             "domain": "unknown.example",
             "title": null,
             "labelClass": "not_checked",
@@ -13397,10 +14208,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["anthropic/claude"]
+            "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
+            "twinUrls": [],
             "domain": "search.example",
             "title": null,
             "labelClass": "not_checked",
@@ -13411,10 +14226,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
+            "twinUrls": [],
             "domain": "cafe.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -13425,7 +14244,10 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [],
@@ -13654,7 +14476,222 @@
             "kind": "no_disclosure_sources",
             "urls": ["https://ranking.example/cafe-top10", "https://blog.naver.com/someone/2230001"]
           }
-        ]
+        ],
+        "agreement": {
+          "brand": {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+          },
+          "surfaces": [
+            "openai/gpt",
+            "serpapi/naver-ai-overview",
+            "anthropic/claude",
+            "google/gemini-new",
+            "serpapi/google-ai-overview",
+            "serpapi/naver-ai-mode"
+          ],
+          "tiedBrands": [
+            {
+              "entityId": "ent-rival",
+              "nameKo": "라이벌커피",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/rival-coffee",
+              "surfaces": [
+                "openai/gpt",
+                "serpapi/naver-ai-overview",
+                "anthropic/claude",
+                "google/gemini-new",
+                "serpapi/google-ai-overview",
+                "serpapi/naver-ai-mode"
+              ]
+            },
+            {
+              "entityId": "ent-small",
+              "nameKo": "작은가게",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/small-shop",
+              "surfaces": [
+                "openai/gpt",
+                "serpapi/naver-ai-overview",
+                "anthropic/claude",
+                "google/gemini-new",
+                "serpapi/google-ai-overview",
+                "serpapi/naver-ai-mode"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "surfaceId": "openai/gpt",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://ranking.example/cafe-top10",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://n.news.naver.com/article/001/0001",
+                  "labelClass": "unreachable"
+                },
+                {
+                  "url": "https://gureum.example/menu",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/someone/2230001",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://ranking.example/cafe-top10",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://place.naver.com/restaurant/111",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "anthropic/claude",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://ranking.example/cafe-top10",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://www.hwahae.co.kr/reviews/1",
+                  "labelClass": "not_checked"
+                },
+                {
+                  "url": "https://unknown.example/page",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "google/gemini-new",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/someone/2230001",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://lead-coffee.example/about",
+                  "labelClass": "brand_side"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/google-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://search.example/portal",
+                  "labelClass": "not_checked"
+                },
+                {
+                  "url": "https://cafe.naver.com/club/1",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-mode",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            }
+          ],
+          "pages": 10,
+          "sharedPages": {
+            "k": 2,
+            "n": 10
+          },
+          "possibleTwinPages": 0,
+          "disclosedPages": {
+            "k": 0,
+            "n": 10
+          }
+        },
+        "steady": {
+          "shown": {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "brand": {
+              "entityId": "ent-lead",
+              "nameKo": "리드커피",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+            },
+            "weeks": [
+              "2026-10-25",
+              "2026-11-01",
+              "2026-11-08",
+              "2026-11-15",
+              "2026-11-22",
+              "2026-11-29",
+              "2026-12-06",
+              "2026-12-13"
+            ],
+            "citations": 24,
+            "addresses": 3,
+            "inTwoWeeks": 3,
+            "inFourWeeks": 3,
+            "longestPage": {
+              "url": "https://blog.naver.com/someone/2230001",
+              "title": "카페 투어",
+              "domain": "blog.naver.com",
+              "weeks": [
+                "2026-10-25",
+                "2026-11-01",
+                "2026-11-08",
+                "2026-11-15",
+                "2026-11-22",
+                "2026-11-29",
+                "2026-12-06",
+                "2026-12-13"
+              ],
+              "labelClass": "no_text_label"
+            },
+            "notes": ["panel_change", "entity_merge"],
+            "modelChangeWeek": null
+          },
+          "qualifying": 3
+        }
       },
       {
         "questionSlug": "q-study",
@@ -13724,7 +14761,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -13747,7 +14785,8 @@
               "https://ranking.example/cafe-top10",
               "https://place.naver.com/restaurant/111"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -13761,7 +14800,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -13783,7 +14823,8 @@
               "https://blog.naver.com/someone/2230001",
               "https://lead-coffee.example/about"
             ],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -13802,7 +14843,8 @@
               }
             ],
             "citedUrls": ["https://search.example/portal", "https://cafe.naver.com/club/1"],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -13821,12 +14863,14 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [
           {
             "url": "https://blog.naver.com/someone/2230001",
+            "twinUrls": [],
             "domain": "blog.naver.com",
             "title": "카페 투어",
             "labelClass": "no_text_label",
@@ -13837,10 +14881,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"]
+            "citedBy": ["serpapi/naver-ai-overview", "google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://ranking.example/cafe-top10",
+            "twinUrls": [],
             "domain": "ranking.example",
             "title": "카페 TOP 10",
             "labelClass": "no_text_label",
@@ -13851,10 +14899,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://lead-coffee.example/about",
+            "twinUrls": [],
             "domain": "lead-coffee.example",
             "title": "리드커피 소개",
             "labelClass": "brand_side",
@@ -13865,10 +14917,14 @@
             "disclosures": [],
             "brandNames": ["리드커피"],
             "bannerImageCandidate": false,
-            "citedBy": ["google/gemini-new"]
+            "citedBy": ["google/gemini-new"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://place.naver.com/restaurant/111",
+            "twinUrls": [],
             "domain": "place.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -13879,10 +14935,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/naver-ai-overview"]
+            "citedBy": ["serpapi/naver-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://search.example/portal",
+            "twinUrls": [],
             "domain": "search.example",
             "title": null,
             "labelClass": "not_checked",
@@ -13893,10 +14953,14 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           },
           {
             "url": "https://cafe.naver.com/club/1",
+            "twinUrls": [],
             "domain": "cafe.naver.com",
             "title": null,
             "labelClass": "not_checked",
@@ -13907,7 +14971,10 @@
             "disclosures": [],
             "brandNames": [],
             "bannerImageCandidate": false,
-            "citedBy": ["serpapi/google-ai-overview"]
+            "citedBy": ["serpapi/google-ai-overview"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [],
@@ -14053,7 +15120,183 @@
             "kind": "no_disclosure_sources",
             "urls": ["https://blog.naver.com/someone/2230001", "https://ranking.example/cafe-top10"]
           }
-        ]
+        ],
+        "agreement": {
+          "brand": {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+          },
+          "surfaces": [
+            "openai/gpt",
+            "serpapi/naver-ai-overview",
+            "anthropic/claude",
+            "google/gemini-new",
+            "serpapi/google-ai-overview",
+            "serpapi/naver-ai-mode"
+          ],
+          "tiedBrands": [
+            {
+              "entityId": "ent-rival",
+              "nameKo": "라이벌커피",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/rival-coffee",
+              "surfaces": [
+                "openai/gpt",
+                "serpapi/naver-ai-overview",
+                "anthropic/claude",
+                "google/gemini-new",
+                "serpapi/google-ai-overview",
+                "serpapi/naver-ai-mode"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "surfaceId": "openai/gpt",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-brand",
+                "nameKo": "구름다방",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/gureum"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/someone/2230001",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://ranking.example/cafe-top10",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://place.naver.com/restaurant/111",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "anthropic/claude",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-brand",
+                "nameKo": "구름다방",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/gureum"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "google/gemini-new",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://blog.naver.com/someone/2230001",
+                  "labelClass": "no_text_label"
+                },
+                {
+                  "url": "https://lead-coffee.example/about",
+                  "labelClass": "brand_side"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/google-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": [
+                {
+                  "url": "https://search.example/portal",
+                  "labelClass": "not_checked"
+                },
+                {
+                  "url": "https://cafe.naver.com/club/1",
+                  "labelClass": "not_checked"
+                }
+              ]
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-mode",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            }
+          ],
+          "pages": 6,
+          "sharedPages": {
+            "k": 1,
+            "n": 6
+          },
+          "possibleTwinPages": 0,
+          "disclosedPages": {
+            "k": 0,
+            "n": 6
+          }
+        },
+        "steady": {
+          "shown": {
+            "surfaceId": "serpapi/naver-ai-overview",
+            "brand": {
+              "entityId": "ent-lead",
+              "nameKo": "리드커피",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+            },
+            "weeks": [
+              "2026-10-25",
+              "2026-11-01",
+              "2026-11-08",
+              "2026-11-15",
+              "2026-11-22",
+              "2026-11-29",
+              "2026-12-06",
+              "2026-12-13"
+            ],
+            "citations": 24,
+            "addresses": 3,
+            "inTwoWeeks": 3,
+            "inFourWeeks": 3,
+            "longestPage": {
+              "url": "https://blog.naver.com/someone/2230001",
+              "title": "카페 투어",
+              "domain": "blog.naver.com",
+              "weeks": [
+                "2026-10-25",
+                "2026-11-01",
+                "2026-11-08",
+                "2026-11-15",
+                "2026-11-22",
+                "2026-11-29",
+                "2026-12-06",
+                "2026-12-13"
+              ],
+              "labelClass": "no_text_label"
+            },
+            "notes": ["panel_change", "entity_merge"],
+            "modelChangeWeek": null
+          },
+          "qualifying": 2
+        }
       },
       {
         "questionSlug": "q-out",
@@ -14117,7 +15360,8 @@
             "reAskUrl": "https://chatgpt.com/?q=%EB%B9%B5%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
             "sentences": [],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -14125,7 +15369,8 @@
             "reAskUrl": "https://search.naver.com/search.naver?query=%EB%B9%B5%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
             "sentences": [],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -14133,7 +15378,8 @@
             "reAskUrl": "https://claude.ai/new?q=%EB%B9%B5%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
             "sentences": [],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -14141,7 +15387,8 @@
             "reAskUrl": null,
             "sentences": [],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -14149,7 +15396,8 @@
             "reAskUrl": "https://www.google.com/search?q=%EB%B9%B5%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98",
             "sentences": [],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -14157,7 +15405,8 @@
             "reAskUrl": null,
             "sentences": [],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [],
@@ -14244,7 +15493,110 @@
             "label": "구글 AI 개요",
             "url": "https://www.google.com/search?q=%EB%B9%B5%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98"
           }
-        ]
+        ],
+        "agreement": {
+          "brand": {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+          },
+          "surfaces": [
+            "openai/gpt",
+            "serpapi/naver-ai-overview",
+            "anthropic/claude",
+            "google/gemini-new",
+            "serpapi/google-ai-overview",
+            "serpapi/naver-ai-mode"
+          ],
+          "tiedBrands": [
+            {
+              "entityId": "ent-other",
+              "nameKo": "다른제과",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery",
+              "surfaces": [
+                "openai/gpt",
+                "serpapi/naver-ai-overview",
+                "anthropic/claude",
+                "google/gemini-new",
+                "serpapi/google-ai-overview",
+                "serpapi/naver-ai-mode"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "surfaceId": "openai/gpt",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "anthropic/claude",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "google/gemini-new",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/google-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-mode",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            }
+          ],
+          "pages": 0,
+          "sharedPages": {
+            "k": 0,
+            "n": 0
+          },
+          "possibleTwinPages": 0,
+          "disclosedPages": {
+            "k": 0,
+            "n": 0
+          }
+        },
+        "steady": null
       },
       {
         "questionSlug": "q-quiet",
@@ -14314,7 +15666,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -14328,7 +15681,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -14342,7 +15696,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -14356,7 +15711,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -14370,7 +15726,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -14384,7 +15741,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [],
@@ -14471,7 +15829,110 @@
             "label": "구글 AI 개요",
             "url": "https://www.google.com/search?q=%EC%A1%B0%EC%9A%A9%ED%95%9C+%EC%B9%B4%ED%8E%98+%EC%95%8C%EB%A0%A4%EC%A4%98"
           }
-        ]
+        ],
+        "agreement": {
+          "brand": {
+            "entityId": "ent-lead",
+            "nameKo": "리드커피",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+          },
+          "surfaces": [
+            "openai/gpt",
+            "serpapi/naver-ai-overview",
+            "anthropic/claude",
+            "google/gemini-new",
+            "serpapi/google-ai-overview",
+            "serpapi/naver-ai-mode"
+          ],
+          "tiedBrands": [
+            {
+              "entityId": "ent-rival",
+              "nameKo": "라이벌커피",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/rival-coffee",
+              "surfaces": [
+                "openai/gpt",
+                "serpapi/naver-ai-overview",
+                "anthropic/claude",
+                "google/gemini-new",
+                "serpapi/google-ai-overview",
+                "serpapi/naver-ai-mode"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "surfaceId": "openai/gpt",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "anthropic/claude",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "google/gemini-new",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/google-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-mode",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-lead",
+                "nameKo": "리드커피",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/lead-coffee"
+              },
+              "pages": []
+            }
+          ],
+          "pages": 0,
+          "sharedPages": {
+            "k": 0,
+            "n": 0
+          },
+          "possibleTwinPages": 0,
+          "disclosedPages": {
+            "k": 0,
+            "n": 0
+          }
+        },
+        "steady": null
       },
       {
         "questionSlug": "q-gelato",
@@ -14541,7 +16002,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -14555,7 +16017,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -14569,7 +16032,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -14583,7 +16047,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -14597,7 +16062,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -14611,7 +16077,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [],
@@ -14698,7 +16165,110 @@
             "label": "구글 AI 개요",
             "url": "https://www.google.com/search?q=%EC%A0%A4%EB%9D%BC%EB%98%90+%EB%A7%9B%EC%A7%91+%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98"
           }
-        ]
+        ],
+        "agreement": {
+          "brand": {
+            "entityId": "ent-other",
+            "nameKo": "다른제과",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+          },
+          "surfaces": [
+            "openai/gpt",
+            "serpapi/naver-ai-overview",
+            "anthropic/claude",
+            "google/gemini-new",
+            "serpapi/google-ai-overview",
+            "serpapi/naver-ai-mode"
+          ],
+          "tiedBrands": [
+            {
+              "entityId": "ent-brand",
+              "nameKo": "구름다방",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/gureum",
+              "surfaces": [
+                "openai/gpt",
+                "serpapi/naver-ai-overview",
+                "anthropic/claude",
+                "google/gemini-new",
+                "serpapi/google-ai-overview",
+                "serpapi/naver-ai-mode"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "surfaceId": "openai/gpt",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "anthropic/claude",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "google/gemini-new",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/google-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-mode",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            }
+          ],
+          "pages": 0,
+          "sharedPages": {
+            "k": 0,
+            "n": 0
+          },
+          "possibleTwinPages": 0,
+          "disclosedPages": {
+            "k": 0,
+            "n": 0
+          }
+        },
+        "steady": null
       },
       {
         "questionSlug": "q-cake",
@@ -14768,7 +16338,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-overview",
@@ -14782,7 +16353,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "anthropic/claude",
@@ -14796,7 +16368,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "google/gemini-new",
@@ -14810,7 +16383,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/google-ai-overview",
@@ -14824,7 +16398,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           },
           {
             "surfaceId": "serpapi/naver-ai-mode",
@@ -14838,7 +16413,8 @@
               }
             ],
             "citedUrls": [],
-            "strike": null
+            "strike": null,
+            "disclosureWordMentions": null
           }
         ],
         "sources": [],
@@ -14925,7 +16501,110 @@
             "label": "구글 AI 개요",
             "url": "https://www.google.com/search?q=%EC%BC%80%EC%9D%B4%ED%81%AC+%EC%98%88%EC%81%9C+%EC%B9%B4%ED%8E%98%EB%8A%94%3F"
           }
-        ]
+        ],
+        "agreement": {
+          "brand": {
+            "entityId": "ent-other",
+            "nameKo": "다른제과",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+          },
+          "surfaces": [
+            "openai/gpt",
+            "serpapi/naver-ai-overview",
+            "anthropic/claude",
+            "google/gemini-new",
+            "serpapi/google-ai-overview",
+            "serpapi/naver-ai-mode"
+          ],
+          "tiedBrands": [
+            {
+              "entityId": "ent-brand",
+              "nameKo": "구름다방",
+              "genrankUrl": "https://www.genrank.com/ko-kr/e/gureum",
+              "surfaces": [
+                "openai/gpt",
+                "serpapi/naver-ai-overview",
+                "anthropic/claude",
+                "google/gemini-new",
+                "serpapi/google-ai-overview",
+                "serpapi/naver-ai-mode"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "surfaceId": "openai/gpt",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "anthropic/claude",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "google/gemini-new",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/google-ai-overview",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            },
+            {
+              "surfaceId": "serpapi/naver-ai-mode",
+              "namesBrand": true,
+              "firstBrand": {
+                "entityId": "ent-other",
+                "nameKo": "다른제과",
+                "genrankUrl": "https://www.genrank.com/ko-kr/e/other-bakery"
+              },
+              "pages": []
+            }
+          ],
+          "pages": 0,
+          "sharedPages": {
+            "k": 0,
+            "n": 0
+          },
+          "possibleTwinPages": 0,
+          "disclosedPages": {
+            "k": 0,
+            "n": 0
+          }
+        },
+        "steady": null
       }
     ],
     "changedQuestions": [
@@ -14943,5 +16622,212 @@
         }
       }
     ]
+  },
+  "genrankCited": {
+    "week": "2026-12-13",
+    "focusSurfaceId": "serpapi/naver-ai-overview",
+    "series": [
+      {
+        "week": "2026-10-25",
+        "focus": {
+          "k": 0,
+          "n": 4
+        },
+        "focusResultPages": 0,
+        "focusFirst": 0,
+        "allSurfaces": {
+          "k": 0,
+          "n": 11
+        },
+        "allSurfacesQuestions": 0
+      },
+      {
+        "week": "2026-11-01",
+        "focus": {
+          "k": 0,
+          "n": 4
+        },
+        "focusResultPages": 0,
+        "focusFirst": 0,
+        "allSurfaces": {
+          "k": 0,
+          "n": 14
+        },
+        "allSurfacesQuestions": 0
+      },
+      {
+        "week": "2026-11-08",
+        "focus": {
+          "k": 0,
+          "n": 4
+        },
+        "focusResultPages": 0,
+        "focusFirst": 0,
+        "allSurfaces": {
+          "k": 0,
+          "n": 14
+        },
+        "allSurfacesQuestions": 0
+      },
+      {
+        "week": "2026-11-15",
+        "focus": {
+          "k": 0,
+          "n": 4
+        },
+        "focusResultPages": 0,
+        "focusFirst": 0,
+        "allSurfaces": {
+          "k": 0,
+          "n": 18
+        },
+        "allSurfacesQuestions": 0
+      },
+      {
+        "week": "2026-11-22",
+        "focus": {
+          "k": 0,
+          "n": 4
+        },
+        "focusResultPages": 0,
+        "focusFirst": 0,
+        "allSurfaces": {
+          "k": 0,
+          "n": 18
+        },
+        "allSurfacesQuestions": 0
+      },
+      {
+        "week": "2026-11-29",
+        "focus": {
+          "k": 0,
+          "n": 4
+        },
+        "focusResultPages": 0,
+        "focusFirst": 0,
+        "allSurfaces": {
+          "k": 0,
+          "n": 18
+        },
+        "allSurfacesQuestions": 0
+      },
+      {
+        "week": "2026-12-06",
+        "focus": {
+          "k": 0,
+          "n": 4
+        },
+        "focusResultPages": 0,
+        "focusFirst": 0,
+        "allSurfaces": {
+          "k": 0,
+          "n": 20
+        },
+        "allSurfacesQuestions": 0
+      },
+      {
+        "week": "2026-12-13",
+        "focus": {
+          "k": 0,
+          "n": 5
+        },
+        "focusResultPages": 0,
+        "focusFirst": 0,
+        "allSurfaces": {
+          "k": 0,
+          "n": 24
+        },
+        "allSurfacesQuestions": 0
+      }
+    ],
+    "bySurface": [
+      {
+        "surfaceId": "openai/gpt",
+        "count": {
+          "k": 0,
+          "n": 5
+        }
+      },
+      {
+        "surfaceId": "serpapi/naver-ai-overview",
+        "count": {
+          "k": 0,
+          "n": 5
+        }
+      },
+      {
+        "surfaceId": "anthropic/claude",
+        "count": {
+          "k": 0,
+          "n": 4
+        }
+      },
+      {
+        "surfaceId": "google/gemini-new",
+        "count": {
+          "k": 0,
+          "n": 5
+        }
+      },
+      {
+        "surfaceId": "serpapi/google-ai-overview",
+        "count": {
+          "k": 0,
+          "n": 4
+        }
+      },
+      {
+        "surfaceId": "serpapi/naver-ai-mode",
+        "count": {
+          "k": 0,
+          "n": 1
+        }
+      }
+    ],
+    "focusKinds": [
+      {
+        "kind": "q_same",
+        "citations": 0
+      },
+      {
+        "kind": "q_other",
+        "citations": 0
+      },
+      {
+        "kind": "c",
+        "citations": 0
+      },
+      {
+        "kind": "e",
+        "citations": 0
+      },
+      {
+        "kind": "newsroom",
+        "citations": 0
+      },
+      {
+        "kind": "other",
+        "citations": 0
+      }
+    ],
+    "questions": [],
+    "categories": [
+      {
+        "categoryKey": "test-cafes",
+        "questions": 6,
+        "focusQuestions": 0
+      },
+      {
+        "categoryKey": "test-desserts",
+        "questions": 2,
+        "focusQuestions": 0
+      },
+      {
+        "categoryKey": "products-home-mattresses",
+        "questions": 3,
+        "focusQuestions": 0
+      }
+    ],
+    "quotes": []
   }
 }

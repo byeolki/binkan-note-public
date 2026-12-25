@@ -71,6 +71,50 @@ test.describe('GenRank.com links @data-smoke', () => {
     }
   });
 
+  test('the landing headline block links GenRank.com from its source line and names the category page', () => {
+    const landing = pages.find(({ name }) => name === 'index.html');
+    expect(landing).toBeDefined();
+    const block = /<aside\b[^>]*data-block="headline"[\s\S]*?<\/aside>/.exec(landing?.html ?? '');
+    const sourceLine = /<p class="source-line"[\s\S]*?<\/p>/.exec(block?.[0] ?? '')?.[0] ?? '';
+    const href = /\bhref="([^"]+)"/.exec(sourceLine)?.[1];
+    expect(href).toMatch(SPECIFIC_PAGE);
+    expect(href).toMatch(/\/ko-kr\/c\//);
+    // The block counts every category, so the link names the one category page it opens.
+    expect(sourceLine).toMatch(/\([^()<>]+ 카테고리 페이지, 새 탭\)/);
+  });
+
+  test('the landing finding links its GenRank category and carries the edition and our mark', () => {
+    const landing = pages.find(({ name }) => name === 'index.html');
+    const block = /<section\b[^>]*data-block="finding"[\s\S]*?<\/section>/.exec(
+      landing?.html ?? '',
+    );
+    test.skip(block === null, 'this build has no purchase category to name');
+    const html = block?.[0] ?? '';
+    const links = genrankLinks(html);
+    expect(links.length).toBe(1);
+    expect(links[0]?.href).toMatch(SPECIFIC_PAGE);
+    expect(links[0]?.href).toMatch(/\/ko-kr\/c\//);
+    expect(html).toMatch(/data-edition[^>]*>\s*\d{4}년 \d{1,2}월 \d{1,2}일 에디션\s*</);
+    expect(html).toContain('자체 계산');
+  });
+
+  test('every steady block links its GenRank question and carries the source, edition and our mark', () => {
+    for (const { name, html } of pages.filter((page) => QUESTION_PAGE.test(page.name))) {
+      const block = /<section\b[^>]*data-block="steady"[\s\S]*?<\/section>/.exec(html)?.[0];
+      if (block === undefined) continue;
+      const sourceLine = /<p class="source-line"[\s\S]*?<\/p>/.exec(block)?.[0] ?? '';
+      const links = genrankLinks(sourceLine);
+      expect(links.length, name).toBe(1);
+      expect(links[0]?.href, name).toMatch(SPECIFIC_PAGE);
+      expect(links[0]?.href, name).toMatch(/\/ko-kr\/q\//);
+      expect(sourceLine, name).toMatch(/출처:\s*<a\b[\s\S]*?GenRank\.com/);
+      expect(sourceLine, name).toMatch(
+        /data-edition[^>]*>\s*\d{4}년 \d{1,2}월 \d{1,2}일 에디션\s*</,
+      );
+      expect(sourceLine, name).toMatch(/자체(?:\s|&nbsp;|\u00a0)계산/u);
+    }
+  });
+
   test('every answer block of a question page links that answer on GenRank.com', () => {
     for (const { name, html } of pages.filter((page) => QUESTION_PAGE.test(page.name))) {
       const answers = [...html.matchAll(/<article\b[^>]*data-answer=[\s\S]*?<\/article>/g)];

@@ -3,7 +3,12 @@
  * routes, and the orderings the pages share. Everything here is pure over the derived site except
  * `getAudit`, which reads the build's site once.
  */
-import { NOT_CHECKED_REASONS, SiteAuditSchema } from '@contracts/audit-schemas.ts';
+import {
+  NOT_CHECKED_REASONS,
+  SiteAuditSchema,
+  pageKeyOf,
+  sourcesByCitedUrl,
+} from '@contracts/audit-schemas.ts';
 import { SITE_AUDIT_FIXTURE } from '@contracts/fixtures/audit.ts';
 import type {
   AnswerView,
@@ -11,7 +16,6 @@ import type {
   AuditSource,
   CategoryAudit,
   NotCheckedReason,
-  CopiedPair,
   DerivedSite,
   QuestionLabel,
   SiteAudit,
@@ -69,11 +73,6 @@ export function strikesAnswerText(label: Pick<QuestionLabel, 'toggleEffect'>): b
   return label.toggleEffect.sentences + label.toggleEffect.answers > 0;
 }
 
-export function hasToggleEffect(label: Pick<QuestionLabel, 'toggleEffect'>): boolean {
-  const { sentences, answers, pages } = label.toggleEffect;
-  return sentences + answers + pages > 0;
-}
-
 /** Categories in the headline's order (purchase categories first), then any the headline omits. */
 export function orderedCategories(audit: SiteAudit): CategoryAudit[] {
   const order = audit.headline.byCategory.map((entry) => entry.categoryKey);
@@ -101,15 +100,10 @@ export function questionsOf(audit: SiteAudit, categoryKey: string): QuestionLabe
   ];
 }
 
-/** The question the landing walks through: the first, in index order, the toggle acts on. */
-export function workedExample(audit: SiteAudit): QuestionLabel | undefined {
-  return orderedCategories(audit)
-    .flatMap((category) => questionsOf(audit, category.categoryKey))
-    .find(strikesAnswerText);
-}
-
 function classOf(label: QuestionLabel): Map<string, AuditLabelClass> {
-  return new Map(label.sources.map((source) => [source.url, source.labelClass]));
+  return new Map(
+    [...sourcesByCitedUrl(label.sources)].map(([url, source]) => [url, source.labelClass]),
+  );
 }
 
 /** Pages an answer cited, and how many of them carry a visible disclosure. */
@@ -171,26 +165,6 @@ export function sourceGroups(label: QuestionLabel): SourceGroups {
 /** Anchor id of one copied pair on its question page. */
 export function pairAnchor(pairId: string): string {
   return `pair-${pairId}`;
-}
-
-/** Anchor id of one cited page on its question page. */
-export function sourceAnchor(label: QuestionLabel, url: string): string {
-  return `source-${String(label.sources.findIndex((source) => source.url === url))}`;
-}
-
-/** The most similar copied pair in the edition, for the landing; the first one on a tie. */
-export function closestPair(
-  audit: SiteAudit,
-): { label: QuestionLabel; pair: CopiedPair } | undefined {
-  let best: { label: QuestionLabel; pair: CopiedPair } | undefined;
-  for (const category of orderedCategories(audit)) {
-    for (const label of questionsOf(audit, category.categoryKey)) {
-      for (const pair of label.pairs) {
-        if (best === undefined || pair.jaccard > best.pair.jaccard) best = { label, pair };
-      }
-    }
-  }
-  return best;
 }
 
 export interface ReAskLink {
@@ -297,7 +271,7 @@ export interface PageReads {
 export function pageReads(audit: Pick<SiteAudit, 'questions'>): PageReads {
   const byUrl = new Map<string, Pick<AuditSource, 'labelClass' | 'notCheckedReason'>>();
   for (const label of audit.questions) {
-    for (const source of label.sources) byUrl.set(source.url, source);
+    for (const source of label.sources) byUrl.set(pageKeyOf(source), source);
   }
   const pages = [...byUrl.values()];
   const unreachable = pages.filter((page) => page.labelClass === 'unreachable').length;

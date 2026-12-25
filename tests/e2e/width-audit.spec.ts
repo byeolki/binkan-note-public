@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { expect, test, type Browser } from '@playwright/test';
 
@@ -65,7 +65,7 @@ function firstRoute(root: string, preferred?: string): string | null {
 }
 
 function auditedRoutes(): string[] {
-  const fixed = ['/', '/changes/', '/about/'].filter((route) =>
+  const fixed = ['/', '/changes/', '/copied/', '/about/'].filter((route) =>
     existsSync(join(DIST, route, 'index.html')),
   );
   const dynamic = [firstRoute('q', PREFERRED_QUESTION), firstRoute('c')].filter(
@@ -311,5 +311,63 @@ test.describe('per-width measurement', () => {
       );
       expect(small, `targets under 44 px at ${String(row.width)}`).toEqual([]);
     }
+  });
+});
+
+/** The first built question page with a steady block, or null when no question has one. */
+function steadyRoute(): string | null {
+  const root = join(DIST, 'q');
+  if (!existsSync(root)) return null;
+  const slug = readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+    .find((name) => {
+      const file = join(root, name, 'index.html');
+      return existsSync(file) && readFileSync(file, 'utf8').includes('data-block="steady"');
+    });
+  return slug === undefined ? null : `/q/${slug}/`;
+}
+
+test.describe('steady block widths', () => {
+  test('the block never sticks out sideways at 320, 360, 390 or 1440, folds closed or open', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewports');
+    const route = steadyRoute();
+    test.skip(route === null, 'no question of this build has a steady block');
+    const context = await browser.newContext({ viewport: { width: 320, height: HEIGHT } });
+    const page = await context.newPage();
+    await page.goto(route ?? '/');
+    const sticking: string[] = [];
+    for (const isOpen of [false, true]) {
+      if (isOpen) {
+        await page.evaluate(() => {
+          for (const fold of document.querySelectorAll('details')) fold.open = true;
+        });
+      }
+      for (const width of [320, 360, 390, 1440]) {
+        await page.setViewportSize({ width, height: HEIGHT });
+        const measure = await page.locator('[data-block="steady"]').evaluate((block) => {
+          const viewport = document.documentElement.clientWidth;
+          const out = [block, ...block.querySelectorAll('*')].filter(
+            (element) =>
+              element.closest('.sr') === null &&
+              element.getBoundingClientRect().right > viewport + 0.5,
+          ).length;
+          return {
+            out,
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          };
+        });
+        if (measure.out > 0 || measure.overflow > 0) {
+          sticking.push(
+            `${String(width)}${isOpen ? ' open' : ''}: ${String(measure.out)} elements, +${String(measure.overflow)}px`,
+          );
+        }
+      }
+    }
+    expect(sticking).toEqual([]);
+    await context.close();
   });
 });

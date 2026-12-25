@@ -6,15 +6,19 @@
  * then the numbered steps: the brands on screen first, then the contract's fixed order.
  * Every step ends in a control that acts on this page or a link that opens a page. All brand rows
  * are in the first HTML; the picker only filters them. A brand carries the flagged sentence only
- * here, on its question page, beside its counts.
+ * here, on its question page, beside its counts. Each brand page carries two buttons for what the
+ * visitor saw there, counted per brand and for the question in lines the script fills; their first
+ * text is the empty state, so nothing moves when the script runs.
  */
 import type { QuestionLabel, Surface } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
 import GenrankDeepLink from './GenrankDeepLink.astro';
 import { pairAnchor, surfaceLabel } from './audit-data.ts';
+import { citedTitle } from './cited-title.ts';
 import { isWebUrl, readableUrl } from './copy.ts';
 import { bannerLinkText, disclosureView } from './disclosure-view.ts';
-import { COPIED, TOGGLE_LABEL, similarityLine } from './label-copy.ts';
+import { COPIED, TOGGLE_LABEL, noDisclosedPageLine, similarityLine } from './label-copy.ts';
+import { SEEN_INVITATION, SEEN_STEP_SENTENCE, brandSeenLine } from './page-seen.ts';
 import PageLink from './BrandPageLink.astro';
 import {
   BRAND_STEP_WHAT,
@@ -25,6 +29,8 @@ import {
   brandFilterUrls,
   defaultBrands,
   defaultBrandsNote,
+  hasSeenButton,
+  hasSeenButtons,
   rivalStepLines,
   toDoFromLine,
   toDoList,
@@ -41,6 +47,8 @@ const { label, brands, surfaces } = Astro.props;
 const steps = toDoList(label);
 const { shown, rest } = defaultBrands(brands);
 const brandsNote = defaultBrandsNote({ shown, rest });
+// The list line and the step sentence point at the buttons, so neither shows on a page without one.
+const isSeenShown = hasSeenButtons(brands);
 const defaultKeys = new Set(shown.map((brand) => brand.key));
 const firstQuote = (url: string): string | undefined => {
   const source = label.sources.find((item) => item.url === url);
@@ -52,6 +60,16 @@ const namedBy = (brand: BrandLine): string =>
   brand.namedBy.map((id) => surfaceLabel(surfaces, id)).join(', ');
 const chipNote = (brand: BrandLine): string | null =>
   brand.namedBy.length >= 2 ? `AI ${String(brand.namedBy.length)}곳이 말함` : null;
+const seenButtonUrls = (pages: readonly { url: string }[]): string[] =>
+  pages.map((page) => page.url).filter(hasSeenButton);
+const firstSeenLine = (brand: BrandLine): string =>
+  brandSeenLine(
+    {
+      open: seenButtonUrls(brand.noLabelPages.shown),
+      folded: seenButtonUrls(brand.noLabelPages.folded),
+    },
+    new Map(),
+  ).text;
 ---
 
 <section class="todo" id="todo" aria-labelledby="todo-hed" data-block="todo">
@@ -59,6 +77,11 @@ const chipNote = (brand: BrandLine): string | null =>
     결제 전에 할 일
   </h2>
   <p class="todo__from">{toDoFromLine(label)}</p>
+  {isSeenShown && (
+    <p class="todo__seen" role="status" data-seen-said data-script-only>
+      {SEEN_INVITATION}
+    </p>
+  )}
 
   {brands.length > 0 && (
     <div class="brands" data-brands data-slug={label.questionSlug}>
@@ -153,6 +176,11 @@ const chipNote = (brand: BrandLine): string | null =>
                       </ul>
                     </details>
                   )}
+                  {seenButtonUrls(brand.noLabelPages.shown).length > 0 && (
+                    <p class="brand__seen" data-brand-seen data-script-only>
+                      {firstSeenLine(brand)}
+                    </p>
+                  )}
                 </div>
               )}
             </article>
@@ -178,6 +206,7 @@ const chipNote = (brand: BrandLine): string | null =>
           <>
             <p class="step__what" data-brand-step-what>
               {BRAND_STEP_WHAT}
+              {isSeenShown && <span data-script-only> {SEEN_STEP_SENTENCE}</span>}
             </p>
             <ul class="step__brands" data-brand-step-list>
               {brands.map((brand) => {
@@ -270,7 +299,7 @@ const chipNote = (brand: BrandLine): string | null =>
               <li>
                 {isWebUrl(step.pair.url) ? (
                   <a href={step.pair.url} target="_blank" rel="nofollow noopener noreferrer">
-                    {step.source?.title ?? readableUrl(step.pair.url)}
+                    {citedTitle(step.source?.title) ?? readableUrl(step.pair.url)}
                     <span class="sr"> (새 탭)</span>
                   </a>
                 ) : (
@@ -295,19 +324,18 @@ const chipNote = (brand: BrandLine): string | null =>
         {step.kind === 'most_cited_pages' && (
           <>
             <p class="step__what">
-              인용 페이지에서 글자로 된 협찬·제휴 표시를 찾지 못했어요. 가장 많이 인용된 곳을 먼저
-              열어 보세요.
+              {noDisclosedPageLine(label.sources)} 가장 많이 인용된 곳을 먼저 열어 보세요.
             </p>
             <ul class="step__links">
               {step.sources.map((source) => (
                 <li>
                   {isWebUrl(source.url) ? (
                     <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">
-                      {source.title ?? readableUrl(source.url)}
+                      {citedTitle(source.title) ?? readableUrl(source.url)}
                       <span class="sr"> (새 탭)</span>
                     </a>
                   ) : (
-                    (source.title ?? readableUrl(source.url))
+                    (citedTitle(source.title) ?? readableUrl(source.url))
                   )}
                   <span class="step__meta">
                     {source.domain} · AI {source.citedBy.length}곳이 인용

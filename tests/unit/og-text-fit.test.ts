@@ -3,13 +3,20 @@ import { getAudit } from '../../src/components/audit-data.ts';
 import { getSite } from '../../src/components/site-data.ts';
 import type { FactsLine } from '../../src/components/label-view.ts';
 import {
+  COPIED_CARD_MAX_ROWS,
   allPageMeta,
   questionLabelMeta,
   squareCards,
   type OgCard,
 } from '../../src/og/page-meta.ts';
-import { cardTextArea, cardTextBoxes, renderOgPng, type CardShape } from '../../src/og/render.ts';
-import { textProblems, type TextBox } from '../../src/og/text-overlap.ts';
+import {
+  cardTextArea,
+  cardTextBoxes,
+  cardTextColumnRight,
+  renderOgPng,
+  type CardShape,
+} from '../../src/og/render.ts';
+import { columnProblems, textProblems, type TextBox } from '../../src/og/text-overlap.ts';
 
 /*
  * Every card the build writes, laid out from the build's own site: the fixture by default, the
@@ -44,6 +51,17 @@ describe('textProblems', () => {
     expect(textProblems([box('a', 0, 0), box('b', 50, 10)], AREA)).toEqual([
       { kind: 'overlap', text: 'a', other: 'b' },
     ]);
+  });
+});
+
+describe('columnProblems', () => {
+  it('flags a word that starts in the text column and runs past its right edge', () => {
+    const boxes = [box('fits', 0, 0, 100), box('runs-past', 150, 0, 100), box('label', 230, 0, 50)];
+    expect(columnProblems(boxes, 200)).toEqual([{ kind: 'off_column', text: 'runs-past' }]);
+  });
+
+  it('passes a word that ends on the edge within a subpixel', () => {
+    expect(columnProblems([box('edge', 100, 0, 100.3)], 200)).toEqual([]);
   });
 });
 
@@ -91,6 +109,93 @@ describe('a card whose label is taller than the card', () => {
   });
 });
 
+/** A question card from the build with only its title changed. */
+function titledCard(title: string): OgCard {
+  const label = audit?.questions[0];
+  if (label === undefined) throw new Error('the build has no question label');
+  return { ...questionLabelMeta(label, undefined).card, title };
+}
+
+/** Column problems of the card's body; the header's source line spans the whole card. */
+function bodyColumnProblems(card: OgCard, shape: CardShape, boxes: readonly TextBox[]) {
+  return columnProblems(
+    boxes.filter((box) => !box.text.startsWith('출처:')),
+    cardTextColumnRight(card, shape),
+  );
+}
+
+/** One line of the square card's title at its own size, the largest it is drawn at. */
+const SQUARE_TITLE_LINE_PX = 33.18 * 1.2;
+
+describe('a title word wider than the square text column', () => {
+  const LONG_WORD = '가나다라마바사아자차카타파';
+  const JOINED_BRANDS = '로보락·드리미·에코백스·삼성';
+
+  it.each([
+    [LONG_WORD, `${LONG_WORD} 추천해 줘`],
+    [JOINED_BRANDS, `${JOINED_BRANDS} 로봇청소기 비교해 줘`],
+  ])('breaks "%s" inside the square column instead of stopping the build', async (word, title) => {
+    const card = titledCard(title);
+    const boxes = await cardTextBoxes(card, 'square');
+    const wordBox = boxes.find((box) => box.text === word);
+    // Every setting that keeps words whole leaves the word past the column, so only the last,
+    // word-breaking one passes; the word then spans more than one title line.
+    expect(wordBox?.height).toBeGreaterThan(SQUARE_TITLE_LINE_PX);
+    expect(bodyColumnProblems(card, 'square', boxes)).toEqual([]);
+    expect(textProblems(boxes, cardTextArea('square'))).toEqual([]);
+    await expect(renderOgPng(card, 'square')).resolves.toBeInstanceOf(Buffer);
+  });
+
+  it('keeps the joined brand names whole on the wide card', async () => {
+    const card = titledCard(`${JOINED_BRANDS} 로봇청소기 비교해 줘`);
+    const boxes = await cardTextBoxes(card, 'wide');
+    const wordBox = boxes.find((box) => box.text === JOINED_BRANDS);
+    expect(wordBox?.height).toBeLessThan(SQUARE_TITLE_LINE_PX);
+    expect(bodyColumnProblems(card, 'wide', boxes)).toEqual([]);
+  });
+});
+
+describe('the kicker of a question in a long-named category', () => {
+  it('keeps the date and its 주 on one line of the square card', async () => {
+    const label = audit?.questions[0];
+    if (label === undefined) throw new Error('the build has no question label');
+    const card = questionLabelMeta(label, { nameKo: '음식 배달 및 밀키트' }).card;
+    const boxes = await cardTextBoxes(card, 'square');
+    const date = boxes.find((box) => /^\d{4}년\u00a0\d+월\u00a0\d+일\u00a0주$/u.test(box.text));
+    const separatorRun = boxes.find((box) => box.text === '질문 ·');
+    expect(boxes.some((box) => box.text === '주' || box.text === '·')).toBe(false);
+    // Too long for one line here, so the date wraps whole under the category.
+    expect(date?.top).toBeGreaterThan(separatorRun?.top ?? Infinity);
+    expect(date?.height).toBe(separatorRun?.height);
+  });
+});
+
+describe('the /copied/ square card at its row cap', () => {
+  it('fits a full pairs label of long questions under long leads', async () => {
+    const copied = squareCards(site, audit).at(-1)?.card;
+    if (copied === undefined) throw new Error('the build has no /copied/ square card');
+    const question = '아이랑 같이 쓰기 좋은 저자극 대용량 세탁세제는 어떤 브랜드가 좋아요?';
+    const card: OgCard = {
+      ...copied,
+      leads: [
+        '질문 12개에서 최소 125쌍을 찾았어요.',
+        `가장 비슷한 쌍은 「${question.slice(0, 30)}」 질문에서 나왔어요(유사도 0.99, 1이면 같은 문장).`,
+      ],
+      pairTable: {
+        totalNote: '거의 같은 문장',
+        total: '최소 125쌍',
+        rows: Array.from({ length: COPIED_CARD_MAX_ROWS }, () => ({
+          question,
+          value: '최소 88쌍 · 0.99',
+        })),
+        note: '유사도는 자체 계산이에요. 1이면 두 문장이 글자까지 같아요.',
+      },
+    };
+    const boxes = await cardTextBoxes(card, 'square');
+    expect(textProblems(boxes, cardTextArea('square'))).toEqual([]);
+  });
+});
+
 describe('a card whose text fits at no setting', () => {
   it.each(['wide', 'square'] as const)(
     'stops the build instead of drawing a clipped %s card',
@@ -112,7 +217,7 @@ describe('every share card of the build', () => {
       card: meta.card,
       shape: 'wide' as const,
     })),
-    ...squareCards(audit).map((entry) => ({
+    ...squareCards(site, audit).map((entry) => ({
       name: entry.imagePath,
       card: entry.card,
       shape: 'square' as const,
@@ -125,6 +230,8 @@ describe('every share card of the build', () => {
     expect(names).toContain('/og/about.png');
     expect(names).toContain('/og/status.png');
     expect(names).toContain('/og/changes.png');
+    expect(names).toContain('/og/copied.png');
+    expect(names).toContain('/og/copied.square.png');
     expect(names.some((name) => name.startsWith('/og/c/'))).toBe(true);
     expect(
       names.some((name) => /^\/og\/q\/[^/]+\.png$/u.test(name) && !name.includes('.square')),

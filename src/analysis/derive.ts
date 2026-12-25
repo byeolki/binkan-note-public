@@ -25,6 +25,7 @@ import type {
   Worklist,
 } from '@contracts/types.ts';
 import { buildActions } from './actions.ts';
+import { buildGenrankCited } from './genrank-cited-series.ts';
 import { pickAnswerCard } from './answer-card.ts';
 import { jwtLikePaths } from './cited-url.ts';
 import { WINDOW_WEEKS } from './constants.ts';
@@ -607,12 +608,14 @@ export function assembleSite(inputs: DeriveInputs, options: DeriveOptions = {}):
   const panelPages = worklists.flatMap((worklist) =>
     worklist.gaps.flatMap((gap) => gap.sources.groups.flatMap((group) => group.pages)),
   );
+  const genrankCited = buildGenrankCited(view, inputs.curated.categories);
   const assembled: UngatedSite = {
     manifest: siteManifest(inputs.raw, options),
     pageCheck: sitePageCheck(panelPages, inputs.curated.pageCheck.reachThreshold),
     surfaces: currentSurfaces(view),
     brands: brandIndex(categories, inputs.brandHosts),
     worklists,
+    ...(genrankCited === null ? {} : { genrankCited }),
   };
   const audits = options.pageAudits;
   if (audits === undefined || audits.current.all().length === 0) return assembled;
@@ -652,6 +655,7 @@ export function deriveSite(inputs: DeriveInputs, options: DeriveOptions = {}): D
     featured,
     worklists: site.worklists,
     ...(site.audit === undefined ? {} : { audit: site.audit }),
+    ...(site.genrankCited === undefined ? {} : { genrankCited: site.genrankCited }),
   };
   const leaks = jwtLikePaths(derived);
   if (leaks.length > 0) throw new TokenInSiteError(leaks);

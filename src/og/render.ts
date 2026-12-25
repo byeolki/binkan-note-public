@@ -17,8 +17,15 @@ import {
   OG_WIDTH,
   type OgCard,
   type OgFacts,
+  type OgPairTable,
 } from './page-meta.ts';
-import { textProblems, type TextArea, type TextBox, type TextProblem } from './text-overlap.ts';
+import {
+  columnProblems,
+  textProblems,
+  type TextArea,
+  type TextBox,
+  type TextProblem,
+} from './text-overlap.ts';
 
 export type CardShape = 'wide' | 'square';
 
@@ -41,6 +48,8 @@ const FOOTNOTE_MIN_PX = 13.33;
 /** Cards without a label give the title the room the label would take. */
 const TITLE_SIZE_ALONE = 47.78;
 const CARD_PAD = { top: 19.2, side: 41.47, bottom: 27.65 } as const;
+/** Space between the text column and the label. */
+const BODY_GAP = 40;
 
 interface Layout {
   width: number;
@@ -53,6 +62,11 @@ interface Layout {
   leadSize: number;
   rowSize: number;
   rowPad: number;
+  /**
+   * Lets a word wider than the text column break inside itself. The title is the question as
+   * GenRank wrote it, so a run of joined brand names or a long compound noun can be one word.
+   */
+  breakWords?: boolean;
 }
 
 const LAYOUTS: Readonly<Record<CardShape, Layout>> = {
@@ -141,14 +155,49 @@ const WORD_GAP_EM = 0.28;
  * between a number and its counter ("매트리스는 / ?", "적어도 2 / 개가"), so each word is its own
  * unbreakable box and the line wraps between boxes.
  */
-function words(style: Record<string, string | number>, text: string, fontSize: number): Node {
+function words(
+  style: Record<string, string | number>,
+  text: string,
+  fontSize: number,
+  breakWords = false,
+): Node {
+  return unbrokenRuns(style, text.split(/\s+/u), fontSize, breakWords);
+}
+
+/** Each run is one box the line wraps around, unless `breakWords` lets it break inside. */
+function unbrokenRuns(
+  style: Record<string, string | number>,
+  runs: readonly string[],
+  fontSize: number,
+  breakWords = false,
+): Node {
+  const runStyle = breakWords ? { wordBreak: 'break-all', minWidth: 0 } : { whiteSpace: 'nowrap' };
   return box(
     { flexWrap: 'wrap', columnGap: fontSize * WORD_GAP_EM, ...style, fontSize },
-    text
-      .split(/\s+/u)
-      .filter((word) => word !== '')
-      .map((word) => box({ whiteSpace: 'nowrap' }, word)),
+    runs.filter((run) => run !== '').map((run) => box(runStyle, run)),
   );
+}
+
+const KICKER_SIZE = 19.2;
+const KICKER_SEPARATOR = '·';
+
+/*
+ * The kicker breaks only at ordinary spaces, so a no-break space keeps a date in one run. In one
+ * text node satori breaks between a number and its counter even with keep-all ("20 / 일 주"), and
+ * a no-break space there does not stop it.
+ */
+function kicker(text: string, breakWords: boolean | undefined): Node {
+  // The separator stays with the part before it, so no line starts with "·".
+  const runs = text
+    .split(' ')
+    .reduce<string[]>(
+      (joined, run) =>
+        run === KICKER_SEPARATOR && joined.length > 0
+          ? [...joined.slice(0, -1), `${joined.at(-1) ?? ''} ${run}`]
+          : [...joined, run],
+      [],
+    );
+  return unbrokenRuns({ fontWeight: 400, color: META }, runs, KICKER_SIZE, breakWords);
 }
 
 /** The ingredient label at `width`, with the site label's proportions (shares of the width). */
@@ -245,45 +294,135 @@ function factsTree(facts: OgFacts, layout: Layout): Node {
   );
 }
 
+/**
+ * The /copied/ pairs label under the findings, across the card: the ingredient label's black band
+ * and frame, sized as the square label is, one row per question.
+ */
+function pairTableTree(table: OgPairTable, layout: Layout): Node {
+  const unit = LAYOUTS.square.labelWidth / 100;
+  const pad = 2.6 * unit;
+  const rule = Math.max(0.5 * unit, 2);
+  const rows = table.rows.map((row) =>
+    box(
+      {
+        justifyContent: 'space-between',
+        alignItems: 'flex-end',
+        gap: 16,
+        padding: `${String(layout.rowPad)}px ${String(pad)}px`,
+        borderTop: `${String(rule)}px solid ${BODY}`,
+        fontSize: layout.rowSize,
+        lineHeight: 1.2,
+        color: INK,
+      },
+      [
+        box({ flex: 1, fontWeight: 700 }, row.question),
+        box({ flex: 'none', fontWeight: 400, color: BODY }, row.value),
+      ],
+    ),
+  );
+  return box(
+    {
+      flexDirection: 'column',
+      flex: 'none',
+      boxSizing: 'border-box',
+      border: `${String(2.2 * unit)}px solid #000`,
+      backgroundColor: '#fff',
+      fontFamily: SANS,
+    },
+    [
+      box(
+        {
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          minHeight: 18 * unit,
+          padding: `${String(1.6 * unit)}px ${String(pad)}px`,
+          backgroundColor: '#000',
+          color: '#fff',
+        },
+        [
+          box({ fontSize: 9.6 * unit, fontWeight: 700, letterSpacing: '-0.02em' }, SITE_NAME),
+          box({ flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1.2 }, [
+            box({ fontSize: 3.4 * unit, fontWeight: 400 }, table.totalNote),
+            box({ fontSize: 4.6 * unit, fontWeight: 700 }, table.total),
+          ]),
+        ],
+      ),
+      box(
+        {
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: `${String(1.4 * unit)}px ${String(pad)}px`,
+          fontSize: 3.6 * unit,
+          fontWeight: 700,
+          lineHeight: 1.25,
+          color: INK,
+        },
+        [box({}, '질문'), box({}, '쌍 · 가장 높은 유사도')],
+      ),
+      ...rows,
+      box(
+        {
+          padding: `${String(1.4 * unit)}px ${String(pad)}px`,
+          borderTop: `${String(1.76 * unit)}px solid #000`,
+          fontSize: Math.max(3.2 * unit, FOOTNOTE_MIN_PX),
+          lineHeight: 1.4,
+          color: CELL,
+        },
+        table.note,
+      ),
+    ],
+  );
+}
+
 /** The card as a satori element tree; exported for tests that check its text without drawing. */
 export function cardTree(card: OgCard, shape: CardShape = 'wide'): Node {
   return treeAt(card, shape, LAYOUTS[shape]);
 }
 
+function sourceLine(card: OgCard): string {
+  return `출처: GenRank.com · ${card.editionLabel}${card.isDerived ? ` · ${DERIVED_LABEL}` : ''}`;
+}
+
 function treeAt(card: OgCard, shape: CardShape, layout: Layout): Node {
-  const source = `출처: GenRank.com · ${card.editionLabel}${card.isDerived ? ` · ${DERIVED_LABEL}` : ''}`;
-  const text = box({ flexDirection: 'column', flex: 1, minWidth: 0 }, [
-    box({ fontSize: 19.2, fontWeight: 400, color: META }, clip(card.kicker, 48)),
-    words(
-      {
-        marginTop: 6,
-        fontFamily: SERIF,
-        fontWeight: 900,
-        lineHeight: 1.2,
-        letterSpacing: '-0.02em',
-        color: INK,
-      },
-      clip(card.title, TITLE_MAX_CHARS),
-      card.facts === undefined ? TITLE_SIZE_ALONE : layout.titleSize,
-    ),
-    box(
-      { flexDirection: 'column', marginTop: 19.2, borderTop: `1px solid ${RULE}` },
-      card.leads.map((lead) =>
-        words(
-          {
-            padding: '11px 0 13px',
-            borderBottom: `1px solid ${RULE}`,
-            fontWeight: 700,
-            lineHeight: 1.2,
-            letterSpacing: '-0.02em',
-            color: INK,
-          },
-          clip(lead, LEAD_MAX_CHARS),
-          layout.leadSize,
+  const source = sourceLine(card);
+  // Above the pairs label the text keeps its own height, so the label follows it directly.
+  const text = box(
+    { flexDirection: 'column', flex: card.pairTable === undefined ? 1 : 'none', minWidth: 0 },
+    [
+      kicker(clip(card.kicker, 48), layout.breakWords),
+      words(
+        {
+          marginTop: 6,
+          fontFamily: SERIF,
+          fontWeight: 900,
+          lineHeight: 1.2,
+          letterSpacing: '-0.02em',
+          color: INK,
+        },
+        clip(card.title, TITLE_MAX_CHARS),
+        card.facts === undefined ? TITLE_SIZE_ALONE : layout.titleSize,
+        layout.breakWords,
+      ),
+      box(
+        { flexDirection: 'column', marginTop: 19.2, borderTop: `1px solid ${RULE}` },
+        card.leads.map((lead) =>
+          words(
+            {
+              padding: '11px 0 13px',
+              borderBottom: `1px solid ${RULE}`,
+              fontWeight: 700,
+              lineHeight: 1.2,
+              letterSpacing: '-0.02em',
+              color: INK,
+            },
+            clip(lead, LEAD_MAX_CHARS),
+            layout.leadSize,
+            layout.breakWords,
+          ),
         ),
       ),
-    ),
-  ]);
+    ],
+  );
   return box(
     {
       flexDirection: 'column',
@@ -319,15 +458,20 @@ function treeAt(card: OgCard, shape: CardShape, layout: Layout): Node {
           box({ fontSize: shape === 'wide' ? 19.2 : 19.44, color: CELL }, source),
         ],
       ),
-      box(
-        {
-          flex: 1,
-          alignItems: layout.align,
-          gap: 40,
-          paddingTop: layout.align === 'center' ? 19.2 : 36,
-        },
-        [text, ...(card.facts === undefined ? [] : [factsTree(card.facts, layout)])],
-      ),
+      card.pairTable === undefined
+        ? box(
+            {
+              flex: 1,
+              alignItems: layout.align,
+              gap: BODY_GAP,
+              paddingTop: layout.align === 'center' ? 19.2 : 36,
+            },
+            [text, ...(card.facts === undefined ? [] : [factsTree(card.facts, layout)])],
+          )
+        : box({ flex: 1, flexDirection: 'column', gap: BODY_GAP, paddingTop: 36 }, [
+            text,
+            pairTableTree(card.pairTable, layout),
+          ]),
     ],
   );
 }
@@ -353,13 +497,33 @@ async function layOut(card: OgCard, shape: CardShape, layout: Layout): Promise<F
   return { svg, boxes };
 }
 
-/** The card at the first of its shape's settings where all text fits. */
+/** The right edge of the title and leads, where the label beside them begins its gap. */
+export function cardTextColumnRight(card: OgCard, shape: CardShape): number {
+  const area = cardTextArea(shape);
+  return card.facts === undefined ? area.right : area.right - LAYOUTS[shape].labelWidth - BODY_GAP;
+}
+
+/**
+ * The card at the first of its shape's settings where all text fits. The last setting breaks
+ * over-wide words, which reads worse than whole words but beats a word running under the label or
+ * a failed weekly build.
+ */
 async function fitCard(card: OgCard, shape: CardShape): Promise<FittedCard> {
   const area = cardTextArea(shape);
+  const columnRight = cardTextColumnRight(card, shape);
+  // The header runs across the whole card, above both the text column and the label.
+  const header = new Set([SITE_NAME, sourceLine(card)]);
+  const densest = DENSER[shape].at(-1) ?? {};
   let problems: TextProblem[] = [];
-  for (const density of [{}, ...DENSER[shape]]) {
+  for (const density of [{}, ...DENSER[shape], { ...densest, breakWords: true }]) {
     const fitted = await layOut(card, shape, { ...LAYOUTS[shape], ...density });
-    problems = textProblems(fitted.boxes, area);
+    problems = [
+      ...textProblems(fitted.boxes, area),
+      ...columnProblems(
+        fitted.boxes.filter((box) => !header.has(box.text)),
+        columnRight,
+      ),
+    ];
     if (problems.length === 0) return fitted;
   }
   // A clipped card would ship silently with the weekly deploy, so the build stops here instead.

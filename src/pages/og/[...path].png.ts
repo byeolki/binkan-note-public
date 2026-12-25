@@ -8,13 +8,13 @@ function pathParam(imagePath: string): string {
   return imagePath.slice(OG_DIR.length, -'.png'.length);
 }
 
-/** One wide card per page and a square one per question, written to dist/og/ at build. */
+/** One wide card per page and a square one per question and for /copied/, written at build. */
 export const getStaticPaths = (() => [
   ...allPageMeta(getSite(), getAudit()).map((meta) => ({
     params: { path: pathParam(meta.imagePath) },
     props: { card: meta.card, shape: 'wide' as const },
   })),
-  ...squareCards(getAudit()).map((entry) => ({
+  ...squareCards(getSite(), getAudit()).map((entry) => ({
     params: { path: pathParam(entry.imagePath) },
     props: { card: entry.card, shape: 'square' as const },
   })),

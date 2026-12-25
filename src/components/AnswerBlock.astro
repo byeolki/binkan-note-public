@@ -3,12 +3,21 @@
  * One AI surface's answer as a record: the margin states how many of its cited pages carry a
  * visible disclosure (denominator first), the ledger quotes the answer sentence by sentence from
  * GenRank.com, and the side column lists the pages it cited in its own order. Every sentence is in
- * the first HTML; the toggle only shows the strike reasons and draws the strike. A reason sits after
- * its sentence, outside the struck span, so the one line that says why stays readable.
+ * the first HTML; the toggle only shows the strike reasons and draws the strike. An answer citing a
+ * page with a disclosure gets one line on whether its own text holds a listed disclosure word, with
+ * the first such sentence quoted as it stands and a link to how the words are matched. A reason sits after
+ * its sentence, outside the struck span, so the one line that says why stays readable. An answer
+ * citing GenRank.com gets one line under its text counting those pages, apart from the disclosure
+ * lines above it.
  */
-import type { AnswerView, QuestionLabel, Surface } from '@contracts/types.ts';
+import type { AnswerView, QuestionLabel, Surface, WeekStart } from '@contracts/types.ts';
 import OutArrow from './OutArrow.astro';
 import AnswerSources from './AnswerSources.astro';
+import {
+  GENRANK_CITED_LINK_TEXT,
+  GENRANK_CITED_PATH,
+  answerGenrankLine,
+} from './genrank-cited-view.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
 import { answerEvidence, reAskLink, surfaceLabel } from './audit-data.ts';
 import {
@@ -21,6 +30,13 @@ import {
 } from './answer-view.ts';
 import AnswerText from './AnswerText.astro';
 import {
+  ANSWER_WORDS_MEANING_NOTE,
+  ANSWER_WORDS_PATH,
+  answerWords,
+  answerWordsLine,
+  splitAtWord,
+} from './answer-words.ts';
+import {
   ANSWER_SOURCE_NOTE,
   MINIMUM,
   SELF_MARK,
@@ -29,6 +45,7 @@ import {
   reAskHomeText,
   reAskText,
 } from './label-copy.ts';
+import { answerElementId } from './routes.ts';
 
 interface Props {
   label: QuestionLabel;
@@ -36,11 +53,13 @@ interface Props {
   surfaces: readonly Surface[];
   /** Place in the evidence order, from 1. */
   position: number;
+  /** Sealed weeks of the store, for the week records of disclosed pages. */
+  storedWeeks: readonly WeekStart[];
 }
 
-const { label, answer, surfaces, position } = Astro.props;
+const { label, answer, surfaces, position, storedWeeks } = Astro.props;
 const name = surfaceLabel(surfaces, answer.surfaceId);
-const id = `answer-${String(position)}`;
+const id = answerElementId(position);
 const margin = answerMargin(label, answer);
 const findings = answerFindings(label, answer);
 const groups = groupBlocks(sentenceBlocks(answer.sentences));
@@ -58,6 +77,10 @@ const foldHoldsStrike =
   answer.strike !== null ||
   foldedIndexes.some((index) => (answer.sentences[index]?.strike ?? null) !== null);
 const reAsk = reAskLink(answer);
+const words = answerWords(answer);
+const genrankLine = answerGenrankLine(answer.citedUrls, label.questionSlug);
+const mentionParts =
+  words?.kind === 'mention' ? splitAtWord(words.mention.quote, words.mention.word) : null;
 ---
 
 <article
@@ -98,6 +121,33 @@ const reAsk = reAskLink(answer);
             ))}
           </ul>
         </div>
+        {words !== null && (
+          <p class="answer__words" data-answer-words={words.kind}>
+            {answerWordsLine(words)}
+            {words.kind === 'mention' && (
+              <>
+                {/* On wide screens a no-break space keeps the note link on the quote's last
+                    line; on phones the link takes a 44px row of its own (global.css). */}
+                {': '}
+                <q data-answer-words-quote>
+                  {mentionParts === null ? (
+                    words.mention.quote
+                  ) : (
+                    <>
+                      {mentionParts.before}
+                      <mark>{mentionParts.word}</mark>
+                      {mentionParts.after}
+                    </>
+                  )}
+                </q>
+                {'\u00a0'}
+                <a href={ANSWER_WORDS_PATH} data-answer-words-note>
+                  {ANSWER_WORDS_MEANING_NOTE}
+                </a>
+              </>
+            )}
+          </p>
+        )}
         {answer.strike !== null && (
           <p class="strike-reason strike-reason--answer" data-strike-reason hidden>
             {answerStrikeLine(answer.strike.pages)} ({SELF_MARK})
@@ -123,6 +173,14 @@ const reAsk = reAskLink(answer);
             </details>
           )}
         </blockquote>
+        {genrankLine !== null && (
+          <p class="answer__words" data-answer-genrank>
+            {genrankLine}{' '}
+            <a href={GENRANK_CITED_PATH} data-genrank-cited-link>
+              {GENRANK_CITED_LINK_TEXT}
+            </a>
+          </p>
+        )}
         <div class="ledger__foot">
           <p class="ledger__links">
             {reAsk !== null && (
@@ -155,6 +213,12 @@ const reAsk = reAskLink(answer);
         </div>
       </div>
     </div>
-    <AnswerSources label={label} answer={answer} answerId={id} surfaceName={name} />
+    <AnswerSources
+      label={label}
+      answer={answer}
+      answerId={id}
+      surfaceName={name}
+      storedWeeks={storedWeeks}
+    />
   </div>
 </article>

@@ -1,12 +1,24 @@
 /*
  * A question page's behaviour in the browser: watching the question, copying its link and its
- * text, the brand picker with its brand rows and step 1, the source filters of "결제 전에 할 일" (all
- * pages without a label found, or one picked brand's), and the folds that stay open on
- * wide screens. Nothing here makes a request: watches and the brand choice live in localStorage
- * (every access wrapped, so blocked storage leaves the page working), and the brand choice is
- * also in the URL hash so a copied link carries it. Text is set with DOM nodes, never HTML.
+ * text, the brand picker with its brand rows and step 1, the visitor's check record on the brand
+ * pages, the source filters of "결제 전에 할 일" (all pages without a label found, or one picked
+ * brand's), and the folds that stay open on wide screens. Nothing here makes a request: watches,
+ * the brand choice and the check record live in localStorage (every access wrapped, so blocked
+ * storage leaves the page working), and the brand choice is also in the URL hash so a copied link
+ * carries it. Text is set with DOM nodes, never HTML.
  */
 import { readBrandChoice, storeBrandChoice } from './brand-choice.ts';
+import {
+  SEEN_MARKS,
+  brandSeenLine,
+  currentSeen,
+  isSeenChange,
+  questionSeenLine,
+  readSeen,
+  storeSeen,
+  toggleSeen,
+  type SeenMark,
+} from './page-seen.ts';
 import { MAX_PICKED_BRANDS, hashFor, pickedFromHash } from './question-pick.ts';
 import { addWatch, isWatching, openStorage, removeWatch, type StorageLike } from './watch.ts';
 
@@ -312,6 +324,85 @@ function mountBrandPicker(filters: SourceFilters): void {
   }
 }
 
+function isSeenMark(value: string | undefined): value is SeenMark {
+  return SEEN_MARKS.some((mark) => mark === value);
+}
+
+function seenUrls(groups: readonly HTMLElement[]): string[] {
+  return groups.map((group) => group.dataset['seenUrl'] ?? '');
+}
+
+/**
+ * The two buttons under each brand page and the lines that count them. Groups are captured once at
+ * mount; a brand pick moves their nodes and never rebuilds them, and each redraw finds a line's
+ * groups by DOM ancestry, so a moved row keeps its marks. A page listed under two brands shares
+ * its mark through its URL.
+ */
+function mountPageSeen(): void {
+  const root = document.querySelector<HTMLElement>('[data-brands]');
+  const slug = root?.dataset['slug'];
+  if (root == null || slug === undefined) return;
+  const groups = [...root.querySelectorAll<HTMLElement>('[data-seen-url]')];
+  if (groups.length === 0) return;
+  let marks = readSeen(storage(), slug);
+  let isSaved = storage() !== null;
+
+  const redraw = (): void => {
+    for (const group of groups) {
+      const mark = marks.get(group.dataset['seenUrl'] ?? '');
+      for (const button of group.querySelectorAll<HTMLButtonElement>('[data-seen-mark]')) {
+        button.setAttribute('aria-pressed', String(button.dataset['seenMark'] === mark));
+      }
+    }
+    for (const line of root.querySelectorAll<HTMLElement>('[data-brand-seen]')) {
+      const block = line.closest('[data-brand-pages]');
+      const inBlock = groups.filter((group) => block?.contains(group) === true);
+      const isFolded = (group: HTMLElement): boolean =>
+        group.closest('details.brand__more-pages') !== null;
+      const { text, isDone } = brandSeenLine(
+        {
+          open: seenUrls(inBlock.filter((group) => !isFolded(group))),
+          folded: seenUrls(inBlock.filter(isFolded)),
+        },
+        marks,
+      );
+      setText(line, text);
+      line.toggleAttribute('data-seen-done', isDone);
+    }
+    setText(
+      document.querySelector('[data-seen-said]'),
+      questionSeenLine(seenUrls(groups), marks, isSaved),
+    );
+  };
+
+  for (const group of groups) {
+    const url = group.dataset['seenUrl'] ?? '';
+    for (const button of group.querySelectorAll<HTMLButtonElement>('[data-seen-mark]')) {
+      const mark = button.dataset['seenMark'];
+      if (!isSeenMark(mark)) continue;
+      button.addEventListener('click', () => {
+        marks = toggleSeen(currentSeen(storage(), slug, marks, isSaved), url, mark);
+        // A refused write keeps the marks in memory for this visit; the list line says so.
+        isSaved = storeSeen(storage(), slug, marks);
+        redraw();
+      });
+    }
+  }
+  const reread = (): void => {
+    marks = currentSeen(storage(), slug, marks, isSaved);
+    redraw();
+  };
+  // A page restored from the back/forward cache, or left open in another tab, still holds the
+  // marks it read at load; the clear on /about or a press elsewhere has changed the store since.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) reread();
+  });
+  window.addEventListener('storage', (event) => {
+    if (isSeenChange(event.key, slug)) reread();
+  });
+  redraw();
+}
+
 /** Folds that phones keep closed open on wide screens, where the page has room for them. */
 function openWideFolds(): void {
   if (!window.matchMedia(WIDE_QUERY).matches) return;
@@ -348,4 +439,5 @@ export function mountQuestion(): void {
   mountCopyLink();
   mountCopyQuestion();
   mountBrandPicker(mountSourceFilters());
+  mountPageSeen();
 }

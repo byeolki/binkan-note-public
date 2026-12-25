@@ -1,0 +1,195 @@
+---
+/*
+ * One question's agreement figure: the sentence with its two counts, one plain row per answering
+ * AI service in panel order (its name, the agreed brand or its own first brand, one tick per cited
+ * page), the key with the disclosed count, and the source line. Ticks are drawn in one SVG over the
+ * tick column and stretched to it, so a row with many pages compresses its pitch instead of
+ * wrapping. Shared pages sit in reserved slots at the left, and a join runs only through slots
+ * that are empty in the rows it passes. Nothing here needs script.
+ */
+import type { QuestionAgreement, QuestionLabel, Surface } from '@contracts/types.ts';
+import GenrankLink from './GenrankLink.astro';
+import {
+  AGREE_ANCHOR,
+  AGREE_PAGES_LINK,
+  agreeFigure,
+  agreeKey,
+  agreementSentence,
+  sharedState,
+} from './agreement-view.ts';
+import { questionLabelPath } from './audit-data.ts';
+import { editionLabelFor } from './copy.ts';
+import { ZERO_CHECKS } from './shared-zero-checks.ts';
+
+interface Props {
+  label: QuestionLabel & { agreement: QuestionAgreement };
+  surfaces: readonly Surface[];
+  /** The landing links to the question page's block; the question page is that block. */
+  variant: 'landing' | 'page';
+  /**
+   * On the landing, the short name of the figure's question when it is not the chip's own, so the
+   * heading says which question of the category it counts and links to it.
+   */
+  asked?: string | null;
+}
+
+const { label, surfaces, variant, asked = null } = Astro.props;
+const blockPath = `${questionLabelPath(label.questionSlug)}#${AGREE_ANCHOR}`;
+const { agreement } = label;
+const state = sharedState(label, ZERO_CHECKS);
+const sentence = agreementSentence(agreement, state);
+const figure = agreeFigure(label, surfaces);
+const key = agreeKey(agreement, figure.drawsJoins);
+const rowCount = figure.rows.length;
+// Tick geometry in row units: the disclosed tick is full height, the others shorter, both on
+// one baseline, so the two kinds differ by shape as well as by ink.
+const BASE = 0.8;
+const FULL = 0.6;
+const SHORT = 0.36;
+const tickTop = (row: number, isDisclosed: boolean): number =>
+  row + BASE - (isDisclosed ? FULL : SHORT);
+const disclosedAt = new Map(
+  figure.ticks.map((tick) => [`${String(tick.row)}:${String(tick.col)}`, tick.isDisclosed]),
+);
+const sharedText =
+  state.kind === 'some' ? String(state.pages) : state.kind === 'checked_zero' ? '0' : 'not-found';
+// Rows that show tied brands keep room for the longest of them (about one em per character), so no
+// name the sentence gives is cut; the tick column narrows its pitch instead and keeps at least 2rem.
+const longestBrand = Math.max(
+  0,
+  ...figure.rows.filter((row) => row.namesBrand).map((row) => row.brand?.length ?? 0),
+);
+const brandRoom =
+  agreement.tiedBrands.length === 0
+    ? ''
+    : `;--agree-brand-min:min(${String(longestBrand)}em, 100% - var(--agree-ai) - 2 * var(--agree-gap) - 2rem)`;
+---
+
+<figure
+  class:list={['agree', `agree--${variant}`]}
+  data-agree
+  data-block="agree"
+  data-agree-slug={label.questionSlug}
+>
+  <figcaption
+    class="agree__line"
+    data-agree-sentence
+    data-agree-pages={agreement.pages}
+    data-agree-shared={sharedText}
+    data-agree-surfaces={agreement.surfaces.length}
+  >
+    {asked !== null && (
+      <>
+        <a href={blockPath} data-agree-asked>{`${asked} 질문`}</a>에서는{' '}
+      </>
+    )}
+    {`${sentence.brand} ${sentence.pages}`}
+  </figcaption>
+  <div class="agree__fig">
+    <div class="agree__plot" style={`--m:${String(figure.columns)}${brandRoom}`}>
+      <ol class="agree__rows" aria-label="AI별 답변과 인용한 페이지">
+        {figure.rows.map((row, index) => (
+          <li
+            class="agree__row"
+            data-agree-row={index}
+            data-agree-ticks={row.pages.length}
+            data-agree-disclosed={row.disclosed}
+          >
+            <span class="agree__ai">{row.ai}</span>
+            <span class="agree__brand" aria-hidden="true">
+              {row.namesBrand ? (
+                <b>{row.brand}</b>
+              ) : (
+                <span class="agree__other">{row.brand ?? '브랜드 없음'}</span>
+              )}
+              {row.namesBrand && row.firstBrand !== null && (
+                <span class="agree__first">먼저 {row.firstBrand}</span>
+              )}
+            </span>
+            {row.pages.length === 0 && (
+              <span class="agree__none" aria-hidden="true">
+                인용 없음
+              </span>
+            )}
+            <span class="sr">{row.spoken}</span>
+          </li>
+        ))}
+      </ol>
+      <svg
+        class="agree__ticks"
+        viewBox={`0 0 ${String(figure.columns)} ${String(rowCount)}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+        data-agree-svg
+      >
+        {figure.ticks.map((tick) => (
+          <rect
+            class:list={['agree__tick', { 'agree__tick--on': tick.isDisclosed }]}
+            x={tick.col + 0.2}
+            y={tickTop(tick.row, tick.isDisclosed)}
+            width="0.6"
+            height={tick.isDisclosed ? FULL : SHORT}
+            data-row={tick.row}
+            data-col={tick.col}
+            data-shared={tick.isShared ? '' : undefined}
+          />
+        ))}
+        {figure.joins.map((join) => (
+          <line
+            class="agree__join"
+            x1={join.col + 0.5}
+            x2={join.col + 0.5}
+            y1={join.fromRow + BASE}
+            y2={tickTop(
+              join.toRow,
+              disclosedAt.get(`${String(join.toRow)}:${String(join.col)}`) ?? false,
+            )}
+            data-col={join.col}
+            data-from={join.fromRow}
+            data-to={join.toRow}
+          />
+        ))}
+      </svg>
+    </div>
+    <p class="agree__key" data-agree-key>
+      {asked !== null && (
+        <>
+          <span class="agree__key-part" data-key="asked">{`${asked} 질문`}</span>{' '}
+        </>
+      )}
+      {key.map((part) => (
+        <>
+          <span class="agree__key-part" data-key={part.kind}>
+            {part.kind !== 'shared' && (
+              <span class={`agree__k agree__k--${part.kind}`} aria-hidden="true" />
+            )}
+            {part.lead !== null && <span class="agree__key-lead">{`${part.lead} `}</span>}
+            {part.text}
+          </span>{' '}
+        </>
+      ))}
+    </p>
+  </div>
+  <p class="agree__src" data-source-line data-derived-note data-agree-src>
+    <span class="agree__part">
+      출처: <GenrankLink href={label.genrankUrl}>GenRank.com</GenrankLink>
+    </span>{' '}
+    <span class="agree__part" data-edition>
+      {editionLabelFor(label.week)}
+    </span>{' '}
+    {variant === 'landing' && (
+      <>
+        <span class="agree__part">
+          <a href={blockPath} data-agree-link>
+            {AGREE_PAGES_LINK}
+          </a>
+        </span>{' '}
+      </>
+    )}
+    <span class="agree__part agree__part--note">
+      <span class="nowrap">브랜드는 GenRank 목록,</span>{' '}
+      <span class="nowrap">페이지 수는 자체 계산</span>
+    </span>
+  </p>
+</figure>

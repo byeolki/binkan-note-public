@@ -1,0 +1,270 @@
+---
+/*
+ * Answers that cite GenRank.com pages: the focus surface's count per stored edition as one text
+ * line, every surface's count in the latest edition, hand-checked sentences that name GenRank.com,
+ * and the questions where it happened. Counts only; the page gives no reason for them.
+ */
+import AuditSourceLine from '../components/AuditSourceLine.astro';
+import OutArrow from '../components/OutArrow.astro';
+import {
+  GENRANK_CITED_PATH,
+  GENRANK_CITED_TITLE,
+  QUOTE_SOURCE_NOTE,
+  checkedQuotes,
+  citedAboutLine,
+  citedAnswerText,
+  citedFirstLine,
+  citedKindsLine,
+  citedLeadLine,
+  citedQuoteSource,
+  citedSeriesItems,
+  citedSeriesNote,
+  citedSurfaceCounts,
+  citedSurfacesLine,
+} from '../components/genrank-cited-view.ts';
+import { getAudit } from '../components/audit-data.ts';
+import { DERIVED_TAG_SHORT } from '../components/copy.ts';
+import { categoryPath, questionLabelPath } from '../components/routes.ts';
+import { getSite } from '../components/site-data.ts';
+import Base from '../layouts/Base.astro';
+import { genrankCitedMeta } from '../og/page-meta.ts';
+
+const site = getSite();
+const cited = site.genrankCited;
+const audit = getAudit();
+const quotes = checkedQuotes(cited);
+const labelled = new Set(audit?.questions.map((label) => label.questionSlug) ?? []);
+const categoryNames = new Map(
+  audit?.categories.map((category) => [category.categoryKey, category.nameKo]) ?? [],
+);
+const questionTexts = new Map(
+  cited?.questions.map((question) => [question.questionSlug, question.questionText]) ?? [],
+);
+const kindsLine = cited === undefined ? '' : citedKindsLine(cited, site.surfaces);
+const firstLine = cited === undefined ? '' : citedFirstLine(cited);
+const surfaceCounts =
+  cited === undefined ? { citing: '', none: '' } : citedSurfaceCounts(cited, site.surfaces);
+---
+
+<Base
+  title={GENRANK_CITED_TITLE}
+  meta={genrankCitedMeta(site)}
+  crumbs={[{ href: GENRANK_CITED_PATH, text: GENRANK_CITED_TITLE }]}
+  showsLabelData={false}
+>
+  <div class="page">
+    <div class="container">
+      <header class="q-head q-head--wide">
+        <h1 class="masthead__hed">{GENRANK_CITED_TITLE}</h1>
+        {cited === undefined ? (
+          <p class="lede">이 데이터에는 GenRank.com 인용을 센 기록이 없어요.</p>
+        ) : (
+          <>
+            <p class="lede" data-derived data-genrank-cited-lead>
+              {citedLeadLine(cited, site.surfaces)}{' '}
+              <span class="nowrap">({DERIVED_TAG_SHORT})</span>
+            </p>
+            <p class="genrank-cited-note genrank-cited-about" data-genrank-cited-about>
+              {citedAboutLine(site.surfaces.length)}
+            </p>
+          </>
+        )}
+      </header>
+
+      {cited !== undefined && (
+        <div class="grid doc-grid">
+          <article class="prose col-main">
+            <section id="series" aria-labelledby="series-title" data-block="genrank-cited-series">
+              <h2 id="series-title">에디션별 답변 수</h2>
+              <p class="genrank-cited-series" data-derived data-genrank-cited-series>
+                {citedSeriesItems(cited).map((item, index) => (
+                  <>
+                    {index > 0 && ' '}
+                    {/* The separator opens the next item, so a wrapped line never ends on it. */}
+                    <span class="nowrap">{index > 0 ? `· ${item}` : item}</span>
+                  </>
+                ))}
+              </p>
+              <p class="genrank-cited-note">{citedSeriesNote(cited, site.surfaces)}</p>
+              {firstLine !== '' && <p data-derived>{firstLine}</p>}
+              <p data-derived>{citedSurfacesLine(cited)}</p>
+              {surfaceCounts.citing !== '' && (
+                <p data-derived data-genrank-cited-surfaces>
+                  {surfaceCounts.citing}
+                </p>
+              )}
+              {surfaceCounts.none !== '' && <p data-derived>{surfaceCounts.none}</p>}
+              {kindsLine !== '' && <p data-derived>{kindsLine}</p>}
+              <AuditSourceLine week={cited.week} />
+            </section>
+
+            {quotes.length > 0 && (
+              <section id="quotes" aria-labelledby="quotes-title" data-block="genrank-cited-quotes">
+                <h2 id="quotes-title">답변 문장 {quotes.length}개</h2>
+                <p>
+                  답변 문장 안에 GenRank.com 이름이 그대로 나오는 문장이에요. 답변 원문을 하나씩
+                  읽고 옮겼어요.
+                </p>
+                <ul class="genrank-cited-quotes">
+                  {quotes.map((quote) => (
+                    <li data-genrank-cited-quote>
+                      <blockquote>
+                        <p>{quote.text}</p>
+                      </blockquote>
+                      <p class="genrank-cited-note">
+                        {labelled.has(quote.questionSlug) ? (
+                          <a href={questionLabelPath(quote.questionSlug)}>
+                            {questionTexts.get(quote.questionSlug) ?? quote.questionSlug}
+                          </a>
+                        ) : (
+                          (questionTexts.get(quote.questionSlug) ?? quote.questionSlug)
+                        )}
+                        <span> · {citedQuoteSource(quote, site.surfaces)}</span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                <AuditSourceLine week={cited.week} note={QUOTE_SOURCE_NOTE} />
+              </section>
+            )}
+
+            {cited.questions.length === 0 ? (
+              <section id="questions" data-block="genrank-cited-questions">
+                <p data-genrank-cited-none>
+                  이번 에디션에는 GenRank.com 페이지를 인용한 질문이 없어요.
+                </p>
+                <AuditSourceLine week={cited.week} />
+              </section>
+            ) : (
+              <section
+                id="questions"
+                aria-labelledby="questions-title"
+                data-block="genrank-cited-questions"
+              >
+                <h2 id="questions-title">질문 {cited.questions.length}개</h2>
+                <p>
+                  이번 에디션에서 AI 서비스 가운데 한 곳이라도 GenRank.com 페이지를 인용한
+                  질문이에요. 질문마다 인용한 서비스와 페이지 종류를 적었어요 ({DERIVED_TAG_SHORT}).
+                </p>
+                <ul class="genrank-cited-questions">
+                  {cited.questions.map((question) => (
+                    <li data-genrank-cited-question={question.questionSlug}>
+                      {labelled.has(question.questionSlug) ? (
+                        <a href={questionLabelPath(question.questionSlug)}>
+                          {question.questionText}
+                        </a>
+                      ) : (
+                        question.questionText
+                      )}
+                      <span class="genrank-cited-note genrank-cited-question__meta">
+                        <a
+                          class="gr"
+                          href={question.genrankUrl}
+                          target="_blank"
+                          rel="noopener"
+                          data-genrank-link
+                          data-deep-link="question"
+                        >
+                          GenRank.com에서 보기
+                          <OutArrow />
+                          <span class="sr"> (새 탭)</span>
+                        </a>
+                        {' · '}
+                        {categoryNames.has(question.categoryKey) && (
+                          <>
+                            <a href={categoryPath(question.categoryKey)}>
+                              {categoryNames.get(question.categoryKey)}
+                            </a>
+                            {' · '}
+                          </>
+                        )}
+                        {question.answers
+                          .map((answer) => citedAnswerText(answer, site.surfaces))
+                          .join(' · ')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <AuditSourceLine week={cited.week} />
+              </section>
+            )}
+
+            <section id="method" aria-labelledby="method-title">
+              <h2 id="method-title">세는 법</h2>
+              <ul>
+                <li>
+                  답변의 출처 목록에 genrank.com 주소가 하나라도 있으면 GenRank.com 페이지를 인용한
+                  답변으로 셌어요. 출처를 하나도 달지 않은 답변은 세지 않았어요.
+                </li>
+                <li>
+                  GenRank.com의 질문·분야·브랜드 페이지는 AI 답변에 나온 브랜드를 센 페이지예요.
+                  소식 글은 따로 적었어요.
+                </li>
+                <li>
+                  이 사이트는 블로그나 기사 같은 인용 페이지에서 협찬·제휴 표시를 찾는 곳이라
+                  GenRank.com 페이지는 읽지 않았어요. 그래서 성분표에는 '읽지 못함'으로 세고, 다른
+                  숫자는 그대로예요.
+                </li>
+                <li>왜 늘거나 줄었는지는 재지 않았어요.</li>
+              </ul>
+            </section>
+          </article>
+        </div>
+      )}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .genrank-cited-series {
+    font-size: var(--lead, 1.125rem);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .genrank-cited-note {
+    color: var(--gray-60);
+    font-size: var(--small);
+  }
+
+  .genrank-cited-about {
+    max-width: 40em;
+    margin-top: var(--spacing-1);
+  }
+
+  .genrank-cited-quotes,
+  .genrank-cited-questions {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .genrank-cited-quotes li,
+  .genrank-cited-questions li {
+    padding: var(--spacing-1) 0;
+    border-bottom: var(--rule);
+    overflow-wrap: anywhere;
+  }
+
+  .genrank-cited-quotes blockquote {
+    margin: 0;
+  }
+
+  .genrank-cited-question__meta {
+    display: block;
+    margin-top: 4px;
+  }
+
+  /* With the 24px rows and the 4px gap, no 24px target circle reaches the question link above. */
+  .genrank-cited-question__meta a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+  }
+
+  /* The question link has its line to itself, so its row is the 44px tap target. */
+  .genrank-cited-questions li > a:first-child {
+    display: block;
+    min-height: 44px;
+    padding: 10px 0;
+  }
+</style>

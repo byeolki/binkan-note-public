@@ -50,6 +50,7 @@ const ROUTES = [
   '/about/',
   '/status/',
   '/changes/',
+  '/copied/',
   ...audit.questions.map((label) => `/q/${label.questionSlug}/`),
   ...audit.categories.map((category) => `/c/${category.categoryKey}/`),
   ...site.worklists.map((worklist) => `/b/${worklist.brand.id}/${worklist.category.key}/`),
@@ -227,30 +228,54 @@ test.describe('tables at squeezed widths', () => {
  * The first phone screen, by named blocks rather than copy, so wording and block contents can
  * change while the reading order stays checked.
  */
-async function blockTops(page: Page, blocks: readonly string[]): Promise<number[]> {
+async function blockTops(page: Page, blocks: readonly string[], scope = 'body'): Promise<number[]> {
   return Promise.all(
     blocks.map(
       async (name) =>
-        (await page.locator(`[data-block="${name}"]`).first().boundingBox())?.y ??
+        (await page.locator(`${scope} [data-block="${name}"]`).first().boundingBox())?.y ??
         Number.POSITIVE_INFINITY,
     ),
   );
 }
 
 test.describe('first phone screen', () => {
-  test('the landing reads the h1, the chips, the result, then its button row', async ({
+  // The finding sits in the right column, so a phone reads it only after the result.
+  test('the landing reads the h1, the who/when line, the chips, the result with its evidence and button row, then the finding', async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
     const { page, close } = await openPage(browser, { viewport: PHONE });
     await page.clock.setFixedTime(new Date(`${audit.week}T12:00:00+09:00`));
     await page.goto('/');
-    const tops = await blockTops(page, ['h1', 'chips', 'result', 'actions']);
+    const shown = 'article[data-result]:visible';
+    // The result renders these three always and the rest only with their data, so a missing one
+    // of the three fails the order check rather than drop out of it.
+    const resultBlocks = ['result', 'count', 'quote', 'brands', 'scene', 'agree-line', 'source'];
+    const alwaysShown = new Set(['result', 'count', 'source']);
+    const present: string[] = [];
+    for (const name of resultBlocks) {
+      if (
+        alwaysShown.has(name) ||
+        (await page.locator(`${shown} [data-block="${name}"]`).count()) > 0
+      ) {
+        present.push(name);
+      }
+    }
+    const tops = [
+      ...(await blockTops(page, ['h1', 'sub', 'chips'])),
+      ...(await blockTops(page, [...present, 'actions'], shown)),
+      ...(await blockTops(page, ['finding'])),
+    ];
+    expect(tops.every(Number.isFinite)).toBe(true);
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
     const actions = await page
       .locator('[data-result]:visible [data-block="actions"]')
       .boundingBox();
-    expect((actions?.y ?? Number.POSITIVE_INFINITY) + 44).toBeLessThan(PHONE.height);
+    // Only a fixture build shows the sample-data banner, so the budget leaves it out, as the
+    // first-screen budget in landing.spec does.
+    const banner = await page.getByTestId('sample-banner').boundingBox();
+    const top = (actions?.y ?? Number.POSITIVE_INFINITY) - (banner?.height ?? 0);
+    expect(top + 44).toBeLessThan(PHONE.height);
     await close();
   });
 

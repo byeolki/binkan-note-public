@@ -9,14 +9,10 @@ import { notFoundMeta } from '../og/page-meta.ts';
 const site = getSite();
 const audit = getAudit();
 const listHref = `/#${QUESTION_INDEX_ANCHOR}`;
+const meta = notFoundMeta(site, audit);
 ---
 
-<Base
-  title="페이지를 찾을 수 없음"
-  meta={notFoundMeta(site, audit)}
-  isUnaddressable
-  showsLabelData={false}
->
+<Base title={meta.title ?? ''} meta={meta} isUnaddressable showsLabelData={false}>
   <section class="page container not-found" aria-labelledby="not-found-title">
     <h1 id="not-found-title" class="masthead__hed">
       페이지를 찾을 수 없어요

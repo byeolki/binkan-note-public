@@ -10,9 +10,12 @@ import {
   chipSaidLine,
   defaultQuestion,
   disclosedSentenceCount,
+  disclosureText,
   fallbackPages,
   landingChips,
+  leadQuote,
   pairExcerpt,
+  quotedScene,
   SWITCH_OFF_LINE,
   SWITCH_ON_LINE,
   questionPageEffectNote,
@@ -47,6 +50,7 @@ import {
   watchRows,
   type StorageLike,
   type WatchData,
+  watchReason,
 } from '../../src/components/watch.ts';
 
 const audit: SiteAudit = SITE_AUDIT_FIXTURE;
@@ -179,10 +183,13 @@ describe('edition age line', () => {
     expect(editionAgeDays('not a date', new Date())).toBeNull();
   });
 
-  it('stays silent up to nine days and states the age after', () => {
+  it('stays silent up to nine days, then says the refresh is late or failed', () => {
     expect(staleEditionLine('2026-12-20', new Date('2026-12-29T14:59:00Z'))).toBeNull();
     expect(staleEditionLine('2026-12-20', new Date('2026-12-30T00:00:00Z'))).toBe(
-      '이 에디션은 10일 전 것이에요. 새 에디션 수집이 늦어지고 있어요.',
+      '새 에디션 수집이 늦어지거나 실패했어요. 마지막으로 성공한 12월 20일 에디션(10일 전)을 보여 주고 있어요.',
+    );
+    expect(staleEditionLine('2027-01-03', new Date('2027-01-20T00:00:00Z'))).toContain(
+      '1월 3일 에디션',
     );
   });
 });
@@ -327,7 +334,9 @@ describe('landing result', () => {
         c.purchase ? { ...c, categoryKey: 'services-food' } : c,
       ),
       questions: audit.questions.map((q) =>
-        q.categoryKey === 'products-home-mattresses' ? { ...q, categoryKey: 'services-food' } : q,
+        q.categoryKey === 'products-home-mattresses'
+          ? { ...q, categoryKey: 'services-food', questionText: '가성비 좋은 밀키트 추천해 줘' }
+          : q,
       ),
       headline: {
         ...audit.headline,
@@ -394,6 +403,83 @@ describe('landing result', () => {
     expect(without.sources.map((s) => s.url)).toEqual(['c', 'a']);
   });
 
+  it('quotes the most cited disclosed page, passing over the one the struck sentence quotes', () => {
+    const base = SITE_AUDIT_FIXTURE.questions[0]?.sources[0];
+    if (base === undefined) throw new Error('the fixture has no cited page');
+    const page = (url: string, cites: number, quote: string | null): AuditSource => ({
+      ...base,
+      url,
+      domain: `${url}.example`,
+      labelClass: quote === null ? 'no_text_label' : 'disclosed',
+      citedBy: Array.from({ length: cites }, (_, i) => `s${String(i)}`),
+      disclosures: quote === null ? [] : [{ class: 'label_text', rule: 'r', quote }],
+    });
+    const sources = [page('a', 9, null), page('b', 1, '제휴 링크'), page('c', 3, '소정의 수수료')];
+    expect(leadQuote({ sources }, null)).toEqual({ domain: 'c.example', text: '소정의 수수료' });
+    expect(leadQuote({ sources }, { url: 'c', text: '소정의 수수료' })).toEqual({
+      domain: 'b.example',
+      text: '제휴 링크',
+    });
+    const sameLine = [page('b', 1, '소정의 수수료'), page('c', 3, '소정의  수수료')];
+    expect(leadQuote({ sources: sameLine }, { url: 'x', text: '소정의 수수료' })).toBeUndefined();
+    expect(leadQuote({ sources: sameLine }, null)?.domain).toBe('c.example');
+    const spacing = [
+      page('b', 1, '제휴 링크'),
+      page('c', 3, '이 포스팅은 쿠팡파트너스 활동의 일환'),
+    ];
+    expect(
+      leadQuote({ sources: spacing }, { url: 'x', text: '이 포스팅은 쿠팡 파트너스 활동의  일환' })
+        ?.domain,
+    ).toBe('b.example');
+    const marked = [
+      page('b', 1, '제휴 링크'),
+      page('c', 3, '💁 "이 포스팅은 쿠팡 파트너스 활동의 일환으로 수수료를 받아요'),
+    ];
+    expect(
+      leadQuote({ sources: marked }, { url: 'x', text: '※ 이 포스팅은 쿠팡 파트너스 활동의' })
+        ?.domain,
+    ).toBe('b.example');
+    expect(leadQuote({ sources: [page('a', 2, null)] }, null)).toBeUndefined();
+  });
+
+  it('has no lead quote when every disclosed page repeats the scene caption', () => {
+    const base = SITE_AUDIT_FIXTURE.questions[0]?.sources[0];
+    if (base === undefined) throw new Error('the fixture has no cited page');
+    const page = (url: string, cites: number, quote: string): AuditSource => ({
+      ...base,
+      url,
+      domain: `${url}.example`,
+      labelClass: 'disclosed',
+      citedBy: Array.from({ length: cites }, (_, i) => `s${String(i)}`),
+      disclosures: [{ class: 'label_text', rule: 'r', quote }],
+    });
+    const coupang =
+      '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
+    const sources = [
+      page('scene', 5, coupang),
+      page('b', 3, `"${coupang}"`),
+      page('c', 2, `💁 ${coupang.replace('쿠팡 파트너스', '쿠팡파트너스')}`),
+    ];
+    expect(leadQuote({ sources }, { url: 'scene', text: coupang })).toBeUndefined();
+    expect(
+      leadQuote({ sources: [page('scene', 5, '제휴 링크')] }, { url: 'scene', text: null }),
+    ).toBeUndefined();
+    expect(leadQuote({ sources }, null)?.domain).toBe('scene.example');
+  });
+
+  it('reads the scene the caption quotes from the excerpt', () => {
+    expect(quotedScene(undefined)).toBeNull();
+    const question = SITE_AUDIT_FIXTURE.questions.find((q) => bestDisclosedPair(q) !== undefined);
+    const pair = question === undefined ? undefined : bestDisclosedPair(question);
+    if (question === undefined || pair === undefined) throw new Error('the fixture has a pair');
+    const excerpt = pairExcerpt(question, pair);
+    if (excerpt === undefined) throw new Error('the fixture pair has an excerpt');
+    expect(quotedScene(excerpt)).toEqual({
+      url: pair.url,
+      text: excerpt.disclosure === undefined ? null : disclosureText(excerpt.disclosure),
+    });
+  });
+
   it('counts the to-do steps as the brand step, lead items and the closing group', () => {
     const beforePaying: QuestionLabel['beforePaying'] = [
       { kind: 'toggle', effect: { sentences: 1, answers: 0, pages: 1 } },
@@ -415,7 +501,7 @@ describe('landing result', () => {
   });
 
   it('says the landing switch strikes the one sentence it shows', () => {
-    expect(SWITCH_OFF_LINE).toContain('이 문장에 줄을 그어요');
+    expect(SWITCH_OFF_LINE).toContain('답변 속에서도 이 문장에 줄을 그어요');
     expect(SWITCH_ON_LINE).toContain('이 문장에 줄을 그었어요');
   });
 
@@ -475,5 +561,16 @@ describe('landing result', () => {
       (q) => !audit.changedQuestions.some((c) => c.questionSlug === q.questionSlug),
     );
     if (unchanged !== undefined) expect(watchChangeText(audit, unchanged)).toBeNull();
+  });
+});
+
+describe('watchReason', () => {
+  it('says what watching does before a press and confirms in the same place after it', () => {
+    expect(watchReason('2026-12-27', false)).toBe(
+      '지켜보면 12월 27일 에디션에서 바뀔 때 첫 화면에 알려 줘요',
+    );
+    expect(watchReason('2026-12-27', true)).toBe(
+      '지켜보는 중 · 12월 27일 에디션에서 바뀌면 첫 화면 맨 위에 알려 줘요 · 이 기기에만 저장',
+    );
   });
 });

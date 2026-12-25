@@ -1,0 +1,158 @@
+---
+/*
+ * The question page's steady block (#steady), after the agreement block: one AI service that
+ * named the same brand first in all eight kept weeks, the counts of its cited pages over those
+ * weeks, and the page it cited in the most weeks (steady-view.ts). How the counts are made is on
+ * /about#steady, one tap away. Both rows of marks sit in one
+ * grid track, so a mark lines up with the mark of the same week in the other row. Screen readers
+ * get each row's weeks as text. No script.
+ */
+import type { QuestionLabel, QuestionSteady, WeekStart } from '@contracts/types.ts';
+import AuditSourceLine from './AuditSourceLine.astro';
+import { isWebUrl } from './copy.ts';
+import {
+  STEADY_ABOUT_LINK,
+  STEADY_ABOUT_PATH,
+  STEADY_ANCHOR,
+  STEADY_ANSWER_LINK,
+  STEADY_BRAND_LABEL,
+  STEADY_KEY,
+  STEADY_PAGE_LABEL,
+  steadyView,
+} from './steady-view.ts';
+
+interface Props {
+  label: QuestionLabel & { steady: QuestionSteady };
+  ai: string;
+  /** The id of the shown service's answer on this page. */
+  answerId: string;
+  versions: Readonly<Record<WeekStart, string>>;
+}
+
+const { label, ai, answerId, versions } = Astro.props;
+const view = steadyView(label.steady, ai, versions, label.sources);
+---
+
+<section
+  class="record steady"
+  id={STEADY_ANCHOR}
+  aria-labelledby="steady-hed"
+  data-block="steady"
+  data-surface={label.steady.shown.surfaceId}
+>
+  <h2 class="h2" id="steady-hed">
+    {view.headingParts[0]}{' '}
+    <span class="steady__hed-tail">
+      <span class="nowrap">{view.headingParts[1]}</span> {view.headingParts[2]}
+    </span>
+  </h2>
+  <p class="intro" data-steady-sentence>
+    {view.sentence}
+  </p>
+
+  <div class="steady__grid">
+    <p class="cw__ends steady__ends steady__ends--top" aria-hidden="true">
+      <span>{view.firstDate}</span>
+      <span>{view.lastDate}</span>
+    </p>
+
+    <div class="steady__row" data-steady-row="brand">
+      <p class="steady__what">
+        <span class="steady__label">{STEADY_BRAND_LABEL}</span>
+        <span class="steady__brand" data-steady-brand>
+          {view.brand}
+        </span>
+      </p>
+      <span class="steady__fig" aria-hidden="true">
+        <span class="cw__marks steady__marks">
+          {view.brandRow.marks.map((mark) => (
+            <span
+              class:list={['cw__mark', { 'cw__mark--on': mark.isOn }]}
+              data-week={mark.week}
+              data-on={mark.isOn ? '' : undefined}
+            />
+          ))}
+        </span>
+        <span class="cw__ends steady__ends steady__ends--row">
+          <span>{view.firstDate}</span>
+          <span>{view.lastDate}</span>
+        </span>
+      </span>
+      <span class="sr">{view.brandRow.spoken}</span>
+      <p class="steady__count">
+        <span data-steady-count>{view.brandRow.count}</span>
+      </p>
+    </div>
+
+    <div class="steady__row" data-steady-row="page">
+      <p class="steady__what">
+        <span class="steady__label">{STEADY_PAGE_LABEL}</span>
+        {isWebUrl(view.page.url) ? (
+          <a
+            class="steady__page"
+            href={view.page.url}
+            target="_blank"
+            rel="nofollow noopener noreferrer"
+            data-steady-page
+          >
+            <span class="steady__title">{view.page.title}</span>
+            <span class="steady__host" data-on={view.page.isDisclosed ? '' : undefined}>
+              {view.page.meta}
+              {view.page.readNote !== null && (
+                <>
+                  {' · '}
+                  <span class="nowrap">{view.page.readNote}</span>
+                </>
+              )}
+            </span>
+            <span class="sr"> (새 탭)</span>
+          </a>
+        ) : (
+          <span class="steady__page" data-steady-page>
+            <span class="steady__title">{view.page.title}</span>
+            <span class="steady__host" data-on={view.page.isDisclosed ? '' : undefined}>
+              {view.page.meta}
+              {view.page.readNote !== null && (
+                <>
+                  {' · '}
+                  <span class="nowrap">{view.page.readNote}</span>
+                </>
+              )}
+            </span>
+          </span>
+        )}
+      </p>
+      <span class="steady__fig" aria-hidden="true">
+        <span class="cw__marks steady__marks">
+          {view.pageRow.marks.map((mark) => (
+            <span
+              class:list={['cw__mark', { 'cw__mark--on': mark.isOn }]}
+              data-week={mark.week}
+              data-on={mark.isOn ? '' : undefined}
+            />
+          ))}
+        </span>
+      </span>
+      <span class="sr">{view.pageRow.spoken}</span>
+      <p class="steady__count">
+        <span data-steady-count>{view.pageRow.count}</span>
+      </p>
+    </div>
+  </div>
+
+  <p class="cw__note steady__key">{STEADY_KEY}</p>
+  <p class="steady__links">
+    <a href={`#${answerId}`} data-steady-answer-link>
+      {STEADY_ANSWER_LINK}
+    </a>
+    <a href={STEADY_ABOUT_PATH} data-steady-about-link>
+      {STEADY_ABOUT_LINK}
+    </a>
+  </p>
+  {view.notes.map((note) => (
+    <p class="cw__note steady__note" data-steady-note>
+      {note}
+    </p>
+  ))}
+  <AuditSourceLine week={label.week} href={label.genrankUrl} note={view.sourceNote} />
+</section>

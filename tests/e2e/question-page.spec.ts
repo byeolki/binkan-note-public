@@ -1,23 +1,26 @@
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join, relative, sep } from 'node:path';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { join, relative, sep } from 'node:path';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { SiteAuditSchema } from '../../src/contracts/audit-schemas.ts';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DerivedSite, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
+import { hasBrandStep } from '../../src/components/landing-result.ts';
+import {
+  SEEN_INVITATION,
+  SEEN_INVITATION_UNSAVED,
+  SEEN_LABELS,
+  brandSeenLine,
+  questionSeenLine,
+} from '../../src/components/page-seen.ts';
 import { buildSite } from './astro-build.ts';
+import { withSeenVariant, type SeenVariant } from './seen-variant.ts';
+import { serveFrom } from './serve-dir.ts';
 
 /*
  * The question page's "결제 전에 할 일", the brand picker, watch and copy without requests, the
- * weekly feed and /changes/, and the text rules that hold across every built page.
+ * visitor's check record on the brand pages, the weekly feed and /changes/, and the text rules
+ * that hold across every built page.
  */
 
 const site = JSON.parse(readFileSync('fixtures/snapshot/site-derived.json', 'utf8')) as DerivedSite;
@@ -169,36 +172,6 @@ function withFoldOnly(source: SiteAudit, slug: string): SiteAudit {
     questions: source.questions.map((label) =>
       label.questionSlug === slug ? foldOnly(label) : label,
     ),
-  });
-}
-
-const CONTENT_TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
-  '.xml': 'application/xml',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.woff2': 'font/woff2',
-};
-
-/** Answers every request of `page` from `outDir`, as the preview server would. */
-async function serveFrom(page: Page, outDir: string): Promise<void> {
-  await page.route('**/*', async (route) => {
-    const { pathname } = new URL(route.request().url());
-    const decoded = decodeURIComponent(pathname);
-    const path = join(outDir, decoded.endsWith('/') ? `${decoded}index.html` : decoded);
-    const file = existsSync(path) && statSync(path).isFile() ? path : join(path, 'index.html');
-    if (!existsSync(file)) {
-      await route.fulfill({ status: 404, body: '' });
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
-      body: readFileSync(file),
-    });
   });
 }
 
@@ -455,6 +428,308 @@ test.describe('watch and copy', () => {
   });
 });
 
+const seenQuestion = audit.questions.find((label) => hasBrandStep(label));
+const SEEN_KEY_PREFIX = 'hyeopchan:seen:';
+
+interface SeenPagesOnScreen {
+  open: string[];
+  folded: string[];
+}
+
+/** The URLs of one brand row's mark groups as the markup holds them, open and folded apart. */
+function seenPagesOf(row: Locator): Promise<SeenPagesOnScreen> {
+  return row.evaluate((node) => {
+    const urlsOf = (groups: Element[]): string[] =>
+      groups.map((group) => group.getAttribute('data-seen-url') ?? '');
+    const groups = [...node.querySelectorAll('[data-seen-url]')];
+    const isFolded = (group: Element): boolean =>
+      group.closest('details.brand__more-pages') !== null;
+    return {
+      open: urlsOf(groups.filter((group) => !isFolded(group))),
+      folded: urlsOf(groups.filter(isFolded)),
+    };
+  });
+}
+
+async function allSeenUrls(page: Page): Promise<string[]> {
+  return page
+    .locator('[data-seen-url]')
+    .evaluateAll((groups) => groups.map((group) => group.getAttribute('data-seen-url') ?? ''));
+}
+
+async function seenKeys(page: Page): Promise<string[]> {
+  return page.evaluate(
+    (prefix) => Object.keys(window.localStorage).filter((key) => key.startsWith(prefix)),
+    SEEN_KEY_PREFIX,
+  );
+}
+
+/** Builds the widened variant, serves it to a phone page and runs `check` on its question. */
+async function onSeenVariant(
+  browser: Browser,
+  check: (page: Page, variant: SeenVariant) => Promise<void>,
+): Promise<void> {
+  const variant = withSeenVariant(audit);
+  test.skip(variant === null, 'no question with two unflagged brands and four sources');
+  if (variant === null) return;
+  const dir = mkdtempSync(join(tmpdir(), 'bn-seen-'));
+  try {
+    const siteJson = join(dir, 'site.json');
+    writeFileSync(siteJson, JSON.stringify({ ...site, audit: variant.audit }));
+    const outDir = join(dir, 'dist');
+    buildSite(siteJson, outDir);
+    const { page, close } = await openPage(browser, { viewport: PHONE });
+    await serveFrom(page, outDir);
+    await page.goto(`/q/${variant.slug}/#todo`);
+    await check(page, variant);
+    await close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test.describe('내 확인 기록', () => {
+  const route = `/q/${seenQuestion?.questionSlug ?? ''}/`;
+
+  test('a mark presses its button, recounts the brand line and the list line, and survives a reload', async ({
+    page,
+  }) => {
+    test.skip(seenQuestion === undefined, 'no question with the brand step');
+    await page.goto(`${route}#todo`);
+    const said = page.locator('[data-seen-said]');
+    await expect(said).toHaveText(SEEN_INVITATION);
+    const group = page.locator('[data-seen-url]:visible').first();
+    const url = (await group.getAttribute('data-seen-url')) ?? '';
+    const row = page.locator('[data-brand-row]').filter({ has: group });
+    const line = row.locator('[data-brand-seen]');
+    const pages = await seenPagesOf(row);
+    await expect(line).toHaveText(brandSeenLine(pages, new Map()).text);
+
+    await group.getByRole('button', { name: SEEN_LABELS.saw }).click();
+    const marks = new Map([[url, 'saw' as const]]);
+    const expectMarked = async (): Promise<void> => {
+      await expect(group.locator('[data-seen-mark="saw"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(group.locator('[data-seen-mark="none"]')).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      await expect(line).toHaveText(brandSeenLine(pages, marks).text);
+      await expect(said).toHaveText(questionSeenLine(await allSeenUrls(page), marks, true));
+      await expect(said).toContainText('내가 누른 것만 센 수');
+    };
+    await expectMarked();
+    expect(await seenKeys(page)).toEqual([`${SEEN_KEY_PREFIX}${seenQuestion?.questionSlug ?? ''}`]);
+
+    await page.reload();
+    await expectMarked();
+  });
+
+  test('pressing the pressed button takes the mark back and the list line returns to the invitation', async ({
+    page,
+  }) => {
+    test.skip(seenQuestion === undefined, 'no question with the brand step');
+    await page.goto(`${route}#todo`);
+    const group = page.locator('[data-seen-url]:visible').first();
+    const saw = group.locator('[data-seen-mark="saw"]');
+    const none = group.locator('[data-seen-mark="none"]');
+    const said = page.locator('[data-seen-said]');
+    await saw.click();
+    await none.click();
+    await expect(saw).toHaveAttribute('aria-pressed', 'false');
+    await expect(none).toHaveAttribute('aria-pressed', 'true');
+    await expect(said).toContainText('못 본 곳 1곳');
+    await none.click();
+    await expect(none).toHaveAttribute('aria-pressed', 'false');
+    await expect(said).toHaveText(SEEN_INVITATION);
+    await expect(page.locator('[data-brand-seen][data-seen-done]')).toHaveCount(0);
+    expect(await seenKeys(page)).toEqual([]);
+  });
+
+  test('marking every open page of a brand ends its line with 확인 끝, and a folded page counts apart', async ({
+    browser,
+    browserName,
+  }, testInfo) => {
+    test.skip(browserName !== 'chromium', 'one engine is enough');
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'one build is enough');
+    test.setTimeout(180_000);
+    await onSeenVariant(browser, async (page, variant) => {
+      const row = page.locator(`[data-brand-row]`, {
+        has: page.locator('details.brand__more-pages'),
+      });
+      await expect(row).toHaveAttribute('aria-label', variant.wide.nameKo);
+      const line = row.locator('[data-brand-seen]');
+      const pages = await seenPagesOf(row);
+      expect(pages.open).toHaveLength(3);
+      expect(pages.folded).toHaveLength(1);
+      await expect(line).toHaveText('내 확인 · 먼저 볼 3곳 중 0곳 확인');
+      const open = row.locator('[data-seen-url]:visible');
+      await open.nth(0).locator('[data-seen-mark="saw"]').click();
+      await open.nth(1).locator('[data-seen-mark="none"]').click();
+      await expect(line).toHaveText(
+        '내 확인 · 먼저 볼 3곳 중 2곳 확인 · 표시 본 곳 1곳 · 못 본 곳 1곳',
+      );
+      await expect(line).not.toHaveAttribute('data-seen-done');
+      await open.nth(2).locator('[data-seen-mark="none"]').click();
+      await expect(line).toHaveText(
+        '내 확인 · 먼저 볼 3곳 확인 끝 · 표시 본 곳 1곳 · 못 본 곳 2곳',
+      );
+      await expect(line).toHaveAttribute('data-seen-done', '');
+
+      await row.locator('.brand__more-pages > summary').click();
+      const folded = row.locator('details.brand__more-pages [data-seen-url]');
+      await folded.locator('[data-seen-mark="saw"]').click();
+      await expect(line).toHaveText(
+        '내 확인 · 먼저 볼 3곳 확인 끝 · 나머지 목록에서 1곳 더 · 표시 본 곳 2곳 · 못 본 곳 2곳',
+      );
+      await expect(page.locator('[data-seen-said]')).toContainText(
+        '이 질문에서 열어 본 페이지 4곳',
+      );
+    });
+  });
+
+  test('a page listed under two brands shows one mark in both rows, before and after a brand pick', async ({
+    browser,
+    browserName,
+  }, testInfo) => {
+    test.skip(browserName !== 'chromium', 'one engine is enough');
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'one build is enough');
+    test.setTimeout(180_000);
+    await onSeenVariant(browser, async (page, variant) => {
+      const shared = page.locator(`[data-seen-url="${variant.sharedUrl}"]`);
+      await expect(shared).toHaveCount(2);
+      await shared.first().locator('[data-seen-mark="saw"]').click();
+      await expect(shared.locator('[data-seen-mark="saw"][aria-pressed="true"]')).toHaveCount(2);
+      const sharingRow = page.locator(`[data-brand-row][aria-label="${variant.sharing.nameKo}"]`);
+      await expect(sharingRow.locator('[data-brand-seen]')).toHaveText(
+        '내 확인 · 먼저 볼 1곳 확인 끝 · 표시 본 곳 1곳 · 못 본 곳 0곳',
+      );
+      // Marked once, counted once for the question.
+      await expect(page.locator('[data-seen-said]')).toContainText(
+        '이 질문에서 열어 본 페이지 1곳',
+      );
+
+      const chip = page.locator('[data-brand-chip]', { hasText: variant.sharing.nameKo }).first();
+      await chip.click();
+      await expect(page.locator('[data-brand-row]:visible')).toHaveCount(1);
+      await expect(
+        sharingRow.locator('[data-seen-mark="saw"][aria-pressed="true"]:visible'),
+      ).toHaveCount(1);
+      await sharingRow.locator('[data-seen-mark="saw"]').click();
+      await chip.click();
+      await expect(page.locator('[data-brand-row]:visible')).toHaveCount(2);
+      await expect(shared.locator('[aria-pressed="true"]')).toHaveCount(0);
+      await expect(page.locator('[data-seen-said]')).toHaveText(SEEN_INVITATION);
+    });
+  });
+
+  test('with storage blocked the marks hold until the reload and the list line says so', async ({
+    page,
+  }) => {
+    test.skip(seenQuestion === undefined, 'no question with the brand step');
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('blocked', 'SecurityError');
+        },
+      });
+    });
+    await page.goto(`${route}#todo`);
+    await expect(page.locator('[data-seen-said]')).toHaveText(SEEN_INVITATION_UNSAVED);
+    const group = page.locator('[data-seen-url]:visible').first();
+    const saw = group.locator('[data-seen-mark="saw"]');
+    await saw.click();
+    await expect(saw).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-seen-said]')).toContainText(
+      '이 브라우저는 저장이 막혀 있어 화면을 닫으면 사라져요',
+    );
+    await page.reload();
+    await expect(saw).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-seen-said]')).toHaveText(SEEN_INVITATION_UNSAVED);
+    expect(errors).toEqual([]);
+  });
+
+  test('with JavaScript off no mark button, brand line or list line shows and the brand rows are in the first HTML', async ({
+    browser,
+  }) => {
+    test.skip(seenQuestion === undefined, 'no question with the brand step');
+    const { page, close } = await openPage(browser, { viewport: PHONE, javaScriptEnabled: false });
+    await page.goto(route);
+    await expect(page.locator('[data-seen-url]').first()).toBeAttached();
+    await expect(page.locator('[data-seen-mark]:visible')).toHaveCount(0);
+    await expect(page.locator('[data-brand-seen]:visible')).toHaveCount(0);
+    await expect(page.locator('[data-seen-said]:visible')).toHaveCount(0);
+    await expect(page.locator('[data-brand-step-what]')).not.toContainText(SEEN_LABELS.saw, {
+      useInnerText: true,
+    });
+    await expect(page.locator('[data-brand-row]:visible').first()).toBeVisible();
+    await expect(page.locator('[data-brand-pages] a[href]:visible').first()).toBeVisible();
+    await close();
+  });
+
+  test('marking makes no request', async ({ page }) => {
+    test.skip(seenQuestion === undefined, 'no question with the brand step');
+    await page.goto(`${route}#todo`, { waitUntil: 'networkidle' });
+    const keysBefore = await page.evaluate(() => Object.keys(window.localStorage));
+    const requests: string[] = [];
+    page.on('request', (request) => requests.push(request.url()));
+    const group = page.locator('[data-seen-url]:visible').first();
+    await group.locator('[data-seen-mark="saw"]').click();
+    await group.locator('[data-seen-mark="none"]').click();
+    await group.locator('[data-seen-mark="none"]').click();
+    await group.locator('[data-seen-mark="saw"]').click();
+    await expect(group.locator('[data-seen-mark="saw"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(300);
+    expect(requests).toEqual([]);
+    const written = (await page.evaluate(() => Object.keys(window.localStorage))).filter(
+      (key) => !keysBefore.includes(key),
+    );
+    expect(written.length).toBeGreaterThan(0);
+    for (const key of written) expect(key.startsWith(SEEN_KEY_PREFIX), key).toBe(true);
+  });
+
+  test('/about/ counts the questions with a check record and clears them with the watches and brands', async ({
+    page,
+  }) => {
+    test.skip(seenQuestion === undefined, 'no question with the brand step');
+    await page.goto(`${route}#todo`);
+    await page.locator('[data-seen-url]:visible [data-seen-mark="saw"]').first().click();
+    await page.locator('[data-watch-button]').click();
+    await page.goto('/about/#device');
+    const said = page.locator('[data-watch-clear-said]');
+    await expect(said).toHaveText(
+      /^지켜보는 질문 1개, 브랜드를 고른 질문 \d+개, 확인 기록이 있는 질문 1개$/u,
+    );
+    const requests: string[] = [];
+    page.on('request', (request) => requests.push(request.url()));
+    await page.getByRole('button', { name: '지우기' }).click();
+    await expect(said).toHaveText('지웠어요. 지켜보는 질문도, 고른 브랜드도, 확인 기록도 없어요.');
+    expect(requests).toEqual([]);
+    expect(await seenKeys(page)).toEqual([]);
+    await page.goto(`${route}#todo`);
+    await expect(page.locator('[data-seen-said]')).toHaveText(SEEN_INVITATION);
+  });
+
+  test('a question page left open shows the record cleared on /about/ in another tab', async ({
+    page,
+    context,
+  }) => {
+    test.skip(seenQuestion === undefined, 'no question with the brand step');
+    await page.goto(`${route}#todo`);
+    const saw = page.locator('[data-seen-url]:visible [data-seen-mark="saw"]').first();
+    await saw.click();
+    await expect(saw).toHaveAttribute('aria-pressed', 'true');
+    const about = await context.newPage();
+    await about.goto('/about/#device');
+    await about.getByRole('button', { name: '지우기' }).click();
+    await expect(about.locator('[data-watch-clear-said]')).toContainText('지웠어요.');
+    await expect(saw).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-seen-said]')).toHaveText(SEEN_INVITATION);
+    await about.close();
+  });
+});
+
 test.describe('feed and /changes/', () => {
   test('/rss.xml parses as RSS 2.0 with an item per edition and per changed question', async ({
     page,
@@ -526,6 +801,18 @@ test.describe('text rules across built pages', () => {
     }
   });
 
+  test('no question page prints a raw HTML entity @data-smoke', () => {
+    // Answers and cited pages keep entities their sources wrote (&middot;, &amp;, &lsquo;); one
+    // left undecoded reaches the HTML escaped once more, as "&amp;middot;".
+    const rawEntity = /&amp;(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/iu;
+    const questionPages = builtPages.filter(({ name }) => /^q\/[^/]+\/index\.html$/.test(name));
+    expect(questionPages.length).toBeGreaterThan(0);
+    for (const { name, html } of questionPages) {
+      const text = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '');
+      expect(text, name).not.toMatch(rawEntity);
+    }
+  });
+
   test('only question pages pair a brand name with the all-disclosed sentence', () => {
     test.skip(flaggedQuestion === undefined, 'no flagged brand in the fixture');
     const flaggedOn = builtPages.filter(({ html }) => FLAG_PHRASE.test(html));
@@ -545,6 +832,70 @@ test.describe('text rules across built pages', () => {
     await expect(what).toContainText('읽은 인용 페이지 가운데');
     await expect(what).toContainText('협찬이라는 뜻은 아니에요');
     await expect(what).not.toContainText('인용 페이지는 모두');
+  });
+});
+
+test.describe('steady block', () => {
+  const steadyLabel = audit.questions.find((label) => label.steady !== null);
+  const plainLabel = audit.questions.find((label) => label.steady === null);
+
+  for (const viewport of [PHONE, { width: 1440, height: 900 }]) {
+    test(`sits after the agreement and before the answers, its two rows of marks aligned, at ${String(viewport.width)}`, async ({
+      browser,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+      test.skip(steadyLabel === undefined, 'no fixture question has a steady answer');
+      const { page, close } = await openPage(browser, { viewport });
+      await page.goto(`/q/${steadyLabel?.questionSlug ?? ''}/`);
+      const block = page.locator('[data-block="steady"]');
+      await expect(block).toHaveCount(1);
+      const isInPlace = await block.evaluate((element) => {
+        const follows = (a: Element, b: Element): boolean =>
+          (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+        const agreement = document.querySelector('[data-block="agreement"]');
+        const answers = document.querySelector('[data-block="answers"]');
+        return (
+          (agreement === null || follows(agreement, element)) &&
+          answers !== null &&
+          follows(element, answers)
+        );
+      });
+      expect(isInPlace).toBe(true);
+      const [brand, cited] = await block.evaluate((element) =>
+        ['brand', 'page'].map((row) =>
+          [...element.querySelectorAll(`[data-steady-row="${row}"] .cw__mark`)].map(
+            (mark) => mark.getBoundingClientRect().left,
+          ),
+        ),
+      );
+      expect(brand).toHaveLength(8);
+      expect(cited).toHaveLength(8);
+      for (const [index, x] of (brand ?? []).entries()) {
+        expect(Math.abs(x - (cited?.[index] ?? Number.NaN))).toBeLessThanOrEqual(1);
+      }
+      await close();
+    });
+  }
+
+  test("links to the shown service's answer and to /about/#steady", async ({ page }) => {
+    test.skip(steadyLabel === undefined, 'no fixture question has a steady answer');
+    if (steadyLabel?.steady === undefined || steadyLabel.steady === null) return;
+    await page.goto(`/q/${steadyLabel.questionSlug}/`);
+    const href = await page.locator('[data-steady-answer-link]').getAttribute('href');
+    expect(href).toMatch(/^#answer-\d+$/);
+    await expect(page.locator(href ?? '#none')).toHaveAttribute(
+      'data-answer',
+      steadyLabel.steady.shown.surfaceId,
+    );
+    await page.locator('[data-steady-about-link]').click();
+    await expect(page).toHaveURL(/\/about\/#steady$/);
+    await expect(page.locator('#steady')).toBeVisible();
+  });
+
+  test('is absent where no service qualifies', async ({ page }) => {
+    test.skip(plainLabel === undefined, 'every fixture question has a steady answer');
+    await page.goto(`/q/${plainLabel?.questionSlug ?? ''}/`);
+    await expect(page.locator('[data-block="steady"]')).toHaveCount(0);
   });
 });
 

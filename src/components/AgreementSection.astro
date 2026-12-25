@@ -1,0 +1,87 @@
+---
+/*
+ * The question page's agreement block (#agreement): the same figure as the landing at the page's
+ * column width, with the brand each answer named first where there is room, then one fold per AI
+ * service holding the pages it cited, each linked out with its label class. Only the first fold is
+ * open, so six lists do not push the answers thousands of pixels down; a closed fold still opens
+ * without script.
+ */
+import type { QuestionAgreement, QuestionLabel, Surface } from '@contracts/types.ts';
+import AgreeFigure from './AgreeFigure.astro';
+import {
+  AGREE_ANCHOR,
+  agreeFigure,
+  agreeListHeading,
+  servicesCount,
+  type AgreePage,
+} from './agreement-view.ts';
+import { isWebUrl } from './copy.ts';
+
+interface Props {
+  label: QuestionLabel & { agreement: QuestionAgreement };
+  surfaces: readonly Surface[];
+}
+
+const { label, surfaces } = Astro.props;
+const figure = agreeFigure(label, surfaces);
+const pageMeta = (page: AgreePage): string =>
+  `${page.domain} · ${page.classWord}${page.citedBy > 1 ? ` · AI ${servicesCount(page.citedBy)}이 함께 인용` : ''}`;
+const heading = `AI ${servicesCount(figure.rows.length)}의 답과 인용한 페이지`;
+const lists = figure.rows.map((row) => ({ row, heading: agreeListHeading(row) }));
+---
+
+<section
+  class="record agree-block"
+  id={AGREE_ANCHOR}
+  aria-labelledby="agree-hed"
+  data-block="agreement"
+>
+  <h2 class="h2" id="agree-hed">
+    {heading}
+  </h2>
+  <AgreeFigure label={label} surfaces={surfaces} variant="page" />
+  <div class="agree-lists">
+    {lists.map(({ row, heading: listHeading }, index) => (
+      <details
+        class="agree-list"
+        id={`agree-${String(index + 1)}`}
+        open={index === 0}
+        data-agree-list
+      >
+        <summary>
+          <span data-agree-list-heading>
+            {listHeading.pages}
+            {listHeading.firstBrand !== null && (
+              <span class="agree-list__first">
+                {' · '}
+                {listHeading.firstBrand}
+              </span>
+            )}
+          </span>
+        </summary>
+        {row.pages.length > 0 && (
+          <ul class="agree-list__pages">
+            {row.pages.map((page) => (
+              <li>
+                {isWebUrl(page.url) ? (
+                  <a href={page.url} target="_blank" rel="nofollow noopener noreferrer">
+                    <span class="agree-list__title">{page.title}</span>
+                    <span class="agree-list__meta" data-on={page.isDisclosed ? '' : undefined}>
+                      {pageMeta(page)}
+                    </span>
+                    <span class="sr"> (새 탭)</span>
+                  </a>
+                ) : (
+                  <span class="agree-list__plain">
+                    <span class="agree-list__title">{page.title}</span>
+                    <span class="agree-list__meta">{pageMeta(page)}</span>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
+    ))}
+  </div>
+</section>

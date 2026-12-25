@@ -12,16 +12,15 @@ import {
   editionLabelFor,
   runRequestsLine,
   kstDateTime,
-  overdueBanner,
-  staleBanner,
+  editionStateLine,
 } from '../components/copy.ts';
 import {
-  EDITION_OVERDUE_DAYS,
   editionAgeDays,
-  isEditionOverdue,
+  editionState,
   loadLedgerSummary,
   missingWeeks,
 } from '../components/data-status.ts';
+import { STALE_AFTER_DAYS } from '../components/edition-age.ts';
 import { ABOUT_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
 import { statusMeta } from '../og/page-meta.ts';
@@ -43,26 +42,8 @@ function pageReadsLine(value: PageReads): string {
 const { provenance } = manifest;
 const ledger = loadLedgerSummary(process.env);
 const missing = missingWeeks(manifest.weeks);
-const madeAt = new Date(manifest.generatedAt);
-const ageDays = editionAgeDays(manifest.latestWeek, madeAt);
-const isOverdue = isEditionOverdue(manifest.latestWeek, madeAt);
-const isStale = manifest.newerRunAtBuild !== null;
-const isSample = manifest.dataMode === 'sample';
-
-type EditionState = 'sample' | 'stale' | 'overdue' | 'current';
-const editionState: EditionState = isSample
-  ? 'sample'
-  : isStale
-    ? 'stale'
-    : isOverdue
-      ? 'overdue'
-      : 'current';
-const EDITION_STATE_TEXT: Record<EditionState, string> = {
-  sample: '샘플 데이터: 실제 최신 데이터가 아닌 시험용 데이터로 만든 화면이에요.',
-  stale: staleBanner(manifest.editionLabel),
-  overdue: overdueBanner(manifest.editionLabel, ageDays),
-  current: `최신: ${manifest.editionLabel}이 사이트 데이터를 만든 시점의 가장 새로운 확정 에디션이에요.`,
-};
+const ageDays = editionAgeDays(manifest.latestWeek, new Date(manifest.generatedAt));
+const state = editionState(manifest);
 ---
 
 <Base
@@ -89,10 +70,12 @@ const EDITION_STATE_TEXT: Record<EditionState, string> = {
             aria-labelledby="edition-title"
             data-block="status-edition"
             data-testid="status-edition"
-            data-edition-state={editionState}
+            data-edition-state={state}
           >
             <h2 id="edition-title">에디션</h2>
-            <p data-testid="status-edition-state">{EDITION_STATE_TEXT[editionState]}</p>
+            <p data-testid="status-edition-state">
+              {editionStateLine(state, manifest.editionLabel, ageDays)}
+            </p>
             <dl class="provenance about-provenance">
               <div>
                 <dt>에디션</dt>
@@ -128,10 +111,11 @@ const EDITION_STATE_TEXT: Record<EditionState, string> = {
               </div>
             </dl>
             <p>
-              원 데이터는 매주 새로 측정돼요. 에디션이 주 시작일로부터 {EDITION_OVERDUE_DAYS}
-              일을 넘기면 갱신이 한 번 이상 밀린 것으로 보고, 모든 화면 위에 알림을 띄워요. 갱신이
-              실패하면 새 주를 확정하지 않고 직전 에디션을 그대로 보여 주므로, 화면의 숫자는 늘 위
-              에디션 하나에서 나와요.
+              원 데이터는 매주 새로 측정돼요. 에디션이 주 시작일로부터{' '}
+              <b data-testid="status-stale-days">{`${String(STALE_AFTER_DAYS)}일`}</b>을 넘기면 새
+              에디션 수집이 늦어지거나 실패한 것으로 보고, 모든 화면 위에 알림을 띄워요. 갱신이
+              실패하면 새 주를 확정하지 않고 마지막으로 성공한 에디션을 그대로 보여 주므로, 화면의
+              숫자는 늘 위 에디션 하나에서 나와요.
             </p>
             <div class="block-foot">
               <SourceLine week={manifest.latestWeek} />
@@ -176,7 +160,12 @@ const EDITION_STATE_TEXT: Record<EditionState, string> = {
                       <tr data-ledger="rate-limited">
                         <th scope="row">요청 한도 초과 (429)</th>
                         <td>{ledger.rateLimited}회</td>
-                        <td>서버가 알려 준 시간만큼 기다린 뒤 다시 요청해요. 영향 없음.</td>
+                        <td>
+                          속도 제한(RATE_LIMITED)이면 서버가 알려 준 시간(없으면 1분)만큼 기다린 뒤
+                          다시 요청해요(최대 5번). 할당량이 모자라 거절된 요청(QUOTA_EXCEEDED)은
+                          이번 실행에서 다시 보내지 않아요. 끝내 받지 못한 응답이 있는 주는 확정하지
+                          않고 직전 에디션을 유지해요.
+                        </td>
                       </tr>
                       <tr data-ledger="unavailable">
                         <th scope="row">일시적 서버 오류 (503)</th>

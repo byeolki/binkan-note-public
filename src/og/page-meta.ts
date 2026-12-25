@@ -12,6 +12,11 @@ import type {
   SiteAudit,
   Worklist,
 } from '@contracts/types.ts';
+import {
+  GENRANK_CITED_PATH,
+  GENRANK_CITED_TITLE,
+  citedCardLeads,
+} from '../components/genrank-cited-view.ts';
 import { STATUS_TITLE, editionLabelFor, kstDateTime, runRequestsLine } from '../components/copy.ts';
 import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
 import {
@@ -30,7 +35,19 @@ import {
   pairsCount,
   questionRowCounts,
 } from '../components/label-copy.ts';
-import { landingChips } from '../components/landing-result.ts';
+import { LANDING_TITLE, landingFinding } from '../components/landing-finding.ts';
+import { landingAgreement, leadAgreement } from '../components/landing-result.ts';
+import {
+  agreementCardLines,
+  agreementLine,
+  agreementShortLine,
+  agreementTitle,
+  editionAgreementLine,
+  editionAgreementShort,
+  sharedState,
+} from '../components/agreement-view.ts';
+import { ZERO_CHECKS, type ZeroCheck } from '../components/shared-zero-checks.ts';
+import { silentAllLine } from '../components/answer-words.ts';
 import { questionCount } from '../components/landing-view.ts';
 import {
   CHANGES_PATH,
@@ -40,15 +57,31 @@ import {
   type ChangesSummary,
 } from '../components/changes-view.ts';
 import { factsLines, factsNoteLead, type FactsLine } from '../components/label-view.ts';
+import {
+  COPIED_KICKER,
+  COPIED_PATH,
+  COPIED_SIMILARITY_NOTE,
+  COPIED_TITLE,
+  copiedQuestionCount,
+  copiedQuestionRows,
+  disclosedPairEntries,
+  strongestPairCardLine,
+  strongestPairCardShort,
+  strongestPairLine,
+  strongestPairShort,
+  type CopiedQuestionRow,
+} from '../components/copied-view.ts';
 import { ABOUT_PATH, STATUS_PATH } from '../components/site-data.ts';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
-/** The square card of a question page, for feeds that crop wide images. */
+/** The square card of a question page and /copied/, for feeds that crop wide images. */
 export const OG_SQUARE = 1080;
 export const OG_DIR = '/og/';
 /** The card cuts a longer lead with '…', so card leads are written to stay within it. */
 export const LEAD_MAX_CHARS = 80;
+/** Search results cut a longer meta description, so every description is written to fit. */
+export const DESCRIPTION_MAX_CHARS = 160;
 const SQUARE_SUFFIX = '.square';
 
 /** The ingredient label as a card draws it, the same lines the page's label shows. */
@@ -59,6 +92,15 @@ export interface OgFacts {
   unitHead: string;
   lines: FactsLine[];
   noteLead: string;
+}
+
+/** The /copied/ square card's label: one row per question, counts and similarity only. */
+export interface OgPairTable {
+  /** Small line of the band, e.g. "거의 같은 문장". */
+  totalNote: string;
+  total: string;
+  rows: { question: string; value: string }[];
+  note: string;
 }
 
 /** What one share card shows; every field is plain text from the derived site. */
@@ -73,11 +115,15 @@ export interface OgCard {
   editionLabel: string;
   /** The ingredient label, drawn beside the findings on question and category cards. */
   facts?: OgFacts;
+  /** The pairs label, drawn under the findings on the /copied/ square card. */
+  pairTable?: OgPairTable;
 }
 
 export interface PageMeta {
   /** Site path of the page, with the trailing slash the build writes. */
   route: string;
+  /** The page title before the site name, when the page sets it here rather than in its route. */
+  title?: string;
   description: string;
   /** Site path of the page's share card. */
   imagePath: string;
@@ -88,7 +134,26 @@ export interface PageMeta {
 const DERIVED_SUFFIX = '수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.';
 const ABOUT_TITLE = '계산 방법과 데이터 출처';
 const NOT_FOUND_ROUTE = '/404/';
+const NOT_FOUND_TITLE = '페이지를 찾을 수 없음';
 const LANDING_KICKER = 'AI 답변이 인용한 페이지의 협찬·제휴 표시';
+
+const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+
+function graphemeCount(text: string): number {
+  return Array.from(graphemes.segment(text)).length;
+}
+
+/**
+ * The first description that fits a search result, from candidates written longest first; when
+ * none fits, the shortest, since a cut description would end mid-sentence.
+ */
+export function fitDescription(candidates: readonly string[]): string {
+  const fitting = candidates.find((text) => graphemeCount(text) <= DESCRIPTION_MAX_CHARS);
+  if (fitting !== undefined) return fitting;
+  return candidates.reduce((shortest, text) =>
+    graphemeCount(text) < graphemeCount(shortest) ? text : shortest,
+  );
+}
 
 function routeStem(route: string): string {
   const trimmed = route.replace(/^\/+|\/+$/g, '');
@@ -100,7 +165,7 @@ export function ogImagePath(route: string): string {
   return `${OG_DIR}${routeStem(route)}.png`;
 }
 
-/** The square card path of a question page: `/q/x/` → `/og/q/x.square.png`. */
+/** The square card path of a page: `/q/x/` → `/og/q/x.square.png`. */
 export function ogSquarePath(route: string): string {
   return `${OG_DIR}${routeStem(route)}${SQUARE_SUFFIX}.png`;
 }
@@ -161,6 +226,23 @@ function disclosedPages(rows: readonly LabelRow[]): number {
   return rows.find((row) => row.labelClass === 'disclosed')?.pages ?? 0;
 }
 
+// The result definition stays in the title: with it the description would run past what a search
+// result shows, so the description carries the finding's numbers instead.
+function landingDescription(leads: readonly string[]): string {
+  const [first = ''] = leads;
+  return fitDescription([`${leads.join(' ')} ${DERIVED_SUFFIX}`, `${first} ${DERIVED_SUFFIX}`]);
+}
+
+/**
+ * The landing card's second fact: the edition-wide count of answers whose text holds no disclosure
+ * word, else the finding's category count.
+ */
+function landingSecondLead(headline: SiteAudit['headline'], partLead: string | null): string[] {
+  const silent = silentAllLine(headline.answersSilentOnDisclosure);
+  if (silent !== null && fitsLead(silent)) return [silent];
+  return partLead === null ? [] : [partLead];
+}
+
 export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
   if (audit === undefined) {
     return meta(
@@ -175,55 +257,170 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
       },
     );
   }
+  const lead = landingAgreementLead(audit);
+  if (lead !== null) return lead;
+  const finding = landingFinding(audit);
   const { headline } = audit;
-  const fact = `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용 · 거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}`;
-  // The card shows the label of the question the landing opens with, as the first screen does.
-  const featured = landingChips(audit)[0]?.question;
-  return meta(
-    '/',
-    `${SITE_NAME}: ${fact}. 질문마다 AI 답변 문장과 인용 페이지, 협찬 빼고 보기를 보여 줘요. ${DERIVED_SUFFIX}`,
-    {
+  const leads =
+    finding === undefined
+      ? [
+          `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
+          `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`,
+        ]
+      : [finding.sentence, ...landingSecondLead(audit.headline, finding.partLead)];
+  return {
+    ...meta('/', landingDescription(leads), {
       kicker: LANDING_KICKER,
       title: SITE_NAME,
-      leads: [
-        `${answersLine(headline.answersCitingDisclosed)}가 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
-        featured === undefined
-          ? `거의 같은 문장 ${pairsCount(headline.copiedPairs.total)}.`
-          : `오른쪽은 「${featured.questionText}」의 성분표예요.`,
-      ],
+      leads,
       isDerived: true,
       editionLabel: editionLabelFor(audit.week),
-      ...(featured === undefined ? {} : { facts: questionFacts(featured) }),
-    },
-  );
+    }),
+    title: LANDING_TITLE,
+  };
+}
+
+/**
+ * The landing's title, description and card led by the first chip category's agreement: who named
+ * which brand, then the shared count of the pages they cited; the edition-wide base rate follows in
+ * the description. Null when that category shows no agreement.
+ */
+function landingAgreementLead(audit: SiteAudit): PageMeta | null {
+  const lead = leadAgreement(audit);
+  if (lead === undefined) return null;
+  const { chip, label: question } = lead;
+  const { agreement } = question;
+  const state = sharedState({ ...question, agreement }, ZERO_CHECKS);
+  const leads = agreementCardLines(agreement, state);
+  const sentence = `「${question.questionText}」: ${agreementLine(agreement, state)}`;
+  const base = editionAgreementLine(audit.questions.length, audit.headline.agreement);
+  const shortBase = editionAgreementShort(audit.headline.agreement);
+  return {
+    ...meta(
+      '/',
+      fitDescription([
+        `${sentence} ${base}`,
+        `${sentence} ${shortBase}`,
+        `${sentence} ${DERIVED_SUFFIX}`,
+        sentence,
+      ]),
+      {
+        kicker: question.questionText,
+        title: SITE_NAME,
+        leads,
+        isDerived: true,
+        editionLabel: editionLabelFor(audit.week),
+      },
+    ),
+    title: agreementTitle(chip.name, agreement, state),
+  };
+}
+
+/** Fewest services naming the agreed brand for the agreement to lead a question's card. */
+const STRONG_AGREEMENT_SERVICES = 4;
+/** Most shared pages a lower bound may state and still read as few beside that many services. */
+const STRONG_AGREEMENT_MAX_SHARED = 2;
+/**
+ * Longest word for which a card leads with the agreement rather than the pair line: about what
+ * the square card's text column holds at its tightest lead size, so joined brand names
+ * ("배달의민족·쿠팡이츠·요기요를") stay whole. Counted in graphemes, as if every one were as wide
+ * as a Hangul syllable.
+ */
+const CARD_WORD_MAX_CHARS = 11;
+
+function longestWord(text: string): number {
+  return Math.max(0, ...text.split(/\s+/u).map(graphemeCount));
+}
+
+function pairedSentenceCount(label: QuestionLabel): number {
+  return label.answers
+    .flatMap((answer) => answer.sentences)
+    .filter((sentence) => sentence.pairIds.length > 0).length;
+}
+
+/**
+ * The question card's pair line. A stored pair can match no answer sentence and still count in
+ * the label's "최소 N쌍" row, so "none found" waits for `copiedPairs` to be zero, and pairs that
+ * no answer sentence carries are stated as the row states them.
+ */
+export function questionPairLine(label: QuestionLabel): string {
+  if (label.copiedPairs === 0) return '인용 페이지 문장과 거의 같은 답변 문장은 찾지 못했어요.';
+  const pairedSentences = pairedSentenceCount(label);
+  if (pairedSentences === 0) {
+    return `인용\u00a0페이지와 거의 같은 문장 ${pairsCount(label.copiedPairs)}을 찾았어요.`;
+  }
+  return `답변 문장 ${minimumCount(pairedSentences)}가 인용\u00a0페이지 문장과 거의 같아요.`;
+}
+
+/**
+ * The agreement sentence a question's card and description carry, the one the landing prints for
+ * a chip: only for an agreement the landing could show, named by enough services, whose shared
+ * count is a hand-checked zero or a small lower bound, and short enough to stay a whole card lead.
+ * Tied brands named by different sets of services ("…를 각각 AI 네 곳이") are left out, since no
+ * one set of services agreed on them, and so are brand names too long for the square card.
+ * A near-copy pair is the product's own finding, so the line takes the pair line's place only
+ * when that line would say none were found, or when the shared count is a hand-checked zero.
+ * Null otherwise, so the card keeps its pair line rather than state a weak or movable count.
+ */
+export function questionAgreementLine(
+  label: QuestionLabel,
+  checks: readonly ZeroCheck[],
+): string | null {
+  const agreement = landingAgreement(label);
+  if (agreement === null || agreement.pages === 0) return null;
+  if (agreement.surfaces.length < STRONG_AGREEMENT_SERVICES) return null;
+  const servicesKey = agreement.surfaces.join(' ');
+  if (agreement.tiedBrands.some((brand) => brand.surfaces.join(' ') !== servicesKey)) return null;
+  const state = sharedState({ ...label, agreement }, checks);
+  const isFew =
+    state.kind === 'checked_zero' ||
+    (state.kind === 'some' && state.pages <= STRONG_AGREEMENT_MAX_SHARED);
+  if (!isFew) return null;
+  if (state.kind !== 'checked_zero' && label.copiedPairs > 0) return null;
+  const line = agreementShortLine(agreement, state);
+  return fitsLead(line) && longestWord(line) <= CARD_WORD_MAX_CHARS ? line : null;
+}
+
+/**
+ * A question page's description candidates, longest first. Each holds the whole question text, so
+ * a long enough text leaves every one over the search-result length; the page then takes the
+ * shortest rather than cut the question.
+ */
+export function questionDescriptionCandidates(label: QuestionLabel): string[] {
+  const fact = questionRowCounts({
+    pagesCited: label.pagesCited,
+    disclosed: disclosedPages(label.rows),
+    pairs: label.copiedPairs,
+  });
+  const plain = [
+    `「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
+    `「${label.questionText}」의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
+  ];
+  const agreement = questionAgreementLine(label, ZERO_CHECKS);
+  if (agreement === null) return plain;
+  return [
+    `「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지의 ${SITE_NAME}: ${fact}. ${agreement} ${DERIVED_SUFFIX}`,
+    `「${label.questionText}」의 ${SITE_NAME}: ${fact}. ${agreement} ${DERIVED_SUFFIX}`,
+    ...plain,
+  ];
 }
 
 export function questionLabelMeta(
   label: QuestionLabel,
   category: Pick<CategoryAudit, 'nameKo'> | undefined,
 ): PageMeta {
-  const fact = questionRowCounts({
-    pagesCited: label.pagesCited,
-    disclosed: disclosedPages(label.rows),
-    pairs: label.copiedPairs,
-  });
   const count = questionCount(label);
-  const pairedSentences = label.answers
-    .flatMap((answer) => answer.sentences)
-    .filter((sentence) => sentence.pairIds.length > 0).length;
   return meta(
     questionLabelPath(label.questionSlug),
-    `「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
+    fitDescription(questionDescriptionCandidates(label)),
     {
-      kicker: `${category === undefined ? '' : `${category.nameKo} 질문 · `}${koreanDate(label.week)} 주`,
+      kicker: `${category === undefined ? '' : `${category.nameKo} 질문 · `}${koreanDate(label.week).replaceAll(' ', '\u00a0')}\u00a0주`,
       title: label.questionText,
       leads: [
         // The label counts every answer; this denominator counts only answers that cite a page,
         // so it names that subset to keep the two totals from reading as a contradiction.
         `인용이 있는 AI 답변 ${String(count.n)}개 중 ${atLeast(count.k)} 협찬·제휴 표시가 있는 페이지를 인용했어요.`,
-        pairedSentences === 0
-          ? '인용 페이지 문장과 거의 같은 답변 문장은 찾지 못했어요.'
-          : `답변 문장 ${minimumCount(pairedSentences)}가 인용\u00a0페이지 문장과 거의 같아요.`,
+        questionAgreementLine(label, ZERO_CHECKS) ?? questionPairLine(label),
       ],
       isDerived: true,
       editionLabel: editionLabelFor(label.week),
@@ -267,7 +464,11 @@ export function brandMeta(worklist: Worklist, audit: SiteAudit | undefined): Pag
   ).length;
   return meta(
     brandPath(worklist),
-    `${worklist.category.nameKo} 질문 가운데 AI 답변에 ${worklist.brand.name}의 이름이 나온 질문과 그 인용 페이지의 ${SITE_NAME}. ${DERIVED_SUFFIX}`,
+    fitDescription([
+      `${worklist.category.nameKo} 질문 가운데 AI 답변에 ${worklist.brand.name}의 이름이 나온 질문과 그 인용 페이지의 ${SITE_NAME}. ${DERIVED_SUFFIX}`,
+      `${worklist.category.nameKo} 질문 중 AI 답변에 ${worklist.brand.name}의 이름이 나온 질문. ${DERIVED_SUFFIX}`,
+      `${worklist.category.nameKo} · ${worklist.brand.name}`,
+    ]),
     {
       kicker: `${SITE_NAME} · ${worklist.category.nameKo}`,
       title: brandPageTitle(worklist.brand.name),
@@ -333,7 +534,7 @@ export function changesMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
     });
   }
   const summary = changesSummary(audit);
-  return meta(CHANGES_PATH, `${changesLede(summary)} ${DERIVED_SUFFIX}`, {
+  return meta(CHANGES_PATH, changesDescription(editionLabel, summary), {
     kicker: `${SITE_NAME} · ${editionLabel}`,
     title: CHANGES_TITLE,
     leads: changesCardLeads(summary, audit.headline),
@@ -342,11 +543,73 @@ export function changesMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
   });
 }
 
-const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+/** The /changes/ description: the edition it compares, then as much of the page's lede as fits. */
+function changesDescription(editionLabel: string, summary: ChangesSummary): string {
+  const changed = `질문 ${String(summary.questions)}개 중 ${String(summary.changed)}개에서 협찬·제휴 표시가 있는 인용 페이지나 답변이 바뀌었어요.`;
+  const direction = `찾은 표시 페이지가 늘어난 질문 ${String(summary.more)}개, 줄어든 질문 ${String(summary.fewer)}개예요.`;
+  return fitDescription([
+    `${editionLabel}: ${changesLede(summary)} ${DERIVED_SUFFIX}`,
+    `${editionLabel}: ${changed} ${direction} ${DERIVED_SUFFIX}`,
+    `${editionLabel}: ${changed} ${DERIVED_SUFFIX}`,
+  ]);
+}
+
+/**
+ * The /copied/ page's title, description and card: the count of pairs on disclosed pages, then
+ * the strongest pair by its question and similarity. The card keeps to counts and question text,
+ * as every card does; the sentences themselves are on the page.
+ */
+export function copiedMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
+  const editionLabel =
+    audit === undefined ? site.manifest.editionLabel : editionLabelFor(audit.week);
+  const kicker = COPIED_KICKER;
+  const page = (description: string, leads: string[], isDerived: boolean): PageMeta => ({
+    ...meta(COPIED_PATH, description, {
+      kicker,
+      title: COPIED_TITLE,
+      leads,
+      isDerived,
+      editionLabel,
+    }),
+    title: COPIED_TITLE,
+  });
+  if (audit === undefined) {
+    return page(
+      `${SITE_NAME}: 협찬·제휴 표시가 있는 인용 페이지의 문장과 거의 같은 AI 답변 문장을 모아 보여 줘요.`,
+      ['이번 에디션의 성분표는 아직 없어요.'],
+      false,
+    );
+  }
+  const entries = disclosedPairEntries(audit);
+  const [strongest] = entries;
+  if (strongest === undefined) {
+    const none = `${editionLabel}에는 협찬·제휴 표시가 있는 인용 페이지 문장과 거의 같은 AI 답변 문장을 찾지 못했어요.`;
+    return page(
+      `${none} 답변 문장과 그 답변이 인용한 페이지의 문장을 글자 3개 단위로 견줬어요. ${DERIVED_SUFFIX}`,
+      [none, '답변 문장과 인용 페이지 문장을 글자 3개 단위로 견줬어요.'],
+      true,
+    );
+  }
+  const count = `질문 ${String(copiedQuestionCount(entries))}개에서 ${pairsCount(entries.length)}을 찾았어요.`;
+  const strongLine = strongestPairLine(strongest);
+  const cardLine = strongestPairCardLine(strongest);
+  const strongLead = fitsLead(cardLine) ? cardLine : strongestPairCardShort(strongest);
+  const found = `${editionLabel} AI 답변에서 협찬·제휴 표시가 있는 인용 페이지 문장과 거의 같은 답변 문장 ${pairsCount(entries.length)}을 찾았어요.`;
+  return page(
+    fitDescription([
+      `${found} ${strongLine} ${DERIVED_SUFFIX}`,
+      `${found} ${strongLine}`,
+      `${found} ${strongestPairShort(strongest)} ${DERIVED_SUFFIX}`,
+      `${found} ${DERIVED_SUFFIX}`,
+    ]),
+    [count, strongLead],
+    true,
+  );
+}
 
 /** Whether the card draws `text` as a lead without cutting it, counted as the card counts. */
 export function fitsLead(text: string): boolean {
-  return Array.from(graphemes.segment(text)).length <= LEAD_MAX_CHARS;
+  return graphemeCount(text) <= LEAD_MAX_CHARS;
 }
 
 /**
@@ -370,13 +633,65 @@ export function changesCardLeads(
   return [changed, fitsLead(withBefore) ? withBefore : now];
 }
 
-/** The 404 page shares the landing card, since it has no data of its own, but says what it is. */
+/** The 404 page has no data of its own, so its card says what it is and where the labels are. */
 export function notFoundMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
+  const editionLabel =
+    audit === undefined ? site.manifest.editionLabel : editionLabelFor(audit.week);
+  const questions = audit?.questions.length ?? 0;
+  const whereLead =
+    questions === 0
+      ? '이번 에디션의 성분표는 아직 없어요.'
+      : `질문 ${String(questions)}개의 성분표는 처음 화면에서 이름으로 찾을 수 있어요.`;
   return {
-    ...landingMeta(site, audit),
-    route: NOT_FOUND_ROUTE,
-    description: `없는 주소예요. ${SITE_NAME}에서 질문이나 카테고리 이름으로 찾아보세요.`,
+    ...meta(
+      NOT_FOUND_ROUTE,
+      `없는 주소예요. ${SITE_NAME}에서 질문이나 카테고리 이름으로 찾아보세요.`,
+      {
+        kicker: SITE_NAME,
+        title: NOT_FOUND_TITLE,
+        leads: ['주소가 바뀌었거나 없는 페이지예요.', whereLead],
+        isDerived: questions > 0,
+        editionLabel,
+      },
+    ),
+    title: NOT_FOUND_TITLE,
   };
+}
+
+/**
+ * The /genrank-cited/ page: the focus surface's count in the latest edition and in the first stored
+ * one, or a plain description when the site has no such block.
+ */
+export function genrankCitedMeta(site: DerivedSite): PageMeta {
+  const cited = site.genrankCited;
+  const editionLabel =
+    cited === undefined ? site.manifest.editionLabel : editionLabelFor(cited.week);
+  const leads = cited === undefined ? [] : citedCardLeads(cited, site.surfaces);
+  const about = 'AI 답변이 GenRank.com 페이지를 인용한 횟수를 에디션마다 셌어요.';
+  if (leads.length === 0) {
+    return meta(GENRANK_CITED_PATH, `${SITE_NAME}: ${about}`, {
+      kicker: SITE_NAME,
+      title: GENRANK_CITED_TITLE,
+      leads: [about],
+      isDerived: false,
+      editionLabel,
+    });
+  }
+  return meta(
+    GENRANK_CITED_PATH,
+    fitDescription([
+      `${editionLabel}: ${leads.join(' ')} ${about} ${DERIVED_SUFFIX}`,
+      `${editionLabel}: ${leads.join(' ')} ${DERIVED_SUFFIX}`,
+      `${editionLabel}: ${leads[0] ?? about}`,
+    ]),
+    {
+      kicker: `${SITE_NAME} · ${editionLabel}`,
+      title: GENRANK_CITED_TITLE,
+      leads,
+      isDerived: true,
+      editionLabel,
+    },
+  );
 }
 
 /** Every page that gets its own share card, in build order. */
@@ -386,6 +701,9 @@ export function allPageMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
     aboutMeta(site, audit),
     statusMeta(site),
     changesMeta(site, audit),
+    copiedMeta(site, audit),
+    notFoundMeta(site, audit),
+    genrankCitedMeta(site),
     ...(audit?.categories ?? []).map(categoryMeta),
     ...(audit?.questions ?? []).map((label) =>
       questionLabelMeta(
@@ -397,13 +715,61 @@ export function allPageMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
   ];
 }
 
-/** The square cards: one per question page, the same card as its wide one. */
-export function squareCards(audit: SiteAudit | undefined): { imagePath: string; card: OgCard }[] {
-  return (audit?.questions ?? []).map((label) => {
+/** More questions than this and the last row of the /copied/ square sums the rest. */
+export const COPIED_CARD_MAX_ROWS = 5;
+
+function pairRowValue(pairs: number, topSimilarity: string): string {
+  return `${pairsCount(pairs)} · ${topSimilarity}`;
+}
+
+/**
+ * The /copied/ square card's label, or undefined when there is no pair to list. Past the row cap
+ * the remaining questions share one row, so the rows still add up to the total.
+ */
+export function copiedPairTable(audit: SiteAudit | undefined): OgPairTable | undefined {
+  if (audit === undefined) return undefined;
+  const entries = disclosedPairEntries(audit);
+  if (entries.length === 0) return undefined;
+  const all = copiedQuestionRows(entries);
+  const shown: CopiedQuestionRow[] =
+    all.length <= COPIED_CARD_MAX_ROWS ? all : all.slice(0, COPIED_CARD_MAX_ROWS - 1);
+  const rest = all.slice(shown.length);
+  const rows = shown.map((row) => ({
+    question: row.questionText,
+    value: pairRowValue(row.pairs, row.topSimilarity),
+  }));
+  const [restTop] = rest;
+  if (restTop !== undefined) {
+    rows.push({
+      question: `다른 질문 ${String(rest.length)}개`,
+      value: pairRowValue(
+        rest.reduce((sum, row) => sum + row.pairs, 0),
+        restTop.topSimilarity,
+      ),
+    });
+  }
+  return {
+    totalNote: '거의 같은 문장',
+    total: pairsCount(entries.length),
+    rows,
+    note: COPIED_SIMILARITY_NOTE,
+  };
+}
+
+/** The square cards: one per question page and one for /copied/, the same cards as the wide ones. */
+export function squareCards(
+  site: DerivedSite,
+  audit: SiteAudit | undefined,
+): { imagePath: string; card: OgCard }[] {
+  const questions = (audit?.questions ?? []).map((label) => {
     const { route, card } = questionLabelMeta(
       label,
       audit?.categories.find((item) => item.categoryKey === label.categoryKey),
     );
     return { imagePath: ogSquarePath(route), card };
   });
+  const copied = copiedMeta(site, audit);
+  const pairTable = copiedPairTable(audit);
+  const copiedCard = pairTable === undefined ? copied.card : { ...copied.card, pairTable };
+  return [...questions, { imagePath: ogSquarePath(copied.route), card: copiedCard }];
 }

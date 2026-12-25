@@ -1,147 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isRankMoveWithinNoise } from '../../src/analysis/stats.ts';
 import {
-  NEXT_STEP,
-  changeCountsLine,
-  actionTextBody,
   isWebUrl,
-  nextStepFor,
-  rankMove,
-  rankMoveLine,
   readableUrl,
-  rivalCountLine,
-  stripStateText,
-  stripTotalParts,
-  suggestionTail,
-  textMentionsLine,
+  withObject,
+  withSubject,
+  withTopic,
 } from '../../src/components/copy.ts';
-import { isGapMark, printHref, rivalMarkState } from '../../src/components/site-data.ts';
-
-describe('change counts', () => {
-  it('names the pool of questions answered in all eight weeks', () => {
-    const week = (n: number) => ({ week: '2026-12-13', count: { k: 1, n } });
-    expect(changeCountsLine({ current: [week(18), week(18)], previous: [week(18)] })).toBe(
-      '8주 모두 답한 질문 기준: 최근 2주 답변 36개 중 2개 · 이전 1주 답변 18개 중 1개',
-    );
-    expect(changeCountsLine({ current: [week(18)], previous: [] })).toBe(
-      '8주 모두 답한 질문 기준: 최근 1주 답변 18개 중 1개 · 이전 기간 기록 없음',
-    );
-  });
-});
-
-describe('rank move', () => {
-  const series = (...ranks: (number | null)[]) => ranks.map((rank) => ({ rank }));
-
-  it('uses the analysis rule and reads with direction', () => {
-    const move = rankMove(series(12, 10, 9), 1);
-    expect(move).toEqual({ previous: 10, latest: 9, within: isRankMoveWithinNoise(-1, 1) });
-    expect(move && rankMoveLine(move, 1)).toBe(
-      '이번 주 순위 변화는 흔들림 범위 안: 10위 → 9위 (1계단), 흔들림 범위 ±1계단',
-    );
-    const big = rankMove(series(4, 9), 1);
-    expect(big && rankMoveLine(big, 1)).toBe(
-      '이번 주 순위 변화가 흔들림 범위보다 큼: 4위 → 9위 (5계단), 흔들림 범위 ±1계단',
-    );
-  });
-
-  it('is null without a band or either of the last two ranks', () => {
-    expect(rankMove(series(3, 4), null)).toBeNull();
-    expect(rankMove(series(3, null), 1)).toBeNull();
-    expect(rankMove(series(null, 4), 1)).toBeNull();
-  });
-});
-
-describe('text mentions', () => {
-  it('reports the count without claiming evidence was removed', () => {
-    const line = textMentionsLine(2);
-    expect(line).toBe(
-      '답변 2개는 본문에 브랜드 이름이 있으나 GenRank.com 집계에는 없습니다 (근거로 쓰지 않음)',
-    );
-    expect(line).not.toMatch(/뺐|제외했/);
-  });
-});
-
-describe('checklist print helpers', () => {
-  it('gives every actionable label one next step and none to the others', () => {
-    expect(Object.keys(NEXT_STEP).sort()).toEqual([
-      'community',
-      'comparison_site',
-      'directory_listing',
-      'media',
-      'own_site',
-      'review_platform',
-    ]);
-    expect(nextStepFor('media')).toBe(NEXT_STEP.media);
-    expect(nextStepFor('out_of_reach')).toBeNull();
-    expect(nextStepFor('unclassified')).toBeNull();
-  });
-
-  it('splits the 왜 and 방법 labels off action text and keeps unlabelled text whole', () => {
-    expect(actionTextBody('왜: 경쟁사만 나온 답변 3개가 이 페이지를 인용했습니다.', '왜')).toBe(
-      '경쟁사만 나온 답변 3개가 이 페이지를 인용했습니다.',
-    );
-    expect(actionTextBody('방법: 운영자에게 요청합니다.', '방법')).toBe('운영자에게 요청합니다.');
-    expect(actionTextBody('운영자에게 요청합니다.', '방법')).toBe('운영자에게 요청합니다.');
-  });
-
-  it('prints absolute addresses only with a configured site', () => {
-    expect(printHref('/b/x/cafes/q/a/#sources', new URL('https://example.org'))).toBe(
-      'https://example.org/b/x/cafes/q/a/#sources',
-    );
-    expect(printHref('/b/x/', undefined)).toBeUndefined();
-  });
-
-  it('picks the object particle for the suggestion line', () => {
-    expect(suggestionTail('구름다방')).toBe('을 찾으셨나요?');
-    expect(suggestionTail('모퉁이커피')).toBe('를 찾으셨나요?');
-  });
-});
-
-describe('grid rival side copy', () => {
-  const week = '2026-12-13';
-
-  it('words the pooled rival count', () => {
-    expect(rivalCountLine(3)).toBe('비교 브랜드 3회');
-  });
-
-  it('fills the comparison row only where a comparison brand was named', () => {
-    expect(rivalMarkState({ week, state: 'not_mentioned', rivalNamed: true })).toBe('mentioned');
-    expect(rivalMarkState({ week, state: 'mentioned', rivalNamed: false })).toBe('not_mentioned');
-    expect(rivalMarkState({ week, state: 'no_answer' })).toBe('no_answer');
-    expect(rivalMarkState({ week, state: 'not_measured' })).toBe('not_measured');
-  });
-
-  it('draws a gap mark only for a missed week in a question with a gap verdict', () => {
-    const missed = { week, state: 'not_mentioned', rivalNamed: true } as const;
-    expect(isGapMark('clear', missed)).toBe(true);
-    expect(isGapMark('possible', missed)).toBe(true);
-    expect(isGapMark('none', missed)).toBe(false);
-    expect(isGapMark(undefined, missed)).toBe(false);
-    expect(isGapMark('clear', { week, state: 'not_mentioned', rivalNamed: false })).toBe(false);
-    expect(isGapMark('clear', { week, state: 'not_mentioned' })).toBe(false);
-    expect(isGapMark('clear', { week, state: 'mentioned', rivalNamed: true })).toBe(false);
-  });
-
-  it('names both sides of a strip week', () => {
-    expect(stripStateText({ week, state: 'not_mentioned', rivalNamed: true })).toBe(
-      '비교 브랜드만 나옴',
-    );
-    expect(stripStateText({ week, state: 'mentioned', rivalNamed: true })).toBe('둘 다 나옴');
-    expect(stripStateText({ week, state: 'mentioned', rivalNamed: false })).toBe(
-      '이 브랜드만 나옴',
-    );
-    expect(stripStateText({ week, state: 'not_mentioned', rivalNamed: false })).toBe('둘 다 없음');
-    expect(stripStateText({ week, state: 'no_answer' })).toBe('답변 없음');
-    expect(stripStateText({ week, state: 'not_measured' })).toBe('측정 전');
-    expect(stripStateText({ week, state: 'mentioned' })).toBe('언급됨');
-  });
-
-  it('adds the rival count to the strip total only when there is one', () => {
-    expect(stripTotalParts(4, { k: 0, n: 4 }, 4)).toEqual(['4주 중 0회', '비교 브랜드 4회']);
-    expect(stripTotalParts(4, { k: 2, n: 4 }, undefined)).toEqual(['4주 중 2회']);
-    expect(stripTotalParts(4, { k: 0, n: 0 }, 0)).toEqual(['답변 없음']);
-  });
-});
 
 describe('readable url', () => {
   it('decodes percent-encoded Korean paths for display', () => {
@@ -204,4 +68,69 @@ describe('web url check for cited links', () => {
     expect(isWebUrl('a.example/path')).toBe(false);
     expect(isWebUrl('//a.example/path')).toBe(false);
   });
+});
+
+describe('particles after a name', () => {
+  it.each([
+    ['구름다방', '구름다방을', '구름다방은', '구름다방이'],
+    ['모퉁이커피', '모퉁이커피를', '모퉁이커피는', '모퉁이커피가'],
+    ['네이버 AI탭', '네이버 AI탭을', '네이버 AI탭은', '네이버 AI탭이'],
+  ])('keeps Hangul endings as they read: %s', (word, object, topic, subject) => {
+    expect(withObject(word)).toBe(object);
+    expect(withTopic(word)).toBe(topic);
+    expect(withSubject(word)).toBe(subject);
+  });
+
+  it.each([
+    ['TVING', 'TVING을', 'TVING은'],
+    ['클래스101', '클래스101을', '클래스101은'],
+    ['부킹닷컴 (Booking.com)', '부킹닷컴 (Booking.com)을', '부킹닷컴 (Booking.com)은'],
+  ])(
+    'reads a Latin, digit or bracketed ending by its Korean reading: %s',
+    (word, object, topic) => {
+      expect(withObject(word)).toBe(object);
+      expect(withTopic(word)).toBe(topic);
+    },
+  );
+
+  it.each([
+    ['Claude', 'Claude를'],
+    ['ChatGPT', 'ChatGPT를'],
+    ['YBM (인강)', 'YBM (인강)을'],
+    ['디저트39', '디저트39를'],
+    ['디즈니+', '디즈니+를'],
+    ['KAYAK', 'KAYAK을'],
+    ['SOOP', 'SOOP을'],
+    ['ELSA Speak', 'ELSA Speak를'],
+    ['trip.com', 'trip.com을'],
+    ['KURUA 독립스프링 20cm', 'KURUA 독립스프링 20cm를'],
+    ['럭스나인 독립스프링 매트리스 15cm', '럭스나인 독립스프링 매트리스 15cm를'],
+    ['생수 2L', '생수 2L를'],
+    ['쌀 10kg', '쌀 10kg을'],
+    ['Saatva Classic', 'Saatva Classic을'],
+    ['YouTube Music', 'YouTube Music을'],
+    ['Tempur-Pedic', 'Tempur-Pedic을'],
+    ['Buddy.ai English learning app', 'Buddy.ai English learning app을'],
+    ['Ergosleep', 'Ergosleep을'],
+    ['Jeep', 'Jeep를'],
+    ['Facebook', 'Facebook을'],
+  ])('reads letter names, digits and English endings: %s', (word, object) => {
+    expect(withObject(word)).toBe(object);
+  });
+
+  it.each([
+    ['HelloTalk', 'HelloTalk을(를)', 'HelloTalk은(는)', 'HelloTalk이(가)'],
+    ['A/S!', 'A/S!을(를)', 'A/S!은(는)', 'A/S!이(가)'],
+    ['엘라비아 C3', '엘라비아 C3을(를)', '엘라비아 C3은(는)', '엘라비아 C3이(가)'],
+    ['Grubhub', 'Grubhub을(를)', 'Grubhub은(는)', 'Grubhub이(가)'],
+    ['K-StartHub', 'K-StartHub을(를)', 'K-StartHub은(는)', 'K-StartHub이(가)'],
+    ['HiPP', 'HiPP을(를)', 'HiPP은(는)', 'HiPP이(가)'],
+  ])(
+    'falls back to both forms when the ending cannot be read: %s',
+    (word, object, topic, subject) => {
+      expect(withObject(word)).toBe(object);
+      expect(withTopic(word)).toBe(topic);
+      expect(withSubject(word)).toBe(subject);
+    },
+  );
 });

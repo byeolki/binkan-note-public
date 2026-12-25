@@ -9,7 +9,7 @@ import {
   overdueBanner,
   staleBanner,
 } from '../components/copy.ts';
-import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
+import { editionAgeDays, editionNotice } from '../components/data-status.ts';
 import { QUESTION_INDEX_ANCHOR } from '../components/audit-data.ts';
 import {
   ABOUT_LINK,
@@ -55,8 +55,7 @@ const imageUrl = absolute(meta.imagePath);
 // Decided from when the site data was made, never from the visitor's clock, so every visitor of one
 // build sees the same banner.
 const madeAt = new Date(manifest.generatedAt);
-const isOverdue =
-  manifest.newerRunAtBuild === null && isEditionOverdue(manifest.latestWeek, madeAt);
+const notice = editionNotice(manifest);
 const FONT_DIR = '/fonts/pretendard-1.3.9';
 // Kept apart from the main bundle so the font CSS caches on its own with the font files.
 const FONT_STYLESHEET = `${FONT_DIR}/pretendard.css`;
@@ -109,14 +108,14 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
         <span class="container">{SAMPLE_BANNER}</span>
       </p>
     )}
-    {manifest.newerRunAtBuild !== null && (
+    {notice === 'stale' && (
       <p class="banner" data-testid="stale-banner" role="status">
         <span class="container">
           {staleBanner(manifest.editionLabel)} <a href={STATUS_PATH}>{STATUS_LINK}</a>
         </span>
       </p>
     )}
-    {isOverdue && (
+    {notice === 'overdue' && (
       <p class="banner" data-testid="overdue-banner" role="status">
         <span class="container">
           {overdueBanner(manifest.editionLabel, editionAgeDays(manifest.latestWeek, madeAt))}{' '}
@@ -162,9 +161,11 @@ const FONT_PRELOAD = `${FONT_DIR}/woff2-dynamic-subset/PretendardVariable.subset
       </nav>
     )}
     <main id="main">
-      <p class="stale" role="status" data-edition-age data-week={manifest.latestWeek} hidden>
-        <span class="container" data-edition-age-text></span>
-      </p>
+      {notice === 'band' && (
+        <p class="stale" role="status" data-edition-age data-week={manifest.latestWeek} hidden>
+          <span class="container" data-edition-age-text></span>
+        </p>
+      )}
       <slot />
     </main>
     {showsLabelData && (

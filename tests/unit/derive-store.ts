@@ -104,6 +104,7 @@ function questionResult(spec: StoreSpec, week: string, slug: string, version: st
         slug: names.get(id)?.slug ?? id,
         name: names.get(id)?.name ?? id,
         rank: index + 1,
+        role: 'answer',
       })),
       citations: (answer.citations ?? []).map((citation) => ({
         url: citation.url,

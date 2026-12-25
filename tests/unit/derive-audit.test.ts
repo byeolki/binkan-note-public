@@ -88,6 +88,77 @@ describe('derive with page audits (fixture snapshot store)', () => {
     }
   });
 
+  it('records the weeks each disclosed page was cited by its question, current surfaces only', () => {
+    const audit = siteAudit();
+    const sources = audit.questions.flatMap((question) => question.sources);
+    const disclosed = sources.filter((source) => source.labelClass === 'disclosed');
+    expect(disclosed.length).toBeGreaterThan(0);
+    for (const source of sources) {
+      expect(source.citedWeeks === null).toBe(source.labelClass !== 'disclosed');
+    }
+    const sleeper = disclosed.find((source) => source.url.includes('sample-sleeper'));
+    expect(sleeper?.citedWeeks?.map((entry) => entry.week)).toEqual(['2026-12-06', AUDIT_WEEK]);
+    expect(sleeper?.citedWeeksNotes).toEqual(['entity_merge']);
+    const mattress = audit.categories.find((category) => category.purchase);
+    expect(mattress?.longestRunningDisclosed).toMatchObject({
+      url: sleeper?.url,
+      weeks: ['2026-12-06', AUDIT_WEEK],
+      notes: ['entity_merge'],
+    });
+  });
+
+  it('adds the brand agreement per question, per category and in the headline', () => {
+    const audit = siteAudit();
+    const mattress = audit.questions.find(
+      (question) => question.questionSlug === 'mattress-best-value',
+    );
+    expect(mattress?.agreement).toMatchObject({
+      surfaces: ['openai/gpt', 'google/gemini-new'],
+      pages: 8,
+      sharedPages: { k: 1, n: 8 },
+      possibleTwinPages: 0,
+      disclosedPages: { k: 2, n: 8 },
+    });
+    expect(mattress?.agreement?.rows.map((row) => row.surfaceId)).toEqual([
+      'openai/gpt',
+      'serpapi/naver-ai-overview',
+      'anthropic/claude',
+      'google/gemini-new',
+    ]);
+    const category = audit.categories.find((entry) => entry.categoryKey === mattress?.categoryKey);
+    expect(category?.agreementQuestionSlug).toBe('mattress-best-value');
+    expect(audit.headline.agreement.pages).toBe(
+      audit.questions.reduce((sum, question) => sum + question.pagesCited, 0),
+    );
+  });
+
+  it('adds a steady answer where a surface named one brand first and cited pages all eight weeks', () => {
+    const audit = siteAudit();
+    const steady = new Map(audit.questions.map((question) => [question.questionSlug, question]));
+    // The mattress answers exist in two editions only, so no surface spans eight weeks.
+    expect(steady.get('mattress-best-value')?.steady).toBeNull();
+    // GPT cites nothing in the first week; two surfaces tie on citations and panel order decides.
+    expect(steady.get('q-best')?.steady).toMatchObject({
+      qualifying: 3,
+      shown: {
+        surfaceId: 'serpapi/naver-ai-overview',
+        brand: { entityId: 'ent-lead' },
+        citations: 24,
+        addresses: 3,
+        inTwoWeeks: 3,
+        inFourWeeks: 3,
+        longestPage: { url: 'https://blog.naver.com/someone/2230001', labelClass: 'no_text_label' },
+        notes: ['panel_change', 'entity_merge'],
+        modelChangeWeek: null,
+      },
+    });
+    const shown = audit.questions.flatMap((question) => question.steady ?? []);
+    expect(audit.headline.steady).toMatchObject({
+      pairs: shown.reduce((sum, entry) => sum + entry.qualifying, 0),
+      questions: shown.length,
+    });
+  });
+
   it('commits the snapshot with that audit', () => {
     const committed = JSON.parse(readFileSync('fixtures/snapshot/site-derived.json', 'utf8')) as {
       audit?: unknown;

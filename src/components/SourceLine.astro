@@ -3,8 +3,9 @@
  * The one source line a data block ends with: "출처: GenRank.com · <에디션> · 수치는 자체 계산".
  * A block of our own numbers carries the derived tail, which also serves as the block's derived
  * note; a block showing only GenRank's own values says so instead. "GenRank.com" links to the
- * GenRank page the block's data comes from (its question, brand or category); a block that sums
- * up many categories passes no page and the name stays plain text.
+ * GenRank page the block's data comes from (its question, brand or category); a block without
+ * such a page passes none and the name stays plain text. The landing headline, which sums up every
+ * category, uses AuditSourceLine and links the category it names first.
  */
 import type { WeekStart } from '@contracts/types.ts';
 import GenrankLink from './GenrankLink.astro';

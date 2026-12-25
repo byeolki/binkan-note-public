@@ -1,7 +1,9 @@
 ---
 /*
  * The source line every audit block ends with: GenRank.com, the edition and what we computed.
- * "GenRank.com" opens the GenRank page the block's answers come from. Separators hang outside the
+ * "GenRank.com" opens the GenRank page the block's answers come from. A block that sums up many
+ * categories, which GenRank.com has no single page for, links the category it names first and
+ * passes a label naming that page, since the link text alone does not. Separators hang outside the
  * line's box (global.css, .src__in), so a wrapped line never starts or ends on a dot.
  */
 import type { WeekStart } from '@contracts/types.ts';
@@ -12,18 +14,21 @@ import { AUDIT_DERIVED_NOTE } from './label-copy.ts';
 interface Props {
   week: WeekStart;
   href?: string | undefined;
+  /** The page `href` opens, for screen readers, when the block covers more than that page. */
+  label?: string | undefined;
   /** What the block's own numbers or marks are, when it is more than "수치는 자체 계산". */
   note?: string;
 }
 
-const { week, href, note = AUDIT_DERIVED_NOTE } = Astro.props;
+const { week, href, label, note = AUDIT_DERIVED_NOTE } = Astro.props;
+// Spread so the element fits one line: a wrapped link would carry line breaks into its text.
+const link = href === undefined ? undefined : { href, label };
 ---
 
 <p class="source-line" data-source-line data-derived-note data-week={week}>
   <span class="src__in">
     <span>
-      출처:{' '}
-      {href === undefined ? 'GenRank.com' : <GenrankLink href={href}>GenRank.com</GenrankLink>}
+      출처: {link === undefined ? 'GenRank.com' : <GenrankLink {...link}>GenRank.com</GenrankLink>}
     </span>
     <span data-edition>{editionLabelFor(week)}</span>
     <span>{note}</span>

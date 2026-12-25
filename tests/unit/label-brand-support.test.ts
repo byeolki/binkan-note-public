@@ -539,6 +539,7 @@ const URL_DIRECT_THIRD = 'https://blog.example/direct-third';
 function directSource(url: string, labelClass: AuditLabelClass): AuditSource {
   return {
     url,
+    twinUrls: [],
     domain: new URL(url).hostname,
     title: null,
     labelClass,
@@ -550,6 +551,10 @@ function directSource(url: string, labelClass: AuditLabelClass): AuditSource {
     brandNames: [],
     bannerImageCandidate: false,
     citedBy: [GPT],
+    uncountedDisclosure: null,
+    citedWeeks:
+      labelClass === 'disclosed' ? [{ week: '2026-12-20', answers: 1, surfaces: [GPT] }] : null,
+    citedWeeksNotes: labelClass === 'disclosed' ? [] : null,
   };
 }
 

@@ -10,12 +10,18 @@ import type {
   CopiedPair,
   Count,
   Headline,
+  QuestionAgreement,
   QuestionLabel,
   SiteAudit,
   ToggleEffect,
 } from '@contracts/types.ts';
 import { answerEvidence, orderedCategories } from './audit-data.ts';
-import { disclosureView, type DisclosureLine } from './disclosure-view.ts';
+import {
+  bannerLinkText,
+  disclosureView,
+  normalizeQuote,
+  type DisclosureLine,
+} from './disclosure-view.ts';
 import { floorCount, shortDate } from './label-copy.ts';
 
 /*
@@ -29,6 +35,25 @@ const CHIP_NAMES: Readonly<Record<string, string>> = {
   'services-education-online': '인강',
   'services-travel-booking': '여행',
 };
+
+/*
+ * Words a chip's question must hold so the result under a short chip name is about that name: a
+ * category may feature a question about another of its parts (the food category's delivery
+ * question under the 밀키트 chip). Chips without an entry carry the full category name.
+ */
+const CHIP_SUBJECTS: Readonly<Record<string, readonly string[]>> = {
+  'products-home-mattresses': ['매트리스'],
+  'services-education-home-learning': ['학습'],
+  'services-food': ['밀키트'],
+  'services-education-online': ['인강', '강의'],
+  'services-travel-booking': ['여행', '투어', '예약', '항공', '숙박'],
+};
+
+/** Whether a question is about its chip's short name; always true for a full category name. */
+export function matchesChip(categoryKey: string, questionText: string): boolean {
+  const subjects = CHIP_SUBJECTS[categoryKey];
+  return subjects === undefined || subjects.some((word) => questionText.includes(word));
+}
 
 export interface LandingChip {
   categoryKey: string;
@@ -68,12 +93,187 @@ export function chipSaidLine(chip: Pick<LandingChip, 'nameKo' | 'question'>): st
   return `${chip.nameKo} 질문의 결과를 보여 줘요: ${chip.question.questionText}`;
 }
 
-/** One chip per purchase category that has a question, in the headline's category order. */
+/**
+ * The question a chip shows: among the category's questions about the chip's name that cite at
+ * least one disclosed page, the one with the strongest disclosure evidence by the default order (the
+ * most similar pair on a disclosed page, else the most disclosed cited pages). The result leads
+ * with that evidence, so a question where no disclosed page was found never stands for a chip.
+ * Undefined when no such question exists: the chip is then left off rather than shown over a
+ * question about something else or over an empty result, since the question set moves from week to
+ * week.
+ */
+export function chipQuestion(
+  audit: Pick<SiteAudit, 'questions'>,
+  categoryKey: string,
+): QuestionLabel | undefined {
+  const disclosedMatching = audit.questions.filter(
+    (label) =>
+      label.categoryKey === categoryKey &&
+      matchesChip(categoryKey, label.questionText) &&
+      label.counts.disclosedPages.k > 0,
+  );
+  return defaultQuestion({ questions: disclosedMatching }, categoryKey);
+}
+
+/**
+ * The agreement a landing result shows: only one whose shared count cannot be raised by a twin
+ * page the merge could not rule out, so the first screen never states a count that may move.
+ */
+export function landingAgreement(
+  label: Pick<QuestionLabel, 'agreement'>,
+): QuestionAgreement | null {
+  const { agreement } = label;
+  return agreement !== null && agreement.possibleTwinPages === 0 ? agreement : null;
+}
+
+/** The agreement a chip result shows, and the short name of its question when it is not the chip's. */
+export interface ChipAgreement {
+  label: QuestionLabel & { agreement: QuestionAgreement };
+  /** "스프링 매트리스" when the agreement comes from another question of the chip's category. */
+  asked: string | null;
+}
+
+/*
+ * Particles that may close the subject word ("매트리스는", "인강은"); dropped from the short name
+ * so it reads as a noun before "질문에서는". Longer ones first, so "에서" goes before "서".
+ */
+const TRAILING_PARTICLES = [
+  '에서는',
+  '으로는',
+  '에서',
+  '으로',
+  '이나',
+  '은',
+  '는',
+  '이',
+  '가',
+  '을',
+  '를',
+  '도',
+  '만',
+  '의',
+  '에',
+  '로',
+  '나',
+  '와',
+  '과',
+] as const;
+
+/** Punctuation that may end a question: "가성비 좋은 매트리스는?". */
+const TRAILING_MARKS = /[\s?!.,…~]+$/u;
+
+/** `word` without one trailing particle, when the part kept is at least `minLength` long. */
+function withoutParticle(word: string, minLength: number): string {
+  const particle = TRAILING_PARTICLES.find(
+    (item) => word.endsWith(item) && word.length - item.length >= minLength,
+  );
+  return particle === undefined ? word : word.slice(0, word.length - particle.length);
+}
+
+/**
+ * The question's words up to the end of the word that holds the chip's subject, without a
+ * particle or question mark after it: "스프링 매트리스" for "스프링 매트리스 좋은 브랜드 추천해 줘",
+ * "가성비 좋은 매트리스" for "가성비 좋은 매트리스는?". The landing names the question this briefly
+ * so the agreement sentence stays short enough for the first screen; a question without a subject
+ * word keeps its text without the closing mark.
+ */
+export function askedName(categoryKey: string, questionText: string): string {
+  const text = questionText.trim();
+  const found = (CHIP_SUBJECTS[categoryKey] ?? [])
+    .map((word) => ({ word, start: text.indexOf(word) }))
+    .filter(({ start }) => start >= 0)
+    .toSorted((a, b) => a.start - b.start)[0];
+  if (found === undefined) return text.replace(TRAILING_MARKS, '');
+  const subjectEnd = found.start + found.word.length;
+  const wordEnd = text.slice(subjectEnd).search(/\s/u);
+  const upToWord = wordEnd < 0 ? text : text.slice(0, subjectEnd + wordEnd);
+  return withoutParticle(upToWord.replace(TRAILING_MARKS, ''), subjectEnd);
+}
+
+/** "스프링 매트리스 질문에서는 AI 다섯 곳이 …": the sentence names a question that is not the chip's. */
+export function namedAgreementLine(asked: string | null, line: string): string {
+  return asked === null ? line : `${asked} 질문에서는 ${line}`;
+}
+
+/** The agreement of a chip's own question, when the landing can show it. */
+export function chipAgreement(chip: Pick<LandingChip, 'question'>): ChipAgreement | null {
+  const own = landingAgreement(chip.question);
+  return own === null ? null : { label: { ...chip.question, agreement: own }, asked: null };
+}
+
+/**
+ * The agreement the first chip's result shows: the category's agreement question when it is about
+ * the chip's name, differs from the chip's question, cites a disclosed page and can be shown on the
+ * landing; else the chip's own agreement. The landing's title, description and share card name
+ * this same agreement (`leadAgreement`), so they always match a sentence on the first screen. The
+ * other chips keep their own question's agreement, since the category question may be about
+ * another buyer (공무원 인강 under 중학생 인강), and a question without a disclosed page would put
+ * "표시 찾지 못함" under a result that leads with disclosed pages.
+ */
+export function firstChipAgreement(
+  audit: Pick<SiteAudit, 'questions' | 'categories'>,
+  chip: Pick<LandingChip, 'categoryKey' | 'question'>,
+): ChipAgreement | null {
+  const category = audit.categories.find((item) => item.categoryKey === chip.categoryKey);
+  const featured = audit.questions.find(
+    (label) =>
+      label.questionSlug === category?.agreementQuestionSlug &&
+      label.questionSlug !== chip.question.questionSlug &&
+      label.counts.disclosedPages.k > 0 &&
+      matchesChip(chip.categoryKey, label.questionText),
+  );
+  const featuredAgreement = featured === undefined ? null : landingAgreement(featured);
+  if (featured === undefined || featuredAgreement === null) return chipAgreement(chip);
+  return {
+    label: { ...featured, agreement: featuredAgreement },
+    asked: askedName(chip.categoryKey, featured.questionText),
+  };
+}
+
+/** The agreement each chip's result shows, in chip order. */
+export function chipAgreements(
+  audit: Pick<SiteAudit, 'questions' | 'categories'>,
+  chips: readonly LandingChip[],
+): (ChipAgreement | null)[] {
+  return chips.map((chip, index) =>
+    index === 0 ? firstChipAgreement(audit, chip) : chipAgreement(chip),
+  );
+}
+
+/**
+ * The agreement the landing's title, description and share card lead with: the first chip's
+ * agreement, so the fact they name is the one its result shows first.
+ */
+export function leadAgreement(
+  audit: SiteAudit,
+): { chip: LandingChip; label: QuestionLabel & { agreement: QuestionAgreement } } | undefined {
+  const chip = landingChips(audit)[0];
+  if (chip === undefined) return undefined;
+  const shown = firstChipAgreement(audit, chip);
+  return shown === null ? undefined : { chip, label: shown.label };
+}
+
+/**
+ * Fails the build when a chip's question is not about the chip's short name. `chipQuestion` never
+ * returns such a question, so this only catches a fault in the code, never one in the data.
+ */
+export function assertChipsMatch(chips: readonly LandingChip[]): void {
+  const wrong = chips.filter((chip) => !matchesChip(chip.categoryKey, chip.question.questionText));
+  if (wrong.length > 0) {
+    const names = wrong.map((chip) => `${chip.name}: ${chip.question.questionText}`).join('; ');
+    throw new Error(`landing chip question does not match its chip name (${names})`);
+  }
+}
+
+/**
+ * One chip per purchase category that has a question about the chip's name with a disclosed cited
+ * page, in the headline's category order.
+ */
 export function landingChips(audit: SiteAudit): LandingChip[] {
-  return orderedCategories(audit)
+  const chips = orderedCategories(audit)
     .filter((category) => category.purchase)
     .flatMap((category: CategoryAudit) => {
-      const question = defaultQuestion(audit, category.categoryKey);
+      const question = chipQuestion(audit, category.categoryKey);
       if (question === undefined) return [];
       return [
         {
@@ -84,6 +284,8 @@ export function landingChips(audit: SiteAudit): LandingChip[] {
         },
       ];
     });
+  assertChipsMatch(chips);
+  return chips;
 }
 
 /** The most similar pair whose page carries a visible disclosure; the first one on a tie. */
@@ -146,7 +348,7 @@ export function pairExcerpt(label: QuestionLabel, pair: CopiedPair): PairExcerpt
  * question page is stated apart, on toggleEffect's basis: answers struck whole, then sentences in
  * the other answers, so the two numbers never count one sentence twice.
  */
-export const SWITCH_OFF_LINE = '켜면 이 문장에 줄을 그어요.';
+export const SWITCH_OFF_LINE = '켜면 답변 속에서도 이 문장에 줄을 그어요.';
 export const SWITCH_ON_LINE = '켰어요. 이 문장에 줄을 그었어요.';
 
 /**
@@ -240,6 +442,77 @@ export function fallbackPages(label: Pick<QuestionLabel, 'sources'>): FallbackPa
   return { kind: 'most_cited', sources: mostCitedFirst(read).slice(0, FALLBACK_LIMIT), notRead };
 }
 
+/** A disclosure line as one readable text: the quote itself, or the banner's platform and host. */
+export function disclosureText(line: DisclosureLine): string {
+  return line.kind === 'quote' ? line.text : bannerLinkText(line);
+}
+
+/** One disclosure found on a cited page, for the count line under the question. */
+export interface LeadQuote {
+  domain: string;
+  text: string;
+}
+
+/*
+ * Two pages often carry the same stock disclosure with spacing and marks of their own
+ * ("쿠팡파트너스", "쿠팡 파트너스", a quote mark or pictograph before it), so lines are compared on
+ * their letters and digits only.
+ */
+function quoteKey(text: string): string {
+  return normalizeQuote(text).replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+/**
+ * Whether two disclosure lines read the same on the first screen, where both are cut short: the
+ * shown part of one starts the other.
+ */
+function readsSame(a: string, b: string): boolean {
+  const [fullA, fullB] = [quoteKey(a), quoteKey(b)];
+  const [shownA, shownB] = [quoteKey(compactQuote(a)), quoteKey(compactQuote(b))];
+  if (shownA === '' || shownB === '') return fullA === fullB;
+  return fullB.startsWith(shownA) || fullA.startsWith(shownB);
+}
+
+/** The page and disclosure line the struck sentence's caption already quotes. */
+export interface QuotedScene {
+  url: string;
+  text: string | null;
+}
+
+/** What the scene caption quotes for this excerpt, or null without a scene. */
+export function quotedScene(excerpt: PairExcerpt | undefined): QuotedScene | null {
+  if (excerpt === undefined) return null;
+  return {
+    url: excerpt.pair.url,
+    text: excerpt.disclosure === undefined ? null : disclosureText(excerpt.disclosure),
+  };
+}
+
+/**
+ * The disclosure the count line quotes: the most cited disclosed page that has a line to show,
+ * other than the page the struck sentence already quotes and any page whose line reads the same
+ * once cut short. When every disclosed page repeats the scene, there is no quote, so the first
+ * screen does not print one disclosure twice.
+ */
+export function leadQuote(
+  label: Pick<QuestionLabel, 'sources'>,
+  scene: QuotedScene | null,
+): LeadQuote | undefined {
+  const quoted = mostCitedFirst(
+    label.sources.filter((source) => source.labelClass === 'disclosed'),
+  ).flatMap((source) => {
+    const line = disclosureView(source.disclosures).lines[0];
+    return line === undefined
+      ? []
+      : [{ url: source.url, domain: source.domain, text: disclosureText(line) }];
+  });
+  const sceneText = scene?.text ?? null;
+  const isRepeat = (entry: { url: string; text: string }): boolean =>
+    entry.url === scene?.url || (sceneText !== null && readsSame(entry.text, sceneText));
+  const pick = quoted.find((entry) => !isRepeat(entry));
+  return pick === undefined ? undefined : { domain: pick.domain, text: pick.text };
+}
+
 /** Disclosed cited pages in this edition and, when it exists, the previous one. */
 export interface ChangeLine {
   previous: { week: string; disclosedPages: number } | null;
@@ -311,4 +584,47 @@ export function watchChangeText(audit: SiteAudit, label: QuestionLabel): string 
     return pair('표시 페이지와 거의 같은 문장', previous.pairs.k, counts.pairs.k, '쌍');
   }
   return `${after}새로 인용된 표시 페이지 ${floorCount(entry.deltas.newDisclosedPages.k, '곳')}`;
+}
+
+/** The first-screen disclosure quote is cut here; the full line is in the comparison below it. */
+export const COMPACT_QUOTE_CHARS = 18;
+
+/*
+ * Pictographs a page may put before its disclosure ("💁 이 포스팅은 …"), with their joiners, variation
+ * selectors and skin tones, and the quote marks a page may wrap it in. The compact line drops them:
+ * it sits in quote marks of its own, the cut would leave an opening mark without its closing one,
+ * and the full line in the comparison keeps the page's text as it is.
+ */
+const LEADING_PICTOGRAPHS =
+  /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u{FE0F}|\u{200D}|\u{20E3}|\s)+/u;
+/* Only a mark at both ends encloses the line; one at a single end belongs to a quoted word in it. */
+const ENCLOSING_QUOTE_MARKS = /^["'“‘「『]+(.*?)["'”’」』]+$/su;
+
+/** A disclosure line without leading pictographs or enclosing quote marks, otherwise as written. */
+export function plainQuote(text: string): string {
+  return text.trim().replace(LEADING_PICTOGRAPHS, '').replace(ENCLOSING_QUOTE_MARKS, '$1').trim();
+}
+
+/**
+ * A disclosure line short enough to keep the caption under the struck sentence to two lines on a
+ * phone: without leading pictographs or enclosing quote marks, cut at the last space within the
+ * limit (mid-word only when it has none), then '…'.
+ */
+export function compactQuote(text: string): string {
+  const segmenter = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+  const plain = plainQuote(text);
+  const chars = Array.from(segmenter.segment(plain), (part) => part.segment);
+  if (chars.length <= COMPACT_QUOTE_CHARS) return chars.join('');
+  const head = chars.slice(0, COMPACT_QUOTE_CHARS + 1).join('');
+  const space = head.lastIndexOf(' ');
+  const cut = space > 0 ? head.slice(0, space) : chars.slice(0, COMPACT_QUOTE_CHARS).join('');
+  return `${cut.trimEnd()}…`;
+}
+
+/** The hash that opens the landing with a chip's result, read by the landing script. */
+export const CHIP_HASH_PREFIX = '#c=';
+
+/** The landing address of a chip's scene: the landing itself for the first chip. */
+export function landingScenePath(categoryKey: string, isFirst: boolean): string {
+  return isFirst ? '/' : `/${CHIP_HASH_PREFIX}${categoryKey}`;
 }

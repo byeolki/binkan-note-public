@@ -25,7 +25,7 @@ export interface TextArea {
 }
 
 export interface TextProblem {
-  kind: 'off_card' | 'overlap';
+  kind: 'off_card' | 'overlap' | 'off_column';
   text: string;
   /** For an overlap, the text it collides with. */
   other?: string;
@@ -58,4 +58,15 @@ export function textProblems(boxes: readonly TextBox[], area: TextArea): TextPro
       .map((other): TextProblem => ({ kind: 'overlap', text: box.text, other: other.text })),
   );
   return [...offCard, ...collisions];
+}
+
+/**
+ * Every text box that starts in the text column, left of `columnRight`, and runs past it: an
+ * unbreakable word wider than the column ("배달의민족·쿠팡이츠·요기요를") is drawn under the label
+ * beside it, where it touches no other text box but is cut by the label's frame.
+ */
+export function columnProblems(boxes: readonly TextBox[], columnRight: number): TextProblem[] {
+  return boxes
+    .filter((box) => box.left < columnRight && box.left + box.width > columnRight + TOLERANCE_PX)
+    .map((box): TextProblem => ({ kind: 'off_column', text: box.text }));
 }

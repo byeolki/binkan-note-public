@@ -9,6 +9,7 @@ import type {
 import { groupBlocks, openGroupCount, sentenceBlocks } from '../../src/components/answer-view.ts';
 import { floorCount } from '../../src/components/label-copy.ts';
 import { toDoSteps } from '../../src/components/landing-result.ts';
+import { MAX_URL_LENGTH } from '../../src/components/page-seen.ts';
 import { MAX_PICKED_BRANDS, hashFor, pickedFromHash } from '../../src/components/question-pick.ts';
 import {
   BRAND_STEP_WHAT,
@@ -19,6 +20,8 @@ import {
   brandLines,
   defaultBrands,
   defaultBrandsNote,
+  hasSeenButton,
+  hasSeenButtons,
   questionChange,
   rivalStepLines,
   toDoCount,
@@ -333,6 +336,31 @@ describe('the pages under each brand and step 1', () => {
         for (const url of urls) expect(clean.has(url), url).toBe(true);
       }
     }
+  });
+
+  it('gives the check-record buttons only to web pages whose URL fits the stored record', () => {
+    const fits = `https://b.example/${'x'.repeat(MAX_URL_LENGTH - 'https://b.example/'.length)}`;
+    expect(fits).toHaveLength(MAX_URL_LENGTH);
+    expect(hasSeenButton(fits)).toBe(true);
+    expect(hasSeenButton(`${fits}y`)).toBe(false);
+    expect(hasSeenButton('android-app://com.example')).toBe(false);
+    expect(hasSeenButton('not a url')).toBe(false);
+  });
+
+  it('finds the check-record buttons in any brand row, open or folded, and none without a web page', () => {
+    const link = (url: string): { url: string; title: string; domain: string } => ({
+      url,
+      title: url,
+      domain: 'b.example',
+    });
+    const rows = (shown: string[], folded: string[] = []) => ({
+      noLabelPages: { shown: shown.map(link), folded: folded.map(link) },
+    });
+    expect(hasSeenButtons([])).toBe(false);
+    expect(hasSeenButtons([rows([]), rows(['android-app://com.example'])])).toBe(false);
+    expect(hasSeenButtons([rows([`https://b.example/${'x'.repeat(MAX_URL_LENGTH)}`])])).toBe(false);
+    expect(hasSeenButtons([rows([]), rows([], ['https://b.example/p'])])).toBe(true);
+    expect(hasSeenButtons([rows(['https://b.example/p'])])).toBe(true);
   });
 
   it('opens the list with the brand step when a brand has a page with no text label found', () => {

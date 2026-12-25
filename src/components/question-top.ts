@@ -18,9 +18,11 @@ import type {
   ToggleEffect,
 } from '@contracts/types.ts';
 import { reAskLink } from './audit-data.ts';
-import { readableUrl } from './copy.ts';
+import { citedTitle } from './cited-title.ts';
+import { isWebUrl, readableUrl } from './copy.ts';
 import { MINIMUM, floorCount, shortDate } from './label-copy.ts';
 import { unreadPages } from './label-view.ts';
+import { MAX_URL_LENGTH } from './page-seen.ts';
 import { hasBrandStep, strikeTarget, toDoSteps } from './landing-result.ts';
 
 export { MAX_PICKED_BRANDS } from './question-pick.ts';
@@ -185,7 +187,7 @@ function noLabelPages(
     const source = sources.find((item) => item.url === url);
     return {
       url,
-      title: source?.title ?? readableUrl(url),
+      title: citedTitle(source?.title) ?? readableUrl(url),
       domain: source?.domain ?? readableUrl(url),
     };
   });
@@ -280,6 +282,15 @@ export function defaultBrands(lines: readonly BrandLine[]): {
   return { shown, rest: lines.filter((line) => !keys.has(line.entityId)) };
 }
 
+/** A hidden brand was named by as many AI services as the fewest-named default brand. */
+export function isDefaultTied(split: {
+  shown: readonly Pick<BrandLine, 'namedBy'>[];
+  rest: readonly Pick<BrandLine, 'namedBy'>[];
+}): boolean {
+  const fewest = Math.min(...split.shown.map((line) => line.namedBy.length));
+  return split.rest.some((line) => line.namedBy.length === fewest);
+}
+
 /**
  * The note over the default rows, which stand in for a choice until the visitor makes one; the
  * no-JS variant points at the fold instead of the picker.
@@ -288,9 +299,7 @@ export function defaultBrandsNote(split: {
   shown: readonly Pick<BrandLine, 'namedBy'>[];
   rest: readonly Pick<BrandLine, 'namedBy'>[];
 }): { script: string; noscript: string } {
-  const fewest = Math.min(...split.shown.map((line) => line.namedBy.length));
-  const isTied = split.rest.some((line) => line.namedBy.length === fewest);
-  const lead = isTied ? MOST_NAMED_TIED : MOST_NAMED_TWO;
+  const lead = isDefaultTied(split) ? MOST_NAMED_TIED : MOST_NAMED_TWO;
   return {
     script: `${lead} 위에서 고르면 바뀌어요.`,
     noscript: `${lead} 나머지 브랜드는 아래 펼치기에 있어요.`,
@@ -301,6 +310,21 @@ export function defaultBrandsNote(split: {
 export function brandFilterUrls(line: Pick<BrandLine, 'noLabelPages'>): string[] | null {
   const urls = [...line.noLabelPages.shown, ...line.noLabelPages.folded].map((page) => page.url);
   return urls.length === 0 ? null : urls;
+}
+
+/**
+ * Whether a brand page gets the two buttons of the check record: it must open as a web page, and
+ * its URL must fit the stored record, which a longer key would make unreadable as a whole.
+ */
+export function hasSeenButton(url: string): boolean {
+  return isWebUrl(url) && url.length <= MAX_URL_LENGTH;
+}
+
+/** Whether any brand row carries the check-record buttons, open or behind its fold. */
+export function hasSeenButtons(brands: readonly Pick<BrandLine, 'noLabelPages'>[]): boolean {
+  return brands.some(({ noLabelPages }) =>
+    [...noLabelPages.shown, ...noLabelPages.folded].some((page) => hasSeenButton(page.url)),
+  );
 }
 
 /** A brand the rival pages were picked for: its name and the counts of its flagged sentence. */

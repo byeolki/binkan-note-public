@@ -1,26 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
-import { runRequestsLine } from '../../src/components/copy.ts';
+import { editionLabelFor, runRequestsLine } from '../../src/components/copy.ts';
 import {
   allPageMeta,
   categoryMeta,
   changesCardLeads,
   changesMeta,
+  DESCRIPTION_MAX_CHARS,
+  brandMeta,
+  fitDescription,
   fitsLead,
   landingMeta,
+  notFoundMeta,
   ogImagePath,
+  questionAgreementLine,
+  questionPairLine,
+  questionDescriptionCandidates,
   ogSquarePath,
   questionLabelMeta,
   squareCards,
   statusMeta,
 } from '../../src/og/page-meta.ts';
 import { cardTree } from '../../src/og/render.ts';
-import { landingChips } from '../../src/components/landing-result.ts';
-import { IMAGE_LIMIT } from '../../src/components/label-copy.ts';
+import { LANDING_TITLE, landingFinding } from '../../src/components/landing-finding.ts';
+import { silentAllLine } from '../../src/components/answer-words.ts';
+import { leadAgreement } from '../../src/components/landing-result.ts';
+import {
+  agreementCardLines,
+  agreementShortLine,
+  sharedState,
+} from '../../src/components/agreement-view.ts';
+import type { QuestionAgreement, QuestionLabel } from '../../src/contracts/types.ts';
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
 const audit = SITE_AUDIT_FIXTURE;
+const withoutAgreement = {
+  ...audit,
+  questions: audit.questions.map((label) => ({ ...label, agreement: null })),
+};
+const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+const graphemeCount = (text: string): number => Array.from(graphemes.segment(text)).length;
 const BANNED_IN_TITLES = /감사|점검|진단|리포트|노출|가시성|언급률/;
 
 function treeText(node: unknown): string {
@@ -59,21 +79,24 @@ describe('share card paths', () => {
     expect(ogImagePath('/c/cafes/')).toBe('/og/c/cafes.png');
   });
 
-  it('gives each question page a square card beside its wide one', () => {
+  it('gives each question page and /copied/ a square card beside its wide one', () => {
     expect(ogSquarePath('/q/q-best/')).toBe('/og/q/q-best.square.png');
-    const squares = squareCards(audit);
-    expect(squares).toHaveLength(audit.questions.length);
+    const squares = squareCards(site, audit);
+    expect(squares).toHaveLength(audit.questions.length + 1);
     expect(squares.every((entry) => entry.imagePath.endsWith('.square.png'))).toBe(true);
-    expect(squareCards(undefined)).toEqual([]);
+    expect(squares.at(-1)?.imagePath).toBe('/og/copied.square.png');
+    expect(squareCards(site, undefined).map((entry) => entry.imagePath)).toEqual([
+      '/og/copied.square.png',
+    ]);
   });
 });
 
 describe('page meta', () => {
   const metas = allPageMeta(site, audit);
 
-  it('covers the landing, about, status, changes and every category, question and brand page once', () => {
+  it('covers the landing, about, status, changes, copied, 404, /genrank-cited/ and every category, question and brand page once', () => {
     expect(metas).toHaveLength(
-      4 + audit.categories.length + audit.questions.length + site.worklists.length,
+      7 + audit.categories.length + audit.questions.length + site.worklists.length,
     );
     expect(new Set(metas.map((meta) => meta.imagePath)).size).toBe(metas.length);
   });
@@ -96,24 +119,51 @@ describe('page meta', () => {
     }
   });
 
-  it('puts the headline answer count and the featured question label on the landing card', () => {
-    const { card, description } = landingMeta(site, audit);
-    expect(card.title).toBe('협찬 성분표');
-    const leads = card.leads.join(' ');
-    expect(leads).toContain('인용이 있는 AI 답변 4개 중 적어도 2개');
-    expect(description).toContain('4쌍');
-    expect(leads).not.toMatch(/Gemini|ChatGPT/);
-    const featured = landingChips(audit)[0]?.question;
-    expect(featured).toBeDefined();
-    expect(leads).toContain(featured?.questionText ?? '');
-    expect(card.facts?.pagesCited).toBe(featured?.pagesCited);
+  it('leads the landing title, description and card with the first chip category agreement', () => {
+    const { card, description, title } = landingMeta(site, audit);
+    const lead = leadAgreement(audit);
+    if (lead === undefined) throw new Error('the fixture agrees');
+    const { chip, label: question } = lead;
+    const { agreement } = question;
+    const lines = agreementCardLines(agreement, sharedState({ ...question, agreement }, []));
+    expect(card.leads).toEqual(lines);
+    expect(card.kicker).toBe(question.questionText);
+    expect(lines[1]).toContain('AI 두 곳 이상이 함께 인용한 페이지');
+    expect(title?.startsWith(`${chip.name} 질문에서 AI `)).toBe(true);
+    expect(title).toContain(`인용한 페이지 ${String(agreement.pages)}곳 중 함께 인용한 페이지`);
+    expect(description.startsWith(`「${question.questionText}」: AI `)).toBe(true);
+    expect(description).toContain('질문마다 센 인용 페이지를 더하면');
+    expect(description).toContain('최소');
+    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    for (const lead of card.leads) expect(fitsLead(lead)).toBe(true);
   });
 
-  it('keeps the label footnote the page shows: the lead line and the image limit', () => {
+  it('builds the landing card and description from the finding without an agreement', () => {
+    const { card, description, title } = landingMeta(site, withoutAgreement);
+    const finding = landingFinding(audit);
+    if (finding === undefined) throw new Error('the fixture has a finding');
+    expect(card.title).toBe('협찬 성분표');
+    const silentAll = silentAllLine(audit.headline.answersSilentOnDisclosure);
+    if (silentAll === null) throw new Error('the fixture has silent answers');
+    expect(card.leads).toEqual([finding.sentence, silentAll]);
+    expect(fitsLead(silentAll)).toBe(true);
+    expect(silentAll).toContain(`${String(audit.headline.answersSilentOnDisclosure.n)}개 중 최소`);
+    expect(silentAll.startsWith('전체 분야에서 ')).toBe(true);
+    expect(card.isDerived).toBe(true);
+    expect(card.editionLabel).toBe(editionLabelFor(audit.week));
+    expect(card.facts).toBeUndefined();
+    expect(title).toBe(LANDING_TITLE);
+    expect(description).toContain(finding.sentence);
+    expect(description).toContain(silentAll);
+    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    expect(card.leads.join(' ')).not.toMatch(/Gemini|ChatGPT/);
+  });
+
+  it('draws the source and the edition on the landing card', () => {
     const { card } = landingMeta(site, audit);
     const text = treeText(cardTree(card));
-    expect(text).toContain(card.facts?.noteLead ?? 'missing');
-    expect(text).toContain(IMAGE_LIMIT);
+    expect(text).toContain('출처: GenRank.com');
+    expect(text).toContain(card.editionLabel);
   });
 
   it('gives every card without a label a second fact', () => {
@@ -200,11 +250,298 @@ describe('page meta', () => {
 
   it('falls back to a plain landing card without an audit', () => {
     expect(landingMeta(site, undefined).card.isDerived).toBe(false);
-    expect(allPageMeta(site, undefined)).toHaveLength(4 + site.worklists.length);
+    expect(allPageMeta(site, undefined)).toHaveLength(7 + site.worklists.length);
   });
 
   it('words the status card request count as the page does', () => {
     const count = site.manifest.provenance.requestCount;
     expect(statusMeta(site).card.leads.join(' ')).toContain(runRequestsLine(count));
+  });
+
+  it('keeps every description within the length a search result shows', () => {
+    for (const meta of metas) {
+      expect(graphemeCount(meta.description), meta.route).toBeLessThanOrEqual(
+        DESCRIPTION_MAX_CHARS,
+      );
+    }
+  });
+
+  it('leaves the result definition to the landing title and describes the finding', () => {
+    const finding = landingFinding(audit);
+    if (finding === undefined) throw new Error('the fixture has a finding');
+    const { description, title } = landingMeta(site, withoutAgreement);
+    expect(title).toBe(LANDING_TITLE);
+    expect(description.startsWith(finding.sentence)).toBe(true);
+    expect(description).toMatch(/자체 계산이에요\.$/u);
+  });
+
+  it('names the edition in the /changes/ description and labels the counts as our calculation', () => {
+    const { description } = changesMeta(site, audit);
+    expect(description.startsWith(`${editionLabelFor(audit.week)}:`)).toBe(true);
+    expect(description).toMatch(/자체 계산이에요\.$/u);
+  });
+
+  it('shortens a question description around a long question text and keeps the text whole', () => {
+    const label = audit.questions[0];
+    if (label === undefined) throw new Error('fixture has no question');
+    const questionText = `${'아주 긴 질문 문장 '.repeat(6)}어디야?`;
+    const { description } = questionLabelMeta({ ...label, questionText }, audit.categories[0]);
+    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    expect(description).toContain(`「${questionText}」`);
+    expect(description).toMatch(/자체 계산이에요\.$/u);
+  });
+
+  it('says only the direction of the found count in the /changes/ description', () => {
+    const { description } = changesMeta(site, audit);
+    expect(description).toContain('늘어난 질문');
+    expect(description).toContain('찾은 표시 페이지가 늘어난 질문');
+  });
+
+  it('takes the shortest question description, uncut, when no candidate fits', () => {
+    const label = audit.questions[0];
+    if (label === undefined) throw new Error('fixture has no question');
+    const questionText = `${'아주 아주 긴 질문 문장 '.repeat(12)}어디야?`;
+    const long = { ...label, questionText };
+    const candidates = questionDescriptionCandidates(long);
+    const shortest = candidates.at(-1) ?? '';
+    expect(candidates.every((text) => graphemeCount(text) > DESCRIPTION_MAX_CHARS)).toBe(true);
+    expect(candidates.every((text) => graphemeCount(shortest) <= graphemeCount(text))).toBe(true);
+    const { description } = questionLabelMeta(long, audit.categories[0]);
+    expect(description).toBe(shortest);
+    expect(description).toContain(`「${questionText}」`);
+  });
+
+  it('shortens a brand description around a long brand name and keeps the name whole', () => {
+    const worklist = site.worklists[0];
+    if (worklist === undefined) throw new Error('fixture has no worklist');
+    const name = '아주 긴 브랜드 이름 '.repeat(8).trim();
+    const long = { ...worklist, brand: { ...worklist.brand, name } };
+    const { description } = brandMeta(long, audit);
+    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    expect(description).toContain(name);
+    expect(description).toContain(worklist.category.nameKo);
+  });
+
+  it('gives the 404 page its own card and description, apart from the landing', () => {
+    const notFound = notFoundMeta(site, audit);
+    const landing = landingMeta(site, audit);
+    expect(notFound.imagePath).toBe('/og/404.png');
+    expect(notFound.imagePath).not.toBe(landing.imagePath);
+    expect(notFound.description).not.toBe(landing.description);
+    expect(notFound.card.title).toBe('페이지를 찾을 수 없음');
+    expect(notFound.card.editionLabel).toBe(editionLabelFor(audit.week));
+    expect(treeText(cardTree(notFound.card))).toContain('출처: GenRank.com');
+  });
+
+  it('tells a 404 visitor there are no labels yet when the build has none', () => {
+    for (const empty of [undefined, { ...audit, questions: [] }]) {
+      const { card } = notFoundMeta(site, empty);
+      expect(card.leads).toContain('이번 에디션의 성분표는 아직 없어요.');
+      expect(card.leads.join(' ')).not.toMatch(/질문 0개/u);
+      expect(card.isDerived).toBe(false);
+    }
+    expect(notFoundMeta(site, audit).card.isDerived).toBe(true);
+  });
+});
+
+describe('the agreement on a question card', () => {
+  const base = audit.questions.find((label) => label.agreement !== null);
+  if (base?.agreement === undefined || base.agreement === null) {
+    throw new Error('fixture has no question with an agreement');
+  }
+  const baseLabel: QuestionLabel = base;
+  const baseAgreement: QuestionAgreement = base.agreement;
+  const fourSurfaces = ['s1', 's2', 's3', 's4'];
+  const fourRows = fourSurfaces.map((surfaceId) => ({
+    surfaceId,
+    namesBrand: true,
+    firstBrand: baseAgreement.brand,
+    pages: [{ url: `https://example.com/${surfaceId}`, labelClass: 'no_text_label' as const }],
+  }));
+
+  const unpairedAnswers = baseLabel.answers.map((answer) => ({
+    ...answer,
+    sentences: answer.sentences.map((sentence) => ({ ...sentence, pairIds: [] })),
+  }));
+
+  /** The base question with `change` applied to its agreement and no near-copy pair. */
+  function withAgreement(
+    change: Partial<QuestionAgreement>,
+  ): QuestionLabel & { agreement: QuestionAgreement } {
+    const agreement: QuestionAgreement = {
+      ...baseAgreement,
+      surfaces: fourSurfaces,
+      rows: fourRows,
+      possibleTwinPages: 0,
+      ...change,
+    };
+    return { ...baseLabel, answers: unpairedAnswers, copiedPairs: 0, agreement };
+  }
+
+  /** The label with one answer sentence paired to a cited page's sentence. */
+  function withOnePair<T extends QuestionLabel>(label: T): T {
+    const pairedAnswer = label.answers.findIndex((answer) => answer.sentences.length > 0);
+    if (pairedAnswer < 0) throw new Error('fixture question has no answer sentence');
+    return {
+      ...label,
+      copiedPairs: 1,
+      answers: label.answers.map((answer, index) =>
+        index === pairedAnswer
+          ? {
+              ...answer,
+              sentences: answer.sentences.map((sentence, at) =>
+                at === 0 ? { ...sentence, pairIds: ['pair-1'] } : sentence,
+              ),
+            }
+          : answer,
+      ),
+    };
+  }
+
+  function tied(nameKo: string) {
+    return { ...baseAgreement.brand, entityId: `tied-${nameKo}`, nameKo, surfaces: fourSurfaces };
+  }
+
+  function cardOf(label: QuestionLabel) {
+    return questionLabelMeta(label, audit.categories[0]);
+  }
+
+  it('replaces the pair line with the landing sentence when four services agree on few pages', () => {
+    const label = withAgreement({ sharedPages: { k: 2, n: 8 } });
+    const line = questionAgreementLine(label, []);
+    expect(line).toBe(
+      'AI 네 곳이 모두 슬립랩을 말했고, 두 곳 이상이 함께 인용한 페이지는 최소 2곳이에요.',
+    );
+    const meta = cardOf(label);
+    expect(meta.card.leads).toHaveLength(2);
+    expect(meta.card.leads[0]).toMatch(/^인용이 있는 AI 답변 /u);
+    expect(meta.card.leads[1]).toBe(line);
+    expect(meta.card.leads.join(' ')).not.toContain('질문에서는');
+    expect(meta.card.isDerived).toBe(true);
+    expect(meta.description).toContain(line);
+    expect(graphemeCount(meta.description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    expect(treeText(cardTree(meta.card))).toContain('출처: GenRank.com');
+    expect(treeText(cardTree(meta.card))).toContain(editionLabelFor(label.week));
+  });
+
+  it('states a zero only with a hand check of the same question, edition and page count', () => {
+    const label = withAgreement({ sharedPages: { k: 0, n: 8 } });
+    const check = { week: label.week, questionSlug: label.questionSlug, pages: 8 };
+    expect(sharedState(label, [check]).kind).toBe('checked_zero');
+    expect(questionAgreementLine(label, [check])).toBe(
+      'AI 네 곳이 모두 슬립랩을 말했지만, 두 곳 이상이 함께 인용한 페이지는 0곳이에요.',
+    );
+    expect(questionAgreementLine(label, [{ ...check, pages: 9 }])).toBeNull();
+    expect(questionAgreementLine(label, [])).toBeNull();
+  });
+
+  it('keeps a found near-copy pair on the card over a lower-bound agreement', () => {
+    const label = withOnePair(withAgreement({ sharedPages: { k: 1, n: 8 } }));
+    expect(questionAgreementLine(label, [])).toBeNull();
+    const meta = cardOf(label);
+    expect(meta.card.leads[1]).toBe('답변 문장 최소 1개가 인용\u00a0페이지 문장과 거의 같아요.');
+    const plain = questionLabelMeta({ ...label, agreement: null }, audit.categories[0]);
+    expect(meta.description).toBe(plain.description);
+  });
+
+  it('keeps a stored pair that no answer sentence carries, and states it as the label row does', () => {
+    const label = { ...withAgreement({ sharedPages: { k: 1, n: 8 } }), copiedPairs: 2 };
+    expect(questionAgreementLine(label, [])).toBeNull();
+    expect(questionPairLine(label)).toBe('인용\u00a0페이지와 거의 같은 문장 최소 2쌍을 찾았어요.');
+    const meta = cardOf(label);
+    expect(meta.card.leads[1]).toBe(questionPairLine(label));
+    expect(meta.card.leads.join(' ')).not.toContain('찾지 못했어요');
+  });
+
+  it('says no pair was found only when the label counts no pair', () => {
+    const label = withAgreement({ sharedPages: { k: 9, n: 20 } });
+    expect(questionPairLine(label)).toBe('인용 페이지 문장과 거의 같은 답변 문장은 찾지 못했어요.');
+    expect(questionPairLine(withOnePair(label))).toBe(
+      '답변 문장 최소 1개가 인용\u00a0페이지 문장과 거의 같아요.',
+    );
+  });
+
+  it('states a hand-checked zero even when a near-copy pair was found', () => {
+    const label = withOnePair(withAgreement({ sharedPages: { k: 0, n: 8 } }));
+    const check = { week: label.week, questionSlug: label.questionSlug, pages: 8 };
+    expect(questionAgreementLine(label, [check])).toBe(
+      'AI 네 곳이 모두 슬립랩을 말했지만, 두 곳 이상이 함께 인용한 페이지는 0곳이에요.',
+    );
+  });
+
+  it('keeps the pair line when fewer than four services name the brand or many pages are shared', () => {
+    const three = withAgreement({
+      surfaces: fourSurfaces.slice(0, 3),
+      sharedPages: { k: 1, n: 8 },
+    });
+    const many = withAgreement({ sharedPages: { k: 3, n: 8 } });
+    const noPages = withAgreement({ pages: 0, sharedPages: { k: 0, n: 0 } });
+    for (const label of [three, many, noPages]) {
+      expect(questionAgreementLine(label, [])).toBeNull();
+      const plain = questionLabelMeta({ ...label, agreement: null }, audit.categories[0]);
+      expect(cardOf(label).card.leads).toEqual(plain.card.leads);
+      expect(cardOf(label).description).toBe(plain.description);
+    }
+  });
+
+  it('keeps the pair line for an agreement the landing would not show', () => {
+    const twins = withAgreement({ sharedPages: { k: 1, n: 8 }, possibleTwinPages: 1 });
+    expect(questionAgreementLine(twins, [])).toBeNull();
+    expect(questionAgreementLine({ ...twins, agreement: null }, [])).toBeNull();
+    expect(cardOf(twins).card.leads[1]).toMatch(/인용\u00a0페이지 문장과|찾지 못했어요/u);
+  });
+
+  it('names tied brands when they fit a card lead, and keeps the pair line when they do not', () => {
+    const short = withAgreement({ sharedPages: { k: 1, n: 8 }, tiedBrands: [tied('드림폼')] });
+    expect(questionAgreementLine(short, [])).toBe(
+      agreementShortLine(short.agreement, { kind: 'some', pages: 1 }),
+    );
+    expect(questionAgreementLine(short, [])).toContain('슬립랩·드림폼');
+    const long = withAgreement({
+      sharedPages: { k: 1, n: 8 },
+      tiedBrands: [
+        tied('아주 긴 이름의 매트리스 브랜드'),
+        tied('또 다른 아주 긴 이름의 브랜드'),
+        tied('세 번째로 긴 이름의 브랜드'),
+      ],
+    });
+    expect(fitsLead(agreementShortLine(long.agreement, { kind: 'some', pages: 1 }))).toBe(false);
+    expect(questionAgreementLine(long, [])).toBeNull();
+  });
+
+  it('keeps the pair line when the joined brand names are too wide for the square card', () => {
+    const wide = withAgreement({
+      sharedPages: { k: 1, n: 8 },
+      tiedBrands: [tied('배달의민족'), tied('쿠팡이츠')],
+    });
+    const line = agreementShortLine(wide.agreement, { kind: 'some', pages: 1 });
+    expect(fitsLead(line)).toBe(true);
+    expect(line).toContain('슬립랩·배달의민족·쿠팡이츠를');
+    expect(questionAgreementLine(wide, [])).toBeNull();
+  });
+
+  it('keeps the pair line when tied brands are named by different services', () => {
+    const apart = withAgreement({
+      sharedPages: { k: 1, n: 8 },
+      tiedBrands: [
+        {
+          ...baseAgreement.brand,
+          entityId: 'tied',
+          nameKo: '드림폼',
+          surfaces: ['s1', 's2', 's3', 's5'],
+        },
+      ],
+    });
+    expect(agreementShortLine(apart.agreement, { kind: 'some', pages: 1 })).toContain('각각');
+    expect(questionAgreementLine(apart, [])).toBeNull();
+  });
+});
+
+describe('fitDescription', () => {
+  it('takes the first candidate that fits and the shortest when none does', () => {
+    const long = '가'.repeat(DESCRIPTION_MAX_CHARS + 1);
+    const exact = '나'.repeat(DESCRIPTION_MAX_CHARS);
+    expect(fitDescription([long, exact, '다'])).toBe(exact);
+    expect(fitDescription([long, `${long}라`])).toBe(long);
   });
 });

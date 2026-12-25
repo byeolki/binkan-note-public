@@ -1,5 +1,6 @@
 ---
 import type { QuestionLabel } from '@contracts/types.ts';
+import AgreementSection from '../../components/AgreementSection.astro';
 import AnswerBlock from '../../components/AnswerBlock.astro';
 import AuditSourceLine from '../../components/AuditSourceLine.astro';
 import BeforePaying from '../../components/BeforePaying.astro';
@@ -8,6 +9,7 @@ import GenrankDeepLink from '../../components/GenrankDeepLink.astro';
 import LabelTable from '../../components/LabelTable.astro';
 import PairsTable from '../../components/PairsTable.astro';
 import SourceList from '../../components/SourceList.astro';
+import SteadyAnswer from '../../components/SteadyAnswer.astro';
 import {
   answersByEvidence,
   brandPath,
@@ -19,6 +21,8 @@ import {
   surfaceLabel,
 } from '../../components/audit-data.ts';
 import { editionLabelFor } from '../../components/copy.ts';
+import { COPIED_LINK, COPIED_PATH } from '../../components/copied-view.ts';
+import { answerElementId } from '../../components/routes.ts';
 import {
   ANSWERS_ORDER_NOTE,
   PAIR_SOURCE_NOTE,
@@ -63,6 +67,11 @@ const brands = brandLines(label, (entityId) => {
   return worklist === undefined ? null : brandPath(worklist);
 });
 const steps = toDoCount(label);
+const steady = label.steady;
+// The schema puts the shown service among the answers, so the index is never -1 on valid data.
+const steadyAnswerIndex =
+  steady === null ? -1 : answers.findIndex((answer) => answer.surfaceId === steady.shown.surfaceId);
+const steadyAnswerId = steadyAnswerIndex === -1 ? null : answerElementId(steadyAnswerIndex + 1);
 // A file name a phone's save dialog can show: the product, then the question, no path separators.
 const imageName = `${SITE_NAME}-${label.questionText}`
   .replace(/[\\/:*?"<>|]+/gu, '')
@@ -203,6 +212,22 @@ const crumbs = [
         </div>
       </div>
 
+      {label.agreement !== null && (
+        <AgreementSection
+          label={{ ...label, agreement: label.agreement }}
+          surfaces={site.surfaces}
+        />
+      )}
+
+      {steady !== null && steadyAnswerId !== null && (
+        <SteadyAnswer
+          label={{ ...label, steady }}
+          ai={surfaceLabel(site.surfaces, steady.shown.surfaceId)}
+          answerId={steadyAnswerId}
+          versions={site.manifest.methodologyVersions}
+        />
+      )}
+
       <section
         class="record"
         id="answers-section"
@@ -254,6 +279,7 @@ const crumbs = [
           }))}
           hasPairs={label.pairs.length > 0}
           hasCleanPages={hasCleanPages}
+          sources={label.sources}
         />
         <div id="answers">
           {answers.map((answer, index) => (
@@ -262,6 +288,7 @@ const crumbs = [
               answer={answer}
               surfaces={site.surfaces}
               position={index + 1}
+              storedWeeks={site.manifest.weeks}
             />
           ))}
         </div>
@@ -282,6 +309,11 @@ const crumbs = [
             <span class="diff">회색 글자</span>는 다른 문장에 없는 낱말이에요. 검은 글자는 두 문장에
             함께 있어요.
           </p>
+          {label.pairs.some((pair) => pair.pageDisclosed) && (
+            <p class="copied-link" data-copied-link>
+              <a href={COPIED_PATH}>{COPIED_LINK}</a>
+            </p>
+          )}
           <AuditSourceLine week={label.week} href={label.genrankUrl} note={PAIR_SOURCE_NOTE} />
         </section>
       )}

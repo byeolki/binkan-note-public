@@ -23,6 +23,7 @@ import {
   type DerivedSite,
   type PageAuditStore,
   type RawStore,
+  type SiteAudit,
 } from '@contracts/index.ts';
 import { readVersionedJson } from '@contracts/read-json.ts';
 import { deriveSite, type DeriveOptions } from '../src/analysis/derive.ts';
@@ -92,6 +93,23 @@ export function brandsWithoutHosts(site: DerivedSite, brandHosts: BrandHostMap):
   return site.brands
     .filter((brand) => brandHosts.brands[brand.id] === undefined)
     .map((brand) => `${brand.name} (${brand.id})`);
+}
+
+/**
+ * One line per disclosure word mention, naming the word, question, surface and sentence, so every
+ * refresh logs the sentences that keep an answer out of the silent count and a reader of the run
+ * log can see what each mention says.
+ */
+export function disclosureWordLines(audit: SiteAudit | undefined): string[] {
+  if (audit === undefined) return [];
+  return audit.questions.flatMap((question) =>
+    question.answers.flatMap((answer) =>
+      (answer.disclosureWordMentions ?? []).map(
+        (mention) =>
+          `answer mentions '${mention.word}' (${question.questionSlug}, ${answer.surfaceId}, sentence ${String(mention.sentenceIndex)}): ${mention.quote}`,
+      ),
+    ),
+  );
 }
 
 export interface DeriveRun {
@@ -179,6 +197,7 @@ export function runDerive(argv: readonly string[]): DeriveRun {
   if (missingHosts.length > 0) {
     warnings.push(`covered brands without a brand-hosts entry: ${missingHosts.join(', ')}`);
   }
+  warnings.push(...disclosureWordLines(valid.audit));
   const out =
     options.out ?? join(options.dataDir, DERIVED_DIR, valid.manifest.latestWeek, SITE_FILE);
   mkdirSync(dirname(out), { recursive: true });

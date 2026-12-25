@@ -424,6 +424,8 @@ export interface DerivedSite {
   worklists: Worklist[];
   /** The source audit for `manifest.latestWeek`; absent until page audits exist for that week. */
   audit?: SiteAudit;
+  /** Answers that cite GenRank.com pages; absent in sites derived before it existed. */
+  genrankCited?: GenrankCited;
 }
 
 // ---- page-check store (pipeline -> analysis) ----
@@ -675,6 +677,16 @@ export interface AnswerStrike {
   kind: 'all_cited_disclosed';
   pages: number;
 }
+/**
+ * One listed disclosure word in one answer sentence, found by plain word matching (our
+ * calculation): any occurrence counts, whatever the sentence means. `quote` is
+ * `sentences[sentenceIndex].text`.
+ */
+export interface DisclosureWordMention {
+  sentenceIndex: number;
+  word: string;
+  quote: string;
+}
 /** One AI surface's answer to the question in the label's week, sentence by sentence. */
 export interface AnswerView {
   surfaceId: SurfaceId;
@@ -684,10 +696,27 @@ export interface AnswerView {
   sentences: AnswerSentence[];
   citedUrls: string[];
   strike: AnswerStrike | null;
+  /**
+   * Every listed disclosure word in the answer, by sentence then list order, when the answer cites
+   * a `disclosed` page (empty when it uses none of the words); null when it cites no `disclosed`
+   * page.
+   */
+  disclosureWordMentions: DisclosureWordMention[] | null;
 }
+/**
+ * Why a disclosure line found on a page was not counted for it: `site_footer` a site-wide footer
+ * line, `unrelated_banner` a line that covers an ad banner unrelated to the article.
+ */
+export type UncountedDisclosureReason = 'site_footer' | 'unrelated_banner';
 /** One cited page as the question page lists it, with what was found on it. */
 export interface AuditSource {
+  /** The URL the first answer of the question citing this page cited, in citation order. */
   url: string;
+  /**
+   * The other URLs answers of the same edition cited for this page (twins of one document), sorted;
+   * an answer's `citedUrls` may name the page by one of them. Empty for nearly every page.
+   */
+  twinUrls: string[];
   domain: string;
   title: string | null;
   labelClass: AuditLabelClass;
@@ -701,6 +730,42 @@ export interface AuditSource {
   brandNames: string[];
   bannerImageCandidate: boolean;
   citedBy: SurfaceId[];
+  /**
+   * Set when the page holds a disclosure line the label does not count, because it covers
+   * something other than the page; the page is still never `disclosed` for it. Null otherwise.
+   */
+  uncountedDisclosure: UncountedDisclosureReason | null;
+  /**
+   * Kept weeks up to the label's week in which an answer to the same question cited this URL,
+   * oldest first, each with its citing answers (one per current surface; retired surfaces left
+   * out) and their surfaces in panel order; set only on `disclosed` pages, null otherwise. The
+   * disclosure was read only in audited editions: earlier weeks show the citation, not the label.
+   */
+  citedWeeks: CitedWeek[] | null;
+  /** Continuity notes for the weeks of `citedWeeks`; null exactly when `citedWeeks` is null. */
+  citedWeeksNotes: ContinuityNote[] | null;
+}
+/** One kept week in which answers to a question cited a page. */
+export interface CitedWeek {
+  week: WeekStart;
+  answers: number;
+  surfaces: SurfaceId[];
+}
+/**
+ * A category's `disclosed` page cited in the most kept weeks by any answer to any curated
+ * question (then most answers, most questions, URL). `weeks`, `questions`, `answers` and
+ * `surfaces` count those answers across every curated question, current surfaces only;
+ * `questionSlug` is the category's question listing the page whose `citedWeeks` is longest
+ * (then most answers, slug). `notes` are the continuity notes for `weeks`.
+ */
+export interface DisclosedPageFootprint {
+  url: string;
+  questionSlug: string;
+  weeks: WeekStart[];
+  questions: number;
+  answers: number;
+  surfaces: SurfaceId[];
+  notes: ContinuityNote[];
 }
 /**
  * What the "협찬 빼고 보기" control hides on one question: struck sentences (not counting those inside
@@ -838,6 +903,145 @@ export interface QuestionLabel {
   brandSupport: BrandSupport[];
   /** Never empty: `copy_question` is always there. */
   beforePaying: BeforePayingItem[];
+  /** The brand most surfaces named and the pages each surface cited; null when no brand has two. */
+  agreement: QuestionAgreement | null;
+  /**
+   * One surface whose first brand held over every kept week (`SteadyAnswer`), with the number of
+   * the question's surfaces that qualify; null when none does.
+   */
+  steady: QuestionSteady | null;
+}
+/** Kept weeks a steady answer spans: the eight consecutive weeks ending at the label's week. */
+export const STEADY_ANSWER_WEEKS = 8;
+/** A page counts in `SteadyAnswer.inTwoWeeks` / `inFourWeeks` when cited in at least this many weeks. */
+export const STEADY_TWO_WEEKS = 2;
+export const STEADY_FOUR_WEEKS = 4;
+/**
+ * A surface's page cited in the most weeks of a `SteadyAnswer` (then the latest last week, then
+ * page key). `url` is a URL this question cites the page under: the source URL when the edition's
+ * source list holds the page, else the URL the surface cited in its latest week citing it.
+ * `labelClass` is that source's class, or null when this edition's answers did not cite the page.
+ */
+export interface SteadyPage {
+  url: string;
+  title: string | null;
+  domain: string;
+  weeks: WeekStart[];
+  labelClass: AuditLabelClass | null;
+}
+/**
+ * One current surface of a question that, in each of the `STEADY_ANSWER_WEEKS` kept weeks ending
+ * at the label's week, answered, cited at least one page, and listed the same brand first in
+ * GenRank's brand list for the answer (role `answer`, lowest per-answer rank, then list order,
+ * merged ids; the rule of `AgreementRow.firstBrand`). Answers under an old model id of the surface
+ * count as the surface's. Pages are documents (`PageIdentity`, twin URLs one page) over the weeks:
+ * `citations` sums the pages cited per week, `addresses` counts distinct pages, `inTwoWeeks` and
+ * `inFourWeeks` those cited in at least two and four weeks. Since one page cited under unmerged
+ * variant URLs counts as several, `addresses` is a count of addresses and the two week counts are
+ * lower bounds for pages. `notes` are the continuity notes for `weeks`; `modelChangeWeek` is the
+ * first week the surface answered under its current model id when earlier weeks used an old one,
+ * else null. The brand list is GenRank data; every count is our calculation.
+ */
+export interface SteadyAnswer {
+  surfaceId: SurfaceId;
+  brand: AgreementBrand;
+  weeks: WeekStart[];
+  citations: number;
+  addresses: number;
+  inTwoWeeks: number;
+  inFourWeeks: number;
+  longestPage: SteadyPage;
+  notes: ContinuityNote[];
+  modelChangeWeek: WeekStart | null;
+}
+/**
+ * The steady answer a question page shows: of the qualifying surfaces, the one with the most
+ * `citations`, then the first in panel order. `qualifying` counts every qualifying surface.
+ */
+export interface QuestionSteady {
+  shown: SteadyAnswer;
+  qualifying: number;
+}
+/**
+ * Steady answers summed over every question of the edition. `pairs` counts qualifying (question,
+ * surface) pairs on `questions` questions; `addresses` and `inFourWeeks` sum those pairs' counts.
+ * `rows` counts distinct (question, surface, page) citations over the kept weeks for every
+ * question and current surface, qualifying or not, and `rowsInFourWeeks` those cited in at least
+ * four weeks: the base rate the steady counts compare with. Our calculation throughout.
+ */
+export interface SteadyTotals {
+  pairs: number;
+  questions: number;
+  addresses: number;
+  inFourWeeks: number;
+  rows: number;
+  rowsInFourWeeks: number;
+}
+/** One cited page in a surface's row of `QuestionAgreement`, with the label class of its source. */
+export interface AgreementPage {
+  url: string;
+  labelClass: AuditLabelClass;
+}
+/** A brand of GenRank's per-answer brand lists, by its merged id. */
+export interface AgreementBrand {
+  entityId: EntityId;
+  nameKo: string;
+  genrankUrl: string;
+}
+/** One answering surface of a question: its cited pages in first-cited order. */
+export interface AgreementRow {
+  surfaceId: SurfaceId;
+  /** Whether GenRank's brand list for this answer (role `answer`) holds the agreed brand. */
+  namesBrand: boolean;
+  /**
+   * The brand GenRank lists first for this answer (role `answer`, lowest per-answer rank, then
+   * list order), which may not be the agreed brand; null when the list has no such brand.
+   */
+  firstBrand: AgreementBrand | null;
+  /**
+   * One entry per cited page: the URL this answer cited for it, which may be a twin of the
+   * source's `url` (`AuditSource.twinUrls`), and that source's class.
+   */
+  pages: AgreementPage[];
+}
+/** A brand named by as many surfaces as the agreed brand, with the surfaces naming it. */
+export interface TiedAgreementBrand extends AgreementBrand {
+  surfaces: SurfaceId[];
+}
+/**
+ * How the answers to one question agree on a brand and on their pages. `brand` is the brand that
+ * the most surfaces name in GenRank's per-answer brand list (role `answer`, merged ids), at least
+ * two; ties go to GenRank's better ranking in the question's category (ranked before unranked),
+ * then name, then id. `surfaces` are the surfaces naming it, in panel order. `tiedBrands` are the
+ * other brands named by as many surfaces, in the same tie order. `rows` hold every answering
+ * surface in panel order, with or without citations. Pages are documents (twin URLs of one page
+ * are one page): `pages` counts distinct pages over the rows (the question's `pagesCited`).
+ * `sharedPages` is k pages in two or more rows, n `pages`: a lower bound, since the identity rule
+ * misses some twins (an unread permalink of a fetched post, an `m.` host), so a k above 0 prints
+ * as '최소' and a 0 is shown as a zero only when `possibleTwinPages` is 0 and a hand check of the
+ * question's cited pages found no twin. `possibleTwinPages` counts pairs of distinct pages on one
+ * registrable host whose citations give an equal title, cited by different surfaces; a question
+ * with any is not eligible for its category's agreement chip. `disclosedPages` is k `disclosed`
+ * pages, n `pages`: a lower bound, as unread pages count as not disclosed. GenRank's brand list is
+ * GenRank data; the page counts are our calculation.
+ */
+export interface QuestionAgreement {
+  brand: AgreementBrand;
+  surfaces: SurfaceId[];
+  tiedBrands: TiedAgreementBrand[];
+  rows: AgreementRow[];
+  pages: number;
+  sharedPages: Count;
+  possibleTwinPages: number;
+  disclosedPages: Count;
+}
+/**
+ * Pages summed over every question of the edition: cited pages, and k pages cited by 2+ surfaces
+ * of n cited pages, a lower bound as in `QuestionAgreement.sharedPages`.
+ */
+export interface AgreementTotals {
+  pages: number;
+  sharedPages: Count;
 }
 /**
  * One category's audit. `answersCitingDisclosed`: k = answers citing at least one `disclosed`
@@ -853,10 +1057,27 @@ export interface CategoryAudit {
   pagesCited: number;
   rows: LabelRow[];
   answersCitingDisclosed: Count;
+  /**
+   * k = answers citing a `disclosed` page whose `disclosureWordMentions` is empty, n = answers
+   * citing a `disclosed` page (`answersCitingDisclosed.k`). Any occurrence of a listed word counts
+   * as a mention, so k is a lower bound of the answers that say nothing about paid sources as long
+   * as the list covers the wording the answers use; derive logs every mention so a refresh can be
+   * checked.
+   */
+  answersSilentOnDisclosure: Count;
   blogCommunityDisclosed: Count;
   copiedPairs: number;
   /** k = flagged brand entries (`allNamingPagesDisclosedOrOwn`), n = brand entries (per question). */
   brandsAllNamingPagesDisclosed: Count;
+  /** Null when no question of the category cites a `disclosed` page this edition. */
+  longestRunningDisclosed: DisclosedPageFootprint | null;
+  /**
+   * The category's question whose `agreement` the landing chip shows, among questions whose
+   * `agreement` is set and has no `possibleTwinPages`: most agreeing surfaces, then fewest shared
+   * pages, then the landing's default question order (most similar pair on a `disclosed` page,
+   * then most `disclosed` pages), then slug; null when no question is eligible.
+   */
+  agreementQuestionSlug: string | null;
 }
 /** The headline numbers of an earlier edition, for the change line. */
 export interface HeadlinePrevious {
@@ -875,6 +1096,13 @@ export interface HeadlinePrevious {
 export interface Headline {
   week: WeekStart;
   answersCitingDisclosed: Count;
+  /** Summed over the categories' `answersSilentOnDisclosure`. */
+  answersSilentOnDisclosure: Count;
+  /**
+   * `answersSilentOnDisclosure` per surface, every surface in panel order; the counts sum to the
+   * total. Measured counts, not a ranking.
+   */
+  answersSilentOnDisclosureBySurface: { surfaceId: SurfaceId; count: Count }[];
   byCategory: { categoryKey: string; nameKo: string; purchase: boolean; count: Count }[];
   copiedPairs: { total: number; bySurface: { surfaceId: SurfaceId; pairs: number }[] };
   previous: HeadlinePrevious | null;
@@ -887,6 +1115,9 @@ export interface Headline {
   nextEditionDate: string;
   /** The landing's lead copied pair, or null when no pair qualifies. */
   leadPair: LeadPair | null;
+  /** Summed over every question, whether or not its answers agree on a brand. */
+  agreement: AgreementTotals;
+  steady: SteadyTotals;
 }
 /**
  * The landing's lead pair, by rule: answer sentence of at least `LEAD_PAIR_MIN_ANSWER_CHARS`
@@ -945,6 +1176,12 @@ export const AUDIT_LABEL_TEXT_KO: Readonly<Record<AuditLabelClass, string>> = {
   unreachable: '열리지 않음',
   not_checked: '확인하지 않음',
 };
+/** What a source row says instead of "찾지 못함" when it holds a line that was not counted. */
+export const UNCOUNTED_DISCLOSURE_TEXT_KO: Readonly<Record<UncountedDisclosureReason, string>> = {
+  site_footer: '쿠팡 파트너스 문구가 있지만 사이트 바닥글에 대한 것이라 세지 않았어요',
+  unrelated_banner:
+    '쿠팡 파트너스 문구가 있지만 글이 추천하는 것과 상관없는 광고 배너에 대한 것이라 세지 않았어요',
+};
 export const NOT_CHECKED_REASON_TEXT_KO: Readonly<Record<NotCheckedReason, string>> = {
   robots: '사이트가 수집을 막음 (robots.txt)',
   policy: '수집하지 않는 사이트',
@@ -957,3 +1194,77 @@ export const NOT_CHECKED_REASON_TEXT_KO: Readonly<Record<NotCheckedReason, strin
 export const BANNER_IMAGE_CANDIDATE_TEXT_KO = '글 처음이나 끝에 배너 모양 이미지 있음 (읽지 않음)';
 /** Heading of the first source group on a question page. */
 export const NO_TEXT_LABEL_GROUP_TEXT_KO = '글자로 된 협찬·제휴 표시를 찾지 못한 페이지';
+
+// ---- answers citing GenRank.com (analysis -> site) ----
+/**
+ * What a cited GenRank.com page is, from its path: `q_same` the GenRank page of the question being
+ * answered, `q_other` another question's page, `c` a category page, `e` a brand page, `newsroom`
+ * a news article, `other` anything else on the host.
+ */
+export type GenrankPageKind = 'q_same' | 'q_other' | 'c' | 'e' | 'newsroom' | 'other';
+/** One GenRank.com citation of an answer; `position` is its 1-based place in the API's list. */
+export interface GenrankCitation {
+  position: number;
+  url: string;
+  kind: GenrankPageKind;
+}
+/** One answer of the latest edition that cites a GenRank.com page. */
+export interface GenrankCitedAnswer {
+  surfaceId: SurfaceId;
+  /** Entries in the answer's citation list, duplicates included. */
+  citations: number;
+  genrank: GenrankCitation[];
+}
+/** A question of the latest edition with at least one answer citing GenRank.com. */
+export interface GenrankCitedQuestion {
+  questionSlug: string;
+  questionText: string;
+  categoryKey: string;
+  genrankUrl: string;
+  /** Panel order. */
+  answers: GenrankCitedAnswer[];
+}
+/**
+ * One stored edition. `focus`: k answers of the focus surface citing a GenRank.com page, n of its
+ * answers with at least one citation; `focusResultPages` those citing a `q`, `c` or `e` page;
+ * `focusFirst` those whose first citation is GenRank.com. `allSurfaces` counts the same over every
+ * current surface, and `allSurfacesQuestions` the questions with such an answer.
+ */
+export interface GenrankCitedWeek {
+  week: WeekStart;
+  focus: Count;
+  focusResultPages: number;
+  focusFirst: number;
+  allSurfaces: Count;
+  allSurfacesQuestions: number;
+}
+/**
+ * An answer sentence that names GenRank.com, taken only from the hand-check record and confirmed
+ * against the raw answer. `text` is the sentence as the question page shows it.
+ */
+export interface GenrankCitedQuote {
+  questionSlug: string;
+  surfaceId: SurfaceId;
+  text: string;
+}
+/** GenRank.com citations per category in the latest edition. */
+export interface GenrankCitedCategory {
+  categoryKey: string;
+  questions: number;
+  /** Questions whose focus-surface answer cites a GenRank.com page. */
+  focusQuestions: number;
+}
+/** Answers that cite GenRank.com pages: every stored edition, then the latest one in detail. */
+export interface GenrankCited {
+  week: WeekStart;
+  focusSurfaceId: SurfaceId;
+  /** Every week the manifest lists, oldest first. */
+  series: GenrankCitedWeek[];
+  /** Latest edition, every current surface in panel order. */
+  bySurface: { surfaceId: SurfaceId; count: Count }[];
+  /** Latest edition, GenRank.com citations of the focus surface per page kind, kinds in type order. */
+  focusKinds: { kind: GenrankPageKind; citations: number }[];
+  questions: GenrankCitedQuestion[];
+  categories: GenrankCitedCategory[];
+  quotes: GenrankCitedQuote[];
+}

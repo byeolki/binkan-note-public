@@ -1,0 +1,176 @@
+---
+/*
+ * 협찬 표시가 있는 글과 거의 같은 AI 답변 문장: every near-copy pair of the edition whose page
+ * carries a visible disclosure, most similar first. Each pair names its question (with the
+ * GenRank.com question), the answer sentence, the page sentence, the first sentence of the page's
+ * disclosure line, the similarity and the service as stored. Only the edition's disclosed pairs
+ * are listed, with the short excerpts the question pages already show. The cautions come before
+ * the list and the method after it, so the first pair reaches a phone's first screen.
+ */
+import AuditSourceLine from '../components/AuditSourceLine.astro';
+import GenrankDeepLink from '../components/GenrankDeepLink.astro';
+import { getAudit, surfaceLabel } from '../components/audit-data.ts';
+import {
+  COPIED_ANSWER_LABEL,
+  COPIED_CRUMB,
+  COPIED_FLOOR_NOTE,
+  COPIED_METHOD,
+  COPIED_METHOD_NONE,
+  COPIED_PATH,
+  COPIED_TITLE,
+  copiedCautions,
+  copiedLede,
+  disclosedPairEntries,
+  similarityText,
+} from '../components/copied-view.ts';
+import { editionLabelFor, isWebUrl } from '../components/copy.ts';
+import { NO_AUDIT_BODY, PAIR_SOURCE_NOTE } from '../components/label-copy.ts';
+import { ABOUT_PATH, getSite } from '../components/site-data.ts';
+import Base from '../layouts/Base.astro';
+import { copiedMeta } from '../og/page-meta.ts';
+
+const site = getSite();
+const audit = getAudit();
+const entries = audit === undefined ? [] : disclosedPairEntries(audit);
+const meta = copiedMeta(site, audit);
+---
+
+<Base title={COPIED_TITLE} meta={meta} crumbs={[{ href: COPIED_PATH, text: COPIED_CRUMB }]}>
+  <div class="page">
+    <div class="container">
+      <div class="grid">
+        <div class="col-lead9 cp-head">
+          <h1 class="masthead__hed">{COPIED_TITLE}</h1>
+          {audit === undefined && <p class="page-lede">{NO_AUDIT_BODY}</p>}
+          {audit !== undefined && (
+            <>
+              <p
+                class="page-lede"
+                data-copied-lede
+                data-copied-count={entries.length}
+                data-copied-empty={entries.length === 0 ? '' : undefined}
+              >
+                {copiedLede(editionLabelFor(audit.week), entries)}
+              </p>
+              {entries.length > 0 && (
+                <ul class="cp-cautions" data-copied-cautions>
+                  {copiedCautions(entries).map((caution) => (
+                    <li>{caution}</li>
+                  ))}
+                </ul>
+              )}
+              <AuditSourceLine week={audit.week} note={PAIR_SOURCE_NOTE} />
+            </>
+          )}
+        </div>
+      </div>
+
+      {entries.length > 0 && (
+        <section class="cp-list" aria-labelledby="cp-hed">
+          <h2 class="sr" id="cp-hed">
+            유사도가 높은 순
+          </h2>
+          <ol class="cp">
+            {entries.map((entry) => (
+              <li
+                class="cp__row"
+                data-copied-pair={entry.pair.id}
+                data-question={entry.questionSlug}
+                data-similarity={similarityText(entry.pair.jaccard)}
+              >
+                <h3 class="cp__q">
+                  <a href={entry.questionPath}>{entry.questionText}</a>
+                </h3>
+                <p class="cp__s">
+                  <span class="cp__who">{COPIED_ANSWER_LABEL}</span>{' '}
+                  {/* Third-party text, marked as an answer sentence so the site's own count checks skip it. */}
+                  {entry.isStruck ? (
+                    <s data-copied-struck>
+                      <span data-sentence data-copied-answer>
+                        {entry.pair.answerSentence}
+                      </span>
+                    </s>
+                  ) : (
+                    <span data-sentence data-copied-answer>
+                      {entry.pair.answerSentence}
+                    </span>
+                  )}
+                </p>
+                <p class="cp__s">
+                  <span class="cp__who">{entry.domain}의 문장</span>{' '}
+                  <q data-copied-page>{entry.pair.pageSentence}</q>
+                </p>
+                {entry.disclosure?.isQuote === true && (
+                  <p class="cp__label" data-copied-disclosure>
+                    이 페이지에 적힌 표시 <q>{entry.disclosure.text}</q>
+                  </p>
+                )}
+                {entry.disclosure?.isQuote === false && (
+                  <p class="cp__label" data-copied-disclosure>
+                    이 페이지의 표시 {entry.disclosure.text}
+                  </p>
+                )}
+                <p class="cp__meta">
+                  <span class="cp__sim" data-similarity-text>
+                    유사도 {similarityText(entry.pair.jaccard)}
+                  </span>
+                  {/* Each dot travels with the part after it, so a wrapped line never ends on a dot. */}
+                  <span class="cp__part">
+                    <span class="cp__dot" aria-hidden="true">
+                      ·
+                    </span>
+                    <span class="cp__svc" data-copied-service>
+                      {surfaceLabel(site.surfaces, entry.pair.surfaceId)}
+                    </span>
+                  </span>
+                  {isWebUrl(entry.pair.url) && (
+                    <span class="cp__part">
+                      <span class="cp__dot" aria-hidden="true">
+                        ·
+                      </span>
+                      <a
+                        class="cp__page"
+                        href={entry.pair.url}
+                        target="_blank"
+                        rel="nofollow noopener noreferrer"
+                        data-copied-page-link
+                      >
+                        {entry.domain} 열기<span class="sr"> (새 탭)</span>
+                      </a>
+                    </span>
+                  )}
+                  <span class="cp__part">
+                    <span class="cp__dot" aria-hidden="true">
+                      ·
+                    </span>
+                    <GenrankDeepLink href={entry.genrankUrl} kind="question" />
+                  </span>
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {audit !== undefined && (
+        <div class="grid">
+          <div class="col-lead9 cp-foot">
+            <p class="chg-note" data-copied-method>
+              {entries.length > 0 ? (
+                <>
+                  {`${COPIED_METHOD} `}
+                  {/* The no-break space keeps the link on its sentence's line, so it never stands alone. */}
+                  {`${COPIED_FLOOR_NOTE}\u00a0`}
+                </>
+              ) : (
+                `${COPIED_METHOD_NONE}\u00a0`
+              )}
+              <a href={`${ABOUT_PATH}#pairs`}>견준 방법</a>
+            </p>
+            <AuditSourceLine week={audit.week} note={PAIR_SOURCE_NOTE} />
+          </div>
+        </div>
+      )}
+    </div>
+  </div>
+</Base>

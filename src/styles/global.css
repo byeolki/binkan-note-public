@@ -433,11 +433,17 @@ button {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.2s ease-in;
+  transition:
+    opacity 0.2s ease-in,
+    background-color 0.2s ease-in,
+    border-color 0.2s ease-in;
 }
 
-.btn:hover {
-  opacity: 0.75;
+/* Touch screens keep :hover after a tap, which would leave a pressed button washed out. */
+@media (hover: hover) {
+  .btn:hover {
+    opacity: 0.75;
+  }
 }
 
 .btn:focus-visible,
@@ -1895,6 +1901,43 @@ button {
   text-align: center;
 }
 
+/* Whether the answer's own text holds a listed disclosure word. The quote is the answer's own
+   sentence, so it is marked where the word stands and never struck like a paired sentence. */
+.answer__words {
+  padding: var(--spacing-1) 0;
+  border-bottom: var(--rule);
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+
+.answer__words q {
+  color: var(--gray-80);
+  quotes: '“' '”';
+}
+
+.answer__words mark {
+  background: none;
+  color: var(--gray-90);
+  font-weight: 700;
+}
+
+/* After a long line the disclosure-word note link and the GenRank-cited link under an answer or a
+   category summary wrap onto a line of their own, where their tap area would be one text line. On
+   phones they get a 44px row of their own, like the site's other standalone deep links; the one in
+   the /about prose stays inline. */
+@media (width < 60em) {
+  [data-answer-words-note],
+  [data-answer-genrank] [data-genrank-cited-link],
+  [data-category-genrank-cited] [data-genrank-cited-link] {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+  }
+}
+
 .doc {
   padding-top: var(--spacing0);
   color: var(--gray-80);
@@ -2120,6 +2163,84 @@ a.srow__title:hover {
 
 .srow__find q {
   quotes: '“' '”';
+}
+
+/* ---- week record of a disclosed page: one row of marks, no colour states ---- */
+
+.cw {
+  margin-top: var(--spacing-1);
+}
+
+.cw__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-2) var(--spacing-1);
+}
+
+.cw__fig {
+  display: inline-grid;
+  gap: 2px;
+}
+
+.cw__marks {
+  display: flex;
+  gap: 3px;
+}
+
+.cw__mark {
+  width: 0.75rem;
+  height: 0.75rem;
+  /* #919191 is 3.1:1 on the white source box, the only surface a row sits on. */
+  border: 1px solid var(--gray-40);
+}
+
+.cw__mark--on {
+  background: var(--gray-90);
+  border-color: var(--gray-90);
+}
+
+/* Forced colours drop backgrounds, which would leave every mark an identical outline. */
+@media (forced-colors: active) {
+  .cw__mark--on {
+    forced-color-adjust: none;
+    background: CanvasText;
+    border-color: CanvasText;
+  }
+}
+
+.cw__ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-1);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cw__count {
+  color: var(--gray-90);
+  font-size: var(--small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.cw__note {
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.cw__note--only {
+  margin-top: 0;
+}
+
+.sources__fold > .source-line {
+  margin-top: var(--spacing-2);
 }
 
 /* ---- copied pairs ---- */
@@ -2430,6 +2551,21 @@ a.srow__title:hover {
 
 .summary__list {
   margin-top: var(--spacing-1);
+}
+
+.summary__sub {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+@media (width < 60em) {
+  .summary__link {
+    display: inline-block;
+    padding-block: 12px;
+  }
 }
 
 .summary__prev-wrap {
@@ -2804,6 +2940,16 @@ a.srow__title:hover {
   text-decoration: underline;
 }
 
+/* A checked question's link often fills its list line on a phone and leaves the page count for the
+   next one, so it stands alone there and gets a 44px row of its own. */
+@media (width < 60em) {
+  .zero-checks a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 @media (width >= 60em) {
   .toc {
     position: sticky;
@@ -3090,8 +3236,9 @@ a.srow__title:hover {
 }
 
 /* ---- landing first screen ----
-   Phones read one column: the h1 and its moment, the chips and the search, the chip's result with
-   its button row, the finding, the label, then the edition-wide fact. From 60em the result flows
+   Phones read one column in DOM order: the h1 and its moment, the watched questions when there
+   are any, the chips, the chip's result with its button row, the copied-pairs link, the search,
+   the label, the finding, then the edition-wide fact. From 60em the result flows
    down lines 1 to 10 and the label heads lines 10 to 15, each column on its own, so a tall label
    never pushes the result out of the first screen. */
 
@@ -3136,10 +3283,11 @@ a.srow__title:hover {
   }
 }
 
-/* The h1 is a 46-character instruction: one step down on phones (27.65px, four lines at 390), and
-   between 60em and 80em, where its column is under 460px, so it keeps to four lines there too. */
+/* The h1 is a 45-character definition. Phones set it at 23.04px, which keeps it to three lines at
+   390 so the finding, the chips and the struck sentence stay on the 390x844 first screen; between
+   60em and 80em, where its column is under 460px, it is one step down from the desktop size. */
 .first .hero__hed {
-  font-size: var(--scale3);
+  font-size: var(--scale2);
 }
 
 .first .hero__sub {
@@ -3170,6 +3318,94 @@ a.srow__title:hover {
   }
 }
 
+/* Phones close the gaps between the first screen's parts by one step, for the 390x844 budget. The
+   who/when line is prose under the h1, so the finding is the one bold statement above the chips,
+   which keeps its 16px. */
+@media (width < 60em) {
+  .first__left,
+  .first__lead {
+    gap: var(--spacing-1);
+  }
+
+  .first .hero__sub {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+}
+
+/* Under 376px the who/when line would take four lines at 16px. */
+@media (width < 23.5em) {
+  .first .hero__sub {
+    font-size: var(--small);
+  }
+}
+
+/* Tablets: the column is wide enough for a larger h1 and looser gaps than a phone's. */
+@media (37.5em <= width < 60em) {
+  .first .hero__hed {
+    font-size: var(--scale4);
+  }
+
+  .first .hero__sub {
+    font-size: var(--scale1);
+  }
+
+  .first__left,
+  .first__lead {
+    gap: var(--spacing0);
+  }
+}
+
+/* ---- the finding: one sentence over the chips, with its category link, edition and our mark ---- */
+
+/* The label's own heavy rule over this edition's result. */
+.finding {
+  padding-top: var(--spacing-1);
+  border-top: 2px solid var(--gray-90);
+}
+
+.finding__line {
+  color: var(--gray-90);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.finding__more {
+  margin-top: var(--spacing-2);
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+/* Wide screens set the finding one step up, so it is not smaller than the chip row's heading. */
+@media (width >= 60em) {
+  .finding {
+    padding-top: var(--spacing0);
+  }
+
+  .finding__line {
+    font-size: var(--scale0);
+  }
+}
+
+/* The separator ends a part, as in every other source line of the site, so no wrapped line starts
+   with a dot. */
+.finding__src {
+  color: var(--text-meta);
+}
+
+.finding__part {
+  white-space: nowrap;
+}
+
+.finding__part:not(:last-child)::after {
+  content: ' ·';
+}
+
 /* ---- picker: category chips and the search ---- */
 
 .picker__q {
@@ -3179,18 +3415,30 @@ a.srow__title:hover {
   line-height: 1.44;
 }
 
+/* On phones the chip row's heading reads as a control's label, under the finding's statement. */
+@media (width < 60em) {
+  .picker__q {
+    color: var(--gray-60);
+    font-size: var(--small);
+    font-weight: 600;
+  }
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-1);
-  margin-top: var(--spacing-1);
 }
 
+/* Two floors: 44px for the tap target, and the name itself, so a longer name widens the row
+   instead of shrinking under its text. Math functions reject min-content, so the second floor is
+   "never shrink below the basis" rather than max(44px, min-content). */
 .chip {
   display: inline-flex;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   align-items: center;
   justify-content: center;
+  min-inline-size: 44px;
   min-height: 44px;
   padding: 0 0.75rem;
   border: 1px solid var(--gray-20);
@@ -3220,21 +3468,26 @@ a.srow__title:hover {
   color: #fff;
 }
 
-/* Below 376px five chips no longer share one row; a six-column grid gives two full rows (three
-   chips of two columns, two of three) instead of one chip stretched alone. */
+/* Five short chip names share one row down to 320px with tighter padding, so the picker is one
+   44px row on every phone and the result starts higher. */
 @media (width < 23.5em) {
   .chips {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    flex-wrap: nowrap;
+    gap: var(--spacing-2);
   }
 
   .chip {
-    grid-column: span 2;
-    padding: 0 var(--spacing-2);
+    padding: 0 var(--spacing-1);
+  }
+}
+
+@media (width < 22.5em) {
+  .chips {
+    gap: 0.25rem;
   }
 
-  .chip:nth-child(n + 4) {
-    grid-column: span 3;
+  .chip {
+    padding: 0 0.375rem;
   }
 }
 
@@ -3250,28 +3503,39 @@ a.srow__title:hover {
   }
 }
 
-.find {
-  margin-top: var(--spacing-1);
+.picker__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--spacing0);
 }
 
-/* From 60em the chips and the search share one row, which keeps the finding inside the first screen. */
+/* The search sits under the result; this link in the chip row jumps to it and focuses it. */
+.picker__find {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-size: var(--small);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.picker__find:hover,
+.picker__find:focus-visible {
+  text-decoration: underline;
+}
+
 @media (width >= 60em) {
-  .picker__pick {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--spacing-1) var(--spacing0);
-    margin-top: var(--spacing-1);
+  .picker__find {
+    min-height: 2.34rem;
   }
+}
 
-  .picker__pick .chips {
-    margin-top: 0;
-  }
-
-  .picker__pick .find {
-    flex: 1 1 12rem;
-    margin-top: 0;
-  }
+.picker__search {
+  scroll-margin-top: var(--spacing1);
 }
 
 .find__row {
@@ -3411,10 +3675,10 @@ a.srow__title:hover {
 
 /* ---- watched questions (only when this device stored any) ---- */
 
+/* Rules above and below, no box: the strip is a line of the page, not a card over it. */
 .watch {
-  padding: 0 var(--spacing0);
-  border: var(--rule);
-  background: #fff;
+  border-top: var(--rule);
+  border-bottom: var(--rule);
 }
 
 .watch__row {
@@ -3466,7 +3730,9 @@ a.srow__title:hover {
   border-top: 1px solid var(--cool-10);
 }
 
-/* On phones the result's parts sit closer, so its switch is on the 390x844 first screen. */
+/* On phones the result's parts sit closer, so the action row and the watch reason stay on the
+   390x844 first screen. The top padding stays a full step: the question link's 44px hit area grows
+   upwards and must not reach the chips above. */
 @media (width < 60em) {
   .result {
     gap: var(--spacing-1);
@@ -3476,7 +3742,7 @@ a.srow__title:hover {
 
 .result__q {
   color: var(--gray-90);
-  font-size: var(--scale2);
+  font-size: var(--scale1);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -3502,9 +3768,210 @@ a.srow__title:hover {
   }
 }
 
-/* The label in one line, for phones, where the label itself comes after the finding. */
+/* Where the column is narrow the question wraps, and its deep link starts the next line flush left
+   instead of hanging after the last word. */
+@media (60em <= width < 80em) {
+  .result__q .gr {
+    display: flex;
+    width: fit-content;
+    margin: var(--spacing-2) 0 0;
+  }
+}
+
+/* The two default brands of the question as one labelled row in the h1's words, each link a 44px
+   target with its count, and the caution under them. From 960px the row has room for
+   both; a name or note longer than that row is cut with an ellipsis there (the full text is the
+   link's label or the note's title). */
+.result__brands {
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.result__brands-row {
+  display: flex;
+  align-items: center;
+  gap: 0 var(--spacing0);
+}
+
+.result__brands-k {
+  flex: none;
+  color: var(--gray-60);
+}
+
+.result__brand {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0 var(--spacing-1);
+  min-width: 0;
+}
+
+.result__brands a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-size: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* From 960px the name and the count are the link's own flex items, so a long name can be cut. */
+.result__brand-text {
+  display: contents;
+}
+
+.result__brand-name,
+.result__brand-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result__brand-n {
+  flex: none;
+  white-space: nowrap;
+}
+
+.result__brand-note {
+  color: var(--text-meta);
+}
+
+.result__brands a:hover,
+.result__brands a:focus-visible {
+  text-decoration: underline;
+}
+
+.result__brands-note {
+  color: var(--text-meta);
+}
+
+@media (width >= 60em) {
+  .result__brands a {
+    min-height: 2.34rem;
+  }
+}
+
+/* On phones the label has its own line and the two brands share the row under it as two columns.
+   A brand that does not fit beside the other wraps inside its own column rather than being cut or
+   taking a second 44px row, since the names are what the h1 promises and the first screen has a
+   height budget; when both fit, each column is as wide as its brand. */
+@media (width < 60em) {
+  /* The first lines of the two brands share a baseline, also when one name takes two lines. */
+  /* The label and the pair of brands share one line when both fit, so the row is one 44px line;
+     otherwise the pair moves under the label as one piece and the names never part. */
+  .result__brands-row {
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--spacing-1);
+  }
+
+  .result__brand-pair {
+    display: grid;
+    flex: 0 1 auto;
+    grid-template-columns: repeat(2, auto);
+    align-items: first baseline;
+    justify-content: start;
+    column-gap: var(--spacing0);
+    min-width: 0;
+  }
+
+  /* A note always sits under its own brand, at every phone width and on every platform. */
+  .result__brand {
+    flex-flow: column nowrap;
+    align-items: flex-start;
+  }
+
+  /* Pulled up to its brand and set off from the caution under the row. */
+  .result__brand-note {
+    margin-top: calc(var(--spacing-1) * -1);
+    margin-bottom: var(--spacing-1);
+  }
+
+  /* The name and its count flow as one text, so a wrapped name keeps its count after its last
+     word. */
+  .result__brand-text {
+    display: block;
+    min-width: 0;
+  }
+
+  .result__brand-n {
+    margin-inline-start: 0.25em;
+  }
+
+  .result__brand-name,
+  .result__brand-note {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .result__brand-name {
+    overflow-wrap: anywhere;
+  }
+
+  /* A hairline over the struck sentence, as over the result, so the brands' caution above it
+     does not read as the sentence's first line. */
+  .scene {
+    padding-top: var(--spacing-1);
+    border-top: var(--rule);
+  }
+
+  /* The reason belongs to the watch button at the row's end, not to the primary action. */
+  .actions__why {
+    text-align: end;
+  }
+}
+
+/* From 960px the two brands are the row's own flex items, beside the label. */
+@media (width >= 60em) {
+  .result__brand-pair {
+    display: contents;
+  }
+}
+
+/* The caution is printed twice: under the brands, and under the action row for phones under
+   376px, where it would push the action row below the 844px first screen. One of the two is
+   always hidden, so it is read once. */
+.result__caution--late {
+  display: none;
+}
+
+@media (width < 23.5em) {
+  .result__caution {
+    display: none;
+  }
+
+  .result__caution--late {
+    display: block;
+    flex: 1 1 100%;
+    color: var(--text-meta);
+    font-size: var(--small);
+    line-height: 1.44;
+  }
+}
+
+/* The question, the figure and the brands keep one gap, so the sentence reads as the question's
+   answer and the brands as a part of their own. */
+.result__head {
+  container: result / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+/* The label in one line, for phones, where the label itself comes after the finding; the
+   question's deep link ends the same row, so it never takes a row of its own. */
 .result__sum {
-  margin-top: var(--spacing-1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-1);
+  min-height: 44px;
   color: var(--gray-80);
   font-size: var(--text);
   line-height: 1.44;
@@ -3514,21 +3981,675 @@ a.srow__title:hover {
   color: var(--gray-90);
 }
 
-.result__sum a {
-  color: var(--blue-70);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
 @media (width >= 60em) {
   .result__sum {
     display: none;
   }
 }
 
-/* The change from the previous edition: a small lead with the next edition date, then the two
-   editions, each kept whole so a narrow phone breaks only at the arrow. */
+/* One disclosure found on a cited page, under the count it belongs to: the page's domain, then its
+   line cut short. One line on phones; the full line is in the comparison and on the question
+   page. Like the count, it gives way to the label beside the result on wide screens. */
+.result__quote {
+  overflow: hidden;
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result__quote q {
+  color: var(--gray-80);
+  quotes: '“' '”';
+}
+
+@media (width >= 60em) {
+  .result__quote {
+    display: none;
+  }
+}
+
+/* The agreement comes after the disclosure evidence as one secondary note, so the count line stays
+   the strongest line of the result; the figure with its rows sits further down, under the
+   comparison. */
+.result__agree {
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+/* The first screen shows GenRank's numbers, so their source and edition close it above the action
+   row at every width, also where the agreement note moves below the row. It sits close under the
+   note before it, as one more secondary line, so the action row stays within the first screen. */
+.result__src {
+  margin-top: calc(var(--spacing-2) - var(--spacing-1));
+}
+
+.result__src .source-line {
+  margin-top: 0;
+}
+
+@media (width >= 60em) {
+  .result__src {
+    margin-top: calc(var(--spacing-2) - var(--spacing0));
+  }
+}
+
+/* Under 360px the watch button takes its own row under the primary action, so the sentence moves
+   under the action row to keep both buttons on the 844px first screen, as the brands' caution
+   does. It holds no link or control, so the focus order is the same either way. */
+@media (width < 22.5em) {
+  .result__agree {
+    order: 1;
+  }
+
+  .result > .exhibit,
+  .result > .result__agree-fig {
+    order: 2;
+  }
+}
+
+/* The figure keeps the result's container name, so its wide arrangement follows the column. */
+.result__agree-fig {
+  container: result / inline-size;
+  padding-top: var(--spacing0);
+  border-top: var(--rule);
+}
+
+/* ---- the agreement figure: the sentence, six plain ledger rows with one tick per cited page ---- */
+
+/* Rows are not targets: the AI name is plain text and one link in the source line leads to the
+   question page's per-AI lists. The ticks are filled only, in two heights, so a disclosed page is
+   told apart by shape as well as by ink, also in forced colours. */
+/* The sentence captions the rows and the source line closes them, so both sit a half step away. */
+.agree {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+}
+
+.agree__line {
+  color: var(--gray-90);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.agree__plot {
+  --agree-ai: 7.1em;
+  --agree-brand-min: 4.9em;
+  --agree-gap: var(--spacing-1);
+  --agree-ticks: min(
+    calc(var(--m) * 0.375rem),
+    calc(100% - var(--agree-ai) - var(--agree-brand-min) - 2 * var(--agree-gap))
+  );
+
+  position: relative;
+  font-size: var(--small);
+  line-height: 1.2;
+}
+
+.agree__rows {
+  border-top: 2px solid var(--gray-90);
+}
+
+.agree__row {
+  display: grid;
+  grid-template-columns: var(--agree-ai) minmax(0, 1fr) var(--agree-ticks);
+  column-gap: var(--agree-gap);
+  align-items: center;
+  box-sizing: border-box;
+  height: 1.375rem;
+  border-bottom: var(--rule);
+  white-space: nowrap;
+}
+
+.agree__ai {
+  overflow: hidden;
+  color: var(--gray-80);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.agree__brand {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agree__brand b {
+  color: var(--gray-90);
+  font-weight: 700;
+}
+
+.agree__other,
+.agree__first,
+.agree__none {
+  color: var(--text-meta);
+}
+
+.agree__none {
+  grid-column: 3;
+}
+
+/* A row without a cited page draws no tick, so its note sizes its own last column: on a question
+   with few pages the tick column is a few pixels wide and the note ran past the row's right edge,
+   which scrolled phone pages sideways. The brand cell gives way with its ellipsis instead. */
+.agree__row:has(> .agree__none) {
+  grid-template-columns: var(--agree-ai) minmax(0, 1fr) auto;
+}
+
+/* The brand an answer named first joins its row on the question page, where the column has room. */
+.agree__first {
+  display: none;
+}
+
+@container (width >= 30rem) {
+  .agree--page .agree__first {
+    display: inline;
+    margin-inline-start: 0.5em;
+  }
+}
+
+/* One SVG over the tick column, stretched to it: row r spans y = r to r + 1 of its view box, so
+   the rows' fixed height keeps every tick on its row at any width. */
+.agree__ticks {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  width: var(--agree-ticks);
+  height: calc(100% - 2px);
+  overflow: visible;
+  color: var(--gray-90);
+  pointer-events: none;
+}
+
+/* #777 is 4.28:1 on the page background, above the 3:1 a graphic needs. */
+.agree__tick {
+  fill: var(--gray-50);
+}
+
+.agree__tick--on {
+  fill: currentColor;
+}
+
+.agree__join {
+  stroke: currentColor;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.agree__key {
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.agree__key-part {
+  white-space: nowrap;
+}
+
+.agree__key-part:not(:last-child)::after {
+  content: ' ·';
+}
+
+/* Under 376px the tick part of the key keeps only its unit, so the short tick still has a legend
+   on one line. A key that also explains the joins would take a second line there and push the
+   action row below the 844px first screen, so in that key the tick part goes (measured 849 to
+   859px with it). */
+@media (width < 23.5em) {
+  .agree__key-lead {
+    display: none;
+  }
+
+  .agree__key:has([data-key='join']) [data-key='tick'] {
+    display: none;
+  }
+}
+
+.agree__k {
+  display: inline-block;
+  width: 0.25rem;
+  margin-inline-end: 0.35em;
+  vertical-align: -0.1em;
+}
+
+.agree__k--tick {
+  height: 0.5rem;
+  background: var(--gray-50);
+}
+
+.agree__k--disclosed {
+  height: 0.8125rem;
+  background: var(--gray-90);
+}
+
+.agree__k--join {
+  width: 1px;
+  height: 0.8125rem;
+  margin-inline: 0.15em 0.45em;
+  background: var(--gray-90);
+}
+
+@media (forced-colors: active) {
+  .agree__ticks {
+    color: CanvasText;
+  }
+
+  .agree__tick {
+    fill: CanvasText;
+  }
+
+  .agree__k {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+.agree__src {
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.agree__part {
+  white-space: nowrap;
+}
+
+.agree__part:not(:last-child)::after {
+  content: ' ·';
+}
+
+.agree__part--note {
+  white-space: normal;
+}
+
+/* Where the result column is wide the sentence and the source sit beside the rows, like a margin
+   note, so the action row stays on a 900px-high first screen. */
+@container result (width >= 38rem) {
+  .agree {
+    display: grid;
+    grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: var(--spacing-1) var(--spacing1);
+    align-items: start;
+  }
+
+  .agree__line {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .agree__fig {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .agree__src {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+.agree__src a:not(.genrank-name) {
+  color: var(--blue-70);
+  font-weight: 600;
+}
+
+/* ---- the question page's agreement block: the figure, then one fold per AI service ---- */
+
+/* Capped so the ticks stay beside the brand they count instead of across an empty column. */
+.agree-block .agree {
+  max-width: 34rem;
+  margin-top: var(--spacing0);
+}
+
+.agree-lists {
+  margin-top: var(--spacing1);
+  border-top: var(--rule);
+}
+
+.agree-list {
+  border-bottom: var(--rule);
+}
+
+.agree-list summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gray-90);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Brand names come from third-party data, so a long one wraps instead of widening the page. */
+.agree-list__first {
+  color: var(--text-meta);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* Each page is one standalone link, so its row is a 44px target. */
+.agree-list__pages a,
+.agree-list__plain {
+  display: grid;
+  min-height: 44px;
+  padding: var(--spacing-2) 0;
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-decoration: none;
+}
+
+.agree-list__pages a:hover .agree-list__title,
+.agree-list__pages a:focus-visible .agree-list__title {
+  text-decoration: underline;
+}
+
+.agree-list__title {
+  overflow: hidden;
+  color: var(--blue-70);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agree-list__plain .agree-list__title {
+  color: var(--gray-80);
+}
+
+.agree-list__meta {
+  overflow-wrap: anywhere;
+  color: var(--text-meta);
+}
+
+.agree-list__meta[data-on] {
+  color: var(--gray-90);
+  font-weight: 600;
+}
+
+.agree-list__pages {
+  padding-bottom: var(--spacing-1);
+}
+
+/* ---- the question page's steady block: one service over eight weeks, two rows of week marks ---- */
+
+/* Both rows put their marks at the same x: the row's first column on a phone, one shared grid
+   track on a wide screen, so a mark sits under the mark of the same week. */
+.steady__grid {
+  max-width: 40rem;
+  margin-top: var(--spacing0);
+}
+
+/* The heading breaks after its comma, so "8주 동안의" stays with the service it names; a name too
+   long for one line still wraps inside. */
+.steady__hed-tail {
+  display: inline-block;
+}
+
+.steady__row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: var(--spacing-2) var(--spacing-1);
+}
+
+.steady__row + .steady__row {
+  margin-top: var(--spacing0);
+}
+
+.steady__what {
+  display: grid;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.steady__label {
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+/* Brand names come from third-party data, so a long one wraps instead of widening the page. */
+.steady__brand {
+  color: var(--gray-90);
+  font-family: var(--font-hed);
+  font-size: var(--scale1);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* The page is a standalone link, so its box is a 44px target. */
+.steady__page {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  color: var(--gray-80);
+  text-decoration: none;
+}
+
+a.steady__page:hover .steady__title,
+a.steady__page:focus-visible .steady__title {
+  text-decoration: underline;
+}
+
+.steady__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--blue-70);
+  font-weight: 600;
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+
+span.steady__page .steady__title {
+  color: var(--gray-80);
+}
+
+.steady__host {
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+
+.steady__host[data-on] {
+  color: var(--gray-90);
+  font-weight: 600;
+}
+
+.steady__fig {
+  display: inline-grid;
+  gap: 2px;
+}
+
+.steady__count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-1);
+  min-width: 0;
+  font-size: var(--small);
+  line-height: 1;
+}
+
+.steady__count [data-steady-count] {
+  color: var(--gray-90);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.steady__ends--top {
+  display: none;
+}
+
+.steady__key,
+.steady__note {
+  max-width: 40rem;
+}
+
+/* One step more than a note, so the key does not read as the page row's host line. */
+.steady__key {
+  margin-top: var(--spacing-1);
+}
+
+.steady__links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--spacing1);
+  margin-top: var(--spacing-2);
+}
+
+/* Each link stands alone on its line, so it is a 44px target. */
+.steady__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-weight: 600;
+}
+
+.steady__note {
+  margin-top: var(--spacing-2);
+}
+
+/* On a wide screen the rows share one grid: names left, marks in one track, counts right, and the
+   window's dates once above the marks. */
+@media (width >= 60em) {
+  .steady__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+    align-items: center;
+    gap: var(--spacing0) var(--spacing1);
+  }
+
+  .steady__row {
+    display: contents;
+  }
+
+  .steady__ends--top {
+    display: flex;
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .steady__ends--row {
+    display: none;
+  }
+
+  .steady__row[data-steady-row='brand'] > * {
+    grid-row: 2;
+  }
+
+  .steady__row[data-steady-row='page'] > * {
+    grid-row: 3;
+  }
+
+  .steady__what {
+    grid-column: 1;
+  }
+
+  .steady__fig {
+    grid-column: 2;
+  }
+
+  .steady__count {
+    flex-direction: column;
+    grid-column: 3;
+  }
+}
+
+/* The struck answer sentence on the first screen: who said it, the sentence struck, then the
+   disclosure line of the page that holds almost the same sentence, cut short. The struck text is
+   the meta grey under an ink line, as in the comparison below, so line and glyphs stay apart. */
+.scene {
+  margin: 0;
+}
+
+.scene__s {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.scene__who {
+  color: var(--gray-60);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+/* The note is a caption to the speaker, so only the speaker stays bold. */
+.scene__words {
+  font-weight: 400;
+}
+
+.scene__s s {
+  color: var(--text-meta);
+  text-decoration-color: var(--gray-90);
+  text-decoration-thickness: 2px;
+}
+
+.scene__cap {
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+/* Each part after the page's domain stays on one line and every part ends with its separator, so
+   no line starts with a dot; parts stay inline so the phone line clamp can count their lines. Our
+   mark comes before the quote, so for a domain of one line the clamp never cuts it. */
+.scene__part {
+  overflow-wrap: anywhere;
+}
+
+.scene__part + .scene__part {
+  white-space: nowrap;
+}
+
+.scene__part:not(:last-child)::after {
+  content: ' ·';
+}
+
+/* On phones the first screen holds a fixed number of lines whatever the data: the question two,
+   the struck sentence two and its caption two. The full texts are one tap away, in the
+   comparison below and on the question page. Wide screens keep the struck sentence to two lines
+   as well (.scene__s), so the action row stays within the 900px window. */
+@media (width < 60em) {
+  .result__q-text,
+  .scene__cap {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+  }
+
+  .result__q-text,
+  .scene__cap {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
+.scene__cap q {
+  color: var(--gray-80);
+  quotes: '“' '”';
+}
+
+/* The edition-wide change line in the headline block. */
 .delta {
   margin-top: var(--spacing-1);
   color: var(--gray-60);
@@ -3537,23 +4658,39 @@ a.srow__title:hover {
   line-height: 1.44;
 }
 
-.delta b {
+.delta b,
+.change b {
   color: var(--gray-90);
   font-weight: 700;
 }
 
-.delta__lead,
-.delta__eds {
-  display: block;
-}
-
-.delta__lead {
+/* The result's change from the previous edition, folded under the watch control. */
+.change {
+  flex: 1 1 100%;
+  color: var(--gray-60);
   font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.44;
 }
 
-.delta__arrow {
+.change summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.change__arrow {
   margin: 0 0.25em;
   color: var(--gray-40);
+}
+
+@media (width >= 60em) {
+  .change summary {
+    min-height: 2.34rem;
+  }
 }
 
 .actions {
@@ -3568,6 +4705,33 @@ a.srow__title:hover {
   align-items: center;
   justify-content: center;
   font-weight: 600;
+}
+
+/* The reason to come back sits on the line under the primary action and the watch button, so a
+   longer confirmation after a press grows downwards and the pressed button stays where it was. */
+.actions__why {
+  flex: 1 1 100%;
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+/* The edition change fold and the scene link share the row under the reason. */
+.actions__more {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: flex-start;
+  gap: var(--spacing-1);
+}
+
+.actions__more .change {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.actions__more .btn {
+  flex: none;
 }
 
 .actions__said {
@@ -3600,14 +4764,31 @@ a.srow__title:hover {
     padding: 0 var(--spacing0);
   }
 
-  /* The three landing buttons share one row at 360px and up, so the switch stays on the first
-     screen at 390x844. */
+  /* The two link buttons share one row at 320px and up; the watch button and its reason take
+     the next one. The primary fills its row at the question page's label size. */
   .actions .btn {
     padding: 0 var(--spacing-1);
+  }
+
+  .actions {
+    row-gap: var(--spacing-2);
+    margin-top: var(--spacing-2);
+  }
+
+  .actions .btn--primary {
+    flex: 1 1 auto;
+    font-size: var(--text);
   }
 }
 
 /* ---- the finding: the paired sentence inside its answer, beside the page's sentence ---- */
+
+/* Ties the comparison to the struck sentence of the first screen. */
+.exhibit__from {
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
 
 .exhibit__hed {
   color: var(--gray-90);
@@ -3934,7 +5115,6 @@ a.n {
 /* On phones a standalone deep link gets a 44px row of its own height, never a padded box that
    overlaps its neighbours. */
 @media (width < 60em) {
-  .result__q .gr,
   .fact__link .gr,
   .meta__gr .gr,
   .q-change__next .gr,
@@ -3944,11 +5124,21 @@ a.n {
     min-height: 44px;
   }
 
-  .result__q .gr,
   .q-change__next .gr {
     display: flex;
     width: fit-content;
     margin-left: 0;
+  }
+
+  /* Phones show the question's deep link at the end of the count row, so the first screen does
+     not spend a row of its own on it; wide screens keep it beside the question. */
+  .result__q .gr {
+    display: none;
+  }
+
+  .result__sum .gr {
+    flex: none;
+    min-height: 44px;
   }
 
   /* The question page's deep link starts the last line of the source line, so its 44px row does
@@ -4319,6 +5509,7 @@ html.js [data-noscript-only] {
 
 /* A brand's pages with no text label found, listed in its row. */
 .brand__pages {
+  container: brand-pages / inline-size;
   margin-top: var(--spacing-1);
 }
 
@@ -4343,6 +5534,85 @@ html.js [data-noscript-only] {
   font-size: var(--small);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* What the visitor saw on a brand page: two buttons that always share one row, each a full tap
+   target; a label wraps inside its button rather than pushing the pair apart. */
+.seen {
+  display: flex;
+  gap: var(--spacing-1);
+  margin-top: var(--spacing-2);
+  font-size: var(--small);
+}
+
+.seen .btn {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--spacing-2) var(--spacing-1);
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+
+/* The pressed state is announced by aria-pressed; the mark is for sight only. */
+.seen .btn[aria-pressed='true']::before {
+  content: '✓' / '';
+  margin-right: 0.35em;
+}
+
+/* Where the list is wide enough for the title to keep 20em beside them, the buttons sit to the
+   right of the title and host: from 48em to 60em and from 80em, not in the narrow column between.
+   Their width is fixed so a press, which adds the mark, never reflows the title. The threshold is
+   in px because the row's type is 16px and the buttons' 13.33px at every root size: a 320px title,
+   the 267px pair, the gap and the row's padding. */
+@media (width >= 48em) {
+  @container brand-pages (width >= 624px) {
+    .brand__pages li:has(> .seen) {
+      display: grid;
+      grid-template-columns: minmax(20em, 1fr) auto;
+      column-gap: var(--spacing0);
+      align-items: center;
+    }
+
+    .brand__pages li:has(> .seen) > :not(.seen) {
+      grid-column: 1;
+    }
+
+    .brand__pages .seen {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+      width: 20em;
+      margin-top: 0;
+    }
+  }
+}
+
+.brand__seen,
+.todo__seen {
+  margin-top: var(--spacing-1);
+  color: var(--gray-60);
+  font-size: var(--small);
+  line-height: 1.44;
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.todo__seen {
+  max-width: 39em;
+  margin-top: var(--spacing-2);
+}
+
+.brand__seen[data-seen-done] {
+  color: var(--gray-90);
+}
+
+.brand__seen[data-seen-done]::before {
+  content: '✓' / '';
+  margin-right: 0.35em;
 }
 
 .step__brands {
@@ -4619,7 +5889,9 @@ html.js [data-noscript-only] {
   .brands__more > summary,
   .brands__note,
   .brand__pages-head,
-  .brand__more-pages > summary {
+  .brand__more-pages > summary,
+  .brand__seen,
+  .todo__seen {
     font-size: var(--text);
   }
 }
@@ -4849,6 +6121,180 @@ html.js [data-noscript-only] {
   }
 }
 
+/* ---- /copied/ ---- */
+
+.cp-cautions {
+  max-width: 39em;
+  margin-top: var(--spacing-1);
+  padding-left: 1.2em;
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+  list-style: disc;
+}
+
+.cp-list {
+  margin-top: var(--spacing1);
+}
+
+.cp {
+  border-top: var(--rule);
+}
+
+.cp__row {
+  padding: var(--spacing-1) 0 var(--spacing0);
+  border-bottom: var(--rule);
+}
+
+.cp__q {
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.cp__q a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cp__q a:hover {
+  text-decoration: underline;
+}
+
+.cp__s {
+  max-width: 39em;
+  margin-top: var(--spacing-2);
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.cp__who {
+  color: var(--gray-60);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+/* The weight of the question page's "협찬 빼고 보기" strike, so the sentence under it stays readable. */
+.cp__s s {
+  color: var(--gray-60);
+  text-decoration-color: var(--gray-80);
+  text-decoration-thickness: 1px;
+}
+
+.cp__s q,
+.cp__label q {
+  quotes: '“' '”';
+}
+
+.cp__label {
+  max-width: 39em;
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.cp__label q {
+  color: var(--gray-80);
+}
+
+/* Every part after the first carries its dot in front, so a wrapped line would start on a dot. The
+   row is pulled left by one dot and its gap and clipped just after the dot, which hides the dot at
+   each line start; the clip leaves room for a link's focus outline. */
+.cp__meta {
+  --cp-dot: 0.5em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--spacing-1);
+  margin-top: var(--spacing-2);
+  margin-left: calc(-1 * (var(--cp-dot) + var(--spacing-1)));
+  clip-path: inset(-0.5rem -0.5rem -0.5rem calc(var(--cp-dot) + 1px));
+  color: var(--text-meta);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.44;
+}
+
+.cp__sim {
+  margin-left: calc(var(--cp-dot) + var(--spacing-1));
+}
+
+.cp__part {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.cp__dot {
+  width: var(--cp-dot);
+  text-align: center;
+}
+
+/* The row's main action: the page the answer sentence came from. */
+.cp__page {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.cp__page:hover {
+  text-decoration: underline;
+}
+
+/* The page link already makes the row 44px tall, so the deep link takes the row's height at every
+   width instead of a padded box; a lighter weight keeps it behind the page link. */
+.cp__meta .gr {
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.cp-foot {
+  margin-top: var(--spacing0);
+}
+
+/* The link out of the landing results, /about and a question's pairs: its own 44px line. */
+.copied-link {
+  margin-top: var(--spacing-1);
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.copied-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-weight: 600;
+  text-decoration: none;
+  text-wrap: balance;
+}
+
+.copied-link a:hover {
+  text-decoration: underline;
+}
+
+@media (width < 60em) {
+  .cp-cautions {
+    font-size: var(--text);
+  }
+}
+
+@media (width >= 60em) {
+  .cp-list {
+    max-width: calc(9 / 14 * 100%);
+  }
+}
+
 /* ---- phone type and targets ----
    Terms are not smaller than their definitions and prose is 16px. Small links get a hit area at
    least 44px high from a pseudo element centred on the link, so the line and its neighbours do not
@@ -4864,7 +6310,6 @@ html.js [data-noscript-only] {
   .period__name a,
   .brand__name > a,
   .result__q > a:first-child,
-  .result__sum a,
   .site-footer__routes summary {
     position: relative;
   }
@@ -4873,7 +6318,6 @@ html.js [data-noscript-only] {
   .pm__ref::after,
   .period__name a::after,
   .brand__name > a::after,
-  .result__sum a::after,
   .site-footer__routes summary::after {
     position: absolute;
     top: 50%;
@@ -4884,14 +6328,14 @@ html.js [data-noscript-only] {
     content: '';
   }
 
-  /* The deep link already sits on its own row on phones, so the question link can be a block: a
+  /* The deep link sits in the count line on phones, so the question link can be a block: a
      wrapped question is then one target as wide as the row. */
   .result__q > a:first-child {
     display: block;
   }
 
-  /* A heading link with its deep link on the row below grows its hit area upwards only, so the
-     two areas do not overlap. */
+  /* A heading link with a link on the row below grows its hit area upwards only, so the two
+     areas do not overlap. */
   .result__q > a:first-child::after,
   .period__name a::after {
     position: absolute;
