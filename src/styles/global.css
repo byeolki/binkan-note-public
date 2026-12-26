@@ -685,14 +685,14 @@ button {
   text-wrap: balance;
 }
 
-/* The finding's second fact, in the headline serif at 23.04px so it reads as part of the headline. */
+/* The line under the landing h1. The class is used only inside `.first`, whose rules below set its
+   font family, weight and tracking for every width (the sans at 400 below 60em, at 500 from 60em),
+   so this base rule leaves them out. A use outside `.first` would take the inherited body font and
+   should set its own. */
 .hero__sub {
   margin-top: var(--spacing-1);
-  font-family: var(--font-hed);
-  font-weight: 900;
   font-size: var(--scale1);
   line-height: 1.44;
-  letter-spacing: -0.02em;
   color: var(--gray-80);
   text-wrap: balance;
 }
@@ -3291,7 +3291,7 @@ a.srow__title:hover {
 }
 
 /* The h1 is a 45-character definition. Phones set it at 23.04px, which keeps it to three lines at
-   390 so the finding, the chips and the struck sentence stay on the 390x844 first screen; from
+   390 so the finding, the chips and the action row stay on the 390x844 first screen; from
    60em it stops at 39.81px, so the result under it, not the headline, carries the wide screen. */
 .first .hero__hed {
   font-size: var(--scale2);
@@ -3851,6 +3851,21 @@ a.srow__title:hover {
   color: var(--text-meta);
 }
 
+/* The own-site line is a fact about the answers, so it reads in the body colour at the caution's
+   size; its link is a word inside the sentence, not one of the row's 44px brand links. */
+.result__own {
+  color: var(--gray-80);
+  text-wrap: pretty;
+}
+
+.result__brands .result__own a {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  text-decoration: underline;
+}
+
 @media (width >= 60em) {
   .result__brands a {
     min-height: 2.34rem;
@@ -3915,13 +3930,6 @@ a.srow__title:hover {
     overflow-wrap: anywhere;
   }
 
-  /* A hairline over the struck sentence, as over the result, so the brands' caution above it
-     does not read as the sentence's first line. */
-  .scene {
-    padding-top: var(--spacing-1);
-    border-top: var(--rule);
-  }
-
   /* The reason fills most of the row at phone widths, so it starts at the column edge. */
   .actions__why {
     text-align: start;
@@ -3935,27 +3943,6 @@ a.srow__title:hover {
   }
 }
 
-/* The caution is printed twice: under the brands, and under the action row for phones under
-   376px, where it would push the action row below the 844px first screen. One of the two is
-   always hidden, so it is read once. */
-.result__caution--late {
-  display: none;
-}
-
-@media (width < 23.5em) {
-  .result__caution {
-    display: none;
-  }
-
-  .result__caution--late {
-    display: block;
-    flex: 1 1 100%;
-    color: var(--text-meta);
-    font-size: var(--small);
-    line-height: 1.44;
-  }
-}
-
 /* The question, the figure and the brands keep one gap, so the sentence reads as the question's
    answer and the brands as a part of their own. */
 .result__head {
@@ -3965,14 +3952,8 @@ a.srow__title:hover {
   gap: var(--spacing-1);
 }
 
-/* The label in one line, for phones, where the label itself comes after the finding; the
-   question's deep link ends the same row, so it never takes a row of its own. */
+/* The label in one line, for phones, where the label itself comes after the finding. */
 .result__sum {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-1);
-  min-height: 44px;
   color: var(--gray-80);
   font-size: var(--text);
   line-height: 1.44;
@@ -4011,9 +3992,8 @@ a.srow__title:hover {
   }
 }
 
-/* The agreement comes after the disclosure evidence as one secondary note, so the count line stays
-   the strongest line of the result; the figure with its rows sits further down, under the
-   comparison. */
+/* The agreement comes under the check as one secondary note, so the count line stays the strongest
+   line of the result; the figure with its rows sits further down, folded under the comparison. */
 .result__agree {
   color: var(--text-meta);
   font-size: var(--small);
@@ -4029,8 +4009,8 @@ a.srow__title:hover {
 }
 
 /* The first screen shows GenRank's numbers, so their source and edition close it above the action
-   row at every width, also where the agreement note moves below the row. It sits close under the
-   note before it, as one more secondary line, so the action row stays within the first screen. */
+   row at every width. It sits close under the caution before it, as one more secondary line, so
+   the action row stays within the first screen. */
 .result__src {
   margin-top: calc(var(--spacing-2) - var(--spacing-1));
 }
@@ -4045,26 +4025,33 @@ a.srow__title:hover {
   }
 }
 
-/* Under 360px the watch button takes its own row under the primary action, so the sentence moves
-   under the action row to keep both buttons on the 844px first screen, as the brands' caution
-   does. The agreement sentence holds no link; the one-list line that takes its place for some
-   chips holds one, which keyboard focus then reaches before the buttons it is drawn under. */
-@media (width < 22.5em) {
-  .result__agree {
-    order: 1;
-  }
+/* The figure may be about another question of the category, so it stays folded under its own
+   summary; the rule sits over the summary. */
+.result__fig {
+  border-top: var(--rule);
+}
 
-  .result > .exhibit,
-  .result > .result__agree-fig {
-    order: 2;
+.result__fig summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.44;
+  cursor: pointer;
+}
+
+@media (width >= 60em) {
+  .result__fig summary {
+    min-height: 2.34rem;
   }
 }
 
 /* The figure keeps the result's container name, so its wide arrangement follows the column. */
 .result__agree-fig {
   container: result / inline-size;
-  padding-top: var(--spacing0);
-  border-top: var(--rule);
+  padding-top: var(--spacing-2);
 }
 
 /* ---- the agreement figure: the sentence, six plain ledger rows with one tick per cited page ---- */
@@ -4577,85 +4564,16 @@ span.steady__page .steady__title {
   }
 }
 
-/* The struck answer sentence on the first screen: who said it, the sentence struck, then the
-   disclosure line of the page that holds almost the same sentence, cut short. The struck text is
-   the meta grey under an ink line, as in the comparison below, so line and glyphs stay apart. */
-.scene {
-  margin: 0;
-}
-
-.scene__s {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  color: var(--gray-80);
-  font-size: var(--text);
-  line-height: 1.44;
-}
-
-.scene__who {
-  color: var(--gray-60);
-  font-size: var(--small);
-  font-weight: 600;
-}
-
-/* The note is a caption to the speaker, so only the speaker stays bold. */
-.scene__words {
-  font-weight: 400;
-}
-
-.scene__s s {
-  color: var(--text-meta);
-  text-decoration-color: var(--gray-90);
-  text-decoration-thickness: 2px;
-}
-
-.scene__cap {
-  margin-top: var(--spacing-2);
-  color: var(--text-meta);
-  font-size: var(--small);
-  line-height: 1.44;
-}
-
-/* Each part after the page's domain stays on one line and every part ends with its separator, so
-   no line starts with a dot; parts stay inline so the phone line clamp can count their lines. Our
-   mark comes before the quote, so for a domain of one line the clamp never cuts it. */
-.scene__part {
-  overflow-wrap: anywhere;
-}
-
-.scene__part + .scene__part {
-  white-space: nowrap;
-}
-
-.scene__part:not(:last-child)::after {
-  content: ' ·';
-}
-
-/* On phones the first screen holds a fixed number of lines whatever the data: the question two,
-   the struck sentence two and its caption two. The full texts are one tap away, in the
-   comparison below and on the question page. Wide screens keep the struck sentence to two lines
-   as well (.scene__s), so the action row stays within the 900px window. */
+/* On phones the question holds two lines whatever the data, so the action row keeps its place on
+   the first screen. The full text is one tap away, on the question page. */
 @media (width < 60em) {
-  .result__q-text,
-  .scene__cap {
+  .result__q-text {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
-  }
-
-  .result__q-text,
-  .scene__cap {
     -webkit-line-clamp: 2;
     line-clamp: 2;
   }
-}
-
-.scene__cap q {
-  color: var(--gray-80);
-  quotes: '“' '”';
 }
 
 /* The edition-wide change line in the headline block. */
@@ -4716,7 +4634,7 @@ span.steady__page .steady__title {
   font-weight: 600;
 }
 
-/* The reason to come back sits on the line under the primary action and the watch button, so a
+/* What watching tells sits on the lines under the primary action and the watch button, so a
    longer confirmation after a press grows downwards and the pressed button stays where it was. */
 .actions__why {
   flex: 1 1 100%;
@@ -4726,7 +4644,7 @@ span.steady__page .steady__title {
   text-wrap: pretty;
 }
 
-/* The edition change fold and the scene link share the row under the reason. */
+/* The edition change fold and the scene link share the row under what watching tells. */
 .actions__more {
   display: flex;
   flex: 1 1 100%;
@@ -4773,8 +4691,9 @@ span.steady__page .steady__title {
     padding: 0 var(--spacing0);
   }
 
-  /* The two link buttons share one row at 320px and up; the watch button and its reason take
-     the next one. The primary fills its row at the question page's label size. */
+  /* The primary fills its row at the question page's label size; the watch button takes the next
+     row at the same size, so the reason to come back reads as an action of its own, and the
+     promise under it reads at body size. */
   .actions .btn {
     padding: 0 var(--spacing-1);
   }
@@ -4788,16 +4707,19 @@ span.steady__page .steady__title {
     flex: 1 1 auto;
     font-size: var(--text);
   }
+
+  .actions .btn[data-watch-button] {
+    flex: 1 1 100%;
+    font-size: var(--text);
+  }
+
+  .actions__promise {
+    color: var(--gray-90);
+    font-size: var(--text);
+  }
 }
 
 /* ---- the finding: the paired sentence inside its answer, beside the page's sentence ---- */
-
-/* Ties the comparison to the struck sentence of the first screen. */
-.exhibit__from {
-  color: var(--text-meta);
-  font-size: var(--small);
-  line-height: 1.44;
-}
 
 .exhibit__hed {
   color: var(--gray-90);
@@ -4895,6 +4817,13 @@ span.steady__page .steady__title {
   color: var(--text-meta);
   font-weight: 500;
   overflow-wrap: anywhere;
+}
+
+/* The silent-words note is a caption to the speaker, so it stays on the speaker's line. */
+.side__who .side__words,
+.side__who .side__words span {
+  display: inline;
+  font-weight: 400;
 }
 
 .side__s {
@@ -5139,15 +5068,10 @@ a.n {
     margin-left: 0;
   }
 
-  /* Phones show the question's deep link at the end of the count row, so the first screen does
-     not spend a row of its own on it; wide screens keep it beside the question. */
+  /* On phones the source line over the action row opens the same GenRank question page, so the
+     first screen does not spend a row of its own on it; wide screens keep it beside the question. */
   .result__q .gr {
     display: none;
-  }
-
-  .result__sum .gr {
-    flex: none;
-    min-height: 44px;
   }
 
   /* The question page's deep link starts the last line of the source line, so its 44px row does
@@ -6568,14 +6492,6 @@ html.js [data-noscript-only] {
   }
 }
 
-/* Under 360px the agreement sentence moves under the action row (see above); the check follows
-   it with the exhibit, so the sentence stays right under the buttons. */
-@media (width < 22.5em) {
-  .result > .result__check {
-    order: 2;
-  }
-}
-
 /* The week a brand first entered an AI service's answer: the check block's first line, the line
    under a brand row's "말한 AI" line and the tag on a page that came in the same week. */
 .result__check-since {
@@ -6589,10 +6505,6 @@ html.js [data-noscript-only] {
 
 .result__check-since a {
   color: var(--blue-70);
-}
-
-.result__check-since-note {
-  color: var(--text-meta);
 }
 
 .brand__since {
@@ -6625,4 +6537,23 @@ html.js [data-noscript-only] {
   .brand__since {
     font-size: var(--text);
   }
+}
+
+/* ---- last edition's names found again, and the watched brands ---- */
+
+/* What watching tells comes first on its own line, then the count of names. */
+.actions__why > span {
+  display: block;
+}
+
+.actions__why a {
+  color: var(--blue-70);
+}
+
+.watch__src {
+  padding: var(--spacing-2) 0;
+  border-top: var(--rule);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
 }

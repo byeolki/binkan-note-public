@@ -675,6 +675,46 @@ const CountSchema = z
   .strictObject({ k: NonNegativeInt, n: NonNegativeInt })
   .refine((count) => count.k <= count.n, { error: 'k must not exceed n' });
 
+const KeptNamesShape = { previousWeek: WeekStartSchema, count: CountSchema };
+
+const OwnCitedCellsShape = {
+  both: NonNegativeInt,
+  namedOnly: NonNegativeInt,
+  citedOnly: NonNegativeInt,
+  neither: NonNegativeInt,
+};
+
+const OwnCitedRowSchema = z
+  .strictObject({
+    entityId: z.string().min(1),
+    host: z.string().min(1),
+    ...OwnCitedCellsShape,
+    bothNow: NonNegativeInt,
+    urlsNow: z.array(z.url()),
+  })
+  .refine((row) => row.both >= 1 && row.bothNow <= row.both, {
+    error: 'an own-cited row has both of at least one and bothNow within both',
+  })
+  .refine((row) => (row.bothNow === 0) === (row.urlsNow.length === 0), {
+    error: 'urlsNow lists the edition answers of bothNow',
+  });
+
+const OwnCitedSchema = z
+  .strictObject({ weeks: NonNegativeInt, rows: z.array(OwnCitedRowSchema) })
+  .refine((own) => own.weeks >= 1 || own.rows.length === 0, {
+    error: 'a question with no answered week has no own-cited rows',
+  })
+  .refine(
+    (own) =>
+      own.rows.every((row, i) => i === 0 || (own.rows[i - 1]?.entityId ?? '') < row.entityId),
+    { error: 'own-cited rows are sorted by entity id, each once' },
+  );
+
+const OwnCitedTotalsSchema = z.strictObject({
+  weeks: z.number().int().positive(),
+  ...OwnCitedCellsShape,
+});
+
 const ToggleEffectSchema = z.strictObject({
   sentences: NonNegativeInt,
   answers: NonNegativeInt,
@@ -1099,7 +1139,34 @@ const QuestionLabelSchema = z
     steady: z
       .strictObject({ shown: SteadyAnswerSchema, qualifying: z.number().int().positive() })
       .nullable(),
+    keptNames: z.strictObject(KeptNamesShape).nullable().exactOptional(),
+    namesInTextOnly: z.array(z.string().min(1)).exactOptional(),
+    otherListIds: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)).exactOptional(),
+    ownCited: OwnCitedSchema.exactOptional(),
   })
+  .refine(
+    (label) =>
+      label.keptNames === undefined ||
+      label.keptNames === null ||
+      label.keptNames.previousWeek < label.week,
+    { error: 'keptNames reads a week before the label' },
+  )
+  .refine(
+    (label) =>
+      (label.namesInTextOnly ?? []).every(
+        (id) => !label.brandSupport.some((brand) => brand.entityId === id),
+      ),
+    { error: 'namesInTextOnly holds no brand the edition lists' },
+  )
+  .refine(
+    (label) => {
+      const listed = new Set(label.brandSupport.map((brand) => brand.entityId));
+      return Object.entries(label.otherListIds ?? {}).every(
+        ([id, others]) => listed.has(id) && others.every((other) => !listed.has(other)),
+      );
+    },
+    { error: 'otherListIds keys listed brands only, and no other id is listed itself' },
+  )
   .refine((label) => rowsAreComplete(label.rows, label.pagesCited), { error: ROWS_MESSAGE })
   .refine(sourcesMatchRows, {
     error: 'sources must list every cited page once, matching the label rows',
@@ -1312,6 +1379,11 @@ const HeadlineSchema = z
         { error: 'start totals nest: whole and started within slots, arrived within started' },
       )
       .exactOptional(),
+    keptNames: z
+      .strictObject({ ...KeptNamesShape, notes: z.array(ContinuityNoteSchema) })
+      .nullable()
+      .exactOptional(),
+    ownCited: OwnCitedTotalsSchema.exactOptional(),
   })
   .refine(
     (headline) =>
@@ -1557,6 +1629,44 @@ function startTotalsHold(audit: SiteAudit) {
   );
 }
 
+/**
+ * The headline's own-cited totals, when present, sum every question's rows; its weeks are the most
+ * any question was answered in.
+ */
+function ownCitedTotalsHold(audit: SiteAudit) {
+  const totals = audit.headline.ownCited;
+  if (totals === undefined) return true;
+  const owned = audit.questions.flatMap((label) =>
+    label.ownCited === undefined ? [] : [label.ownCited],
+  );
+  const rows = owned.flatMap((own) => own.rows);
+  const sum = (cell: 'both' | 'namedOnly' | 'citedOnly' | 'neither') =>
+    rows.reduce((total, row) => total + row[cell], 0);
+  return (
+    owned.every((own) => own.weeks <= totals.weeks) &&
+    owned.some((own) => own.weeks === totals.weeks) &&
+    totals.both === sum('both') &&
+    totals.namedOnly === sum('namedOnly') &&
+    totals.citedOnly === sum('citedOnly') &&
+    totals.neither === sum('neither')
+  );
+}
+
+/** The headline's kept-name totals, when present, sum the questions read from the same week. */
+function keptTotalsHold(audit: SiteAudit) {
+  const totals = audit.headline.keptNames;
+  if (totals === undefined) return true;
+  const kept = audit.questions.flatMap((label) =>
+    label.keptNames === undefined || label.keptNames === null ? [] : [label.keptNames],
+  );
+  if (totals === null) return kept.length === 0;
+  return (
+    kept.every((entry) => entry.previousWeek === totals.previousWeek) &&
+    totals.count.n === kept.reduce((sum, entry) => sum + entry.count.n, 0) &&
+    totals.count.k === kept.reduce((sum, entry) => sum + entry.count.k, 0)
+  );
+}
+
 function agreementTotalsHold(audit: SiteAudit) {
   const { agreement } = audit.headline;
   return (
@@ -1677,6 +1787,12 @@ export const SiteAuditSchema = z
   .refine(startTotalsHold, {
     error:
       "headline starts sum every question's brand starts, each over the same number of kept weeks",
+  })
+  .refine(keptTotalsHold, {
+    error: "headline keptNames sums every question's kept names, all read from the same week",
+  })
+  .refine(ownCitedTotalsHold, {
+    error: "headline ownCited sums every question's own-cited rows over the most weeks any spans",
   })
   .refine(agreementTotalsHold, {
     error: "headline agreement sums every question's cited pages and pages cited by 2+ surfaces",

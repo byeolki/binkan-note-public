@@ -21,7 +21,14 @@ import { ANSWER_WORDS_TERM, silentSurfaceCell } from '../components/answer-words
 import { getAudit, surfaceLabel } from '../components/audit-data.ts';
 import { groupedCount } from '../components/agreement-view.ts';
 import { SINCE_ANCHOR, SINCE_TITLE } from '../components/brand-since.ts';
-import { recordNotesLine, recordWindow } from '../components/cited-weeks-view.ts';
+import { keptNotesLine, recordNotesLine, recordWindow } from '../components/cited-weeks-view.ts';
+import { KEPT_ANCHOR, KEPT_TITLE } from '../components/kept-names-view.ts';
+import {
+  OWN_CITED_ANCHOR,
+  OWN_CITED_METHOD,
+  OWN_CITED_TITLE,
+  aboutOwnCitedTotals,
+} from '../components/own-cited-view.ts';
 import { STATUS_TITLE, editionLabelFor, kstDateTime } from '../components/copy.ts';
 import { STEADY_ANCHOR } from '../components/steady-view.ts';
 import { COPIED_LINK, COPIED_PATH } from '../components/copied-view.ts';
@@ -132,6 +139,9 @@ const startTotals = audit?.headline.starts;
 const startSpan = startTotals?.weeks ?? CHANGE_TEST_WEEKS;
 const startNotes =
   startTotals === undefined ? null : recordNotesLine({ continuityNotes: startTotals.notes });
+const keptTotals = audit?.headline.keptNames ?? null;
+const keptNotes = keptTotals === null ? null : keptNotesLine(keptTotals.notes);
+const ownCitedTotals = audit?.headline.ownCited;
 const STEADY_TITLE = `${String(steadySpan)}주 동안 같은 브랜드, 인용한 페이지`;
 const oneListChecked = ONE_LIST_CHECKS.filter((check) => check.week === recordWeek);
 const oneListPassed = oneListChecked.filter((check) => check.result === 'main_text').length;
@@ -148,6 +158,8 @@ const sections = [
   { id: 'cited-weeks', title: `${String(recordSpan)}주 인용 기록` },
   { id: STEADY_ANCHOR, title: STEADY_TITLE },
   { id: SINCE_ANCHOR, title: SINCE_TITLE },
+  { id: KEPT_ANCHOR, title: KEPT_TITLE },
+  { id: OWN_CITED_ANCHOR, title: OWN_CITED_TITLE },
   { id: 'precision', title: '손으로 확인한 결과' },
   { id: 'genrank-cited', title: GENRANK_CITED_TITLE },
   { id: ONE_LIST_ANCHOR, title: ONE_LIST_TITLE },
@@ -641,6 +653,62 @@ const sections = [
             {audit !== undefined && <AuditSourceLine week={audit.week} />}
           </section>
 
+          <section id={KEPT_ANCHOR} aria-labelledby="kept-title" data-block="kept-method">
+            <h2 id="kept-title">{KEPT_TITLE}</h2>
+            <ul>
+              <li>
+                같은 질문에 두 에디션 모두 답한 AI 서비스의 답변만 봐요. 지난 에디션 답변이 꼽은
+                이름을 이번 에디션 답변의 GenRank.com 목록과 답변 글자에서 찾고, 어디에서도 찾지
+                못한 이름만 '이번엔 없어요'라고 적어요. 이름이 왜 빠졌는지는 말하지 않아요.
+              </li>
+              <li>
+                이름은 GenRank.com 목록에 적힌 그대로 하나로 세요. 같은 브랜드의 다른 제품명이나
+                다르게 적힌 제품명은 다른 이름이라, 그 브랜드가 이번 답변에 나와도 '없어요'에 들 수
+                있어요. 지켜보는 두 브랜드의 '이번에도 꼽힘', '답변 글에만 나옴', '이 이름으로는
+                없음'은 새 에디션에 답한 모든 AI 서비스의 답변에서 같은 방법으로 찾아요.
+              </li>
+              {audit !== undefined && keptTotals !== null && (
+                <li
+                  data-kept-totals
+                  data-previous-week={keptTotals.previousWeek}
+                  data-n={keptTotals.count.n}
+                  data-k={keptTotals.count.k}
+                >
+                  {`${shortDate(audit.week)} 에디션: ${shortDate(keptTotals.previousWeek)} 에디션이 꼽은 이름 ${groupedCount(keptTotals.count.n)}개 중 ${groupedCount(keptTotals.count.n - keptTotals.count.k)}개를 이번 답변에서 찾지 못했어요 (자체 계산).`}
+                </li>
+              )}
+              {keptNotes !== null && <li data-kept-notes>{keptNotes}</li>}
+            </ul>
+            {audit !== undefined && <AuditSourceLine week={audit.week} />}
+          </section>
+
+          <section
+            id={OWN_CITED_ANCHOR}
+            aria-labelledby="own-cited-title"
+            data-block="own-cited-method"
+          >
+            <h2 id="own-cited-title">{OWN_CITED_TITLE}</h2>
+            <ul>
+              {OWN_CITED_METHOD.map((line) => (
+                <li>{line}</li>
+              ))}
+              {audit !== undefined && ownCitedTotals !== undefined && (
+                <li
+                  data-own-cited-totals
+                  data-weeks={ownCitedTotals.weeks}
+                  data-both={ownCitedTotals.both}
+                  data-named-only={ownCitedTotals.namedOnly}
+                  data-cited-only={ownCitedTotals.citedOnly}
+                  data-neither={ownCitedTotals.neither}
+                >
+                  {aboutOwnCitedTotals(ownCitedTotals, shortDate(audit.week))}
+                </li>
+              )}
+              {startNotes !== null && <li>{startNotes}</li>}
+            </ul>
+            {audit !== undefined && <AuditSourceLine week={audit.week} />}
+          </section>
+
           <section id="precision" aria-labelledby="precision-title">
             <h2 id="precision-title">손으로 확인한 결과</h2>
             <ul>
@@ -806,10 +874,10 @@ const sections = [
           <section id="device" aria-labelledby="device-title" data-block="device">
             <h2 id="device-title">이 기기에 남기는 것</h2>
             <p>
-              '이 질문 지켜보기'로 고른 질문, 질문 페이지에서 고른 브랜드, 열어 본 페이지에 남긴
-              확인 기록은 이 기기의 브라우저에만 저장되고 어디에도 보내지 않아요. 계정도 없고,
-              지켜보기를 누르거나 브랜드를 고르거나 확인 기록을 남겨도 요청을 보내지 않아요.
-              '지우기'를 누르면 셋 다 지워요.
+              '이 질문 지켜보기'로 고른 질문과 그때 화면의 두 브랜드 이름, 질문 페이지에서 고른
+              브랜드, 열어 본 페이지에 남긴 확인 기록은 이 기기의 브라우저에만 저장되고 어디에도
+              보내지 않아요. 계정도 없고, 지켜보기를 누르거나 브랜드를 고르거나 확인 기록을 남겨도
+              요청을 보내지 않아요. '지우기'를 누르면 셋 다 지워요.
             </p>
             <p class="device__do" data-watch-clear-row hidden>
               <button class="btn btn--tap" type="button" data-watch-clear>

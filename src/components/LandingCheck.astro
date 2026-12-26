@@ -10,8 +10,7 @@
  */
 import AuditSourceLine from './AuditSourceLine.astro';
 import PageLink from './BrandPageLink.astro';
-import { getAudit, questionLabelPath } from './audit-data.ts';
-import { recordNotesLine } from './cited-weeks-view.ts';
+import { questionLabelPath } from './audit-data.ts';
 import { LANDING_ONE_LIST_LINK_TEXT } from './one-list-view.ts';
 import { SINCE_PATH } from './brand-since.ts';
 import type { LandingCheck } from './landing-check.ts';
@@ -29,9 +28,6 @@ interface Props {
 
 const { check, slug, week, genrankUrl, restSteps } = Astro.props;
 const urls = check.rows.map((row) => row.url);
-const startNotes = recordNotesLine({
-  continuityNotes: getAudit()?.headline.starts?.notes ?? [],
-});
 ---
 
 <section
@@ -54,12 +50,11 @@ const startNotes = recordNotesLine({
       <a class="nowrap" href={SINCE_PATH} data-derived-note>
         자체 계산
       </a>
-      {startNotes !== null && <span class="result__check-since-note"> {startNotes}</span>}
     </p>
   )}
   <p class="result__check-lead">
-    이 사이트는 글자로 된 표시만 읽어요. 아래 {check.rows.length}곳을 열어 이미지로 된 협찬·제휴
-    표시가 있는지 <span data-script-only>보고, 돌아와서 눌러 두세요.</span>
+    아래 {check.rows.length}곳을 열어 이미지로 된 협찬·제휴 표시가 있는지{' '}
+    <span data-script-only>보고, 돌아와서 눌러 두세요.</span>
     <span data-noscript-only>보세요.</span>
   </p>
   <ul class="step__links">

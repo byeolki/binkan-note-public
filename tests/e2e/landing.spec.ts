@@ -5,11 +5,20 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DerivedSite, SiteAudit } from '../../src/contracts/types.ts';
 import { LEAD_BRANDS_CAUTION } from '../../src/components/landing-brands.ts';
+import { editionLabelFor } from '../../src/components/copy.ts';
+import { watchOnLine } from '../../src/components/kept-names-view.ts';
+import { shortDate } from '../../src/components/label-copy.ts';
 import { surfaceLabel } from '../../src/components/audit-data.ts';
 import { landingCheck } from '../../src/components/landing-check.ts';
 import { landingChips } from '../../src/components/landing-result.ts';
 import { ONE_LIST_CHECKS } from '../../src/components/one-list-checks.ts';
-import { chipOneLists } from '../../src/components/one-list-view.ts';
+import { LANDING_ONE_LIST_MAX_CHARS, chipOneLists } from '../../src/components/one-list-view.ts';
+import {
+  brandOwnCitedLine,
+  chipOwnCited,
+  landingOwnCitedLine,
+  landingOwnCitedText,
+} from '../../src/components/own-cited-view.ts';
 import {
   CHECK_OUTCOME_INVITATION,
   SEEN_LABELS,
@@ -36,6 +45,8 @@ const PHONE = { width: 390, height: 844 };
 const PROJECT = 'mobile-390';
 const INDEX = '**/search-index.json';
 const MIN_TARGET_PX = 44;
+/** A week before every fixture edition, for watches seeded as if stored earlier. */
+const EARLIER_WEEK = '2026-11-29';
 const SLOW_RESPONSE_MS = 4500;
 const LONG_VARIANT_TIMEOUT_MS = 180_000;
 const firstWord = (audit.questions[0]?.questionText ?? '').split(' ')[0] ?? '';
@@ -260,20 +271,45 @@ test.describe('first-screen result', () => {
     await context.close();
   });
 
-  test('the return reason is under the watch button before any press, and names only the date without scripts', async ({
+  test('the watch promise and then the count of last edition names are under the watch button before any press, and the next date without scripts', async ({
     browser,
     page,
   }) => {
     await page.goto('/');
-    await expect(page.locator('[data-result]:visible [data-watch-why]')).toHaveText(
-      /^지켜보면 \d{1,2}월 \d{1,2}일 에디션에서 바뀔 때 첫 화면에 알려 줘요$/,
-      { useInnerText: true },
+    const why = page.locator('[data-result]:visible [data-watch-why]');
+    const promise = why.locator('[data-watch-promise]');
+    await expect(promise).toHaveText(
+      /^지켜보면 \d{1,2}월 \d{1,2}일 에디션에도 (두|이) 브랜드가 꼽히는지 첫 화면 맨 위에 알려 줘요$/,
     );
+    await expect(why.locator('[data-kept-line]')).toHaveText(
+      /^\d{1,2}월 \d{1,2}일에 꼽힌 이름 \d+개 중 \d+개가 이번엔 없어요$/,
+    );
+    await expect(why.locator('[data-kept-row] a[data-derived-note]')).toHaveAttribute(
+      'href',
+      '/about/#kept',
+    );
+    expect(
+      await why.evaluate((node) => {
+        const first = node.querySelector('[data-watch-promise]');
+        const kept = node.querySelector('[data-kept-row]');
+        return (
+          first !== null &&
+          kept !== null &&
+          (first.compareDocumentPosition(kept) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+        );
+      }),
+      'the promise comes before the count of names',
+    ).toBe(true);
+    // The measurement notes stay on /about/#kept, which the count's derived link opens.
+    await expect(why.locator('[data-kept-notes]')).toHaveCount(0);
     const off = await newPage(browser, { javaScriptEnabled: false });
     await off.page.goto('/');
-    const why = off.page.locator('[data-result]:visible [data-watch-why]');
-    await expect(why).toBeVisible();
-    expect(await why.innerText()).toMatch(/^다음 에디션 \d{1,2}월 \d{1,2}일$/);
+    const offWhy = off.page.locator('[data-result]:visible [data-watch-why]');
+    await expect(offWhy.locator('[data-kept-line]')).toBeVisible();
+    await expect(offWhy.locator('[data-watch-promise]')).toBeHidden();
+    expect(await offWhy.locator('[data-noscript-only]').innerText()).toMatch(
+      /^다음 에디션 \d{1,2}월 \d{1,2}일$/,
+    );
     await off.close();
   });
 
@@ -286,10 +322,12 @@ test.describe('first-screen result', () => {
     for (const item of await page.locator('[data-result]:visible [data-lead-brand-item]').all()) {
       expect(await item.innerText()).not.toContain('최소');
     }
-    // The caution is printed under the brands and again under the action row, one of them shown.
-    await expect(page.locator('[data-result]:visible [data-lead-caution]:visible')).toHaveText(
-      LEAD_BRANDS_CAUTION,
-    );
+    // The caution is printed once, under the brands, with the mark on the counts above it.
+    const caution = page.locator('[data-result]:visible [data-lead-caution]');
+    await expect(caution).toHaveCount(1);
+    await expect(caution).toBeVisible();
+    await expect(caution).toContainText(LEAD_BRANDS_CAUTION);
+    await expect(caution.locator('[data-derived-note]')).toHaveText('수는 자체 계산');
     await links.first().click();
     await expect(page).toHaveURL((url) => `${url.pathname}${url.hash}` === href);
     const picked = page.locator('[data-brand-chip][aria-pressed="true"]');
@@ -301,10 +339,10 @@ test.describe('first-screen result', () => {
  * The first screen holds, without scrolling, for every chip at 390, 360 and 320 (844px high) and at
  * 1440x900: the header, the h1, the who/when line, the chips, the result question, the count line
  * with its disclosure quote on phones (the label beside the result replaces both on wide screens),
- * the two-brand row, the struck sentence with its caption when the question has one, the agreement
- * sentence from 360px (under it the sentence moves below the action row) and the primary action.
- * The agreement figure sits further down and is not gated. The watch reason under the action row is
- * measured but not gated, since narrow phones put the watch button on the next row. A late edition
+ * the two-brand row, the source line and the primary action; from 360px also the watch button,
+ * which takes its own row under the primary on phones, and at 390 the watch promise under it. The
+ * rest of what watching tells is measured but not gated. The comparison, the agreement sentence and
+ * its figure sit under the check and are not measured. A late edition
  * notice and the fixture build's sample-data bar above the page are taken out of the sum, since
  * neither appears on an on-time real build. The question is clamped to two lines on phones; brand
  * names are never cut, so the long-text variant checks the budget with the longest of each text and
@@ -339,8 +377,6 @@ function firstScreenBlocks(): {
   const result = document.querySelector('[data-result]:not([hidden])');
   const inResult = (selector: string): Element | null => result?.querySelector(selector) ?? null;
   const isPhone = window.innerWidth < 960;
-  const hasAgreeLine = inResult('[data-agree-short]') !== null;
-  const isAgreeLineAbove = window.innerWidth >= 360;
   const parts: [string, Element | null, boolean, boolean][] = [
     ['header', document.querySelector('.site-header'), true, true],
     ['h1', document.querySelector('[data-block="h1"] h1'), true, true],
@@ -355,10 +391,10 @@ function firstScreenBlocks(): {
       inResult('[data-lead-brands]') !== null,
       true,
     ],
-    ['struck sentence', inResult('[data-scene]'), inResult('[data-exhibit]') !== null, true],
-    ['agreement sentence', inResult('[data-agree-short]'), hasAgreeLine, isAgreeLineAbove],
     ['source line', inResult('[data-first-source]'), true, true],
     ['action buttons', inResult('[data-todo-link]'), true, true],
+    ['watch button', inResult('[data-watch-button]'), true, window.innerWidth >= 360],
+    ['watch promise', inResult('[data-watch-promise]'), true, isPhone && window.innerWidth >= 390],
     ['watch reason', inResult('[data-watch-why]'), true, false],
   ];
   const h1 = document.querySelector('[data-block="h1"] h1');
@@ -631,6 +667,18 @@ function withLongFirstScreen(
   const byCategory = sourceAudit.headline.byCategory.map((entry) =>
     entry.purchase ? { ...entry, nameKo: LONG_CATEGORY } : entry,
   );
+  const ownCitedTexts = fullOwnCitedQuestions(sourceAudit);
+  const longQuestions = questions.map((label) => {
+    const text = ownCitedTexts.get(label.questionSlug);
+    if (text === undefined || chipSlugs.has(label.questionSlug)) return label;
+    return {
+      ...label,
+      questionText: text,
+      beforePaying: label.beforePaying.map((item) =>
+        item.kind === 'copy_question' ? { ...item, text } : item,
+      ),
+    };
+  });
   const { leadPair } = sourceAudit.headline;
   const lead =
     leadPair !== null && chipSlugs.has(leadPair.questionSlug)
@@ -640,11 +688,124 @@ function withLongFirstScreen(
     ...source,
     audit: {
       ...sourceAudit,
-      questions,
+      questions: longQuestions,
       headline: { ...sourceAudit.headline, byCategory, leadPair: lead },
     },
   };
 }
+
+const segmenter = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+const graphemesOf = (text: string): string[] =>
+  Array.from(segmenter.segment(text), (part) => part.segment);
+
+/**
+ * For each chip's own-site question that is not itself a chip question, a question text that makes
+ * the full own-site line as long as the line may be, so the budget is checked at its longest.
+ */
+function fullOwnCitedQuestions(source: SiteAudit): Map<string, string> {
+  const texts = new Map<string, string>();
+  for (const chip of landingChips(source)) {
+    const line = landingOwnCitedLine(chipOwnCited(source.questions, chip.categoryKey));
+    if (line === null) continue;
+    const { questionText, questionSlug } = line.pick.question;
+    const rest = graphemesOf(landingOwnCitedText(line)).length - graphemesOf(questionText).length;
+    const room = LANDING_ONE_LIST_MAX_CHARS - rest;
+    texts.set(questionSlug, graphemesOf(LONG_QUESTION).slice(0, room).join('').trimEnd());
+  }
+  return texts;
+}
+
+/** The own-site line keeps to this many lines on 360px and 390px phones. */
+const OWN_CITED_MAX_LINES = 3;
+const OWN_CITED_WIDTHS = [360, 390] as const;
+
+/** Text lines the shown result's own-site line takes. */
+async function ownCitedLines(page: Page): Promise<number> {
+  return page.locator('[data-result]:visible [data-own-cited]').evaluate((element) => {
+    const height = element.getBoundingClientRect().height;
+    return Math.round(height / Number.parseFloat(getComputedStyle(element).lineHeight));
+  });
+}
+
+const squash = (text: string | null): string => (text ?? '').replace(/\s+/gu, ' ').trim();
+
+/*
+ * The own-site line under the two brands of a chip whose category has a question where a company's
+ * name came only with its own site; the expected text is computed from the fixture's derived rows.
+ */
+test.describe('자기 사이트를 인용한 답변 on the first screen', () => {
+  const chips = landingChips(audit);
+  const lines = chips.map((chip) =>
+    landingOwnCitedLine(chipOwnCited(audit.questions, chip.categoryKey)),
+  );
+
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+  });
+
+  test('sits under the caution, inside the brands block, with its source and edition', async ({
+    page,
+  }) => {
+    expect(lines[0], 'the fixture first chip has an own-site line').not.toBeNull();
+    await page.goto('/');
+    for (const [index, chip] of chips.entries()) {
+      const line = lines[index] ?? null;
+      const result = page.locator(`[data-result="${chip.categoryKey}"]`);
+      const shown = result.locator('[data-own-cited]');
+      if (line === null) {
+        await expect(shown, chip.categoryKey).toHaveCount(0);
+        continue;
+      }
+      await expect(shown, chip.categoryKey).toHaveCount(1);
+      const text = squash(await shown.textContent());
+      expect(text).toBe(landingOwnCitedText(line));
+      expect(text).toMatch(/^'.+'에 \d+주간 .+ 나온 답변 \d+개 모두 .+ 사이트를 인용했/u);
+      expect(text).toContain('자체 계산');
+      const place = await shown.evaluate((element) => ({
+        afterCaution: element.previousElementSibling?.matches('[data-lead-caution]') ?? false,
+        inBrands: element.parentElement?.matches('[data-block="brands"]') ?? false,
+      }));
+      expect(place).toEqual({ afterCaution: true, inBrands: true });
+      const source = squash(await result.locator('[data-first-source]').textContent());
+      expect(source).toContain('출처: GenRank.com');
+      expect(source).toContain(editionLabelFor(audit.week));
+    }
+  });
+
+  test('its (보기) opens the company brand row on the question page', async ({ page }) => {
+    const index = lines.findIndex((line) => line !== null);
+    const line = lines[index] ?? null;
+    const chip = chips[index];
+    test.skip(line === null || chip === undefined, 'no chip with an own-site line');
+    if (line === null || chip === undefined) return;
+    await page.goto('/');
+    if (index > 0) await page.locator(`[data-chip="${chip.categoryKey}"]`).click();
+    await page.locator(`[data-result="${chip.categoryKey}"] [data-own-cited-link]`).click();
+    await expect(page).toHaveURL((url) => `${url.pathname}${url.hash}` === line.href);
+    const key = line.href.split('#b=')[1] ?? '';
+    const row = page.locator(`[data-brand-row="${key}"]`);
+    await expect(row).toBeVisible();
+    await expect(row.locator('[data-brand-own-cited]')).toContainText(
+      brandOwnCitedLine(line.pick) ?? '',
+    );
+    await expect(row.locator('[data-brand-own-cited] a')).toHaveAttribute(
+      'href',
+      '/about/#own-cited',
+    );
+  });
+
+  test('keeps to three lines at 360 and 390', async ({ browser }) => {
+    test.skip(lines[0] === null, 'the first chip has no own-site line');
+    for (const width of OWN_CITED_WIDTHS) {
+      const { page, close } = await newPage(browser, { viewport: { width, height: PHONE.height } });
+      await page.goto('/');
+      await page.evaluate(() => document.fonts.ready);
+      expect(await ownCitedLines(page), String(width)).toBeLessThanOrEqual(OWN_CITED_MAX_LINES);
+      await close();
+    }
+  });
+});
 
 test.describe('first screen budget', () => {
   // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
@@ -652,7 +813,7 @@ test.describe('first screen budget', () => {
     test.skip(testInfo.project.name !== PROJECT, 'phone only');
   });
 
-  test('every chip ends its action row within 844px at 390, 360 and 320 and within 900px at 1440', async ({
+  test('every chip ends its action row within 844px at 390, 360 and 320 and within 900px at 1440, the watch button from 360 and its promise at 390', async ({
     browser,
   }) => {
     expectWithinBudget(await measureEveryScreen(browser, '/'));
@@ -681,6 +842,17 @@ test.describe('first screen budget', () => {
       await page.goto('http://long-first-screen.test/');
       await expect(page.locator('[data-finding-sentence]')).toContainText(LONG_CATEGORY);
       await expect(page.locator('[data-result]:visible .result__q-text')).toHaveText(LONG_QUESTION);
+      if (fullOwnCitedQuestions(audit).size > 0) {
+        await expect(page.locator('[data-result]:visible [data-own-cited]')).toHaveCount(1);
+        for (const width of OWN_CITED_WIDTHS) {
+          await page.setViewportSize({ width, height: PHONE.height });
+          expect(
+            await ownCitedLines(page),
+            `own-site line at ${String(width)}`,
+          ).toBeLessThanOrEqual(OWN_CITED_MAX_LINES);
+        }
+        await page.setViewportSize(PHONE);
+      }
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -767,27 +939,134 @@ test.describe('watching a question', () => {
     const before = await pageTop();
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    // The press confirms in the line under the button and leaves the button where it was.
+    // The press confirms in the line under the button, naming the two brands it stored, and
+    // leaves the button where it was.
     const why = page.locator('[data-result]:visible [data-watch-why]');
+    const names = JSON.parse((await button.getAttribute('data-watch-brands')) ?? '[]') as [
+      string,
+      string,
+    ][];
+    expect(names).toHaveLength(2);
     await expect(why).toHaveText(
-      /^지켜보는 중 · \d{1,2}월 \d{1,2}일 에디션에서 바뀌면 첫 화면 맨 위에/,
+      watchOnLine(
+        names.map(([, name]) => name),
+        audit.headline.nextEditionDate,
+      ),
     );
     await expect(page.locator('[data-watch-strip]')).toBeHidden();
     expect(await pageTop()).toBe(before);
     await page.waitForTimeout(300);
     expect(requests).toEqual([]);
+    const slug = (await button.getAttribute('data-slug')) ?? '';
+    const stored = await page.evaluate(
+      (key) => window.localStorage.getItem(key),
+      `hyeopchan:watch:${slug}@${audit.week}`,
+    );
+    expect(JSON.parse(stored ?? 'null')).toEqual({ v: 2, b: names });
 
     await page.reload();
-    await expect(page.locator('[data-watch-strip] .watch__row')).toHaveCount(1);
+    const row = page.locator('[data-watch-strip] .watch__row');
+    await expect(row).toHaveCount(1);
+    await expect(row.locator('.watch__k')).toHaveText(
+      `지켜보는 질문 · ${names.map(([, name]) => name).join(', ')} · 다음 에디션에 다시 알려 줘요`,
+    );
     await expect(why).toHaveText(/^지켜보는 중 · /);
-    const slug = await button.getAttribute('data-slug');
-    await expect(page.locator('[data-watch-strip] a')).toHaveAttribute('href', `/q/${slug ?? ''}/`);
+    await expect(page.locator('[data-watch-strip] a')).toHaveAttribute('href', `/q/${slug}/`);
 
     await page.goto('/about/#device');
     await page.getByRole('button', { name: '지우기' }).click();
     await expect(page.locator('[data-watch-clear-said]')).toContainText('지웠어요');
     await page.goto('/');
     await expect(page.locator('[data-watch-strip]')).toBeHidden();
+  });
+
+  test('a watch from an earlier edition says per brand whether it is named again', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    const label = landingChips(audit)[0]?.question;
+    const listed = label?.brandSupport[0];
+    test.skip(label === undefined || listed === undefined, 'the first chip names no brand');
+    if (label === undefined || listed === undefined) return;
+    const unknown = { entityId: 'ent-not-in-this-edition', name: '없는 매트리스' };
+    await page.addInitScript(
+      ([key, value]) => {
+        window.localStorage.setItem(key, value);
+      },
+      [
+        `hyeopchan:watch:${label.questionSlug}@${EARLIER_WEEK}`,
+        JSON.stringify({
+          v: 2,
+          b: [
+            [listed.entityId, listed.nameKo],
+            [unknown.entityId, unknown.name],
+          ],
+        }),
+      ] as const,
+    );
+    await page.goto('/');
+    const row = page.locator('[data-watch-strip] .watch__row');
+    await expect(row).toHaveCount(1);
+    await expect(row).toHaveAttribute('data-watch-status', 'brands');
+    await expect(row.locator('.watch__k')).toHaveText(
+      `지켜보는 질문 · ${shortDate(audit.week)} 에디션 · ${listed.nameKo} 이번에도 꼽힘 (AI ${String(listed.namedBy.length)}곳) · ${unknown.name} 이 이름으로는 없음 · 자체 계산`,
+    );
+    await expect(row.locator('a')).toHaveAttribute('href', `/q/${label.questionSlug}/`);
+    // The line under the button names the stored brands, not the ones the button would store now.
+    await expect(page.locator('[data-result]:visible [data-watch-why]')).toHaveText(
+      watchOnLine([listed.nameKo, unknown.name], audit.headline.nextEditionDate),
+    );
+    await expect(page.locator('[data-watch-source]')).toHaveText(
+      `출처: GenRank.com · ${editionLabelFor(audit.week)}`,
+    );
+  });
+
+  test('with one stored watch shown above the chips the primary action still ends within 844px at 390', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    const label = landingChips(audit)[0]?.question;
+    const listed = label?.brandSupport[0];
+    test.skip(label === undefined || listed === undefined, 'the first chip names no brand');
+    if (label === undefined || listed === undefined) return;
+    await page.setViewportSize(PHONE);
+    await page.addInitScript(
+      ([key, value]) => {
+        window.localStorage.setItem(key, value);
+      },
+      [
+        `hyeopchan:watch:${label.questionSlug}@${EARLIER_WEEK}`,
+        JSON.stringify({ v: 2, b: [[listed.entityId, listed.nameKo]] }),
+      ] as const,
+    );
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('[data-watch-strip] .watch__row')).toHaveCount(1);
+    const { blocks } = await page.evaluate(firstScreenBlocks);
+    const primary = blocks.find((block) => block.name === 'action buttons');
+    expect(primary?.bottom ?? null, 'primary action is shown').not.toBeNull();
+    expect(primary?.bottom ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(PHONE.height);
+  });
+
+  test('a watch stored before brands keeps its question-level text and no source line', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    const label = landingChips(audit)[0]?.question;
+    test.skip(label === undefined, 'no chip');
+    if (label === undefined) return;
+    await page.addInitScript((key) => {
+      window.localStorage.setItem(key, '1');
+    }, `hyeopchan:watch:${label.questionSlug}@${EARLIER_WEEK}`);
+    await page.goto('/');
+    const row = page.locator('[data-watch-strip] .watch__row');
+    await expect(row).toHaveCount(1);
+    await expect(row).toHaveAttribute('data-watch-status', /^(changed|same)$/u);
+    await expect(page.locator('[data-watch-source]')).toBeHidden();
+    // No brand is stored, so the line under the button names none.
+    await expect(page.locator('[data-result]:visible [data-watch-why]')).toHaveText(
+      watchOnLine([], audit.headline.nextEditionDate),
+    );
   });
 
   test('blocked storage leaves the landing working', async ({ page }, testInfo) => {
@@ -863,9 +1142,11 @@ test.describe('deep links and phone widths', () => {
           'main .result__q .gr',
           'main .picker__find',
           'main .change summary',
+          'main .result__fig summary',
           'main .qindex__g .gr',
           'main .watch__row a',
-          'main .result__brands a',
+          // The own-site line's link is a word inside its sentence, not one of the row's brand links.
+          'main .result__brands a:not(.result__own a)',
           'main .step__links a',
           'main .result__check-more a',
         ].join(', ');
@@ -925,8 +1206,10 @@ test.describe('첫 화면에서 바로 확인', () => {
     await page.goto('/');
     const section = block(page);
     await expect(section.locator('h3')).toHaveText('남는 인용 페이지, 여기서 바로 확인');
-    await expect(section.locator('.result__check-lead')).toContainText(
-      `아래 ${String(urls.length)}곳을 열어`,
+    // Rendered text: the lead also holds the no-script ending, hidden while scripts run.
+    await expect(section.locator('.result__check-lead')).toHaveText(
+      `아래 ${String(urls.length)}곳을 열어 이미지로 된 협찬·제휴 표시가 있는지 보고, 돌아와서 눌러 두세요.`,
+      { useInnerText: true },
     );
     await expect(section.locator('[data-seen-url]')).toHaveCount(urls.length);
     await expect(section.locator('[data-check-outcome]')).toHaveText(CHECK_OUTCOME_INVITATION);
@@ -1196,6 +1479,8 @@ test.describe('추천이 시작된 주 on the first screen', () => {
       expect(isFirstLine).toBe(true);
       await expect(line.locator('[data-start-link]')).toHaveAttribute('href', FIXTURE_START.href);
       await expect(line.locator('[data-derived-note]')).toHaveAttribute('href', '/about/#since');
+      // The measurement notes stay on /about/#since, which the derived link opens.
+      await expect(line).not.toContainText('측정 조건');
     }
   });
 

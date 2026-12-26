@@ -3,6 +3,14 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-28
+
+### Added
+
+- Two-brand watch: '이 질문 지켜보기' stores the two brands on screen with the question, on this device only. On the next edition the first screen says for each brand whether it was named again (이번에도 꼽힘), found only in the answer text (답변 글에만 나옴) or not found under that name (이 이름으로는 없음). On a question page the watch stores the brands picked there, or the default two.
+- Kept-name count line on the landing result, under the action buttons: 'N월 N일에 꼽힌 이름 X개 중 Y개가 이번엔 없어요', our calculation from the names the previous edition listed, with the rule and the edition total at `/about#kept` (12월 20일 에디션: 1,475 names from 12월 13일, 536 not found in this edition's answers).
+- Own-site line on the landing result, under the two brands: for a question where a company's name came only in answers that cite its own website (the address on its GenRank.com entity record) over the kept weeks, the counts of those answers and of the answers that do not cite the site, none of which name the company, our calculation, with the company's line on its brand row and the rule and the edition totals at `/about#own-cited` (12월 20일 에디션, over the question and company pairs where the name and the site came together at least once: 1,395 answers citing a company site, 1,265 of them naming that company; 10,095 not citing it, 4,908 naming it). The landing title and description lead with it when the first chip shows it.
+
 ## 2026-12-27
 
 ### Added

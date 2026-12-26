@@ -38,6 +38,12 @@ import {
 } from '../components/label-copy.ts';
 import { LANDING_TITLE, landingFinding } from '../components/landing-finding.ts';
 import { graphemeCount, landingAgreement, landingChips } from '../components/landing-result.ts';
+import {
+  chipOwnCited,
+  landingOwnCitedDescriptions,
+  landingOwnCitedLine,
+  landingOwnCitedTitle,
+} from '../components/own-cited-view.ts';
 import { agreementShortLine, sharedState } from '../components/agreement-view.ts';
 import { ONE_LIST_CHECKS } from '../components/one-list-checks.ts';
 import {
@@ -244,6 +250,27 @@ function landingSecondLead(headline: SiteAudit['headline'], partLead: string | n
 }
 
 export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
+  const base = landingBaseMeta(site, audit);
+  return audit === undefined ? base : withOwnCitedLead(base, audit);
+}
+
+/**
+ * The landing's title and description led by the first chip's own-site line when it shows one;
+ * the card stays as it is, since it never names a brand.
+ */
+function withOwnCitedLead(base: PageMeta, audit: SiteAudit): PageMeta {
+  const chip = landingChips(audit)[0];
+  if (chip === undefined) return base;
+  const line = landingOwnCitedLine(chipOwnCited(audit.questions, chip.categoryKey));
+  if (line === null) return base;
+  return {
+    ...base,
+    description: fitDescription(landingOwnCitedDescriptions(line.pick)),
+    title: landingOwnCitedTitle(line.pick),
+  };
+}
+
+function landingBaseMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
   if (audit === undefined) {
     return meta(
       '/',

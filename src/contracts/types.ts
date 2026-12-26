@@ -943,6 +943,74 @@ export interface QuestionLabel {
    * the question's surfaces that qualify; null when none does.
    */
   steady: QuestionSteady | null;
+  /**
+   * The previous kept week's names found again in the edition (`KeptNames`); null when no stored
+   * week precedes the edition. Absent in derived files made before the field.
+   */
+  keptNames?: KeptNames | null;
+  /**
+   * Keeper ids listed for the question in an earlier kept week, in no edition list under their own
+   * or a same-name id, and held in an edition answer by the loose test, sorted. Absent in derived
+   * files made before the field.
+   */
+  namesInTextOnly?: EntityId[];
+  /**
+   * By `brandSupport` id, the other ids that stand for the same brand (ids merged into it and
+   * same-name ids, none listed itself), sorted; only brands that have any. Absent in derived files
+   * made before the field.
+   */
+  otherListIds?: Record<EntityId, EntityId[]>;
+  /** The question's companies seen with their own site (`OwnCited`). Absent in older files. */
+  ownCited?: OwnCited;
+}
+/**
+ * A company is a brand whose GenRank entity record gives a website (portal hosts and hosts given
+ * for brands of different names left out); same-name ids are one company. Over the kept weeks up to
+ * the edition, every stored answer to the question by a current service falls in one cell: the
+ * company named (its GenRank list, or its own terms in the answer text) and a cited URL on its host
+ * or a subdomain (`both`), named only, cited only, or neither. Our calculation from GenRank data.
+ */
+export interface OwnCitedRow {
+  entityId: EntityId;
+  host: string;
+  both: number;
+  namedOnly: number;
+  citedOnly: number;
+  neither: number;
+  /** `both` answers of the edition week. */
+  bothNow: number;
+  /** The URLs on `host` those edition answers cited, sorted. */
+  urlsNow: string[];
+}
+/**
+ * Rows with `both` of at least one, by entity id, and the number of kept weeks with an answer to the
+ * question by a current service.
+ */
+export interface OwnCited {
+  weeks: number;
+  rows: OwnCitedRow[];
+}
+/** Every question's `OwnCited` rows summed cell by cell, over the most weeks any question spans. */
+export interface OwnCitedTotals {
+  weeks: number;
+  both: number;
+  namedOnly: number;
+  citedOnly: number;
+  neither: number;
+}
+/**
+ * Of the services that answered a question in both `previousWeek` and the edition week: n keeper
+ * ids with a searchable name their GenRank lists gave in `previousWeek`, k of those any edition
+ * answer holds by the loose test (a list or same-name id, or the brand's own terms in the text).
+ * Our calculation from GenRank data.
+ */
+export interface KeptNames {
+  previousWeek: WeekStart;
+  count: Count;
+}
+/** Every question's `KeptNames` summed, with the panel-wide changes between the two weeks. */
+export interface KeptNamesTotals extends KeptNames {
+  notes: ContinuityNote[];
 }
 /** Kept weeks a steady answer spans: the eight consecutive weeks ending at the label's week. */
 export const STEADY_ANSWER_WEEKS = 8;
@@ -1153,6 +1221,10 @@ export interface Headline {
   steady: SteadyTotals;
   /** Absent in derived files made before the field. */
   starts?: StartTotals;
+  /** Null without a stored week before the edition; absent in derived files made before the field. */
+  keptNames?: KeptNamesTotals | null;
+  /** Absent in derived files made before the field. */
+  ownCited?: OwnCitedTotals;
 }
 /**
  * The landing's lead pair, by rule: answer sentence of at least `LEAD_PAIR_MIN_ANSWER_CHARS`

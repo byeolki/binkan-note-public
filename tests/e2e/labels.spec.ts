@@ -240,7 +240,7 @@ async function blockTops(page: Page, blocks: readonly string[], scope = 'body'):
 
 test.describe('first phone screen', () => {
   // The finding sits in the right column, so a phone reads it only after the result.
-  test('the landing reads the h1, the who/when line, the chips, the result with its evidence and button row, then the finding', async ({
+  test('the landing reads the h1, the who/when line, the chips, the result with its evidence and button row, the check and the agreement line, then the finding', async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
@@ -248,22 +248,34 @@ test.describe('first phone screen', () => {
     await page.clock.setFixedTime(new Date(`${audit.week}T12:00:00+09:00`));
     await page.goto('/');
     const shown = 'article[data-result]:visible';
-    // The result renders these three always and the rest only with their data, so a missing one
-    // of the three fails the order check rather than drop out of it.
-    const resultBlocks = ['result', 'count', 'quote', 'brands', 'scene', 'agree-line', 'source'];
-    const alwaysShown = new Set(['result', 'count', 'source']);
-    const present: string[] = [];
-    for (const name of resultBlocks) {
-      if (
-        alwaysShown.has(name) ||
-        (await page.locator(`${shown} [data-block="${name}"]`).count()) > 0
-      ) {
-        present.push(name);
+    // The result renders these four always and the rest only with their data, so a missing one
+    // of the four fails the order check rather than drop out of it.
+    const alwaysShown = new Set(['result', 'count', 'source', 'actions']);
+    const presentOf = async (names: readonly string[]): Promise<string[]> => {
+      const present: string[] = [];
+      for (const name of names) {
+        if (
+          alwaysShown.has(name) ||
+          (await page.locator(`${shown} [data-block="${name}"]`).count()) > 0
+        ) {
+          present.push(name);
+        }
       }
-    }
+      return present;
+    };
+    const present = await presentOf([
+      'result',
+      'count',
+      'quote',
+      'brands',
+      'source',
+      'actions',
+      'check',
+      'agree-line',
+    ]);
     const tops = [
       ...(await blockTops(page, ['h1', 'sub', 'chips'])),
-      ...(await blockTops(page, [...present, 'actions'], shown)),
+      ...(await blockTops(page, present, shown)),
       ...(await blockTops(page, ['finding'])),
     ];
     expect(tops.every(Number.isFinite)).toBe(true);

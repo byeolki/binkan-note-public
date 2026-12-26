@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://binkan-note.pages.dev/sitemap-index.xml

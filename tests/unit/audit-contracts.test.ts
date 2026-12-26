@@ -248,6 +248,26 @@ describe('SiteAuditSchema and the fixture', () => {
     expect(AUDIT_LABEL_TEXT_KO.no_text_label).toContain('이미지');
   });
 
+  it('parses a file made before kept names and checks their totals when present', () => {
+    const headline: Partial<SiteAudit['headline']> = { ...SITE_AUDIT_FIXTURE.headline };
+    delete headline.keptNames;
+    const questions = SITE_AUDIT_FIXTURE.questions.map((label) => {
+      const older: Partial<QuestionLabel> = { ...label };
+      delete older.keptNames;
+      delete older.namesInTextOnly;
+      return older;
+    });
+    expect(() =>
+      SiteAuditSchema.parse({ ...SITE_AUDIT_FIXTURE, headline, questions }),
+    ).not.toThrow();
+    const question = questionAt(0);
+    const off = { ...question, keptNames: { previousWeek: '2026-12-13', count: { n: 5, k: 2 } } };
+    expect(() => SiteAuditSchema.parse(withQuestion(0, off))).toThrow();
+    const listed = question.brandSupport[0]?.entityId ?? '';
+    const listedAsText = { ...question, namesInTextOnly: [listed] };
+    expect(() => SiteAuditSchema.parse(withQuestion(0, listedAsText))).toThrow();
+  });
+
   it('requires complete label rows that sum to the pages cited', () => {
     const question = questionAt(0);
     const short = { ...question, rows: question.rows.slice(0, 5) };

@@ -27,23 +27,19 @@ import {
 import {
   categorySpread,
   chipAgreements,
-  chipSaidLine,
+  chipSaidText,
   landingChips,
-  namedAgreementLine,
   watchChangeText,
 } from '../components/landing-result.ts';
 import { byShare, percentText, questionsByShare } from '../components/landing-view.ts';
-import { agreementLine, editionAgreementLine, sharedState } from '../components/agreement-view.ts';
-import { ZERO_CHECKS } from '../components/shared-zero-checks.ts';
-import type { ChipAgreement, LandingChip } from '../components/landing-result.ts';
+import { editionAgreementLine } from '../components/agreement-view.ts';
+import type { ChipAgreement } from '../components/landing-result.ts';
 import { ONE_LIST_CHECKS } from '../components/one-list-checks.ts';
-import {
-  chipOneLists,
-  landingOneListSentence,
-  type LandingOneList,
-} from '../components/one-list-view.ts';
+import { chipOneLists, type LandingOneList } from '../components/one-list-view.ts';
+import { chipOwnCited, landingOwnCitedLine } from '../components/own-cited-view.ts';
 import { ABOUT_PATH, SEARCH_INDEX_PATH, getSite } from '../components/site-data.ts';
 import type { WatchData } from '../components/watch.ts';
+import { watchNames } from '../components/kept-names-view.ts';
 import Base from '../layouts/Base.astro';
 import { landingMeta } from '../og/page-meta.ts';
 import {
@@ -86,17 +82,9 @@ const oneLists =
         surfaceLabel(site.surfaces, id),
       );
 const shownOneList = (index: number): LandingOneList | null => oneLists[index] ?? null;
-// The polite status names the new question, then reads the sentence that replaced it: the one-list
-// line where the chip has one, else the figure's agreement sentence.
-const chipSaid = (chip: LandingChip, index: number): string => {
-  const oneList = shownOneList(index);
-  if (oneList !== null) return `${chipSaidLine(chip)} ${landingOneListSentence(oneList)}`;
-  const shown = shownAgreement(index);
-  if (shown === null) return chipSaidLine(chip);
-  const { label, asked } = shown;
-  const line = agreementLine(label.agreement, sharedState(label, ZERO_CHECKS));
-  return `${chipSaidLine(chip)} ${namedAgreementLine(asked, line)}`;
-};
+const ownCitedLines = chips.map((chip) =>
+  audit === undefined ? null : landingOwnCitedLine(chipOwnCited(audit.questions, chip.categoryKey)),
+);
 const questionTotal = audit?.questions.length ?? 0;
 const otherQuestions = others.reduce((sum, category) => sum + category.questions, 0);
 const periodId = (key: string): string => `cat-${key}`;
@@ -128,6 +116,10 @@ const termParts = (text: string): string[] => text.split(LANDING_HED_TERM);
 // "<" is escaped so no question text can close the script element it sits in.
 const watchJson =
   watchData === undefined ? '' : JSON.stringify(watchData).replaceAll('<', '\\u003c');
+// Every question's names, so a watch made on any question page reads its brands' states; it sits
+// at the end of the page, away from the first screen's HTML.
+const watchNamesJson =
+  audit === undefined ? '' : JSON.stringify(watchNames(audit.questions)).replaceAll('<', '\\u003c');
 ---
 
 <Base title={meta.title ?? ''} meta={meta}>
@@ -155,6 +147,7 @@ const watchJson =
             </div>
             <aside class="watch" aria-label="지켜보는 질문" data-watch-strip hidden>
               <ul data-watch-rows />
+              <p class="watch__src" data-watch-source hidden></p>
             </aside>
             <div class="picker" data-block="chips">
               <div class="picker__head">
@@ -174,7 +167,7 @@ const watchJson =
                     aria-current={index === 0 ? 'true' : undefined}
                     aria-controls={`result-${chip.categoryKey}`}
                     data-chip={chip.categoryKey}
-                    data-chip-said={chipSaid(chip, index)}
+                    data-chip-said={chipSaidText(chip)}
                   >
                     {chip.name}
                   </a>
@@ -191,6 +184,7 @@ const watchJson =
               surfaces={site.surfaces}
               agreement={shownAgreement(index)}
               oneList={shownOneList(index)}
+              ownCited={ownCitedLines[index] ?? null}
               isActive={index === 0}
               isFirst={index === 0}
               findingPart={chip.categoryKey === finding?.categoryKey ? finding.partSentence : null}
@@ -508,6 +502,10 @@ const watchJson =
       </dl>
       <AuditSourceLine week={audit.week} />
     </section>
+  )}
+
+  {audit !== undefined && (
+    <script type="application/json" id="watch-names" set:html={watchNamesJson} />
   )}
 </Base>
 

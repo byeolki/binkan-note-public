@@ -21,16 +21,25 @@ import {
   type SeenMarks,
 } from './page-seen.ts';
 import {
+  brandsRowText,
+  waitingBrandsRowText,
+  watchOnLine,
+  watchSourceLine,
+} from './kept-names-view.ts';
+import {
+  WatchBrandsSchema,
   WatchDataSchema,
+  WatchNamesSchema,
   addWatch,
-  isWatching,
   openStorage,
   readWatches,
   removeWatch,
   watchReason,
   watchRows,
   type StorageLike,
+  type WatchBrand,
   type WatchData,
+  type WatchNames,
   type WatchRow,
 } from './watch.ts';
 
@@ -46,14 +55,23 @@ function storage(): StorageLike | null {
   return openStorage(() => window.localStorage);
 }
 
-function readWatchData(): WatchData | null {
-  const node = document.getElementById('watch-data');
+function readJson<T>(id: string, parse: (raw: unknown) => T): T | null {
+  const node = document.getElementById(id);
   if (node === null) return null;
   try {
-    return WatchDataSchema.parse(JSON.parse(node.textContent));
+    return parse(JSON.parse(node.textContent));
   } catch {
     return null;
   }
+}
+
+function readWatchData(): WatchData | null {
+  return readJson('watch-data', (raw) => WatchDataSchema.parse(raw));
+}
+
+/** The edition's names, or null, which leaves every row with its question-level text. */
+function readWatchNames(): WatchNames | null {
+  return readJson('watch-names', (raw) => WatchNamesSchema.parse(raw));
 }
 
 function statusText(row: WatchRow, data: WatchData, change: string | null): string {
@@ -62,18 +80,29 @@ function statusText(row: WatchRow, data: WatchData, change: string | null): stri
   return `${shortDate(data.nextEdition)} 에디션에서 바뀌면 여기에 알려 줘요`;
 }
 
-function renderStrip(data: WatchData): void {
+function rowText(row: WatchRow, data: WatchData): string {
+  if (row.states !== null) return brandsRowText(data.week, row.states);
+  if (row.status === 'watching' && row.brands.length > 0) {
+    return waitingBrandsRowText(row.brands.map((brand) => brand.name));
+  }
+  return `지켜보는 질문 · ${statusText(row, data, data.questions[row.slug]?.change ?? null)}`;
+}
+
+const NEW_STATUSES: ReadonlySet<WatchRow['status']> = new Set(['brands', 'changed']);
+
+function renderStrip(data: WatchData, names: WatchNames | null): void {
   const strip = document.querySelector<HTMLElement>('[data-watch-strip]');
   const list = strip?.querySelector<HTMLElement>('[data-watch-rows]');
   if (strip == null || list == null) return;
-  const rows = watchRows(readWatches(storage()), data);
-  const items = rows.slice(0, STRIP_ROWS).map((row) => {
+  const rows = watchRows(readWatches(storage()), data, names);
+  const shown = rows.slice(0, STRIP_ROWS);
+  const items = shown.map((row) => {
     const item = document.createElement('li');
     item.className = 'watch__row';
     item.dataset['watchStatus'] = row.status;
     const meta = document.createElement('span');
-    meta.className = row.status === 'changed' ? 'watch__k watch__k--new' : 'watch__k';
-    meta.textContent = `지켜보는 질문 · ${statusText(row, data, data.questions[row.slug]?.change ?? null)}`;
+    meta.className = NEW_STATUSES.has(row.status) ? 'watch__k watch__k--new' : 'watch__k';
+    meta.textContent = rowText(row, data);
     const link = document.createElement('a');
     link.href = row.path;
     link.textContent = row.text;
@@ -87,6 +116,11 @@ function renderStrip(data: WatchData): void {
     items.push(more);
   }
   list.replaceChildren(...items);
+  const source = strip.querySelector<HTMLElement>('[data-watch-source]');
+  if (source !== null) {
+    source.textContent = watchSourceLine(data.week);
+    source.hidden = !shown.some((row) => row.states !== null);
+  }
   strip.hidden = rows.length === 0;
 }
 
@@ -144,9 +178,12 @@ function said(button: HTMLElement, text: string): void {
   if (line != null) line.textContent = text;
 }
 
-function showWatchReason(button: HTMLButtonElement, data: WatchData, isOn: boolean): void {
-  const why = button.closest('[data-block="actions"]')?.querySelector('[data-watch-why]');
-  if (why != null) why.textContent = watchReason(data.nextEdition, isOn);
+function watchBrandsOf(button: HTMLButtonElement): WatchBrand[] {
+  try {
+    return WatchBrandsSchema.parse(JSON.parse(button.dataset['watchBrands'] ?? '[]'));
+  } catch {
+    return [];
+  }
 }
 
 function showWatchState(button: HTMLButtonElement, isOn: boolean): void {
@@ -158,14 +195,33 @@ function mountWatch(data: WatchData): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-watch-button]')) {
     const slug = button.dataset['slug'];
     if (slug === undefined) continue;
-    const isOn = isWatching(storage(), slug);
-    showWatchState(button, isOn);
-    if (isOn) showWatchReason(button, data, true);
+    const why = button.closest('[data-block="actions"]')?.querySelector('[data-watch-why]');
+    // The count line and the promise come back as built when the watch is turned off.
+    const offLines = why == null ? [] : [...why.childNodes].map((node) => node.cloneNode(true));
+    const pressedText = button.dataset['watchOn'] ?? watchReason(data.nextEdition, true);
+    const showWatchReason = (onText: string | null): void => {
+      if (why == null) return;
+      if (onText !== null) why.textContent = onText;
+      else why.replaceChildren(...offLines.map((node) => node.cloneNode(true)));
+    };
+    const brands = watchBrandsOf(button);
+    // A stored watch may hold other brands than the button (picked on the question page, an
+    // earlier edition's lead brands) or none (a watch made before brands), so the line names those.
+    const watched = readWatches(storage()).find((watch) => watch.slug === slug);
+    showWatchState(button, watched !== undefined);
+    if (watched !== undefined) {
+      showWatchReason(
+        watchOnLine(
+          (watched.brands ?? []).map((brand) => brand.name),
+          data.nextEdition,
+        ),
+      );
+    }
     button.addEventListener('click', () => {
       const wasOn = button.getAttribute('aria-pressed') === 'true';
       const stored = wasOn
         ? removeWatch(storage(), slug)
-        : addWatch(storage(), { slug, week: data.week });
+        : addWatch(storage(), { slug, week: data.week, brands });
       if (!stored) {
         said(button, '이 브라우저에서는 저장이 막혀 있어 지켜보기를 쓸 수 없어요.');
         return;
@@ -173,7 +229,7 @@ function mountWatch(data: WatchData): void {
       showWatchState(button, !wasOn);
       // The strip waits for the next visit: drawn now above the finding, it would push the pressed
       // button out of the screen, so the line under the button carries the confirmation.
-      showWatchReason(button, data, !wasOn);
+      showWatchReason(wasOn ? null : pressedText);
     });
   }
 }
@@ -304,6 +360,6 @@ export function mountLanding(): void {
   mountChecks();
   const data = readWatchData();
   if (data === null) return;
-  renderStrip(data);
+  renderStrip(data, readWatchNames());
   mountWatch(data);
 }

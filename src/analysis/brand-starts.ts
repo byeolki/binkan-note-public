@@ -63,7 +63,12 @@ interface WeekState {
   citedUrls: readonly string[];
 }
 
-function holds(answer: Answered, own: OwnNames): boolean {
+/**
+ * The loose test: the answer's GenRank list holds one of the brand's list ids, or its text holds
+ * the brand's own terms with no rival list. Used wherever "not found" must mean not found in any
+ * form.
+ */
+export function holds(answer: Answered, own: OwnNames): boolean {
   if ([...own.listIds].some((id) => answer.entityIds.has(id))) return true;
   const text = answer.response.response_text ?? '';
   return (matchBrands(prepareText(text), [own.terms]).get(own.terms.id)?.matchedChars ?? 0) > 0;

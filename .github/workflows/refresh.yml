@@ -247,6 +247,8 @@ jobs:
       - name: E2E smoke against dist
         id: smoke
         if: steps.og_fit.outcome == 'success'
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
         run: npx playwright test --grep @data-smoke
 
       - name: Check for key leaks

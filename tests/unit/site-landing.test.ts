@@ -8,6 +8,7 @@ import {
   categorySpread,
   changeLine,
   chipSaidLine,
+  chipSaidText,
   defaultQuestion,
   disclosedSentenceCount,
   disclosureText,
@@ -46,11 +47,13 @@ import {
   parseWatchKey,
   readWatches,
   removeWatch,
+  idKey,
   watchKey,
   watchRows,
   type StorageLike,
   type WatchData,
   watchReason,
+  type WatchNames,
 } from '../../src/components/watch.ts';
 
 const audit: SiteAudit = SITE_AUDIT_FIXTURE;
@@ -89,6 +92,33 @@ describe('chip switch status', () => {
         `${chip.nameKo} 질문의 결과를 보여 줘요: ${chip.question.questionText}`,
       );
     }
+  });
+
+  it('then reads the count line that leads the new result', () => {
+    const chips = landingChips(audit);
+    expect(chips.length).toBeGreaterThan(0);
+    for (const chip of chips) {
+      const { n, k } = chip.question.counts.disclosedPages;
+      const count = k === 0 ? '0곳' : `최소 ${String(k)}곳`;
+      expect(chipSaidText(chip)).toBe(
+        `${chipSaidLine(chip)} 인용 페이지 ${String(n)}곳 중 ${count}에 표시가 있어요.`,
+      );
+    }
+  });
+
+  it('says 0곳 without a floor when no cited page carries a label', () => {
+    const [chip] = landingChips(audit);
+    if (chip === undefined) throw new Error('the fixture has no chip');
+    const none = {
+      ...chip,
+      question: {
+        ...chip.question,
+        counts: { ...chip.question.counts, disclosedPages: { n: 7, k: 0 } },
+      },
+    };
+    expect(chipSaidText(none)).toBe(
+      `${chipSaidLine(none)} 인용 페이지 7곳 중 0곳에 표시가 있어요.`,
+    );
   });
 });
 
@@ -266,6 +296,105 @@ describe('watched questions in storage', () => {
       ).map((row) => row.slug),
     ).toEqual(['moved', 'still']);
     expect(watchRows([{ slug: 'still', week: '2026-12-20' }], data)[0]?.status).toBe('watching');
+  });
+
+  const SEALY = { entityId: 'b-sealy', name: '씰리 (Sealy)' };
+  const YEOBAEK = { entityId: 'b-yeobaek', name: '여백 에센셜 매트리스' };
+
+  it('stores the brands on screen and reads them back', () => {
+    const storage = memoryStorage();
+    expect(addWatch(storage, { slug: 'a-q', week: '2026-12-20', brands: [SEALY, YEOBAEK] })).toBe(
+      true,
+    );
+    expect(storage.entries.get('hyeopchan:watch:a-q@2026-12-20')).toBe(
+      '{"v":2,"b":[["b-sealy","씰리 (Sealy)"],["b-yeobaek","여백 에센셜 매트리스"]]}',
+    );
+    expect(readWatches(storage)).toEqual([
+      { slug: 'a-q', week: '2026-12-20', brands: [SEALY, YEOBAEK] },
+    ]);
+  });
+
+  it('cuts a third brand and a long name before storing', () => {
+    const storage = memoryStorage();
+    const long = { entityId: 'b-long', name: '가'.repeat(100) };
+    addWatch(storage, { slug: 'a-q', week: '2026-12-20', brands: [long, SEALY, YEOBAEK] });
+    expect(readWatches(storage)[0]?.brands).toEqual([
+      { entityId: 'b-long', name: '가'.repeat(80) },
+      SEALY,
+    ]);
+  });
+
+  it("reads '1' as a watch without brands", () => {
+    const storage = memoryStorage({ 'hyeopchan:watch:a-q@2026-12-13': '1' });
+    expect(readWatches(storage)).toEqual([{ slug: 'a-q', week: '2026-12-13' }]);
+  });
+
+  it('reads a value with a third brand, a long name or an unknown key as no watch', () => {
+    const three = JSON.stringify({
+      v: 2,
+      b: [
+        ['a', 'A'],
+        ['b', 'B'],
+        ['c', 'C'],
+      ],
+    });
+    const long = JSON.stringify({ v: 2, b: [['a', '가'.repeat(81)]] });
+    const unknown = JSON.stringify({ v: 2, b: [], x: 1 });
+    for (const value of [three, long, unknown, '{', '2']) {
+      const storage = memoryStorage({ 'hyeopchan:watch:a-q@2026-12-13': value });
+      expect(readWatches(storage)).toEqual([]);
+    }
+  });
+
+  it('reads each watched brand as named again, only in the text or gone, rows with states first', () => {
+    const data: WatchData = {
+      week: '2026-12-27',
+      nextEdition: '2027-01-03',
+      questions: {
+        mattress: {
+          text: '매트리스 질문',
+          path: '/q/mattress/',
+          change: '표시 페이지 최소 1개 → 최소 2개',
+        },
+        pillow: { text: '베개 질문', path: '/q/pillow/', change: null },
+      },
+    };
+    const names: WatchNames = {
+      mattress: { l: { [idKey(SEALY.entityId)]: 2 }, t: [idKey('b-text')] },
+      pillow: { l: {}, t: [] },
+    };
+    const text = { entityId: 'b-text', name: '구름 베개' };
+    const rows = watchRows(
+      [
+        { slug: 'pillow', week: '2026-12-20' },
+        { slug: 'mattress', week: '2026-12-20', brands: [SEALY, YEOBAEK, text].slice(0, 2) },
+      ],
+      data,
+      names,
+    );
+    expect(rows.map((row) => row.status)).toEqual(['brands', 'same']);
+    expect(rows[0]?.states).toEqual([
+      { name: SEALY.name, state: 'listed', services: 2 },
+      { name: YEOBAEK.name, state: 'missing' },
+    ]);
+    expect(
+      watchRows([{ slug: 'mattress', week: '2026-12-20', brands: [text] }], data, names)[0]?.states,
+    ).toEqual([{ name: '구름 베개', state: 'text' }]);
+    expect(
+      watchRows([{ slug: 'mattress', week: '2026-12-20', brands: [SEALY] }], data, null)[0]?.status,
+    ).toBe('changed');
+    expect(
+      watchRows([{ slug: 'mattress', week: '2026-12-27', brands: [SEALY] }], data, names)[0],
+    ).toMatchObject({ status: 'watching', states: null, brands: [SEALY] });
+    // Watched before the kept weeks the text-only names come from: no brand state is claimed.
+    expect(
+      watchRows([{ slug: 'mattress', week: '2026-11-01', brands: [SEALY] }], data, names)[0]
+        ?.status,
+    ).toBe('changed');
+    expect(
+      watchRows([{ slug: 'mattress', week: '2026-11-08', brands: [SEALY] }], data, names)[0]
+        ?.status,
+    ).toBe('brands');
   });
 });
 

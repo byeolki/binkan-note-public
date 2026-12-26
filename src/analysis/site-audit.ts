@@ -14,6 +14,7 @@ import {
   weekAfter,
 } from '@contracts/audit-schemas.ts';
 import type {
+  KeptNamesTotals,
   AnswerView,
   AuditSource,
   BrandSupport,
@@ -29,6 +30,8 @@ import type {
   EntityId,
   Headline,
   LeadPair,
+  OwnCited,
+  OwnCitedTotals,
   PageAudit,
   PageAuditStore,
   QuestionLabel,
@@ -54,17 +57,26 @@ import {
 import { continuityNotes } from './continuity.ts';
 import { buildBeforePaying, buildBrandSupport, type QuoteNames } from './brand-support.ts';
 import { brandStarts, type OwnNames } from './brand-starts.ts';
+import { keptNames, otherListIds } from './kept-names.ts';
 import { ownNamesLookup } from './own-names.ts';
+import { answeredWeeks, companyHostLookup, ownCited, ownCitedCells } from './own-cited.ts';
+import { websiteHost } from './audit/seller.ts';
 import { PURCHASE_CATEGORY_KEYS } from './data/purchase-categories.ts';
 import { genrankUrl } from './genrank-url.ts';
-import { brandTerms, matchBrands, prepareText, type BrandTerms } from './mention.ts';
+import {
+  brandTerms,
+  matchBrands,
+  normalizeForMatch,
+  prepareText,
+  type BrandTerms,
+} from './mention.ts';
 import { scopedAudit, uncountedDisclosureOf } from './audit/disclosure-scope.ts';
 import { isVisibleDisclosure } from './audit/disclosures.ts';
 import { pageLabel, type PageLabel } from './audit/label-class.ts';
 import { pageIdentity, type PageIdentity } from './audit/page-identity.ts';
 import { normalizeCitedUrl } from './cited-url.ts';
 import { labelRows, wasRead } from './label-class.ts';
-import type { QuestionWeeks, SurfaceAnswer } from './missing.ts';
+import { resolveEntity, type QuestionWeeks, type SurfaceAnswer } from './missing.ts';
 import type { CategoryView, RawView } from './raw-view.ts';
 import { reAskUrl } from './re-ask.ts';
 import {
@@ -89,6 +101,11 @@ export interface SiteAuditInputs {
   keeperOf: (id: EntityId) => EntityId;
   /** GenRank's API aliases of a brand, for matching brand names inside disclosure quotes. */
   aliasesOf?: (id: EntityId) => readonly string[];
+  /**
+   * The website GenRank's entity record gives for a brand, or null. Without it no question
+   * carries `ownCited`.
+   */
+  websiteOf?: (id: EntityId) => string | null;
 }
 
 export interface SiteAuditOptions {
@@ -117,6 +134,8 @@ interface EditionContext {
   surfaces: readonly Surface[];
   keeperOf: (id: EntityId) => EntityId;
   aliasesOf: (id: EntityId) => readonly string[];
+  /** The company host of a keeper id for `ownCited`; absent when no websites were given. */
+  companyHostOf: ((id: EntityId) => string | null) | null;
   options: SiteAuditOptions;
   /** One key per document, so twin URLs of one page are one cited page. */
   identity: PageIdentity;
@@ -151,6 +170,8 @@ interface Edition {
   identity: PageIdentity;
   /** The kept weeks the brand starts were read over and their panel-wide changes. */
   startWindow: { weeks: number; notes: ContinuityNote[] };
+  /** The week kept names were read from and the panel-wide changes since; null without one. */
+  keptWindow: { previousWeek: WeekStart; notes: ContinuityNote[] } | null;
 }
 
 function citedUrlsOf(response: AnsweredResponse): string[] {
@@ -580,6 +601,7 @@ function buildQuestion(
     answers: views.filter((view) => view.strike !== null).length,
     pages: rows.find((row) => row.labelClass === 'disclosed')?.pages ?? 0,
   };
+  const kept = keptNamesOf(context, category.view, question);
   const steady = steadyCasesOf(context, question);
   const shownCase = pickSteady(
     steady.cases,
@@ -623,6 +645,14 @@ function buildQuestion(
             shown: steadyAnswer(context, shownCase, { classes, shown, sources }),
             qualifying: steady.cases.length,
           },
+    keptNames: kept === null ? null : { previousWeek: kept.previousWeek, count: kept.kept },
+    namesInTextOnly: kept?.namesInTextOnly ?? [],
+    otherListIds: otherListIds(
+      brandSupport.map((brand) => brand.entityId),
+      ownNamesOfCategory(context, category.view),
+      mergedIntoOf(context.view),
+    ),
+    ...ownCitedOf(context, category.view, question),
   };
   const audited = [...classes.keys()].some((page) => auditOf(context, page) !== null);
   return { label, answers, classes, audited, steady };
@@ -683,6 +713,75 @@ function withStarts(
     ownNamesOf: ownNamesOfCategory(context, view),
   };
   return brands.map((brand) => ({ ...brand, starts: brandStarts(startContext, brand) }));
+}
+
+const mergedIds = new WeakMap<RawView, (keeper: EntityId) => readonly EntityId[]>();
+
+/** The ids GenRank merged into each keeper, so a watch stored under an old id still finds it. */
+function mergedIntoOf(view: RawView): (keeper: EntityId) => readonly EntityId[] {
+  const known = mergedIds.get(view);
+  if (known !== undefined) return known;
+  const byKeeper = new Map<EntityId, EntityId[]>();
+  for (const id of Object.keys(view.idAlias)) {
+    const keeper = resolveEntity(view.idAlias, id);
+    byKeeper.set(keeper, [...(byKeeper.get(keeper) ?? []), id]);
+  }
+  const lookup = (keeper: EntityId): readonly EntityId[] => byKeeper.get(keeper) ?? [];
+  mergedIds.set(view, lookup);
+  return lookup;
+}
+
+/** The kept week before the edition, when its edition is stored; null otherwise. */
+function keptPreviousWeek(context: Pick<EditionContext, 'view' | 'week'>): WeekStart | null {
+  const previous = editionWeeks(context).at(-2);
+  return previous !== undefined && Object.hasOwn(context.view.methodologyVersions, previous)
+    ? previous
+    : null;
+}
+
+const companyHostMemo = new WeakMap<SiteAuditInputs, (id: EntityId) => string | null>();
+
+function companyHostsOf(inputs: SiteAuditInputs): ((id: EntityId) => string | null) | null {
+  const websiteOf = inputs.websiteOf;
+  if (websiteOf === undefined) return null;
+  const known = companyHostMemo.get(inputs);
+  if (known !== undefined) return known;
+  const lookup = companyHostLookup(
+    [...inputs.view.entityNames.keys()].sort(compareText),
+    (id) => websiteHost({ website: websiteOf(id) }),
+    (id) => normalizeForMatch(inputs.view.entityNames.get(id)?.name ?? id),
+  );
+  companyHostMemo.set(inputs, lookup);
+  return lookup;
+}
+
+function ownCitedOf(
+  context: EditionContext,
+  view: CategoryView,
+  question: QuestionWeeks,
+): { ownCited?: OwnCited } {
+  if (context.companyHostOf === null) return {};
+  const weeks = editionWeeks(context);
+  const panel = new Set(context.surfaces.map((surface) => surface.id));
+  return {
+    ownCited: {
+      weeks: answeredWeeks(question, weeks, panel),
+      rows: ownCited(
+        question,
+        weeks,
+        panel,
+        ownNamesOfCategory(context, view),
+        context.companyHostOf,
+      ),
+    },
+  };
+}
+
+function keptNamesOf(context: EditionContext, view: CategoryView, question: QuestionWeeks) {
+  const previous = keptPreviousWeek(context);
+  if (previous === null) return null;
+  // Every kept week, not just the previous one: a watch from any of them reads its brands here.
+  return keptNames(question, editionWeeks(context), ownNamesOfCategory(context, view));
 }
 
 /** The kept weeks up to the edition, as the citation indexes read them. */
@@ -1011,6 +1110,7 @@ function buildEdition(
     surfaces,
     keeperOf: inputs.keeperOf,
     aliasesOf: inputs.aliasesOf ?? (() => []),
+    companyHostOf: companyHostsOf(inputs),
     options,
     identity,
     citedTwins: citedTwinsOf(inputs, { week, surfaces, identity }),
@@ -1028,6 +1128,7 @@ function buildEdition(
     .map(({ category }) => category);
   const citedUrls = new Set([...context.citedTwins.values()].flat());
   const weeks = editionWeeks(context);
+  const keptPrevious = keptPreviousWeek(context);
   return {
     week,
     categories,
@@ -1042,6 +1143,10 @@ function buildEdition(
         weeks.filter((kept) => Object.hasOwn(context.view.methodologyVersions, kept)),
       ),
     },
+    keptWindow:
+      keptPrevious === null
+        ? null
+        : { previousWeek: keptPrevious, notes: notesFor(context, [keptPrevious, week]) },
   };
 }
 
@@ -1129,6 +1234,34 @@ function buildHeadline(
       current.categories.flatMap((category) => category.questions.map(({ steady }) => steady)),
     ),
     starts: startTotals(current),
+    keptNames: keptTotals(current),
+    ...ownCitedTotalsOf(current),
+  };
+}
+
+function ownCitedTotalsOf(edition: Edition): { ownCited?: OwnCitedTotals } {
+  const owned = editionLabels(edition).flatMap((label) =>
+    label.ownCited === undefined ? [] : [label.ownCited],
+  );
+  const weeks = Math.max(0, ...owned.map((own) => own.weeks));
+  if (weeks === 0) return {};
+  return {
+    ownCited: {
+      weeks,
+      ...ownCitedCells(owned.flatMap((own) => own.rows)),
+    },
+  };
+}
+
+function keptTotals(edition: Edition): KeptNamesTotals | null {
+  if (edition.keptWindow === null) return null;
+  const counts = editionLabels(edition).flatMap((label) =>
+    label.keptNames === undefined || label.keptNames === null ? [] : [label.keptNames.count],
+  );
+  return {
+    previousWeek: edition.keptWindow.previousWeek,
+    count: sumCounts(counts),
+    notes: [...edition.keptWindow.notes],
   };
 }
 

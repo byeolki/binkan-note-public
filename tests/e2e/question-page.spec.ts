@@ -8,6 +8,7 @@ import type { DerivedSite, QuestionLabel, SiteAudit } from '../../src/contracts/
 import { surfaceLabel } from '../../src/components/audit-data.ts';
 import { arrivalTagFor, brandSinceLine } from '../../src/components/brand-since.ts';
 import { hasBrandStep } from '../../src/components/landing-result.ts';
+import { questionWatchOnLine } from '../../src/components/kept-names-view.ts';
 import {
   SEEN_INVITATION,
   SEEN_INVITATION_UNSAVED,
@@ -418,6 +419,50 @@ test.describe('watch and copy', () => {
     expect(requests).toEqual([]);
     const stored = await page.evaluate(() => Object.keys(window.localStorage));
     expect(stored).toContain(`hyeopchan:watch:${label?.questionSlug ?? ''}@${audit.week}`);
+  });
+
+  test('the watch stores the picked brands, else the two the page opens with', async ({ page }) => {
+    const label = audit.questions.find((question) => question.brandSupport.length >= 2);
+    test.skip(label === undefined, 'no question names two brands');
+    if (label === undefined) return;
+    const key = `hyeopchan:watch:${label.questionSlug}@${audit.week}`;
+    const storedBrands = async (): Promise<[string, string][]> => {
+      const value = await page.evaluate((name) => window.localStorage.getItem(name), key);
+      return (JSON.parse(value ?? '{"b":[]}') as { b: [string, string][] }).b;
+    };
+    await page.goto(`/q/${label.questionSlug}/`);
+    const watch = page.locator('[data-watch-button]');
+    const said = page.locator('[data-action-said]');
+    await watch.click();
+    const defaults = await storedBrands();
+    expect(defaults).toEqual(
+      JSON.parse((await watch.getAttribute('data-watch-brands')) ?? '[]') as [string, string][],
+    );
+    expect(defaults).toHaveLength(2);
+    await expect(said).toHaveText(
+      questionWatchOnLine(
+        defaults.map(([, name]) => name),
+        audit.headline.nextEditionDate,
+      ),
+    );
+    await watch.click();
+    await expect(watch).toHaveAttribute('aria-pressed', 'false');
+
+    const chip = page.locator('[data-brand-chip]:visible').last();
+    const chipKey = (await chip.getAttribute('data-brand-chip')) ?? '';
+    await chip.click();
+    await expect(page).toHaveURL(new RegExp(`#b=${chipKey}$`, 'u'));
+    await watch.click();
+    const choices = JSON.parse((await watch.getAttribute('data-watch-choices')) ?? '[]') as [
+      string,
+      string,
+      string,
+    ][];
+    const picked = choices.find(([choice]) => choice === chipKey);
+    expect(await storedBrands()).toEqual([[picked?.[1], picked?.[2]]]);
+    await expect(said).toHaveText(
+      questionWatchOnLine([picked?.[2] ?? ''], audit.headline.nextEditionDate),
+    );
   });
 
   test('the script-only controls keep their place before scripts run', async ({ browser }) => {

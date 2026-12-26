@@ -121,6 +121,11 @@ function entityAliases(raw: RawStore, id: EntityId): readonly string[] {
   return stored?.kind === 'detail' ? (stored.data.entity.aliases ?? []) : [];
 }
 
+function entityWebsite(raw: RawStore, id: EntityId): string | null {
+  const stored = raw.entity(id);
+  return stored?.kind === 'detail' ? (stored.data.entity.website ?? null) : null;
+}
+
 function isGone(raw: RawStore, id: EntityId): boolean {
   return raw.entity(id)?.kind === 'gone';
 }
@@ -627,6 +632,7 @@ export function assembleSite(inputs: DeriveInputs, options: DeriveOptions = {}):
       previous: audits.previous,
       keeperOf: site.keeperOf,
       aliasesOf: (id) => entityAliases(inputs.raw, id),
+      websiteOf: (id) => entityWebsite(inputs.raw, id),
     },
     options.onUnplacedPair === undefined ? {} : { onUnplacedPair: options.onUnplacedPair },
   );

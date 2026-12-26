@@ -45,7 +45,15 @@ export const SLEEPLAB = {
   name: '슬립랩하이브리드스프링매트리스공방',
 };
 export const CLOUDBED = { id: 'ent-cloudbed', slug: 'cloudbed', name: '포근침대' };
-export const AUDIT_ENTITIES: EntitySpec[] = [SLEEPLAB, CLOUDBED];
+/** Listed once in the edition before and nowhere in the latest one. */
+export const DREAMMAT = { id: 'ent-dreammat', slug: 'dreammat', name: '꿀잠매트' };
+/**
+ * Named by Claude on the queen-size question in every week it answers, each time citing a page on
+ * its own website, and by no other answer: the landing's own-site line.
+ */
+export const ROOMFIT = { id: 'ent-roomfit', slug: 'roomfit', name: '룸핏매트' };
+export const ROOMFIT_WEBSITE = 'https://www.roomfit.example/';
+export const AUDIT_ENTITIES: EntitySpec[] = [SLEEPLAB, CLOUDBED, DREAMMAT, ROOMFIT];
 
 const Q_VALUE = { slug: 'mattress-best-value', text: '가성비 좋은 매트리스 추천해줘', score: 90 };
 const Q_BACK = {
@@ -78,6 +86,7 @@ const PAGE = {
   backDiary: 'https://blog.naver.com/sample-posture/224000000006',
   sizeGuide: 'https://blog.naver.com/sample-room/224000000007',
   longTitle: 'https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen',
+  roomfit: 'https://guide.roomfit.example/queen-size',
 };
 
 const ANSWER = {
@@ -157,17 +166,31 @@ function latestAnswers(slug: string): AnswerSpec[] | null {
         text: `${ANSWER.queen} 방 크기를 먼저 재 보세요.`,
         citations: cite(PAGE.sizeGuide, PAGE.longTitle),
       },
+      roomfitAnswer(),
     ];
   }
   return null;
 }
 
+function roomfitAnswer(): AnswerSpec {
+  return {
+    model: CLAUDE,
+    entities: [ROOMFIT.id],
+    text: `${ROOMFIT.name} 사이즈 안내를 보면 퀸은 가로 150센티미터입니다.`,
+    citations: cite(PAGE.roomfit),
+  };
+}
+
+/*
+ * GPT lists 꿀잠매트 in the edition before and no latest answer names it, so one of the two names
+ * that edition gave the value question is not found again.
+ */
 function previousAnswers(slug: string): AnswerSpec[] | null {
   if (slug !== Q_VALUE.slug) return null;
   return [
     {
       model: GPT,
-      entities: [],
+      entities: [DREAMMAT.id],
       text: VALUE_TEXT.gpt,
       citations: cite(PAGE.sponsored, PAGE.noLabel),
     },
@@ -183,8 +206,20 @@ function previousAnswers(slug: string): AnswerSpec[] | null {
 /*
  * Gemini answers the value question in every kept week and names only 슬립랩 before the latest
  * edition, so 포근침대 first enters its answer then, with the diary page Gemini first cites then.
+ * On the queen-size question Claude and the Naver tab answer every week but the edition before.
  */
 function earlierAnswers(slug: string): AnswerSpec[] | null {
+  if (slug === Q_SIZE.slug) {
+    return [
+      roomfitAnswer(),
+      {
+        model: NAVER_TAB,
+        entities: [],
+        text: `${ANSWER.queen} 방 크기를 먼저 재 보세요.`,
+        citations: cite(PAGE.sizeGuide),
+      },
+    ];
+  }
   if (slug !== Q_VALUE.slug) return null;
   return [
     {

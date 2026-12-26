@@ -233,7 +233,7 @@ const EXACT_BEFORE: readonly RegExp[] = [
   // A brand's named pages ("이름이 나온 읽은 인용 페이지") are a floor, not the cited-page total.
   /(?<!이름이 나온 (?:읽은 )?)(인용|인용한|전체 인용|읽은 블로그·커뮤니티) 페이지 $/u,
   /인용 \d+번, 페이지 $/u,
-  /(읽지 못함|읽지 못한|읽지 못한 페이지|세지 못한 페이지|열리지 않음|열리지 않은 페이지가|확인하지 않음|찾지 못함|찾지 못한 페이지|못 찾음) $/u,
+  /(읽지 못함|읽지 못한|읽지 못한 페이지|세지 못한 페이지|열리지 않음|열리지 않은 페이지가|확인하지 않음|확인하지 않은 페이지가|찾지 못함|찾지 못한 페이지|못 찾음) $/u,
   /읽지 못한 페이지 \d+곳 → $/u,
   /(사이트가 수집을 막음( \(robots\.txt\))?|수집하지 않는 사이트|웹 문서가 아님|문서가 너무 큼|글을 읽지 못함|한국어 페이지가 아님( \(한국어 표시만 찾음\))?|확인 기록 없음|\(읽지 않음\)) $/u,
   /찾은 (페이지 |곳 )?$/u,
@@ -253,6 +253,17 @@ const EXACT_BEFORE: readonly RegExp[] = [
    * the derive listed ("이름이 나온 인용 글 1곳도"), which /about states as found ones only.
    */
   /(\d+주 내내|처음 꼽힌 이름|그 주에 처음 인용한 경우|AI 서비스별로 센 이름|이름이 나온 (?:인용 )?글) $/u,
+  /*
+   * "지난 에디션 이름, 이번에도?" counts the stored list ids of the previous edition and those no
+   * edition answer holds; both are exact counts of stored answers, not pages read. The landing
+   * line says "에 꼽힌 이름" and the /about total "에디션이 꼽은 이름".
+   */
+  /(에 꼽힌|에디션이 꼽은) 이름 \d+개 중 $/u,
+  /*
+   * "자기 사이트를 인용한 답변" counts stored answers by whether they name the company and cite its
+   * site, on the landing line, the brand row and the /about totals; none of it is a page read.
+   */
+  /((?:이|가) 나온 답변|인용 안 한|인용 안 한 답변|회사 사이트를 인용한 답변|인용하지 않은 답변) $/u,
 ];
 
 /*

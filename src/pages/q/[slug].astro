@@ -31,7 +31,14 @@ import {
   pairsCount,
   shortDate,
 } from '../../components/label-copy.ts';
-import { brandLines, questionChange, toDoCount } from '../../components/question-top.ts';
+import {
+  brandLines,
+  defaultBrands,
+  questionChange,
+  toDoCount,
+} from '../../components/question-top.ts';
+import { watchBrandsAttr } from '../../components/kept-names-view.ts';
+import { MAX_WATCH_NAME_CHARS } from '../../components/watch.ts';
 import { findWorklist, getSite } from '../../components/site-data.ts';
 import Base from '../../layouts/Base.astro';
 import { ogImagePath, questionLabelMeta } from '../../og/page-meta.ts';
@@ -66,6 +73,14 @@ const brands = brandLines(label, (entityId) => {
   const worklist = findWorklist(site, entityId, label.categoryKey);
   return worklist === undefined ? null : brandPath(worklist);
 });
+// The watch stores the brands on screen: the picked ones, read from the hash at the press, else
+// the two the page opens with.
+const watchDefault = watchBrandsAttr(
+  defaultBrands(brands).shown.map((line) => ({ entityId: line.entityId, name: line.name })),
+);
+const watchChoices = JSON.stringify(
+  brands.map((line) => [line.key, line.entityId, line.name.slice(0, MAX_WATCH_NAME_CHARS)]),
+);
 const steps = toDoCount(label);
 const steady = label.steady;
 // The schema puts the shown service among the answers, so the index is never -1 on valid data.
@@ -173,6 +188,8 @@ const crumbs = [
               data-slug={label.questionSlug}
               data-week={label.week}
               data-next={nextEdition}
+              data-watch-brands={watchDefault}
+              data-watch-choices={watchChoices}
             >
               이 질문 지켜보기
             </button>

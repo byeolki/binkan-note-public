@@ -103,6 +103,11 @@ export function listNotesLine(
   );
 }
 
+/** The panel-wide changes between the two editions the kept names compare, or null. */
+export function keptNotesLine(notes: readonly ContinuityNote[]): string | null {
+  return notesSentence('이 비교', notes);
+}
+
 /** The panel-wide changes in the weeks of one record standing alone, or null when there are none. */
 export function recordNotesLine(record: Pick<CitedWeeksRecord, 'continuityNotes'>): string | null {
   return notesSentence('이 기록', record.continuityNotes);

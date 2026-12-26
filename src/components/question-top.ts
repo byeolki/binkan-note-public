@@ -229,6 +229,11 @@ function brandKeys(brands: readonly BrandSupport[]): Map<string, string> {
   );
 }
 
+/** The key a brand's row and its pick in the URL hash go by on the question page. */
+export function brandKeyOf(brands: readonly BrandSupport[], entityId: string): string {
+  return brandKeys(brands).get(entityId) ?? entityId;
+}
+
 /**
  * Every brand of the question in contract order. `sitePathOf` gives this site's page of the brand
  * in the question's category, or null when none is built.

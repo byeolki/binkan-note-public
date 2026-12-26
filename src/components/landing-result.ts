@@ -94,6 +94,15 @@ export function chipSaidLine(chip: Pick<LandingChip, 'nameKo' | 'question'>): st
 }
 
 /**
+ * The polite status after a chip switch: the new question, then the count line that now leads its
+ * result, so the status reads what the screen shows first.
+ */
+export function chipSaidText(chip: Pick<LandingChip, 'nameKo' | 'question'>): string {
+  const { n, k } = chip.question.counts.disclosedPages;
+  return `${chipSaidLine(chip)} 인용 페이지 ${String(n)}곳 중 ${floorCount(k, '곳')}에 표시가 있어요.`;
+}
+
+/**
  * The question a chip shows: among the category's questions about the chip's name that cite at
  * least one disclosed page, the one with the strongest disclosure evidence by the default order (the
  * most similar pair on a disclosed page, else the most disclosed cited pages). The result leads

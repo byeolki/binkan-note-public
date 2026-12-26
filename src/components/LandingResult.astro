@@ -2,18 +2,18 @@
 /*
  * One finished result for a chip's question on the landing. The first screen holds the question,
  * the one-line label count ("인용 페이지 N곳 중 최소 M곳에 협찬·제휴 표시") with one disclosure found
- * on a cited page, the two default brands with their pages that carry no text label and the
- * caution under them, the struck answer sentence after its speaker with its page's disclosure line
- * in compact form, one sentence on which brand the AI services named and how many cited pages they
- * shared (or, when the category has a hand-checked one-list case, that an answer's whole brand
- * list appears on one page it cites), the source and edition line for the numbers above it, and
- * the row with the primary action and the watch button, the reason to come back on one line under
- * it. Below it sit the change from the previous edition (folded), the lead brands' remaining
- * pages to check in place, the full comparison: the paired sentence inside its answer beside the
- * page's sentence, with the switch that strikes it in place, and the category's own count when the landing finding names this chip's category
- * (without a pair on a disclosed page, the pages the result stands on), then the agreement figure.
- * The full label is rendered as its own part, so on wide screens it heads the right column while
- * the result flows down the left one.
+ * on a cited page, the two default brands with their pages that carry no text label, the caution
+ * under them, the line saying a company's name came only with its own site when the chip has
+ * one, the source and edition line for the numbers above it, and the row with the
+ * primary action and the watch button, what watching tells on the lines under it. Below it sit
+ * the change from the previous edition (folded), the lead brands' remaining pages to check in
+ * place, one sentence on which brand the AI services named and how many cited pages they shared
+ * (or, when the category has a hand-checked one-list case, that an answer's whole brand list
+ * appears on one page it cites), the full comparison: the paired sentence inside its answer beside
+ * the page's sentence, with the switch that strikes it in place, and the category's own count when
+ * the landing finding names this chip's category (without a pair on a disclosed page, the pages
+ * the result stands on), then the agreement figure, folded. The full label is rendered as its own
+ * part, so on wide screens it heads the right column while the result flows down the left one.
  */
 import type { QuestionLabel, Surface } from '@contracts/types.ts';
 import AgreeFigure from './AgreeFigure.astro';
@@ -50,8 +50,16 @@ import {
   landingOneListSentence,
   type LandingOneList,
 } from './one-list-view.ts';
+import type { LandingOwnCited } from './own-cited-view.ts';
 import { ZERO_CHECKS } from './shared-zero-checks.ts';
-import { watchReason } from './watch.ts';
+import {
+  DERIVED_NOTE,
+  KEPT_HREF,
+  keptLine,
+  watchBrandsAttr,
+  watchOnLine,
+  watchPromise,
+} from './kept-names-view.ts';
 import { diffParts } from './pair-diff.ts';
 import { leadBrands } from './landing-brands.ts';
 import { landingCheck } from './landing-check.ts';
@@ -69,6 +77,8 @@ interface Props {
   agreement?: ChipAgreement | null;
   /** The one-list line that takes the agreement sentence's place; only the main part reads it. */
   oneList?: LandingOneList | null;
+  /** The chip's own-site line under the two brands; only the main part reads it. */
+  ownCited?: LandingOwnCited | null;
   isActive: boolean;
   /** The first chip's scene is the landing itself; the others add their chip to the address. */
   isFirst: boolean;
@@ -83,6 +93,7 @@ const {
   surfaces,
   agreement = null,
   oneList = null,
+  ownCited = null,
   isActive,
   isFirst,
   findingPart = null,
@@ -103,6 +114,11 @@ const effectNote = questionPageEffectNote(effect);
 const pageStrike = questionPageStrikeLine(effect);
 const sceneWords = excerpt === undefined ? null : answerWords(excerpt.answer);
 const brands = leadBrands(label);
+const watchedBrands = (brands?.brands ?? []).map((brand) => ({
+  entityId: brand.entityId,
+  name: brand.name,
+}));
+const kept = keptLine(label.keptNames);
 const check = landingCheck(label, (id) => surfaceLabel(surfaces, id));
 const quote = leadQuote(label, quotedScene(excerpt));
 const agreeShort =
@@ -112,8 +128,6 @@ const agreeShort =
         agreement.asked,
         agreementShortLine(agreement.label.agreement, sharedState(agreement.label, ZERO_CHECKS)),
       );
-// The scene carries its own derived note, so the caution adds one only without the scene.
-const hasCautionNote = excerpt === undefined;
 const copyPath = landingScenePath(chip.categoryKey, isFirst);
 const quoteOf = (line: DisclosureLine | undefined): string | undefined =>
   line === undefined ? undefined : disclosureText(line);
@@ -146,7 +160,6 @@ const firstQuote = (url: string): string | undefined => {
             <b>{floorCount(disclosed.k, '곳')}</b>에 표시
           </span>
         </span>
-        <GenrankDeepLink href={label.genrankUrl} kind="question" />
       </p>
       {quote !== undefined && (
         <p class="result__quote" data-block="quote" data-lead-quote>
@@ -189,82 +202,32 @@ const firstQuote = (url: string): string | undefined => {
           </p>
           <p class="result__brands-note result__caution" data-lead-caution>
             {brands.caution}
-            {hasCautionNote && (
-              <>
-                {/* The no-break space keeps the separator at the end of its line. */}
-                {'\u00a0· '}
-                <span class="nowrap" data-derived-note>
-                  수는 자체 계산
-                </span>
-              </>
-            )}
+            {/* The no-break space keeps the separator at the end of its line. */}
+            {'\u00a0· '}
+            <span class="nowrap" data-derived-note>
+              수는 자체 계산
+            </span>
           </p>
+          {ownCited !== null && (
+            <p
+              class="result__own"
+              data-block="own-cited"
+              data-own-cited={ownCited.pick.question.questionSlug}
+              data-own-cited-entity={ownCited.pick.row.entityId}
+            >
+              {`${ownCited.lead} (`}
+              <a href={ownCited.href} data-own-cited-link>
+                {LANDING_ONE_LIST_LINK_TEXT}
+              </a>
+              {') '}
+              <span class="nowrap" data-derived-note>
+                자체 계산
+              </span>
+            </p>
+          )}
         </div>
       )}
     </div>
-
-    {excerpt !== undefined && (
-      <figure class="scene" data-block="scene" data-scene>
-        <p class="scene__s">
-          <span class="scene__who">
-            {surfaceLabel(surfaces, excerpt.answer.surfaceId)} 답변
-            {sceneWords?.kind === 'silent' && (
-              <span class="scene__words" data-scene-words>
-                {' · '}
-                <span class="nowrap">{ANSWER_WORDS_TERM}</span>
-                {SCENE_SILENT_NOTE.slice(ANSWER_WORDS_TERM.length)}
-              </span>
-            )}
-          </span>{' '}
-          <s>{excerpt.sentence}</s>
-        </p>
-        <figcaption class="scene__cap">
-          <span class="scene__part">
-            {excerpt.source?.domain ?? '인용 페이지'}에 거의 같은 문장
-          </span>{' '}
-          <span class="scene__part" data-derived-note>
-            줄과 수는 자체 계산
-          </span>
-          {quoteOf(excerpt.disclosure) !== undefined && (
-            <>
-              {' '}
-              <span class="scene__part">
-                표시 <q>{compactQuote(quoteOf(excerpt.disclosure) ?? '')}</q>
-              </span>
-            </>
-          )}
-        </figcaption>
-      </figure>
-    )}
-
-    {oneList !== null && (
-      <p
-        class="result__agree"
-        data-block="agree-line"
-        data-agree-short
-        data-one-list={oneList.item.questionSlug}
-        data-one-list-surface={oneList.item.surfaceId}
-        data-one-list-names={oneList.item.names.length}
-      >
-        {`${landingOneListSentence(oneList)} (`}
-        <a href={oneList.href} data-one-list-link>
-          {LANDING_ONE_LIST_LINK_TEXT}
-        </a>
-        {') '}
-        <span class="nowrap" data-derived-note>
-          자체 계산
-        </span>
-      </p>
-    )}
-
-    {oneList === null && agreeShort !== null && (
-      <p class="result__agree" data-block="agree-line" data-agree-short>
-        {agreeShort}{' '}
-        <span class="nowrap" data-derived-note>
-          자체 계산
-        </span>
-      </p>
-    )}
 
     <div class="result__src" data-block="source" data-first-source>
       <AuditSourceLine week={label.week} href={label.genrankUrl} />
@@ -282,27 +245,31 @@ const firstQuote = (url: string): string | undefined => {
         data-block="watch"
         data-watch-button
         data-slug={label.questionSlug}
+        data-watch-brands={watchBrandsAttr(watchedBrands)}
+        data-watch-on={watchOnLine(
+          watchedBrands.map((brand) => brand.name),
+          change.nextEdition,
+        )}
         data-script-only
       >
         이 질문 지켜보기
       </button>
       <p class="actions__why" id={`why-${label.questionSlug}`} aria-live="polite" data-watch-why>
+        <span class="actions__promise" data-script-only data-watch-promise>
+          {watchPromise(watchedBrands.length, change.nextEdition)}
+        </span>
         <span data-noscript-only>다음 에디션 {shortDate(change.nextEdition)}</span>
-        <span data-script-only>{watchReason(change.nextEdition, false)}</span>
+        {kept !== null && (
+          <span data-kept-row>
+            {/* No-break spaces and an unbroken link keep 자체 계산 on the count's last line, so it never stands alone as a short tap target. */}
+            <span data-kept-line>{kept}</span>
+            {'\u00a0·\u00a0'}
+            <a class="nowrap" href={KEPT_HREF} data-derived-note>
+              {DERIVED_NOTE}
+            </a>
+          </span>
+        )}
       </p>
-      {brands !== null && (
-        <p class="actions__caution result__caution--late" data-lead-caution>
-          {brands.caution}
-          {hasCautionNote && (
-            <>
-              {'\u00a0· '}
-              <span class="nowrap" data-derived-note>
-                수는 자체 계산
-              </span>
-            </>
-          )}
-        </p>
-      )}
       <p class="actions__said" aria-live="polite" data-action-said></p>
       <div class="actions__more">
         {change.previous !== null && (
@@ -346,13 +313,41 @@ const firstQuote = (url: string): string | undefined => {
       />
     )}
 
+    {oneList !== null && (
+      <p
+        class="result__agree"
+        data-block="agree-line"
+        data-agree-short
+        data-one-list={oneList.item.questionSlug}
+        data-one-list-surface={oneList.item.surfaceId}
+        data-one-list-names={oneList.item.names.length}
+      >
+        {`${landingOneListSentence(oneList)} (`}
+        <a href={oneList.href} data-one-list-link>
+          {LANDING_ONE_LIST_LINK_TEXT}
+        </a>
+        {') '}
+        <span class="nowrap" data-derived-note>
+          자체 계산
+        </span>
+      </p>
+    )}
+
+    {oneList === null && agreeShort !== null && (
+      <p class="result__agree" data-block="agree-line" data-agree-short>
+        {agreeShort}{' '}
+        <span class="nowrap" data-derived-note>
+          자체 계산
+        </span>
+      </p>
+    )}
+
     {excerpt !== undefined && (
       <section
         class="exhibit"
         data-exhibit
         aria-label="협찬·제휴 표시가 있는 페이지와 거의 같은 답변 문장"
       >
-        <p class="exhibit__from">위 문장을 답변 속에서, 인용 페이지 문장과 나란히</p>
         <h3 class="exhibit__hed">
           이 질문의 답변 문장 최소 {sentences}개가 협찬·제휴 표시가 있는 페이지의 문장과 거의 같아요
         </h3>
@@ -384,6 +379,13 @@ const firstQuote = (url: string): string | undefined => {
           <div class="side__col">
             <p class="side__who">
               AI 답변 · {surfaceLabel(surfaces, excerpt.answer.surfaceId)}
+              {sceneWords?.kind === 'silent' && (
+                <span class="side__words" data-scene-words>
+                  {' · '}
+                  <span class="nowrap">{ANSWER_WORDS_TERM}</span>
+                  {SCENE_SILENT_NOTE.slice(ANSWER_WORDS_TERM.length)}
+                </span>
+              )}
               <span>
                 {`이 답변이 인용한 페이지 ${String(excerpt.evidence.cited)}곳 중 최소 ${String(excerpt.evidence.disclosed)}곳에 표시`}
               </span>
@@ -462,14 +464,17 @@ const firstQuote = (url: string): string | undefined => {
       </section>
     )}
     {agreement !== null && (
-      <div class="result__agree-fig">
-        <AgreeFigure
-          label={agreement.label}
-          surfaces={surfaces}
-          variant="landing"
-          asked={agreement.asked}
-        />
-      </div>
+      <details class="result__fig">
+        <summary>AI 서비스별 인용 페이지 그림</summary>
+        <div class="result__agree-fig">
+          <AgreeFigure
+            label={agreement.label}
+            surfaces={surfaces}
+            variant="landing"
+            asked={agreement.asked}
+          />
+        </div>
+      </details>
     )}
   </article>
 )}

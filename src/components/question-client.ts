@@ -7,6 +7,7 @@
  * storage leaves the page working), and the brand choice is also in the URL hash so a copied link
  * carries it. Text is set with DOM nodes, never HTML.
  */
+import { z } from 'zod';
 import { readBrandChoice, storeBrandChoice } from './brand-choice.ts';
 import {
   SEEN_MARKS,
@@ -20,7 +21,16 @@ import {
   type SeenMark,
 } from './page-seen.ts';
 import { MAX_PICKED_BRANDS, hashFor, pickedFromHash } from './question-pick.ts';
-import { addWatch, isWatching, openStorage, removeWatch, type StorageLike } from './watch.ts';
+import { questionWatchOnLine } from './kept-names-view.ts';
+import {
+  WatchBrandsSchema,
+  addWatch,
+  isWatching,
+  openStorage,
+  removeWatch,
+  type StorageLike,
+  type WatchBrand,
+} from './watch.ts';
 
 const WIDE_QUERY = '(min-width: 60em)';
 
@@ -28,13 +38,28 @@ function storage(): StorageLike | null {
   return openStorage(() => window.localStorage);
 }
 
-function shortDate(week: string): string {
-  const [, month = '', day = ''] = week.split('-');
-  return `${String(Number(month))}월 ${String(Number(day))}일`;
-}
-
 function setText(node: Element | null, text: string): void {
   if (node !== null) node.textContent = text;
+}
+
+const WatchChoicesSchema = z.array(z.tuple([z.string(), z.string().min(1), z.string().min(1)]));
+
+/** The brands to store: the picked ones in pick order, else the two the page opens with. */
+function brandsToWatch(button: HTMLButtonElement): WatchBrand[] {
+  try {
+    const choices = WatchChoicesSchema.parse(JSON.parse(button.dataset['watchChoices'] ?? '[]'));
+    const picked = pickedFromHash(
+      window.location.hash,
+      choices.map(([key]) => key),
+    ).flatMap((key) => {
+      const choice = choices.find(([known]) => known === key);
+      return choice === undefined ? [] : [{ entityId: choice[1], name: choice[2] }];
+    });
+    if (picked.length > 0) return picked;
+    return WatchBrandsSchema.parse(JSON.parse(button.dataset['watchBrands'] ?? '[]'));
+  } catch {
+    return [];
+  }
 }
 
 function mountWatch(): void {
@@ -50,7 +75,10 @@ function mountWatch(): void {
   show(isWatching(storage(), slug));
   button.addEventListener('click', () => {
     const wasOn = button.getAttribute('aria-pressed') === 'true';
-    const stored = wasOn ? removeWatch(storage(), slug) : addWatch(storage(), { slug, week });
+    const brands = brandsToWatch(button);
+    const stored = wasOn
+      ? removeWatch(storage(), slug)
+      : addWatch(storage(), { slug, week, brands });
     if (!stored) {
       setText(said, '이 브라우저에서는 저장이 막혀 있어 지켜보기를 쓸 수 없어요.');
       return;
@@ -60,7 +88,10 @@ function mountWatch(): void {
       said,
       wasOn
         ? '지켜보기를 그만뒀어요.'
-        : `지켜보는 중이에요. ${shortDate(next)} 새 에디션에서 바뀌면 첫 화면에 알려 줘요. 이 기기에만 저장돼요.`,
+        : questionWatchOnLine(
+            brands.map((brand) => brand.name),
+            next,
+          ),
     );
   });
 }

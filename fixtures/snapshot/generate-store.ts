@@ -32,6 +32,8 @@ import {
   AUDIT_ENTITIES,
   MATTRESS_CATEGORY,
   MATTRESS_CATEGORY_SPEC,
+  ROOMFIT,
+  ROOMFIT_WEBSITE,
   SLEEPLAB,
   auditAnswers,
   writeAuditStore,
@@ -110,6 +112,7 @@ function snapshotSpec(): StoreSpec {
       dessertAnswers(week, slug) ??
       auditAnswers(week, slug),
     entityAliases: { ...base.entityAliases, [LEAD.id]: ['리드 커피', 'Lead Coffee'] },
+    entityWebsites: { [ROOMFIT.id]: ROOMFIT_WEBSITE },
   };
 }
 

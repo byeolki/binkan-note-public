@@ -10776,7 +10776,7 @@
                 {
                   "week": "2026-12-06",
                   "state": "not_mentioned",
-                  "rivalNamed": false
+                  "rivalNamed": true
                 },
                 {
                   "week": "2026-12-13",
@@ -10789,7 +10789,7 @@
                 "n": 2
               },
               "rivalCount": {
-                "k": 0,
+                "k": 1,
                 "n": 2
               }
             },
@@ -11038,7 +11038,7 @@
       "week": "2026-12-13",
       "answersCitingDisclosed": {
         "k": 3,
-        "n": 24
+        "n": 25
       },
       "answersSilentOnDisclosure": {
         "k": 2,
@@ -11095,7 +11095,7 @@
           "purchase": true,
           "count": {
             "k": 3,
-            "n": 6
+            "n": 7
           }
         },
         {
@@ -11162,7 +11162,7 @@
       "newDisclosedPages": 2,
       "brandsAllNamingPagesDisclosed": {
         "k": 1,
-        "n": 21
+        "n": 22
       },
       "pairsOnDisclosedPages": {
         "k": 3,
@@ -11193,10 +11193,10 @@
         ]
       },
       "agreement": {
-        "pages": 48,
+        "pages": 49,
         "sharedPages": {
           "k": 9,
-          "n": 48
+          "n": 49
         }
       },
       "steady": {
@@ -11204,8 +11204,8 @@
         "questions": 4,
         "addresses": 29,
         "inFourWeeks": 29,
-        "rows": 61,
-        "rowsInFourWeeks": 46
+        "rows": 62,
+        "rowsInFourWeeks": 48
       },
       "starts": {
         "slots": 95,
@@ -11214,6 +11214,21 @@
         "arrived": 1,
         "weeks": 8,
         "notes": ["panel_change", "entity_merge"]
+      },
+      "keptNames": {
+        "previousWeek": "2026-12-06",
+        "count": {
+          "k": 19,
+          "n": 20
+        },
+        "notes": ["entity_merge"]
+      },
+      "ownCited": {
+        "weeks": 8,
+        "both": 7,
+        "namedOnly": 0,
+        "citedOnly": 0,
+        "neither": 7
       }
     },
     "categories": [
@@ -11223,7 +11238,7 @@
         "week": "2026-12-13",
         "purchase": true,
         "questions": 3,
-        "pagesCited": 12,
+        "pagesCited": 13,
         "rows": [
           {
             "labelClass": "disclosed",
@@ -11247,12 +11262,12 @@
           },
           {
             "labelClass": "not_checked",
-            "pages": 2
+            "pages": 3
           }
         ],
         "answersCitingDisclosed": {
           "k": 3,
-          "n": 6
+          "n": 7
         },
         "answersSilentOnDisclosure": {
           "k": 2,
@@ -11265,7 +11280,7 @@
         "copiedPairs": 5,
         "brandsAllNamingPagesDisclosed": {
           "k": 1,
-          "n": 3
+          "n": 4
         },
         "longestRunningDisclosed": {
           "url": "https://blog.naver.com/sample-sleeper/224000000001",
@@ -12030,7 +12045,20 @@
             "n": 8
           }
         },
-        "steady": null
+        "steady": null,
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 1,
+            "n": 2
+          }
+        },
+        "namesInTextOnly": [],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 8,
+          "rows": []
+        }
       },
       {
         "questionSlug": "mattress-back-pain",
@@ -12254,7 +12282,20 @@
           }
         ],
         "agreement": null,
-        "steady": null
+        "steady": null,
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 0,
+            "n": 0
+          }
+        },
+        "namesInTextOnly": [],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 1,
+          "rows": []
+        }
       },
       {
         "questionSlug": "mattress-queen-size",
@@ -12262,7 +12303,7 @@
         "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-queen-size",
         "categoryKey": "products-home-mattresses",
         "week": "2026-12-13",
-        "pagesCited": 2,
+        "pagesCited": 3,
         "rows": [
           {
             "labelClass": "disclosed",
@@ -12286,7 +12327,7 @@
           },
           {
             "labelClass": "not_checked",
-            "pages": 0
+            "pages": 1
           }
         ],
         "stalePages": 0,
@@ -12299,7 +12340,7 @@
         "counts": {
           "answersCitingDisclosed": {
             "k": 0,
-            "n": 1
+            "n": 2
           },
           "pairs": {
             "k": 0,
@@ -12307,7 +12348,7 @@
           },
           "disclosedPages": {
             "k": 0,
-            "n": 2
+            "n": 3
           }
         },
         "previous": null,
@@ -12332,6 +12373,21 @@
               "https://blog.naver.com/sample-room/224000000007",
               "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen"
             ],
+            "strike": null,
+            "disclosureWordMentions": null
+          },
+          {
+            "surfaceId": "anthropic/claude",
+            "genrankUrl": "https://www.genrank.com/ko-kr/q/mattress-queen-size",
+            "reAskUrl": "https://claude.ai/new?q=%ED%80%B8+%EC%82%AC%EC%9D%B4%EC%A6%88+%EB%A7%A4%ED%8A%B8%EB%A6%AC%EC%8A%A4+%ED%81%AC%EA%B8%B0+%EC%95%8C%EB%A0%A4%EC%A4%98",
+            "sentences": [
+              {
+                "text": "룸핏매트 사이즈 안내를 보면 퀸은 가로 150센티미터입니다.",
+                "pairIds": [],
+                "strike": null
+              }
+            ],
+            "citedUrls": ["https://guide.roomfit.example/queen-size"],
             "strike": null,
             "disclosureWordMentions": null
           }
@@ -12372,6 +12428,24 @@
             "uncountedDisclosure": null,
             "citedWeeks": null,
             "citedWeeksNotes": null
+          },
+          {
+            "url": "https://guide.roomfit.example/queen-size",
+            "twinUrls": [],
+            "domain": "guide.roomfit.example",
+            "title": null,
+            "labelClass": "not_checked",
+            "notCheckedReason": "no_audit",
+            "pageType": "other",
+            "publishDate": null,
+            "stale": false,
+            "disclosures": [],
+            "brandNames": [],
+            "bannerImageCandidate": false,
+            "citedBy": ["anthropic/claude"],
+            "uncountedDisclosure": null,
+            "citedWeeks": null,
+            "citedWeeksNotes": null
           }
         ],
         "pairs": [
@@ -12385,7 +12459,31 @@
             "pageDisclosed": false
           }
         ],
-        "brandSupport": [],
+        "brandSupport": [
+          {
+            "entityId": "ent-roomfit",
+            "nameKo": "룸핏매트",
+            "genrankUrl": "https://www.genrank.com/ko-kr/e/roomfit",
+            "namedBy": ["anthropic/claude"],
+            "counts": {
+              "named": 0,
+              "disclosed": 0,
+              "own": 0,
+              "otherBrand": 0,
+              "noTextLabel": 0,
+              "notRead": 1
+            },
+            "pages": [
+              {
+                "url": "https://guide.roomfit.example/queen-size",
+                "pageClass": "not_read",
+                "namedInDisclosure": null
+              }
+            ],
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": []
+          }
+        ],
         "beforePaying": [
           {
             "kind": "most_cited_pages",
@@ -12393,11 +12491,17 @@
               "https://blog.naver.com/sample-room/224000000007",
               "https://xn--2e0b17hq4brr3c9vbxzhn2dsample.example/guide/queen"
             ],
-            "notRead": 0
+            "notRead": 1
           },
           {
             "kind": "copy_question",
             "text": "퀸 사이즈 매트리스 크기 알려줘"
+          },
+          {
+            "kind": "re_ask",
+            "surfaceId": "anthropic/claude",
+            "label": "Claude",
+            "url": "https://claude.ai/new?q=%ED%80%B8+%EC%82%AC%EC%9D%B4%EC%A6%88+%EB%A7%A4%ED%8A%B8%EB%A6%AC%EC%8A%A4+%ED%81%AC%EA%B8%B0+%EC%95%8C%EB%A0%A4%EC%A4%98"
           },
           {
             "kind": "no_disclosure_sources",
@@ -12408,7 +12512,31 @@
           }
         ],
         "agreement": null,
-        "steady": null
+        "steady": null,
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 0,
+            "n": 0
+          }
+        },
+        "namesInTextOnly": [],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 7,
+          "rows": [
+            {
+              "entityId": "ent-roomfit",
+              "host": "roomfit.example",
+              "both": 7,
+              "namedOnly": 0,
+              "citedOnly": 0,
+              "neither": 7,
+              "bothNow": 1,
+              "urlsNow": ["https://guide.roomfit.example/queen-size"]
+            }
+          ]
+        }
       },
       {
         "questionSlug": "q-best",
@@ -13227,6 +13355,19 @@
             "modelChangeWeek": null
           },
           "qualifying": 3
+        },
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 2,
+            "n": 2
+          }
+        },
+        "namesInTextOnly": [],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 8,
+          "rows": []
         }
       },
       {
@@ -14051,6 +14192,19 @@
             "modelChangeWeek": null
           },
           "qualifying": 3
+        },
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 2,
+            "n": 2
+          }
+        },
+        "namesInTextOnly": ["ent-brand"],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 8,
+          "rows": []
         }
       },
       {
@@ -14979,6 +15133,19 @@
             "modelChangeWeek": null
           },
           "qualifying": 3
+        },
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 3,
+            "n": 3
+          }
+        },
+        "namesInTextOnly": [],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 8,
+          "rows": []
         }
       },
       {
@@ -15674,6 +15841,19 @@
             "modelChangeWeek": null
           },
           "qualifying": 2
+        },
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 3,
+            "n": 3
+          }
+        },
+        "namesInTextOnly": [],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 8,
+          "rows": []
         }
       },
       {
@@ -16048,7 +16228,20 @@
             "n": 0
           }
         },
-        "steady": null
+        "steady": null,
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 2,
+            "n": 2
+          }
+        },
+        "namesInTextOnly": [],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 8,
+          "rows": []
+        }
       },
       {
         "questionSlug": "q-quiet",
@@ -16472,7 +16665,20 @@
             "n": 0
           }
         },
-        "steady": null
+        "steady": null,
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 2,
+            "n": 2
+          }
+        },
+        "namesInTextOnly": [],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 8,
+          "rows": []
+        }
       },
       {
         "questionSlug": "q-gelato",
@@ -16896,7 +17102,20 @@
             "n": 0
           }
         },
-        "steady": null
+        "steady": null,
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 2,
+            "n": 2
+          }
+        },
+        "namesInTextOnly": [],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 8,
+          "rows": []
+        }
       },
       {
         "questionSlug": "q-cake",
@@ -17320,7 +17539,20 @@
             "n": 0
           }
         },
-        "steady": null
+        "steady": null,
+        "keptNames": {
+          "previousWeek": "2026-12-06",
+          "count": {
+            "k": 2,
+            "n": 2
+          }
+        },
+        "namesInTextOnly": [],
+        "otherListIds": {},
+        "ownCited": {
+          "weeks": 8,
+          "rows": []
+        }
       }
     ],
     "changedQuestions": [
@@ -17353,7 +17585,7 @@
         "focusFirst": 0,
         "allSurfaces": {
           "k": 0,
-          "n": 11
+          "n": 13
         },
         "allSurfacesQuestions": 0
       },
@@ -17367,7 +17599,7 @@
         "focusFirst": 0,
         "allSurfaces": {
           "k": 0,
-          "n": 14
+          "n": 16
         },
         "allSurfacesQuestions": 0
       },
@@ -17381,7 +17613,7 @@
         "focusFirst": 0,
         "allSurfaces": {
           "k": 0,
-          "n": 14
+          "n": 16
         },
         "allSurfacesQuestions": 0
       },
@@ -17395,7 +17627,7 @@
         "focusFirst": 0,
         "allSurfaces": {
           "k": 0,
-          "n": 18
+          "n": 20
         },
         "allSurfacesQuestions": 0
       },
@@ -17409,7 +17641,7 @@
         "focusFirst": 0,
         "allSurfaces": {
           "k": 0,
-          "n": 18
+          "n": 20
         },
         "allSurfacesQuestions": 0
       },
@@ -17423,7 +17655,7 @@
         "focusFirst": 0,
         "allSurfaces": {
           "k": 0,
-          "n": 18
+          "n": 20
         },
         "allSurfacesQuestions": 0
       },
@@ -17451,7 +17683,7 @@
         "focusFirst": 0,
         "allSurfaces": {
           "k": 0,
-          "n": 24
+          "n": 25
         },
         "allSurfacesQuestions": 0
       }
@@ -17475,7 +17707,7 @@
         "surfaceId": "anthropic/claude",
         "count": {
           "k": 0,
-          "n": 4
+          "n": 5
         }
       },
       {

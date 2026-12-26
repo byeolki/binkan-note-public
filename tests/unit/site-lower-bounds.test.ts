@@ -91,6 +91,30 @@ describe('bareFloorCountsInText', () => {
     ]);
   });
 
+  it('reads the kept-name counts on the landing and in the /about total as exact', () => {
+    const text =
+      '12월 13일에 꼽힌 이름 20개 중 1개가 이번엔 없어요 · 12월 20일 에디션: 12월 13일 에디션이 꼽은 이름 20개 중 1개를 이번 답변에서 찾지 못했어요 (자체 계산). · 표시 있는 글 1개';
+    expect(bareFloorCountsInText(text, floors({ answers: [1] }))).toEqual([
+      expect.stringContaining('표시 있는 글 [1개]'),
+    ]);
+  });
+
+  it('reads the own-site counts on the landing, the brand row and the /about totals as exact', () => {
+    const text =
+      "'허리 매트리스는?'에 8주간 삼분의일이 나온 답변 18개 모두 삼분의일 사이트를 인용했고 인용 안 한 29개엔 없었어요 · 8주간 룸핏매트가 나온 답변 7개 모두 · 인용 안 한 답변 25개엔 없음 · 회사 사이트를 인용한 답변 20개 중 1,265개에 그 회사 이름이 나왔고, 인용하지 않은 답변 60개 중에서는 4,907개였어요 · 표시 있는 글 18개";
+    expect(bareFloorCountsInText(text, floors({ answers: [7, 18, 20, 25, 29, 60] }))).toEqual([
+      expect.stringContaining('표시 있는 글 [18개]'),
+    ]);
+  });
+
+  it('reads the unread page counts of the /status sentence as exact', () => {
+    const text =
+      '이번 에디션의 AI 답변이 인용한 페이지 49곳 가운데 38곳을 읽었어요. 열어 봤지만 열리지 않은 페이지가 2곳, 확인하지 않은 페이지가 9곳이에요. · 표시 있는 페이지 9곳';
+    expect(bareFloorCountsInText(text, floors({ pages: [2, 9] }))).toEqual([
+      expect.stringContaining('표시 있는 페이지 [9곳]'),
+    ]);
+  });
+
   it("leaves numbers that are not this page's lower bounds alone", () => {
     expect(bareFloorCountsInText('거의 같은 문장 4쌍', floors({ pairs: [5] }))).toEqual([]);
   });

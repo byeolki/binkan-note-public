@@ -334,6 +334,11 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
       rows: 61,
       rowsInFourWeeks: 6,
     },
+    keptNames: {
+      previousWeek: AUDIT_FIXTURE_PREVIOUS_WEEK,
+      count: { n: 4, k: 2 },
+      notes: ['surface_model_change'],
+    },
     leadPair: {
       questionSlug: Q_MATTRESS,
       questionText: '가성비 좋은 매트리스 추천해줘',
@@ -701,6 +706,8 @@ export const SITE_AUDIT_FIXTURE: SiteAudit = {
         },
         qualifying: 2,
       },
+      keptNames: { previousWeek: AUDIT_FIXTURE_PREVIOUS_WEEK, count: { n: 4, k: 2 } },
+      namesInTextOnly: ['ent-text-only'],
     },
     {
       questionSlug: Q_CAFE,

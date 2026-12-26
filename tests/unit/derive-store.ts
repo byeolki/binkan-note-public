@@ -56,6 +56,8 @@ export interface StoreSpec {
   entities: EntitySpec[];
   answers: (week: string, slug: string) => AnswerSpec[] | null;
   entityAliases?: Record<string, string[]>;
+  /** The website GenRank's entity record gives, by id. */
+  entityWebsites?: Record<string, string>;
   idAlias?: Record<string, string>;
   pageChecks?: PageCheckRecord[];
 }
@@ -230,13 +232,26 @@ export function writeStore(dir: string, spec: StoreSpec): void {
     newerRunAtBuild: null,
   });
   writeJson(join(dir, 'raw', 'idAlias.json'), { schemaVersion: 2, aliases: spec.idAlias ?? {} });
-  for (const [id, aliases] of Object.entries(spec.entityAliases ?? {})) {
+  const recordIds = new Set([
+    ...Object.keys(spec.entityAliases ?? {}),
+    ...Object.keys(spec.entityWebsites ?? {}),
+  ]);
+  for (const id of recordIds) {
     const entity = spec.entities.find((e) => e.id === id);
+    const website = spec.entityWebsites?.[id];
     writeJson(join(dir, 'raw', 'entities', `${id}.json`), {
       schemaVersion: 2,
       key: `entities/${id}`,
       meta: meta(`/entities/${id}`),
-      data: { entity: { id, slug: entity?.slug ?? id, name: entity?.name ?? id, aliases } },
+      data: {
+        entity: {
+          id,
+          slug: entity?.slug ?? id,
+          name: entity?.name ?? id,
+          aliases: spec.entityAliases?.[id] ?? [],
+          ...(website === undefined ? {} : { website }),
+        },
+      },
     });
   }
   (spec.pageChecks ?? []).forEach((record, index) => {

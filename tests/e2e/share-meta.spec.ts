@@ -2,6 +2,13 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { resolveAudit } from '../../src/components/audit-data.ts';
+import { landingChips } from '../../src/components/landing-result.ts';
+import {
+  chipOwnCited,
+  landingOwnCitedDescriptions,
+  landingOwnCitedLine,
+  landingOwnCitedTitle,
+} from '../../src/components/own-cited-view.ts';
 import { questionLabelPath } from '../../src/components/routes.ts';
 import { loadSite } from '../../src/components/site-data.ts';
 import {
@@ -202,6 +209,29 @@ test.describe('share previews @data-smoke', () => {
     const landing = landingMeta(site, audit);
     expect(landing.title ?? '').not.toContain('함께 인용');
     expect(landing.description).not.toContain('함께 인용');
+  });
+
+  // When the first chip shows the own-site line, the landing title and description say it too.
+  test('the landing title and description follow the first chip own-site line', () => {
+    const site = loadSite(process.env);
+    const audit = resolveAudit(site, process.env);
+    const chip = audit === undefined ? undefined : landingChips(audit)[0];
+    const line =
+      audit === undefined || chip === undefined
+        ? null
+        : landingOwnCitedLine(chipOwnCited(audit.questions, chip.categoryKey));
+    const page = pages.find((entry) => entry.name === 'index.html');
+    if (page === undefined) throw new Error('index.html missing');
+    const title = decodeEntities(/<title>([^<]*)<\/title>/.exec(page.html)?.[1] ?? '');
+    const description = decodeEntities(tagValue(page.html, DESCRIPTION) ?? '');
+    if (line === null) {
+      expect(title).not.toContain('사이트를 인용했어요');
+      return;
+    }
+    expect(title).toBe(`${landingOwnCitedTitle(line.pick)} | 협찬 성분표`);
+    expect(description).toBe(fitDescription(landingOwnCitedDescriptions(line.pick)));
+    expect([...graphemes.segment(description)].length).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    expect(description).toContain('출처: GenRank.com');
   });
 
   // The PNG itself is checked by 'every og:image exists in dist and is a 1200x630 PNG'.

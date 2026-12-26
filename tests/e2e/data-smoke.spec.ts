@@ -1,10 +1,12 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import type { QuestionAgreement, QuestionLabel } from '../../src/contracts/types.ts';
+import type { QuestionAgreement, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
 import { answersByEvidence, resolveAudit, surfaceLabel } from '../../src/components/audit-data.ts';
 import { loadSite } from '../../src/components/site-data.ts';
-import { editionLabelFor } from '../../src/components/copy.ts';
+import { editionLabelFor, withObject, withSubject, withTopic } from '../../src/components/copy.ts';
+import { shortDate } from '../../src/components/label-copy.ts';
+import { leadBrands } from '../../src/components/landing-brands.ts';
 import {
   editionWeekOnlyLine,
   footprintLinkText,
@@ -20,6 +22,7 @@ import {
 import { landingFinding } from '../../src/components/landing-finding.ts';
 import {
   ANSWER_WORDS_MEANING_NOTE,
+  ANSWER_WORDS_TERM,
   answerWords,
   answerWordsLine,
 } from '../../src/components/answer-words.ts';
@@ -27,17 +30,21 @@ import { allPageMeta } from '../../src/og/page-meta.ts';
 import {
   agreementLine,
   agreementShortLine,
-  editionAgreementLine,
   groupedCount,
-  servicesCount,
   sharedState,
 } from '../../src/components/agreement-view.ts';
 import { ZERO_CHECKS, hasZeroCheck } from '../../src/components/shared-zero-checks.ts';
 import { steadySentence } from '../../src/components/steady-view.ts';
 import {
+  aboutOwnCitedTotals,
+  brandOwnCitedLine,
+  chipOwnCited,
+  landingOwnCitedLine,
+  landingOwnCitedText,
+} from '../../src/components/own-cited-view.ts';
+import {
   bestDisclosedPair,
   chipAgreements,
-  firstChipAgreement,
   landingChips,
   leadQuote,
   namedAgreementLine,
@@ -55,6 +62,7 @@ import {
 } from './lower-bounds.ts';
 import { htmlText } from './html-text.ts';
 import { landingCheck } from '../../src/components/landing-check.ts';
+import { keptLine } from '../../src/components/kept-names-view.ts';
 import { SEEN_PREFIX, checkOutcomeLine } from '../../src/components/page-seen.ts';
 import { ONE_LIST_CHECKS } from '../../src/components/one-list-checks.ts';
 import {
@@ -62,6 +70,7 @@ import {
   caseAnchor,
   categoryOneListLine,
   chipOneLists,
+  MIN_LISTED_BRANDS,
   landingOneListSentence,
   oneListCount,
   oneListLede,
@@ -90,6 +99,8 @@ const PHONE_WIDTHS = [320, 360, 390] as const;
 const SWEEP_PROJECT = 'desktop-1280';
 const ANSWER_WORDS_SAMPLE = 6;
 const CITED_WEEKS_SAMPLE = 8;
+const AGREEMENT_BASE_TIMEOUT_MS = 30_000;
+const AGREEMENT_PAGE_TIMEOUT_MS = 2_000;
 
 /** Every built HTML file under dist/, as a path relative to it. */
 function builtHtmlFiles(dir = ''): string[] {
@@ -199,10 +210,38 @@ async function expectSourcedPage(page: Page, path: string): Promise<void> {
   expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
 }
 
-/** The README's first paragraph: the text between the title and the next blank line. */
+const README_FIRST_SECTION = '\n## 실행 방법';
+
+/** The README's lead: everything before its first section, which holds the numbered findings. */
 function readmeLead(readme: string): string {
-  const afterTitle = readme.replace(/^# [^\n]*\n+/u, '');
-  return afterTitle.split(/\n\s*\n/u)[0] ?? '';
+  const end = readme.indexOf(README_FIRST_SECTION);
+  if (end === -1) throw new Error(`README.md has no "${README_FIRST_SECTION.trim()}" section`);
+  return readme.slice(0, end);
+}
+
+/**
+ * The README's start week example, from the first chip's landing check line: the question, the
+ * service and brand of that line's start, its week and how many of the block's rows came with it.
+ */
+function readmeStartExample(audit: SiteAudit): string | undefined {
+  const chip = landingChips(audit)[0];
+  if (chip === undefined) return undefined;
+  const start = landingCheck(chip.question, surfaceName)?.start;
+  if (start === undefined || start === null) return undefined;
+  const brand = leadBrands(chip.question)?.brands.find((item) => item.entityId === start.entityId);
+  if (brand === undefined) return undefined;
+  const entry = chip.question.brandSupport
+    .find((item) => item.entityId === start.entityId)
+    ?.starts?.find(
+      (item) =>
+        item.startWeek !== null &&
+        start.urls.every((url) => item.arrivalUrls.includes(url)) &&
+        start.sentence.startsWith(
+          `${withTopic(brand.name)} ${withSubject(surfaceName(item.surfaceId))} `,
+        ),
+    );
+  if (entry === undefined || entry.startWeek === null) return undefined;
+  return `'${chip.question.questionText}'에서 ${withSubject(surfaceName(entry.surfaceId))} ${withObject(brand.name)} 처음 꼽은 ${shortDate(entry.startWeek)} 주에 이름이 나온 글 ${String(start.urls.length)}곳도 처음 인용했습니다`;
 }
 
 interface DrawnFigure {
@@ -342,12 +381,12 @@ test.describe('real-data smoke', () => {
         `인용 페이지 ${String(n)}곳 중 최소 ${String(k)}곳에 표시`,
       );
       const pair = bestDisclosedPair(chip.question);
-      // The page renders the scene from the excerpt, which needs an answer sentence holding the pair.
+      // The page renders the comparison from the excerpt, which needs an answer sentence holding the pair.
       const excerpt = pair === undefined ? undefined : pairExcerpt(chip.question, pair);
       const hasPair = excerpt !== undefined;
       const hasQuote = leadQuote(chip.question, quotedScene(excerpt)) !== undefined;
       await expect(result.locator('[data-lead-quote]')).toHaveCount(hasQuote ? 1 : 0);
-      await expect(result.locator('[data-scene] s')).toHaveCount(hasPair ? 1 : 0);
+      await expect(result.locator('[data-exhibit] [data-struck]')).toHaveCount(hasPair ? 1 : 0);
       await expect(result.locator('[data-exhibit-toggle]')).toHaveCount(hasPair ? 1 : 0);
     }
   });
@@ -452,13 +491,9 @@ test.describe('real-data smoke', () => {
   /*
    * The finding is built from the derived data, so the landing must print exactly its numbers: the
    * finding, the silent count of its category under it and the category's own count in that
-   * category's result block. The README's first paragraph quotes the finding and the edition-wide
-   * silent count for the edition it names; when it names the edition this build read, a new
-   * edition cannot leave them stale without failing here.
+   * category's result block.
    */
-  test('the landing finding and the README first paragraph carry the derived numbers @data-smoke', async ({
-    page,
-  }) => {
+  test('the landing finding carries the derived numbers @data-smoke', async ({ page }) => {
     const site = loadSite(process.env);
     const audit = resolveAudit(site, process.env);
     test.skip(audit === undefined, 'no audit in this build');
@@ -488,49 +523,74 @@ test.describe('real-data smoke', () => {
       'href',
       /^https:\/\/www\.genrank\.com\/ko-kr\/c\//,
     );
+  });
 
+  /*
+   * The README lead states edition-wide counts and examples of the edition it names. Every
+   * expected string here is built from the derived data this build read. A build of an edition the
+   * README does not name skips the test, so a new edition still deploys. The fixture build is
+   * skipped: the lead describes the real store.
+   */
+  test('the README lead states the derived numbers of this edition @data-smoke', () => {
+    const site = loadSite(process.env);
+    test.skip(site.manifest.dataMode === 'sample', 'the README lead describes the real store');
+    const audit = resolveAudit(site, process.env);
+    expect(audit, 'a real-data build carries an audit').toBeDefined();
+    if (audit === undefined) return;
     const lead = readmeLead(readFileSync('README.md', 'utf8'));
-    test.skip(
-      !lead.includes(editionLabelFor(audit.week)),
-      'the README names another edition than this build',
+    test.skip(!lead.includes(editionLabelFor(audit.week)), 'the README lead names another edition');
+    const expected = [`${editionLabelFor(audit.week)}, ${DERIVED_SOURCE}, ${ATTRIBUTION}`];
+
+    const starts = audit.headline.starts;
+    expect(starts, 'start totals').toBeDefined();
+    if (starts !== undefined) {
+      const weeks = `${String(starts.weeks)}주`;
+      expected.push(
+        `${weeks} 모두 답한 AI 서비스별로 센 이름 ${groupedCount(starts.slots)}개 중 ${groupedCount(starts.started)}개는 ${weeks} 안에 처음 꼽혔고, 그중 최소 ${groupedCount(starts.arrived)}개는 이름이 나온 글도 같은 AI가 그 주에 처음 인용했습니다`,
+      );
+    }
+    const startExample = readmeStartExample(audit);
+    expect(startExample, "the first chip's landing start line").toBeDefined();
+    if (startExample !== undefined) expected.push(startExample);
+
+    const oneList = oneListCount(audit.questions, routeCases(audit.questions, ONE_LIST_CHECKS));
+    expected.push(
+      `브랜드를 ${String(MIN_LISTED_BRANDS)}곳 이상 꼽은 답변 ${groupedCount(oneList.listing)}개 중 최소 ${groupedCount(oneList.holding)}개는 꼽은 이름이 인용한 글 한 편에 다 있습니다`,
     );
-    const numbers = [
-      finding.nameKo,
-      `${String(finding.answers.n)}개 중 최소 ${String(finding.answers.k)}개`,
-      finding.part.kind === 'disclosed_sentences'
-        ? `최소 ${String(finding.part.sentences)}개`
-        : `${String(finding.part.pagesCited)}곳 중 최소 ${String(finding.part.pages)}곳`,
-    ];
+
     const silent = audit.headline.answersSilentOnDisclosure;
-    if (silent.k > 0) {
-      numbers.push(
-        `AI 답변 ${String(silent.n)}개 중 최소 ${String(silent.k)}개는 답변 어디에도 협찬·광고·제휴 같은 말이 없었습니다`,
+    expect(silent.n, 'silent answers are counted among the answers citing a disclosed page').toBe(
+      audit.headline.answersCitingDisclosed.k,
+    );
+    expected.push(
+      `표시 페이지를 인용한 답변 ${groupedCount(silent.n)}개 중 최소 ${groupedCount(silent.k)}개에는 ${ANSWER_WORDS_TERM} 같은 말이 없었습니다`,
+    );
+
+    const cited = site.genrankCited;
+    const latest = cited?.series.at(-1);
+    const earliest = cited?.series[0];
+    expect(latest, 'GenRank.com citations of this edition').toBeDefined();
+    if (cited !== undefined && latest !== undefined && earliest !== undefined) {
+      expect(latest.week).toBe(audit.week);
+      expected.push(
+        `출처를 단 ${surfaceName(cited.focusSurfaceId)} 답변 ${groupedCount(latest.focus.n)}개 중 ${groupedCount(latest.focus.k)}개가 GenRank.com 페이지를 인용했습니다(${shortDate(earliest.week)} ${String(earliest.focus.k)}개)`,
       );
     }
-    // The paragraph leads with the first chip category's agreement and the edition-wide base rate.
+
     const firstChip = landingChips(audit)[0];
-    const first = firstChip === undefined ? undefined : firstChipAgreement(audit, firstChip)?.label;
-    if (first !== undefined) {
-      const { agreement } = first;
-      const state = sharedState({ ...first, agreement }, ZERO_CHECKS);
-      numbers.push(
-        first.questionText,
-        `AI ${servicesCount(agreement.surfaces.length)}이`,
-        agreement.brand.nameKo,
-        `인용한 페이지 ${groupedCount(agreement.pages)}곳 중 AI 두 곳 이상이 함께 인용한 페이지는 ${
-          state.kind === 'some'
-            ? `최소 ${String(state.pages)}곳`
-            : state.kind === 'checked_zero'
-              ? '0곳'
-              : '찾지 못했'
-        }`,
+    const ownCited =
+      firstChip === undefined
+        ? null
+        : landingOwnCitedLine(chipOwnCited(audit.questions, firstChip.categoryKey));
+    expect(ownCited, "the first chip's own-site line").not.toBeNull();
+    if (ownCited !== null) {
+      const { question, row, name, weeks } = ownCited.pick;
+      expected.push(
+        `'${question.questionText}'에 ${String(weeks)}주간 ${withSubject(name)} 나온 답변 ${groupedCount(row.both)}개는 모두 ${name} 사이트를 인용했고, 인용 안 한 ${groupedCount(row.neither)}개엔 없었습니다`,
       );
     }
-    const totals = audit.headline.agreement;
-    if (totals.sharedPages.k > 0) {
-      numbers.push(editionAgreementLine(audit.questions.length, totals).replace(/이에요\.$/u, ''));
-    }
-    for (const text of numbers) expect(lead, text).toContain(text);
+    console.log(`readme lead expects ${JSON.stringify(expected)}`);
+    for (const text of expected) expect(lead, text).toContain(text);
   });
 
   // The line states only which listed words the answer's text holds, so it must match the data.
@@ -793,6 +853,8 @@ test.describe('real-data smoke', () => {
     const agreeing = audit.questions.flatMap((label) =>
       label.agreement === null ? [] : [{ ...label, agreement: label.agreement }],
     );
+    // One page visit per agreeing question, so the budget grows with the edition.
+    test.setTimeout(AGREEMENT_BASE_TIMEOUT_MS + AGREEMENT_PAGE_TIMEOUT_MS * agreeing.length);
     for (const label of agreeing) {
       await page.goto(`/q/${label.questionSlug}/`);
       expectFigureMatches(await drawnFigure(page, '#agreement'), label);
@@ -938,7 +1000,7 @@ test.describe('real-data smoke', () => {
             el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight),
           ),
         );
-        // Under 360px the line sits under the action row, so only the wider phones hold it to three.
+        // The 320px column is too narrow for three lines, so only the wider phones hold it to three.
         if (width >= 360) expect(lines, `${where} lines`).toBeLessThanOrEqual(3);
         const bottom = await result
           .locator('[data-todo-link]')
@@ -1030,6 +1092,119 @@ test.describe('real-data smoke', () => {
     expect(rowCounts.length).toBeGreaterThan(0);
   });
 
+  test('every chip writes the count of last edition names as derived, with 자체 계산 and its source @data-smoke', async ({
+    page,
+  }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    await page.goto('/');
+    const lines: string[] = [];
+    for (const chip of landingChips(audit)) {
+      const result = page.locator(`[data-result="${chip.categoryKey}"]`);
+      const why = result.locator('[data-watch-why]');
+      const expected = keptLine(chip.question.keptNames);
+      if (expected === null) {
+        await expect(why.locator('[data-kept-line]'), chip.categoryKey).toHaveCount(0);
+        continue;
+      }
+      lines.push(expected);
+      await expect(why.locator('[data-kept-line]'), chip.categoryKey).toHaveText(expected);
+      await expect(
+        why.locator('[data-kept-row] a[data-derived-note]'),
+        chip.categoryKey,
+      ).toHaveText(DERIVED_SOURCE);
+      const source = result.locator('[data-first-source] [data-source-line]');
+      await expect(source).toContainText(ATTRIBUTION);
+      await expect(source).toContainText(EDITION_PATTERN);
+    }
+    console.log(`kept lines ${JSON.stringify(lines)}`);
+  });
+
+  test('/about/#kept prints the derived totals with the source, the edition and 자체 계산 @data-smoke', async ({
+    page,
+  }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    const totals = audit?.headline.keptNames;
+    test.skip(totals === undefined || totals === null, 'this build has no kept-name totals');
+    if (totals === undefined || totals === null) return;
+    console.log(`kept totals ${JSON.stringify(totals)}`);
+    await page.goto('/about/#kept');
+    const section = page.locator('[data-block="kept-method"]');
+    const line = section.locator('[data-kept-totals]');
+    await expect(line).toHaveAttribute('data-previous-week', totals.previousWeek);
+    await expect(line).toHaveAttribute('data-n', String(totals.count.n));
+    await expect(line).toHaveAttribute('data-k', String(totals.count.k));
+    await expect(line).toContainText(
+      `이름 ${groupedCount(totals.count.n)}개 중 ${groupedCount(totals.count.n - totals.count.k)}개`,
+    );
+    await expect(line).toContainText(DERIVED_SOURCE);
+    await expect(section.locator('[data-kept-notes]')).toHaveCount(totals.notes.length > 0 ? 1 : 0);
+    const source = section.locator('[data-source-line]');
+    await expect(source).toContainText(ATTRIBUTION);
+    await expect(source).toContainText(EDITION_PATTERN);
+    await expect(source).toContainText(/자체\s계산/u);
+  });
+
+  /*
+   * The first chip's own-site line restates the derived row, and /about/#own-cited the derived
+   * totals. The edition week's answers that neither name the company nor cite its site are printed
+   * for one read by a person per edition: the line's "없었어요" rests on them.
+   */
+  test('the first chip own-site line and /about/#own-cited state the derived counts @data-smoke', async ({
+    page,
+  }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    const totals = audit?.headline.ownCited;
+    test.skip(audit === undefined || totals === undefined, 'this build has no own-site counts');
+    if (audit === undefined || totals === undefined) return;
+    const chips = landingChips(audit);
+    await page.goto('/');
+    for (const [index, chip] of chips.entries()) {
+      const line = landingOwnCitedLine(chipOwnCited(audit.questions, chip.categoryKey));
+      const shown = page.locator(`[data-result="${chip.categoryKey}"] [data-own-cited]`);
+      if (line === null) {
+        await expect(shown, chip.categoryKey).toHaveCount(0);
+        continue;
+      }
+      const text = (await shown.textContent())?.replace(/\s+/gu, ' ').trim();
+      expect(text, chip.categoryKey).toBe(landingOwnCitedText(line));
+      console.log(`own-site line ${chip.categoryKey}: ${text ?? ''} -> ${line.href}`);
+      if (index !== 0) continue;
+      const { row, name, question } = line.pick;
+      const label = audit.questions.find((item) => item.questionSlug === question.questionSlug);
+      const neither = (label?.answers ?? []).filter((answer) => {
+        const said = answer.sentences.map((sentence) => sentence.text).join(' ');
+        const cites = answer.citedUrls.some((url) => {
+          const host = new URL(url).hostname.replace(/^www\./u, '');
+          return host === row.host || host.endsWith(`.${row.host}`);
+        });
+        return !cites && !said.includes(name);
+      });
+      console.log(
+        `own-site row ${question.questionSlug} ${name} ${JSON.stringify(row)}; brand row: ${brandOwnCitedLine(line.pick) ?? ''}`,
+      );
+      for (const answer of neither) {
+        const said = answer.sentences.map((sentence) => sentence.text).join(' ');
+        console.log(`neither answer ${audit.week} ${answer.surfaceId}: ${said}`);
+      }
+    }
+    await page.goto('/about/#own-cited');
+    const section = page.locator('[data-block="own-cited-method"]');
+    const totalsLine = section.locator('[data-own-cited-totals]');
+    await expect(totalsLine).toHaveAttribute('data-both', String(totals.both));
+    await expect(totalsLine).toHaveAttribute('data-named-only', String(totals.namedOnly));
+    await expect(totalsLine).toHaveAttribute('data-cited-only', String(totals.citedOnly));
+    await expect(totalsLine).toHaveAttribute('data-neither', String(totals.neither));
+    await expect(totalsLine).toHaveText(aboutOwnCitedTotals(totals, shortDate(audit.week)));
+    console.log(`own-site totals ${JSON.stringify(totals)}`);
+    const source = section.locator('[data-source-line]');
+    await expect(source).toContainText(ATTRIBUTION);
+    await expect(source).toContainText(EDITION_PATTERN);
+    await expect(source).toContainText(/자체\s계산/u);
+    await expect(section).toContainText('왜 함께 나오는지는 말하지 않아요');
+  });
+
   test('a press on one chip check stays on its own question @data-smoke', async ({ page }) => {
     const audit = resolveAudit(loadSite(process.env), process.env);
     test.skip(audit === undefined, 'no audit in this build');
@@ -1065,6 +1240,70 @@ test.describe('real-data smoke', () => {
     const response = await page.goto(MISSING_PATH);
     expect(response?.status()).toBe(404);
     await expect(page.getByTestId('not-found-index')).toBeVisible();
+  });
+});
+
+const SITEMAP_LOC = /<loc>([^<]+)<\/loc>/gu;
+const ROBOTS_SITEMAP_LINE = 'Sitemap: https://binkan-note.pages.dev/sitemap-index.xml';
+
+function sitemapLocs(file: string): string[] {
+  return [...readFileSync(join(DIST, file), 'utf8').matchAll(SITEMAP_LOC)].map(
+    (match) => match[1] ?? '',
+  );
+}
+
+/**
+ * The origin the build wrote its sitemap with: SITE_URL when this process has it, else the base of
+ * the one address in dist/sitemap-index.xml, so the check holds when this process's env differs
+ * from the build's. Undefined when neither exists.
+ */
+function sitemapSite(): string | undefined {
+  const site = process.env['SITE_URL'];
+  if (site !== undefined && site !== '') return site;
+  if (!existsSync(join(DIST, 'sitemap-index.xml'))) return undefined;
+  const locs = sitemapLocs('sitemap-index.xml');
+  expect(locs, 'sitemap-index.xml addresses').toHaveLength(1);
+  return new URL('.', locs[0] ?? '').href;
+}
+
+/*
+ * The sitemap is written after the build from the HTML files in dist/, with the build's SITE_URL
+ * as origin; a build without SITE_URL writes none, since its addresses would not be absolute.
+ */
+test.describe('sitemap and robots.txt', () => {
+  test('robots.txt allows every page and names the sitemap index @data-smoke', async ({
+    request,
+  }) => {
+    const response = await request.get('/robots.txt');
+    expect(response.status()).toBe(200);
+    const lines = (await response.text()).split('\n');
+    expect(lines.slice(0, 4)).toEqual(['User-agent: *', 'Allow: /', '', ROBOTS_SITEMAP_LINE]);
+  });
+
+  test('the sitemap lists every built page but the 404, each as an address of a built page @data-smoke', async ({
+    request,
+  }) => {
+    const site = sitemapSite();
+    if (site === undefined) {
+      expect(existsSync(join(DIST, 'sitemap.xml'))).toBe(false);
+      return;
+    }
+    // robots.txt is a static file, so its sitemap line must name the origin this build used.
+    expect(ROBOTS_SITEMAP_LINE).toBe(`Sitemap: ${new URL('sitemap-index.xml', site).href}`);
+    expect(sitemapLocs('sitemap-index.xml')).toEqual([new URL('sitemap.xml', site).href]);
+    const locs = sitemapLocs('sitemap.xml');
+    expect(new Set(locs).size).toBe(locs.length);
+    const files = locs.map((loc) => {
+      const url = new URL(loc);
+      expect(url.origin).toBe(new URL(site).origin);
+      return `${decodeURIComponent(url.pathname).slice(1)}index.html`;
+    });
+    for (const file of files) expect(existsSync(join(DIST, file)), file).toBe(true);
+    const pages = builtHtmlFiles().filter((file) => file !== '404.html');
+    expect([...files].sort()).toEqual([...pages].sort());
+    const served = await request.get('/sitemap-index.xml');
+    expect(served.status()).toBe(200);
+    expect(await served.text()).toContain('<sitemapindex');
   });
 });
 

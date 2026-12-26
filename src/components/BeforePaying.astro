@@ -10,7 +10,8 @@
  * visitor saw there, counted per brand and for the question in lines the script fills; their first
  * text is the empty state, so nothing moves when the script runs. Under "말한 AI" each row says since
  * when each service has named the brand, and a listed page first cited in that same week carries a
- * tag; the block's measurement changes are said once, beside its source line.
+ * tag; the block's measurement changes are said once, beside its source line. A company whose
+ * name came only with its own site over the kept weeks says so under its count.
  */
 import type { QuestionLabel, Surface } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
@@ -18,6 +19,7 @@ import GenrankDeepLink from './GenrankDeepLink.astro';
 import { getAudit, pairAnchor, surfaceLabel } from './audit-data.ts';
 import { SINCE_PATH, arrivalTagFor, brandSinceLine } from './brand-since.ts';
 import { recordNotesLine } from './cited-weeks-view.ts';
+import { OWN_CITED_PATH, brandOwnCitedLine, questionOwnCited } from './own-cited-view.ts';
 import { citedTitle } from './cited-title.ts';
 import { isWebUrl, readableUrl } from './copy.ts';
 import { bannerLinkText, disclosureView } from './disclosure-view.ts';
@@ -71,6 +73,11 @@ const sinceLine = (brand: BrandLine): string | null => brandSinceLine(startsOf(b
 const tagOf = (brand: BrandLine, url: string): string | null =>
   arrivalTagFor(url, [{ name: brand.name, starts: startsOf(brand) }], surfaceName);
 const hasSinceLine = brands.some((brand) => sinceLine(brand) !== null);
+const ownCitedPicks = questionOwnCited(label);
+const ownCitedLine = (brand: BrandLine): string | null => {
+  const pick = ownCitedPicks.find((item) => item.row.entityId === brand.entityId);
+  return pick === undefined ? null : brandOwnCitedLine(pick);
+};
 const startNotes = recordNotesLine({
   continuityNotes: getAudit()?.headline.starts?.notes ?? [],
 });
@@ -167,6 +174,14 @@ const firstSeenLine = (brand: BrandLine): string =>
               <p class="brand__count" data-brand-count>
                 {brand.countLine}
               </p>
+              {ownCitedLine(brand) !== null && (
+                <p class="brand__since" data-brand-own-cited>
+                  {ownCitedLine(brand)}{' '}
+                  <a class="nowrap" href={OWN_CITED_PATH} data-derived-note>
+                    자체 계산
+                  </a>
+                </p>
+              )}
               {brand.unreadLine !== null && <p class="brand__unread">{brand.unreadLine}</p>}
               {brand.flag !== null && (
                 <p class="brand__flag" data-flagged>

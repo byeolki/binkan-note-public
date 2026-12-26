@@ -255,6 +255,7 @@ describe('refresh workflow', () => {
     it('smokes the real-data build with the tagged specs only', () => {
       const smoke = step('E2E smoke against dist');
       expect(smoke).toContain('npx playwright test --grep @data-smoke');
+      expect(smoke).toContain('SITE_URL: ${{ vars.SITE_URL }}');
       expect(smoke).not.toContain('npm run test:e2e');
       expect(smoke).not.toContain('npm run build');
     });

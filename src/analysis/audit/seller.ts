@@ -126,7 +126,8 @@ function sellerAliases(entity: SellerEntity): string[] {
   return [...new Set(aliases)];
 }
 
-function websiteHost(entity: SellerEntity): string | null {
+/** The host of the brand's GenRank website without `www.`, or null when the record gives none. */
+export function websiteHost(entity: Pick<SellerEntity, 'website'>): string | null {
   if (entity.website === null || entity.website === '') return null;
   return (
     entity.website
