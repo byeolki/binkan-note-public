@@ -175,7 +175,22 @@ function previousAnswers(slug: string): AnswerSpec[] | null {
       model: GEMINI,
       entities: [SLEEPLAB.id],
       text: VALUE_TEXT.gemini,
-      citations: cite(PAGE.brand, PAGE.noLabel),
+      citations: cite(PAGE.brand),
+    },
+  ];
+}
+
+/*
+ * Gemini answers the value question in every kept week and names only 슬립랩 before the latest
+ * edition, so 포근침대 first enters its answer then, with the diary page Gemini first cites then.
+ */
+function earlierAnswers(slug: string): AnswerSpec[] | null {
+  if (slug !== Q_VALUE.slug) return null;
+  return [
+    {
+      model: GEMINI,
+      entities: [SLEEPLAB.id],
+      text: `${SLEEPLAB.name} 하이브리드가 자주 언급됩니다.`,
     },
   ];
 }
@@ -184,7 +199,7 @@ function previousAnswers(slug: string): AnswerSpec[] | null {
 export function auditAnswers(week: string, slug: string): AnswerSpec[] | null {
   if (week === AUDIT_WEEK) return latestAnswers(slug);
   if (week === AUDIT_PREVIOUS_WEEK) return previousAnswers(slug);
-  return null;
+  return earlierAnswers(slug);
 }
 
 function cite(...urls: string[]) {

@@ -4,7 +4,12 @@ import { expect, test } from '@playwright/test';
 import { resolveAudit } from '../../src/components/audit-data.ts';
 import { questionLabelPath } from '../../src/components/routes.ts';
 import { loadSite } from '../../src/components/site-data.ts';
-import { fitDescription, questionDescriptionCandidates } from '../../src/og/page-meta.ts';
+import {
+  fitDescription,
+  landingMeta,
+  oneListMeta,
+  questionDescriptionCandidates,
+} from '../../src/og/page-meta.ts';
 import { routeOf } from './lower-bounds.ts';
 
 /*
@@ -174,6 +179,29 @@ test.describe('share previews @data-smoke', () => {
       expect(seen.get(text), `${name} repeats a description`).toBeUndefined();
       seen.set(text, name);
     }
+  });
+
+  // The landing leads with the first chip's one-list case when it has one, never with the
+  // agreement count, and /one-list/ has its own card.
+  test('the landing and /one-list/ carry the title, description and card the meta module builds', () => {
+    const site = loadSite(process.env);
+    const audit = resolveAudit(site, process.env);
+    for (const [name, meta] of [
+      ['index.html', landingMeta(site, audit)],
+      ['one-list/index.html', oneListMeta(site, audit)],
+    ] as const) {
+      const page = pages.find((entry) => entry.name === name);
+      if (page === undefined) throw new Error(`${name} missing`);
+      const title = decodeEntities(/<title>([^<]*)<\/title>/.exec(page.html)?.[1] ?? '');
+      expect(title, name).toBe(`${meta.title ?? ''} | 협찬 성분표`);
+      expect(decodeEntities(tagValue(page.html, DESCRIPTION) ?? ''), name).toBe(meta.description);
+      expect(tagValue(page.html, OG_IMAGE), name).toMatch(
+        new RegExp(`${meta.imagePath.replaceAll('.', '\\.')}$`, 'u'),
+      );
+    }
+    const landing = landingMeta(site, audit);
+    expect(landing.title ?? '').not.toContain('함께 인용');
+    expect(landing.description).not.toContain('함께 인용');
   });
 
   // The PNG itself is checked by 'every og:image exists in dist and is a 1200x630 PNG'.

@@ -1,10 +1,25 @@
 /*
  * The landing's behaviour in the browser: chips swap the result already in the page, the switch
  * strikes the paired sentence in place, the watch and copy buttons work without any request, and a
- * copied scene link (`#c=<category>`) reopens its chip's result.
- * Watched questions live in localStorage only (watch.ts). Text is set with DOM nodes, never HTML
+ * copied scene link (`#c=<category>`) reopens its chip's result, and the check under each result
+ * marks its pages in the question page's record and recounts them.
+ * Watched questions and check marks live in localStorage only (watch.ts, page-seen.ts). Text is set with DOM nodes, never HTML
  * strings, since question text comes from data.
  */
+import {
+  CheckBrandsSchema,
+  SEEN_MARKS,
+  checkOutcomeLine,
+  checkStatusLine,
+  currentSeen,
+  isSeenChange,
+  readSeen,
+  storeSeen,
+  toggleSeen,
+  type CheckBrand,
+  type SeenMark,
+  type SeenMarks,
+} from './page-seen.ts';
 import {
   WatchDataSchema,
   addWatch,
@@ -195,11 +210,98 @@ function mountFindLink(): void {
   }
 }
 
+function isSeenMark(value: string | undefined): value is SeenMark {
+  return SEEN_MARKS.some((mark) => mark === value);
+}
+
+function checkBrands(line: HTMLElement): CheckBrand[] | null {
+  try {
+    return CheckBrandsSchema.parse(JSON.parse(line.dataset['checkBrands'] ?? ''));
+  } catch {
+    return null;
+  }
+}
+
+/** Both lines sit in a live region; writing an unchanged text would have it read out again. */
+function setChangedText(line: HTMLElement, text: string): void {
+  if (line.textContent.trim() !== text) line.textContent = text;
+}
+
+interface CheckBlock {
+  slug: string;
+  reread: () => void;
+}
+
+/** One result's check: its buttons, the brand line over its rows and the recount under them. */
+function mountCheckBlock(block: HTMLElement): CheckBlock | null {
+  const slug = block.dataset['slug'];
+  const statusLine = block.querySelector<HTMLElement>('[data-check-status]');
+  const outcomeLine = block.querySelector<HTMLElement>('[data-check-outcome]');
+  if (slug === undefined || statusLine === null || outcomeLine === null) return null;
+  const brands = checkBrands(outcomeLine);
+  if (brands === null) return null;
+  const groups = [...block.querySelectorAll<HTMLElement>('[data-seen-url]')];
+  const urls = groups.map((group) => group.dataset['seenUrl'] ?? '');
+  let marks: SeenMarks = readSeen(storage(), slug);
+  let isSaved = storage() !== null;
+
+  const redraw = (): void => {
+    for (const group of groups) {
+      const mark = marks.get(group.dataset['seenUrl'] ?? '');
+      for (const button of group.querySelectorAll<HTMLButtonElement>('[data-seen-mark]')) {
+        button.setAttribute('aria-pressed', String(button.dataset['seenMark'] === mark));
+      }
+    }
+    const status = checkStatusLine(urls, marks, isSaved);
+    setChangedText(statusLine, status.text);
+    statusLine.toggleAttribute('data-seen-done', status.isDone);
+    setChangedText(outcomeLine, checkOutcomeLine(brands, marks));
+  };
+
+  for (const group of groups) {
+    const url = group.dataset['seenUrl'] ?? '';
+    for (const button of group.querySelectorAll<HTMLButtonElement>('[data-seen-mark]')) {
+      const mark = button.dataset['seenMark'];
+      if (!isSeenMark(mark)) continue;
+      button.addEventListener('click', () => {
+        marks = toggleSeen(currentSeen(storage(), slug, marks, isSaved), url, mark);
+        // A refused write keeps the marks in memory for this visit; the status line says so.
+        isSaved = storeSeen(storage(), slug, marks);
+        redraw();
+      });
+    }
+  }
+  redraw();
+  return {
+    slug,
+    reread: () => {
+      marks = currentSeen(storage(), slug, marks, isSaved);
+      redraw();
+    },
+  };
+}
+
+function mountChecks(): void {
+  const blocks = [...document.querySelectorAll<HTMLElement>('[data-landing-check]')].flatMap(
+    (block) => mountCheckBlock(block) ?? [],
+  );
+  if (blocks.length === 0) return;
+  // A landing restored from the back/forward cache after a press on the question page, or left
+  // open in another tab, still holds the marks it read at load.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) for (const block of blocks) block.reread();
+  });
+  window.addEventListener('storage', (event) => {
+    for (const block of blocks) if (isSeenChange(event.key, block.slug)) block.reread();
+  });
+}
+
 export function mountLanding(): void {
   mountChips();
   mountFindLink();
   mountToggles();
   mountCopy();
+  mountChecks();
   const data = readWatchData();
   if (data === null) return;
   renderStrip(data);

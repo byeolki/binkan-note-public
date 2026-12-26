@@ -64,6 +64,22 @@ describe('bareFloorCountsInText', () => {
     ).toEqual([]);
   });
 
+  it('skips the one-list threshold and the names an answer lists, and flags bare holding pages', () => {
+    const text =
+      '브랜드를 4곳 이상 꼽은 답변 · 이 답변이 꼽은 5곳(지누스, 템퍼)은 한 편에 모두 나와요. 이런 글이 2곳 있어요.';
+    expect(bareFloorCountsInText(text, floors({ pages: [4, 5, 2] }))).toEqual([
+      expect.stringContaining('이런 글이 [2곳]'),
+    ]);
+    expect(bareFloorCountsInText('이런 글이 최소 2곳 있어요.', floors({ pages: [2] }))).toEqual([]);
+  });
+
+  it('skips the landing check count of pages listed to open, and flags other bare counts', () => {
+    const text = '아래 2곳을 열어 이미지로 된 협찬·제휴 표시가 있는지 보세요. 표시 있는 곳 2곳.';
+    expect(bareFloorCountsInText(text, floors({ pages: [2] }))).toEqual([
+      expect.stringContaining('표시 있는 곳 [2곳]'),
+    ]);
+  });
+
   it('flags a zero written with "최소" or "적어도", since the site writes zeros plain', () => {
     const hits = bareFloorCountsInText(
       '제휴 링크만 있음 최소 0곳 · 답변 6개 중 적어도 0개 · 협찬·제휴 표시 0곳 · 최소 10곳',

@@ -37,8 +37,8 @@ import { steadySentence } from '../../src/components/steady-view.ts';
 import {
   bestDisclosedPair,
   chipAgreements,
+  firstChipAgreement,
   landingChips,
-  leadAgreement,
   leadQuote,
   namedAgreementLine,
   pairExcerpt,
@@ -54,6 +54,19 @@ import {
   routeOf,
 } from './lower-bounds.ts';
 import { htmlText } from './html-text.ts';
+import { landingCheck } from '../../src/components/landing-check.ts';
+import { SEEN_PREFIX, checkOutcomeLine } from '../../src/components/page-seen.ts';
+import { ONE_LIST_CHECKS } from '../../src/components/one-list-checks.ts';
+import {
+  answerOneListLine,
+  caseAnchor,
+  categoryOneListLine,
+  chipOneLists,
+  landingOneListSentence,
+  oneListCount,
+  oneListLede,
+  routeCases,
+} from '../../src/components/one-list-view.ts';
 
 /*
  * Data-agnostic smoke checks: they run against any build, fixture or real store, so they read
@@ -64,6 +77,7 @@ import { htmlText } from './html-text.ts';
  */
 
 const ATTRIBUTION = '출처: GenRank.com';
+const surfaceName = (id: string): string => surfaceLabel(loadSite(process.env).surfaces, id);
 const EDITION_PATTERN = /\d{4}년 \d{1,2}월 \d{1,2}일 에디션/;
 const DERIVED_SOURCE = '자체 계산';
 const MISSING_PATH = '/no-such-page-for-smoke/';
@@ -494,7 +508,8 @@ test.describe('real-data smoke', () => {
       );
     }
     // The paragraph leads with the first chip category's agreement and the edition-wide base rate.
-    const first = leadAgreement(audit)?.label;
+    const firstChip = landingChips(audit)[0];
+    const first = firstChip === undefined ? undefined : firstChipAgreement(audit, firstChip)?.label;
     if (first !== undefined) {
       const { agreement } = first;
       const state = sharedState({ ...first, agreement }, ZERO_CHECKS);
@@ -721,16 +736,30 @@ test.describe('real-data smoke', () => {
     test.skip(audit === undefined, 'no audit in this build');
     if (audit === undefined) return;
     await page.goto('/');
+    const site = loadSite(process.env);
     const chips = landingChips(audit);
     const agreements = chipAgreements(audit, chips);
+    // A chip with a hand-checked one-list case shows that line in the agreement sentence's place.
+    const oneLists = chipOneLists(audit.questions, chips, ONE_LIST_CHECKS, (id) =>
+      surfaceLabel(site.surfaces, id),
+    );
     for (const [index, chip] of chips.entries()) {
       const { question } = chip;
       const result = `[data-result="${chip.categoryKey}"]`;
       const shown = agreements[index] ?? null;
+      const oneList = oneLists[index] ?? null;
       expect(question.counts.disclosedPages.k, chip.name).toBeGreaterThan(0);
+      if (oneList !== null) {
+        await expect(page.locator(`${result} [data-agree-short]`)).toHaveAttribute(
+          'data-one-list',
+          oneList.item.questionSlug,
+        );
+      }
       if (shown === null) {
         await expect(page.locator(`${result} [data-agree]`)).toHaveCount(0);
-        await expect(page.locator(`${result} [data-agree-short]`)).toHaveCount(0);
+        await expect(page.locator(`${result} [data-agree-short]`)).toHaveCount(
+          oneList === null ? 0 : 1,
+        );
         continue;
       }
       const { label, asked } = shown;
@@ -753,10 +782,12 @@ test.describe('real-data smoke', () => {
         await expect(page.locator(`${result} [data-agree-asked]`)).toHaveAttribute('href', block);
       }
       await expect(page.locator(`${result} [data-agree-short]`)).toContainText(
-        namedAgreementLine(
-          asked,
-          agreementShortLine(label.agreement, sharedState(label, ZERO_CHECKS)),
-        ),
+        oneList === null
+          ? namedAgreementLine(
+              asked,
+              agreementShortLine(label.agreement, sharedState(label, ZERO_CHECKS)),
+            )
+          : landingOneListSentence(oneList),
       );
     }
     const agreeing = audit.questions.flatMap((label) =>
@@ -859,9 +890,273 @@ test.describe('real-data smoke', () => {
     }
   });
 
+  /*
+   * The one-list line appears only for a case recorded in the hand-check record for this edition,
+   * and a build of an edition with chip cases but no record entry fails in `chipOneLists`, so this
+   * pixel check gates only lines a commit put there.
+   */
+  test('the landing one-list lines name checked cases, fit three lines at 360 and 390 and keep the action row within 844px @data-smoke', async ({
+    browser,
+  }) => {
+    const site = loadSite(process.env);
+    const audit = resolveAudit(site, process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    const chips = landingChips(audit);
+    const oneLists = chipOneLists(audit.questions, chips, ONE_LIST_CHECKS, (id) =>
+      surfaceLabel(site.surfaces, id),
+    );
+    test.skip(
+      oneLists.every((line) => line === null),
+      'no chip of this edition has a checked case',
+    );
+    for (const width of PHONE_WIDTHS) {
+      const context = await browser.newContext({ viewport: { width, height: 844 } });
+      const page = await context.newPage();
+      await page.goto('/');
+      await page.evaluate(() => document.fonts.ready);
+      for (const [index, chip] of chips.entries()) {
+        const line = oneLists[index] ?? null;
+        await page.locator(`[data-chip="${chip.categoryKey}"]`).click();
+        const result = page.locator(`[data-result="${chip.categoryKey}"]`);
+        const where = `${chip.name} at ${String(width)}`;
+        if (line === null) {
+          await expect(result.locator('[data-one-list]'), where).toHaveCount(0);
+          continue;
+        }
+        const shown = result.locator('[data-one-list]');
+        await expect(shown, where).toContainText(landingOneListSentence(line));
+        await expect(shown, where).toContainText(DERIVED_SOURCE);
+        // Body text colour (--gray-80), not the grey of the agreement note it replaces.
+        await expect(shown, where).toHaveCSS('color', 'rgb(48, 48, 48)');
+        await expect(shown.locator('[data-one-list-link]'), where).toHaveAttribute(
+          'href',
+          line.href,
+        );
+        const lines = await shown.evaluate((el) =>
+          Math.round(
+            el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight),
+          ),
+        );
+        // Under 360px the line sits under the action row, so only the wider phones hold it to three.
+        if (width >= 360) expect(lines, `${where} lines`).toBeLessThanOrEqual(3);
+        const bottom = await result
+          .locator('[data-todo-link]')
+          .evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+        expect(bottom, `${where} action row bottom`).toBeLessThanOrEqual(844);
+      }
+      await context.close();
+    }
+  });
+
+  test('/one-list/, the question pages and the category pages state the derived one-list counts @data-smoke', async ({
+    page,
+  }) => {
+    const site = loadSite(process.env);
+    const audit = resolveAudit(site, process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    const cases = routeCases(audit.questions, ONE_LIST_CHECKS);
+    const count = oneListCount(audit.questions, cases);
+    await expectSourcedPage(page, '/one-list/');
+    await expect(page.locator('[data-one-list-lede]')).toHaveText(
+      oneListLede(editionLabelFor(audit.week), count),
+    );
+    await expect(page.locator('[data-one-list-row]')).toHaveCount(cases.length);
+    for (const item of cases) {
+      const row = page.locator(`[id="${caseAnchor(item)}"]`);
+      await expect(row.locator('[data-one-list-question]')).toHaveAttribute(
+        'href',
+        `/q/${item.questionSlug}/`,
+      );
+      await expect(row.locator('a[data-deep-link="question"]')).toHaveCount(1);
+      await expect(row.locator('[data-one-list-page]')).toHaveCount(1);
+    }
+    for (const item of cases.slice(0, CITED_WEEKS_SAMPLE)) {
+      await page.goto(`/q/${item.questionSlug}/`);
+      const surface = page.locator(`[data-answer="${item.surfaceId}"] [data-answer-one-list]`);
+      await expect(surface, item.questionSlug).toContainText(answerOneListLine(item));
+      await expect(surface, item.questionSlug).toContainText(DERIVED_SOURCE);
+    }
+    for (const category of audit.categories) {
+      const questions = audit.questions.filter(
+        (label) => label.categoryKey === category.categoryKey,
+      );
+      const line = categoryOneListLine(oneListCount(questions, cases));
+      await page.goto(`/c/${category.categoryKey}/`);
+      const shown = page.locator('[data-category-one-list]');
+      if (line === null) {
+        await expect(shown, category.categoryKey).toHaveCount(0);
+      } else {
+        await expect(shown, category.categoryKey).toContainText(line);
+      }
+    }
+  });
+
+  test("every chip check lists its lead brands' open pages with the first-screen M and its source @data-smoke", async ({
+    page,
+  }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    await page.setViewportSize(PHONE);
+    await page.goto('/');
+    const rowCounts: number[] = [];
+    for (const chip of landingChips(audit)) {
+      const check = landingCheck(chip.question, surfaceName);
+      const result = page.locator(`[data-result="${chip.categoryKey}"]`);
+      const block = result.locator('[data-landing-check]');
+      if (check === null) {
+        await expect(block, chip.categoryKey).toHaveCount(0);
+        continue;
+      }
+      rowCounts.push(check.rows.length);
+      await expect(block.locator('[data-seen-url]'), chip.categoryKey).toHaveCount(
+        check.rows.length,
+      );
+      const firstScreen = await result
+        .locator('[data-lead-brand]')
+        .evaluateAll((links) => links.map((link) => Number(link.getAttribute('data-no-label'))));
+      expect(
+        check.brands.map((brand) => brand.total),
+        chip.categoryKey,
+      ).toEqual(firstScreen);
+      const source = block.locator('[data-source-line]');
+      await expect(source).toContainText(ATTRIBUTION);
+      await expect(source).toContainText(EDITION_PATTERN);
+      await expect(source).toContainText(/자체\s계산/u);
+    }
+    console.log(`landing-check rows ${JSON.stringify(rowCounts)}`);
+    expect(rowCounts.length).toBeGreaterThan(0);
+  });
+
+  test('a press on one chip check stays on its own question @data-smoke', async ({ page }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    const chips = landingChips(audit).filter(
+      (chip) => landingCheck(chip.question, surfaceName) !== null,
+    );
+    const [first, second] = chips;
+    test.skip(second === undefined, 'fewer than two chips with a check');
+    if (first === undefined || second === undefined) return;
+    await page.setViewportSize(PHONE);
+    await page.goto('/');
+    const firstCheck = landingCheck(first.question, surfaceName);
+    const url = firstCheck?.rows[0]?.url ?? '';
+    const block = (key: string) => page.locator(`[data-result="${key}"] [data-landing-check]`);
+    await page.locator(`[data-chip="${first.categoryKey}"]`).click();
+    await block(first.categoryKey).locator('[data-seen-mark="saw"]').first().click();
+    await expect(block(first.categoryKey).locator('[data-check-outcome]')).toHaveText(
+      checkOutcomeLine(firstCheck?.brands ?? [], new Map([[url, 'saw']])),
+    );
+    await page.locator(`[data-chip="${second.categoryKey}"]`).click();
+    await expect(
+      block(second.categoryKey).locator('[data-seen-mark][aria-pressed="true"]'),
+    ).toHaveCount(0);
+    const keys = await page.evaluate(
+      (prefix) => Object.keys(window.localStorage).filter((key) => key.startsWith(prefix)),
+      SEEN_PREFIX,
+    );
+    expect(keys).toEqual([`${SEEN_PREFIX}${first.question.questionSlug}`]);
+  });
+
   test('unknown address shows the not-found page @data-smoke', async ({ page }) => {
     const response = await page.goto(MISSING_PATH);
     expect(response?.status()).toBe(404);
     await expect(page.getByTestId('not-found-index')).toBeVisible();
+  });
+});
+
+/*
+ * "추천이 시작된 주" on the 12-20 edition: the hand-checked mattress case on the first screen and
+ * its question page, and the /about totals against the derived headline. The case checks skip on
+ * any other edition.
+ */
+test.describe('추천이 시작된 주', () => {
+  const MATTRESS_SLUG = 'affordable-mattresses-ko';
+  const CASE_WEEK = '2026-12-20';
+  const CASE_LINE =
+    '씰리 (Sealy)는 구글 AI 개요가 8주 중 12월 20일 주에 처음 꼽았고, 이름이 나온 인용 글 1곳도 같은 AI가 그 주에 처음 인용했어요 (보기) 자체 계산';
+  const RANKE_ROW =
+    'https://m.blog.naver.com/ranke0/224254375268?recommendCode=2&recommendTrackingCode=2';
+  const CASE_TAGS = [
+    '씰리 (Sealy) · 구글 AI 개요가 12월 20일 주에 처음 인용 · 그 주에 처음 꼽음',
+    '씰리 (Sealy) · 네이버 AI 브리핑이 12월 13일 주에 처음 인용 · 그 주에 처음 꼽음',
+  ];
+  const SEALY_LINE =
+    '8주 중 처음 꼽힌 주 · 네이버 AI 브리핑 12월 13일 주 · 이름이 나온 글 1곳도 같은 AI가 그 주에 처음 인용 / 8주 중 처음 꼽힌 주 · 구글 AI 개요 12월 20일 주 · 이름이 나온 글 1곳도 같은 AI가 그 주에 처음 인용 자체 계산';
+  const YEOBAEK_LINE =
+    '8주 중 처음 꼽힌 주 · 네이버 AI 브리핑 12월 20일 주 · 이름이 나온 글 2곳도 같은 AI가 그 주에 처음 인용 자체 계산';
+  const YEOBAEK_TAG =
+    '여백 에센셜 매트리스 · 네이버 AI 브리핑이 12월 20일 주에 처음 인용 · 그 주에 처음 꼽음';
+
+  function caseAudit() {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    return audit?.week === CASE_WEEK ? audit : undefined;
+  }
+
+  test('the mattress chip check leads with the sentence about its own first row @data-smoke', async ({
+    page,
+  }) => {
+    const audit = caseAudit();
+    test.skip(audit === undefined, 'the hand-checked case is of the 12-20 edition');
+    if (audit === undefined) return;
+    const chip = landingChips(audit).find((item) => item.question.questionSlug === MATTRESS_SLUG);
+    test.skip(chip === undefined, 'the mattress question is not a chip');
+    if (chip === undefined) return;
+    await page.setViewportSize(PHONE);
+    await page.goto('/');
+    await page.locator(`[data-chip="${chip.categoryKey}"]`).click();
+    const block = page.locator(`[data-result="${chip.categoryKey}"] [data-landing-check]`);
+    const line = block.locator('[data-start-line]');
+    await expect(line).toContainText(CASE_LINE);
+    await expect(line.locator('[data-derived-note]')).toHaveAttribute('href', '/about/#since');
+    const rows = block.locator('li');
+    await expect(rows.first().locator('[data-seen-url]')).toHaveAttribute(
+      'data-seen-url',
+      RANKE_ROW,
+    );
+    expect(await block.locator('[data-arrival-tag]').allInnerTexts()).toEqual(CASE_TAGS);
+    const source = block.locator('[data-source-line]');
+    await expect(source).toContainText(ATTRIBUTION);
+    await expect(source).toContainText(EDITION_PATTERN);
+  });
+
+  test('the mattress question page writes the 씰리 and 여백 lines and tags every counted page @data-smoke', async ({
+    page,
+  }) => {
+    test.skip(caseAudit() === undefined, 'the hand-checked case is of the 12-20 edition');
+    await page.goto(`/q/${MATTRESS_SLUG}/`);
+    const lineOf = (name: string) =>
+      page.locator(`[data-brand-row][aria-label="${name}"] [data-brand-since]`);
+    await expect(lineOf('씰리 (Sealy)')).toHaveText(SEALY_LINE);
+    await expect(lineOf('여백 에센셜 매트리스')).toHaveText(YEOBAEK_LINE);
+    // 여백's two arrival pages are its own blog posts, listed in the answer's cited pages only.
+    await expect(page.locator('[data-arrival-tag]', { hasText: YEOBAEK_TAG })).toHaveCount(2);
+    await expect(page.locator('[data-since-notes]')).toHaveCount(1);
+  });
+
+  test('/about/#since prints the derived totals with the source, the edition and 자체 계산 @data-smoke', async ({
+    page,
+  }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    const totals = audit?.headline.starts;
+    test.skip(totals === undefined, 'this build has no start totals');
+    if (totals === undefined) return;
+    console.log(`since totals ${JSON.stringify(totals)}`);
+    await page.goto('/about/#since');
+    const section = page.locator('[data-block="since-method"]');
+    const line = section.locator('[data-since-totals]');
+    await expect(line).toHaveAttribute('data-slots', String(totals.slots));
+    await expect(line).toHaveAttribute('data-whole', String(totals.whole));
+    await expect(line).toHaveAttribute('data-started', String(totals.started));
+    await expect(line).toHaveAttribute('data-arrived', String(totals.arrived));
+    await expect(line).toContainText(DERIVED_SOURCE);
+    await expect(line).not.toContainText('최소');
+    const source = section.locator('[data-source-line]');
+    await expect(source).toContainText(ATTRIBUTION);
+    await expect(source).toContainText(EDITION_PATTERN);
+    await expect(source).toContainText(/자체\s계산/u);
   });
 });

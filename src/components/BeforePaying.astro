@@ -8,12 +8,16 @@
  * are in the first HTML; the picker only filters them. A brand carries the flagged sentence only
  * here, on its question page, beside its counts. Each brand page carries two buttons for what the
  * visitor saw there, counted per brand and for the question in lines the script fills; their first
- * text is the empty state, so nothing moves when the script runs.
+ * text is the empty state, so nothing moves when the script runs. Under "말한 AI" each row says since
+ * when each service has named the brand, and a listed page first cited in that same week carries a
+ * tag; the block's measurement changes are said once, beside its source line.
  */
 import type { QuestionLabel, Surface } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
 import GenrankDeepLink from './GenrankDeepLink.astro';
-import { pairAnchor, surfaceLabel } from './audit-data.ts';
+import { getAudit, pairAnchor, surfaceLabel } from './audit-data.ts';
+import { SINCE_PATH, arrivalTagFor, brandSinceLine } from './brand-since.ts';
+import { recordNotesLine } from './cited-weeks-view.ts';
 import { citedTitle } from './cited-title.ts';
 import { isWebUrl, readableUrl } from './copy.ts';
 import { bannerLinkText, disclosureView } from './disclosure-view.ts';
@@ -60,6 +64,16 @@ const namedBy = (brand: BrandLine): string =>
   brand.namedBy.map((id) => surfaceLabel(surfaces, id)).join(', ');
 const chipNote = (brand: BrandLine): string | null =>
   brand.namedBy.length >= 2 ? `AI ${String(brand.namedBy.length)}곳이 말함` : null;
+const surfaceName = (id: string): string => surfaceLabel(surfaces, id);
+const startsOf = (brand: BrandLine) =>
+  label.brandSupport.find((item) => item.entityId === brand.entityId)?.starts;
+const sinceLine = (brand: BrandLine): string | null => brandSinceLine(startsOf(brand), surfaceName);
+const tagOf = (brand: BrandLine, url: string): string | null =>
+  arrivalTagFor(url, [{ name: brand.name, starts: startsOf(brand) }], surfaceName);
+const hasSinceLine = brands.some((brand) => sinceLine(brand) !== null);
+const startNotes = recordNotesLine({
+  continuityNotes: getAudit()?.headline.starts?.notes ?? [],
+});
 const seenButtonUrls = (pages: readonly { url: string }[]): string[] =>
   pages.map((page) => page.url).filter(hasSeenButton);
 const firstSeenLine = (brand: BrandLine): string =>
@@ -142,6 +156,14 @@ const firstSeenLine = (brand: BrandLine): string =>
                 <GenrankDeepLink href={brand.genrankUrl} kind="brand" />
               </h3>
               <p class="brand__who">말한 AI: {namedBy(brand)}</p>
+              {sinceLine(brand) !== null && (
+                <p class="brand__since" data-brand-since>
+                  {sinceLine(brand)}{' '}
+                  <a class="nowrap" href={SINCE_PATH} data-derived-note>
+                    자체 계산
+                  </a>
+                </p>
+              )}
               <p class="brand__count" data-brand-count>
                 {brand.countLine}
               </p>
@@ -163,7 +185,7 @@ const firstSeenLine = (brand: BrandLine): string =>
                   </p>
                   <ul class="step__links">
                     {brand.noLabelPages.shown.map((page) => (
-                      <PageLink page={page} />
+                      <PageLink page={page} tag={tagOf(brand, page.url)} />
                     ))}
                   </ul>
                   {brand.noLabelPages.folded.length > 0 && (
@@ -171,7 +193,7 @@ const firstSeenLine = (brand: BrandLine): string =>
                       <summary>나머지 {brand.noLabelPages.folded.length}곳 펼치기</summary>
                       <ul class="step__links">
                         {brand.noLabelPages.folded.map((page) => (
-                          <PageLink page={page} />
+                          <PageLink page={page} tag={tagOf(brand, page.url)} />
                         ))}
                       </ul>
                     </details>
@@ -195,6 +217,11 @@ const firstSeenLine = (brand: BrandLine): string =>
           ) : null;
         })}
       </div>
+      {hasSinceLine && startNotes !== null && (
+        <p class="brands__since-note" data-since-notes>
+          {startNotes}
+        </p>
+      )}
       <AuditSourceLine week={label.week} href={label.genrankUrl} note="페이지 수는 자체 계산" />
     </div>
   )}

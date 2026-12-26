@@ -5,10 +5,12 @@
  * on a cited page, the two default brands with their pages that carry no text label and the
  * caution under them, the struck answer sentence after its speaker with its page's disclosure line
  * in compact form, one sentence on which brand the AI services named and how many cited pages they
- * shared, the source and edition line for the numbers above it, and the row with the primary action
- * and the watch button, the reason to come back on one line under it. Below it sit the change from the previous edition (folded), the full comparison:
- * the paired sentence inside its answer beside the page's sentence, with the switch that strikes it
- * in place, and the category's own count when the landing finding names this chip's category
+ * shared (or, when the category has a hand-checked one-list case, that an answer's whole brand
+ * list appears on one page it cites), the source and edition line for the numbers above it, and
+ * the row with the primary action and the watch button, the reason to come back on one line under
+ * it. Below it sit the change from the previous edition (folded), the lead brands' remaining
+ * pages to check in place, the full comparison: the paired sentence inside its answer beside the
+ * page's sentence, with the switch that strikes it in place, and the category's own count when the landing finding names this chip's category
  * (without a pair on a disclosed page, the pages the result stands on), then the agreement figure.
  * The full label is rendered as its own part, so on wide screens it heads the right column while
  * the result flows down the left one.
@@ -43,10 +45,17 @@ import {
 } from './landing-result.ts';
 import { PAIR_SOURCE_NOTE, floorCount, noDisclosedPageLine, shortDate } from './label-copy.ts';
 import { agreementShortLine, sharedState } from './agreement-view.ts';
+import {
+  LANDING_ONE_LIST_LINK_TEXT,
+  landingOneListSentence,
+  type LandingOneList,
+} from './one-list-view.ts';
 import { ZERO_CHECKS } from './shared-zero-checks.ts';
 import { watchReason } from './watch.ts';
 import { diffParts } from './pair-diff.ts';
 import { leadBrands } from './landing-brands.ts';
+import { landingCheck } from './landing-check.ts';
+import LandingCheck from './LandingCheck.astro';
 import { ANSWER_WORDS_TERM, SCENE_SILENT_NOTE, answerWords } from './answer-words.ts';
 
 interface Props {
@@ -58,6 +67,8 @@ interface Props {
    * only the main part reads it.
    */
   agreement?: ChipAgreement | null;
+  /** The one-list line that takes the agreement sentence's place; only the main part reads it. */
+  oneList?: LandingOneList | null;
   isActive: boolean;
   /** The first chip's scene is the landing itself; the others add their chip to the address. */
   isFirst: boolean;
@@ -71,6 +82,7 @@ const {
   nextEdition,
   surfaces,
   agreement = null,
+  oneList = null,
   isActive,
   isFirst,
   findingPart = null,
@@ -91,6 +103,7 @@ const effectNote = questionPageEffectNote(effect);
 const pageStrike = questionPageStrikeLine(effect);
 const sceneWords = excerpt === undefined ? null : answerWords(excerpt.answer);
 const brands = leadBrands(label);
+const check = landingCheck(label, (id) => surfaceLabel(surfaces, id));
 const quote = leadQuote(label, quotedScene(excerpt));
 const agreeShort =
   agreement === null
@@ -224,7 +237,27 @@ const firstQuote = (url: string): string | undefined => {
       </figure>
     )}
 
-    {agreeShort !== null && (
+    {oneList !== null && (
+      <p
+        class="result__agree"
+        data-block="agree-line"
+        data-agree-short
+        data-one-list={oneList.item.questionSlug}
+        data-one-list-surface={oneList.item.surfaceId}
+        data-one-list-names={oneList.item.names.length}
+      >
+        {`${landingOneListSentence(oneList)} (`}
+        <a href={oneList.href} data-one-list-link>
+          {LANDING_ONE_LIST_LINK_TEXT}
+        </a>
+        {') '}
+        <span class="nowrap" data-derived-note>
+          자체 계산
+        </span>
+      </p>
+    )}
+
+    {oneList === null && agreeShort !== null && (
       <p class="result__agree" data-block="agree-line" data-agree-short>
         {agreeShort}{' '}
         <span class="nowrap" data-derived-note>
@@ -302,6 +335,16 @@ const firstQuote = (url: string): string | undefined => {
         </button>
       </div>
     </div>
+
+    {check !== null && (
+      <LandingCheck
+        check={check}
+        slug={label.questionSlug}
+        week={label.week}
+        genrankUrl={label.genrankUrl}
+        restSteps={steps - 1}
+      />
+    )}
 
     {excerpt !== undefined && (
       <section

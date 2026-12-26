@@ -8,7 +8,8 @@
  * the first such sentence quoted as it stands and a link to how the words are matched. A reason sits after
  * its sentence, outside the struck span, so the one line that says why stays readable. An answer
  * citing GenRank.com gets one line under its text counting those pages, apart from the disclosure
- * lines above it.
+ * lines above it. An answer naming four or more brands that all appear on one page it cites gets a
+ * line after that, with the page and what the count does not mean.
  */
 import type { AnswerView, QuestionLabel, Surface, WeekStart } from '@contracts/types.ts';
 import OutArrow from './OutArrow.astro';
@@ -46,6 +47,17 @@ import {
   reAskText,
 } from './label-copy.ts';
 import { answerElementId } from './routes.ts';
+import { ONE_LIST_CHECKS } from './one-list-checks.ts';
+import {
+  ONE_LIST_LINK,
+  ONE_LIST_NOTE,
+  answerCase,
+  answerOneListLine,
+  casePath,
+  pageName,
+  shownPage,
+} from './one-list-view.ts';
+import { isWebUrl } from './copy.ts';
 
 interface Props {
   label: QuestionLabel;
@@ -79,6 +91,8 @@ const foldHoldsStrike =
 const reAsk = reAskLink(answer);
 const words = answerWords(answer);
 const genrankLine = answerGenrankLine(answer.citedUrls, label.questionSlug);
+const oneList = answerCase(label, answer, ONE_LIST_CHECKS);
+const oneListPage = oneList === undefined ? undefined : shownPage(oneList);
 const mentionParts =
   words?.kind === 'mention' ? splitAtWord(words.mention.quote, words.mention.word) : null;
 ---
@@ -180,6 +194,33 @@ const mentionParts =
               {GENRANK_CITED_LINK_TEXT}
             </a>
           </p>
+        )}
+        {oneList !== undefined && oneListPage !== undefined && (
+          <div class="answer__words answer__one-list" data-answer-one-list={oneList.names.length}>
+            <p data-derived>{answerOneListLine(oneList)}</p>
+            <p>
+              {isWebUrl(oneListPage.url) ? (
+                <a
+                  href={oneListPage.url}
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                  data-one-list-page
+                >
+                  {pageName(oneListPage)}
+                  <span class="sr"> (새 탭)</span>
+                </a>
+              ) : (
+                pageName(oneListPage)
+              )}{' '}
+              · {oneListPage.domain}
+            </p>
+            <p>
+              {ONE_LIST_NOTE}{' '}
+              <a href={casePath(oneList)} data-one-list-link>
+                {ONE_LIST_LINK}
+              </a>
+            </p>
+          </div>
         )}
         <div class="ledger__foot">
           <p class="ledger__links">

@@ -5,9 +5,22 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DerivedSite, SiteAudit } from '../../src/contracts/types.ts';
 import { LEAD_BRANDS_CAUTION } from '../../src/components/landing-brands.ts';
+import { surfaceLabel } from '../../src/components/audit-data.ts';
+import { landingCheck } from '../../src/components/landing-check.ts';
 import { landingChips } from '../../src/components/landing-result.ts';
+import { ONE_LIST_CHECKS } from '../../src/components/one-list-checks.ts';
+import { chipOneLists } from '../../src/components/one-list-view.ts';
+import {
+  CHECK_OUTCOME_INVITATION,
+  SEEN_LABELS,
+  SEEN_PREFIX,
+  checkOutcomeLine,
+  checkStatusLine,
+  type SeenMark,
+} from '../../src/components/page-seen.ts';
 import { buildSite } from './astro-build.ts';
 import { buildPrintsEditionBanner } from './edition-notice.ts';
+import { withChipSeenVariant } from './seen-variant.ts';
 import { serveFrom } from './serve-dir.ts';
 
 /*
@@ -18,6 +31,7 @@ import { serveFrom } from './serve-dir.ts';
 
 const site = JSON.parse(readFileSync('fixtures/snapshot/site-derived.json', 'utf8')) as DerivedSite;
 const audit: SiteAudit = site.audit ?? SITE_AUDIT_FIXTURE;
+const surfaceName = (id: string): string => surfaceLabel(site.surfaces, id);
 const PHONE = { width: 390, height: 844 };
 const PROJECT = 'mobile-390';
 const INDEX = '**/search-index.json';
@@ -169,6 +183,22 @@ test.describe('first-screen result', () => {
       await expect(result.locator('[data-first-source] [data-source-line]')).toContainText(
         '출처: GenRank.com',
       );
+    }
+  });
+
+  // The one-list line takes the agreement sentence's place only for a hand-checked case; the
+  // fixture's answers name too few brands for one, so every chip keeps its agreement sentence.
+  test('a chip without a checked one-list case keeps its agreement sentence', async ({ page }) => {
+    const chips = landingChips(audit);
+    const lines = chipOneLists(audit.questions, chips, ONE_LIST_CHECKS, (id) => id);
+    expect(lines.every((line) => line === null)).toBe(true);
+    await page.goto('/');
+    await expect(page.locator('[data-one-list]')).toHaveCount(0);
+    for (const chip of chips) {
+      const line = page.locator(`[data-result="${chip.categoryKey}"] [data-agree-short]`);
+      if ((await line.count()) === 0) continue;
+      await expect(line).toContainText('AI ');
+      await expect(line.locator('a')).toHaveCount(0);
     }
   });
 
@@ -836,6 +866,8 @@ test.describe('deep links and phone widths', () => {
           'main .qindex__g .gr',
           'main .watch__row a',
           'main .result__brands a',
+          'main .step__links a',
+          'main .result__check-more a',
         ].join(', ');
         return [...document.querySelectorAll<HTMLElement>(selector)]
           .filter((node) => node.offsetParent !== null)
@@ -850,4 +882,358 @@ test.describe('deep links and phone widths', () => {
       await close();
     });
   }
+});
+
+/*
+ * The check under the first chip's action row: its pages with the question page's two buttons, the
+ * brand line over them and the recount of each lead brand's M, all from the record the question
+ * page keeps, so a press on one page shows on the other.
+ */
+test.describe('첫 화면에서 바로 확인', () => {
+  const firstChip = landingChips(audit)[0];
+  const check = firstChip === undefined ? null : landingCheck(firstChip.question, surfaceName);
+  const slug = firstChip?.question.questionSlug ?? '';
+  const urls = check?.rows.map((row) => row.url) ?? [];
+
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    test.skip(check === null, 'the first chip has no page to check');
+  });
+
+  const block = (page: Page) => page.locator('[data-result]:visible [data-landing-check]');
+  const marksOf = (entries: [string, SeenMark][]): Map<string, SeenMark> => new Map(entries);
+  const seenKeys = (page: Page): Promise<string[]> =>
+    page.evaluate(
+      (prefix) => Object.keys(window.localStorage).filter((key) => key.startsWith(prefix)),
+      SEEN_PREFIX,
+    );
+
+  async function expectLines(page: Page, marks: Map<string, SeenMark>): Promise<void> {
+    if (check === null) return;
+    await expect(block(page).locator('[data-check-status]')).toHaveText(
+      checkStatusLine(urls, marks, true).text,
+    );
+    await expect(block(page).locator('[data-check-outcome]')).toHaveText(
+      checkOutcomeLine(check.brands, marks),
+    );
+  }
+
+  test('sits right under the action row with its rows, zero-state lines and source', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const section = block(page);
+    await expect(section.locator('h3')).toHaveText('남는 인용 페이지, 여기서 바로 확인');
+    await expect(section.locator('.result__check-lead')).toContainText(
+      `아래 ${String(urls.length)}곳을 열어`,
+    );
+    await expect(section.locator('[data-seen-url]')).toHaveCount(urls.length);
+    await expect(section.locator('[data-check-outcome]')).toHaveText(CHECK_OUTCOME_INVITATION);
+    await expectLines(page, new Map());
+    await expect(section.locator('[data-source-line]')).toContainText('출처: GenRank.com');
+    await expect(section.locator('[data-source-line] [data-edition]')).toHaveText(/에디션/u);
+    await expect(section.locator('[data-source-line]')).toContainText(/자체\s계산/u);
+    await expect(section.locator('[data-check-more]')).toHaveAttribute('href', `/q/${slug}/#todo`);
+    const follows = await page
+      .locator('[data-result]:visible [data-block="actions"]')
+      .evaluate((actions) => actions.nextElementSibling?.matches('[data-landing-check]') ?? false);
+    expect(follows).toBe(true);
+  });
+
+  test('a press recounts in place without a request, survives a reload, shows on the question page and takes back', async ({
+    page,
+  }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const requests: string[] = [];
+    page.on('request', (request) => requests.push(request.url()));
+    const [url = ''] = urls;
+    const group = block(page).locator(`[data-seen-url="${url}"]`);
+    const saw = group.locator('[data-seen-mark="saw"]');
+    await saw.click();
+    const marked = marksOf([[url, 'saw']]);
+    await expect(saw).toHaveAttribute('aria-pressed', 'true');
+    await expect(group.locator('[data-seen-mark="none"]')).toHaveAttribute('aria-pressed', 'false');
+    await expectLines(page, marked);
+    await expect(block(page).locator('[data-check-outcome]')).toContainText(
+      '내가 누른 것만 반영한 수',
+    );
+    await page.waitForTimeout(300);
+    expect(requests).toEqual([]);
+    expect(await seenKeys(page)).toEqual([`${SEEN_PREFIX}${slug}`]);
+
+    await page.reload();
+    await expect(saw).toHaveAttribute('aria-pressed', 'true');
+    await expectLines(page, marked);
+
+    await page.goto(`/q/${slug}/#todo`);
+    const there = page.locator(`[data-brands] [data-seen-url="${url}"]`).first();
+    await expect(there.locator('[data-seen-mark="saw"]')).toHaveAttribute('aria-pressed', 'true');
+    // The reverse: a press on the question page shows on the landing.
+    await there.locator('[data-seen-mark="none"]').click();
+    await page.goto('/');
+    await expect(group.locator('[data-seen-mark="none"]')).toHaveAttribute('aria-pressed', 'true');
+    await expectLines(page, marksOf([[url, 'none']]));
+
+    await group.locator('[data-seen-mark="none"]').click();
+    await expect(group.locator('[data-seen-mark="none"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(block(page).locator('[data-check-outcome]')).toHaveText(CHECK_OUTCOME_INVITATION);
+    await expectLines(page, new Map());
+    expect(await seenKeys(page)).toEqual([]);
+  });
+
+  test('marking every row ends the brand line with 확인 끝', async ({ page }) => {
+    await page.goto('/');
+    const marks: [string, SeenMark][] = [];
+    for (const [index, url] of urls.entries()) {
+      const mark: SeenMark = index % 2 === 0 ? 'saw' : 'none';
+      await block(page)
+        .locator(`[data-seen-url="${url}"]`)
+        .getByRole('button', { name: SEEN_LABELS[mark] })
+        .click();
+      marks.push([url, mark]);
+    }
+    const status = block(page).locator('[data-check-status]');
+    await expect(status).toContainText('확인\u00a0끝');
+    await expect(status).toHaveAttribute('data-seen-done', '');
+    await expectLines(page, marksOf(marks));
+  });
+
+  test('with scripts off the rows open and only the no-script line stands in for the buttons', async ({
+    browser,
+  }) => {
+    const { page, close } = await newPage(browser, { javaScriptEnabled: false });
+    await page.goto('/');
+    const section = page.locator('[data-result]:not([hidden]) [data-landing-check]');
+    await expect(section.locator('.step__links a')).toHaveCount(urls.length);
+    await expect(section.locator('.step__links a').first()).toBeVisible();
+    await expect(section.locator('.seen')).toHaveCount(urls.length);
+    for (const group of await section.locator('.seen').all()) await expect(group).toBeHidden();
+    await expect(section.locator('[data-check-status]')).toBeHidden();
+    await expect(section.locator('[data-check-outcome]')).toBeHidden();
+    await expect(section.locator('[data-noscript-only]').last()).toHaveText(
+      '스크립트가 꺼져 있어 확인 기록은 남길 수 없어요. 글은 열어 볼 수 있어요.',
+    );
+    // innerText, since textContent also holds the script-only half the page hides.
+    const lead = await section.locator('.result__check-lead').innerText();
+    expect(lead).toContain('있는지 보세요.');
+    expect(lead).not.toContain('눌러 두세요');
+    await close();
+  });
+
+  test('blocked storage keeps the marks until reload and says so', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('blocked', 'SecurityError');
+        },
+      });
+    });
+    await page.goto('/');
+    const [url = ''] = urls;
+    const saw = block(page).locator(`[data-seen-url="${url}"] [data-seen-mark="saw"]`);
+    await saw.click();
+    await expect(saw).toHaveAttribute('aria-pressed', 'true');
+    const marks = marksOf([[url, 'saw']]);
+    await expect(block(page).locator('[data-check-status]')).toHaveText(
+      checkStatusLine(urls, marks, false).text,
+    );
+    await expect(block(page).locator('[data-check-status]')).toContainText('저장이 막혀');
+    await page.reload();
+    await expect(saw).toHaveAttribute('aria-pressed', 'false');
+    expect(errors).toEqual([]);
+  });
+
+  test('a press on the question page in another tab, or a page restored from the cache, redraws the landing', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ viewport: PHONE });
+    const landing = await context.newPage();
+    await landing.goto('/');
+    const question = await context.newPage();
+    await question.goto(`/q/${slug}/#todo`);
+    const [url = ''] = urls;
+    await question
+      .locator(`[data-brands] [data-seen-url="${url}"] [data-seen-mark="saw"]`)
+      .first()
+      .click();
+    const group = block(landing).locator(`[data-seen-url="${url}"]`);
+    await expect(group.locator('[data-seen-mark="saw"]')).toHaveAttribute('aria-pressed', 'true');
+    await expectLines(landing, marksOf([[url, 'saw']]));
+    await question.close();
+
+    // A back/forward cache restore re-reads what changed while the page was away.
+    await landing.evaluate(
+      ([key, value]) => {
+        window.localStorage.setItem(key, value);
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      },
+      [`${SEEN_PREFIX}${slug}`, JSON.stringify({ [url]: 'none' })] as const,
+    );
+    await expect(group.locator('[data-seen-mark="none"]')).toHaveAttribute('aria-pressed', 'true');
+    await expectLines(landing, marksOf([[url, 'none']]));
+    await context.close();
+  });
+
+  test('storage that reads but refuses writes keeps the press and says it is not saved', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      };
+    });
+    await page.goto('/');
+    const [url = ''] = urls;
+    const saw = block(page).locator(`[data-seen-url="${url}"] [data-seen-mark="saw"]`);
+    await saw.click();
+    await expect(saw).toHaveAttribute('aria-pressed', 'true');
+    const marks = marksOf([[url, 'saw']]);
+    await expect(block(page).locator('[data-check-status]')).toHaveText(
+      checkStatusLine(urls, marks, false).text,
+    );
+    await expect(block(page).locator('[data-check-outcome]')).toHaveText(
+      checkOutcomeLine(check?.brands ?? [], marks),
+    );
+    expect(await seenKeys(page)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('a mark on the folded page of a widened brand lowers its M and the block does not scroll sideways', async ({
+    browser,
+  }) => {
+    test.setTimeout(LONG_VARIANT_TIMEOUT_MS);
+    const variant = withChipSeenVariant(audit, slug);
+    test.skip(variant === null, 'the first chip question has no brand to widen');
+    if (variant === null) return;
+    const label = variant.audit.questions.find((item) => item.questionSlug === slug);
+    const wideCheck = label === undefined ? null : landingCheck(label, surfaceName);
+    if (wideCheck === null) throw new Error('the widened question has pages to check');
+    const dir = mkdtempSync(join(tmpdir(), 'bn-landing-check-'));
+    try {
+      const siteJson = join(dir, 'site.json');
+      writeFileSync(siteJson, JSON.stringify({ ...site, audit: variant.audit }));
+      const outDir = join(dir, 'dist');
+      buildSite(siteJson, outDir);
+      const { page, close } = await newPage(browser);
+      await serveFrom(page, outDir);
+      await page.goto('http://landing-check.test/');
+      const rowUrls = wideCheck.rows.map((row) => row.url);
+      await expect(block(page).locator('[data-seen-url]')).toHaveCount(rowUrls.length);
+      const folded = variant.wide.pages
+        .filter((item) => item.pageClass === 'no_text_label')
+        .map((item) => item.url)
+        .find((url) => !rowUrls.includes(url));
+      if (folded === undefined) throw new Error('the widened brand has a folded page');
+      // A mark on the folded page, as the question page records it, lowers M here too.
+      await page.evaluate(
+        ([key, value]) => {
+          window.localStorage.setItem(key, value);
+        },
+        [`${SEEN_PREFIX}${slug}`, JSON.stringify({ [folded]: 'saw' })] as const,
+      );
+      await page.reload();
+      const outcome = block(page).locator('[data-check-outcome]');
+      await expect(outcome).toHaveText(
+        checkOutcomeLine(wideCheck.brands, marksOf([[folded, 'saw']])),
+      );
+      await expect(outcome).toContainText('아직\u00a0안\u00a0누른\u00a0곳');
+      await expect(block(page).locator('[data-check-status]')).toHaveText(
+        checkStatusLine(rowUrls, new Map(), true).text,
+      );
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+/*
+ * The week a lead brand first entered an AI service's answer: the first line of the check block on
+ * the one fixture chip that has a start with an arrival page among its rows, nothing on the others,
+ * and that row first with its tag. The expected text is the fixture's, written out.
+ */
+test.describe('추천이 시작된 주 on the first screen', () => {
+  const chips = landingChips(audit);
+  const checks = chips.map((chip) => landingCheck(chip.question, surfaceName));
+  const FIXTURE_START = {
+    slug: 'mattress-best-value',
+    line: '포근침대는 Gemini가 8주 중 12월 13일 주에 처음 꼽았고, 이름이 나온 인용 글 1곳도 같은 AI가 그 주에 처음 인용했어요 (보기) 자체 계산',
+    href: '/q/mattress-best-value/#b=entcloud,entsleep',
+    row: 'https://blog.naver.com/sample-diary/224000000003',
+    tag: '포근침대 · Gemini가 12월 13일 주에 처음 인용 · 그 주에 처음 꼽음',
+  };
+
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+  });
+
+  test('shows the start sentence only on the chip that has one, as the block first line', async ({
+    page,
+  }) => {
+    expect(chips.some((chip) => chip.question.questionSlug === FIXTURE_START.slug)).toBe(true);
+    await page.goto('/');
+    for (const chip of chips) {
+      const line = page.locator(`[data-result="${chip.categoryKey}"] [data-start-line]`);
+      if (chip.question.questionSlug !== FIXTURE_START.slug) {
+        await expect(line, chip.categoryKey).toHaveCount(0);
+        continue;
+      }
+      await expect(line, chip.categoryKey).toHaveCount(1);
+      await expect(line).toContainText(FIXTURE_START.line);
+      const isFirstLine = await line.evaluate(
+        (element) => element.previousElementSibling?.matches('h3') ?? false,
+      );
+      expect(isFirstLine).toBe(true);
+      await expect(line.locator('[data-start-link]')).toHaveAttribute('href', FIXTURE_START.href);
+      await expect(line.locator('[data-derived-note]')).toHaveAttribute('href', '/about/#since');
+    }
+  });
+
+  test('its (보기) opens the question page with the brand picked', async ({ page }) => {
+    const index = chips.findIndex((chip) => chip.question.questionSlug === FIXTURE_START.slug);
+    const chip = chips[index];
+    test.skip(chip === undefined, 'the fixture chip with a start is missing');
+    if (chip === undefined) return;
+    await page.goto('/');
+    if (index > 0) await page.locator(`[data-chip="${chip.categoryKey}"]`).click();
+    await page.locator(`[data-result="${chip.categoryKey}"] [data-start-link]`).click();
+    await expect(page).toHaveURL((url) => `${url.pathname}${url.hash}` === FIXTURE_START.href);
+    await expect(page.locator('[data-brand-chip][aria-pressed="true"]')).toHaveCount(2);
+  });
+
+  test('lists the counted row first with its exact tag, and no tag on the other rows', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    for (const [index, chip] of chips.entries()) {
+      const check = checks[index] ?? null;
+      if (check === null) continue;
+      const rows = page.locator(`[data-result="${chip.categoryKey}"] [data-landing-check] li`);
+      await expect(rows, chip.categoryKey).toHaveCount(check.rows.length);
+      const isCase = chip.question.questionSlug === FIXTURE_START.slug;
+      for (const rowIndex of check.rows.keys()) {
+        const row = rows.nth(rowIndex);
+        const tag = row.locator('[data-arrival-tag]');
+        if (!isCase || rowIndex > 0) {
+          await expect(tag, `${chip.categoryKey} row ${String(rowIndex)}`).toHaveCount(0);
+          continue;
+        }
+        await expect(row.locator('[data-seen-url]')).toHaveAttribute(
+          'data-seen-url',
+          FIXTURE_START.row,
+        );
+        await expect(tag).toHaveText(FIXTURE_START.tag);
+      }
+    }
+  });
 });

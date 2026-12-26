@@ -1,0 +1,92 @@
+---
+/*
+ * "남는 인용 페이지, 여기서 바로 확인" under a landing result's action row: the pages behind the
+ * lead brands' counts with the question page's two buttons, the brand line over them and a line
+ * that recounts each brand's M with the visitor's own marks. The record is the question page's,
+ * so a press here shows there and the reverse. Every line is in the first HTML in its zero state,
+ * so nothing moves when the script runs; without it the pages still open. When a lead brand first
+ * entered an AI service's answer in the same week as the service first cited one of the block's
+ * pages naming it, that sentence leads the block and counts only those pages, which come first.
+ */
+import AuditSourceLine from './AuditSourceLine.astro';
+import PageLink from './BrandPageLink.astro';
+import { getAudit, questionLabelPath } from './audit-data.ts';
+import { recordNotesLine } from './cited-weeks-view.ts';
+import { LANDING_ONE_LIST_LINK_TEXT } from './one-list-view.ts';
+import { SINCE_PATH } from './brand-since.ts';
+import type { LandingCheck } from './landing-check.ts';
+import { CHECK_OUTCOME_INVITATION, checkStatusLine } from './page-seen.ts';
+import type { WeekStart } from '@contracts/types.ts';
+
+interface Props {
+  check: LandingCheck;
+  slug: string;
+  week: WeekStart;
+  genrankUrl: string;
+  /** The question page's things to do besides this one. */
+  restSteps: number;
+}
+
+const { check, slug, week, genrankUrl, restSteps } = Astro.props;
+const urls = check.rows.map((row) => row.url);
+const startNotes = recordNotesLine({
+  continuityNotes: getAudit()?.headline.starts?.notes ?? [],
+});
+---
+
+<section
+  class="result__check"
+  data-block="check"
+  data-landing-check
+  data-slug={slug}
+  aria-labelledby={`check-${slug}`}
+>
+  <h3 class="result__check-hed" id={`check-${slug}`}>
+    남는 인용 페이지, 여기서 바로 확인
+  </h3>
+  {check.start !== null && (
+    <p class="result__check-since" data-start-line data-start-brand={check.start.entityId}>
+      {`${check.start.sentence} (`}
+      <a href={check.start.href} data-start-link>
+        {LANDING_ONE_LIST_LINK_TEXT}
+      </a>
+      {') '}
+      <a class="nowrap" href={SINCE_PATH} data-derived-note>
+        자체 계산
+      </a>
+      {startNotes !== null && <span class="result__check-since-note"> {startNotes}</span>}
+    </p>
+  )}
+  <p class="result__check-lead">
+    이 사이트는 글자로 된 표시만 읽어요. 아래 {check.rows.length}곳을 열어 이미지로 된 협찬·제휴
+    표시가 있는지 <span data-script-only>보고, 돌아와서 눌러 두세요.</span>
+    <span data-noscript-only>보세요.</span>
+  </p>
+  <ul class="step__links">
+    {check.rows.map((row) => (
+      <PageLink page={row} names={row.names} tag={row.arrival} />
+    ))}
+  </ul>
+  {/* One live region for both lines: a press that leaves the recount as it was still changes the brand line. */}
+  <div role="status" data-script-only>
+    <p class="brand__seen" data-check-status>
+      {checkStatusLine(urls, new Map(), true).text}
+    </p>
+    <p
+      class="brand__seen result__check-outcome"
+      data-check-outcome
+      data-check-brands={JSON.stringify(check.brands)}
+    >
+      {CHECK_OUTCOME_INVITATION}
+    </p>
+  </div>
+  <p class="brand__seen" data-noscript-only>
+    스크립트가 꺼져 있어 확인 기록은 남길 수 없어요. 글은 열어 볼 수 있어요.
+  </p>
+  <p class="result__check-more">
+    <a href={`${questionLabelPath(slug)}#todo`} data-check-more>
+      나머지 할 일 {restSteps}가지 보기
+    </a>
+  </p>
+  <AuditSourceLine week={week} href={genrankUrl} note="페이지 수는 자체 계산" />
+</section>

@@ -1,0 +1,174 @@
+---
+/*
+ * 한 글에 다 있는 추천 목록: every answer of the edition that names at least four brands, all of
+ * which appear on one page the same answer cites. Rows are grouped by category in the site's
+ * category order and, inside a category, kept in question order; nothing is totalled per service
+ * and no page or host is ranked. Each row names its question (with the GenRank.com question), the
+ * brand names, the page's label, the page with a link out and the service as stored, apart from
+ * any number.
+ */
+import AuditSourceLine from '../components/AuditSourceLine.astro';
+import GenrankDeepLink from '../components/GenrankDeepLink.astro';
+import { getAudit, orderedCategories, surfaceLabel } from '../components/audit-data.ts';
+import { editionLabelFor, isWebUrl } from '../components/copy.ts';
+import { NO_AUDIT_BODY } from '../components/label-copy.ts';
+import { labelRowName } from '../components/label-view.ts';
+import { ONE_LIST_CHECKS } from '../components/one-list-checks.ts';
+import {
+  ONE_LIST_ANCHOR,
+  ONE_LIST_METHOD,
+  ONE_LIST_NOTE,
+  ONE_LIST_PATH,
+  ONE_LIST_TITLE,
+  caseAnchor,
+  casesByCategory,
+  categoryAnchor,
+  holdingPagesText,
+  oneListCount,
+  oneListLede,
+  pageName,
+  routeCases,
+  shownPage,
+} from '../components/one-list-view.ts';
+import { questionLabelPath } from '../components/routes.ts';
+import { ABOUT_PATH, getSite } from '../components/site-data.ts';
+import Base from '../layouts/Base.astro';
+import { oneListMeta } from '../og/page-meta.ts';
+
+const site = getSite();
+const audit = getAudit();
+const cases = audit === undefined ? [] : routeCases(audit.questions, ONE_LIST_CHECKS);
+const count = audit === undefined ? undefined : oneListCount(audit.questions, cases);
+const groups = audit === undefined ? [] : casesByCategory(orderedCategories(audit), cases);
+const meta = oneListMeta(site, audit);
+---
+
+<Base title={ONE_LIST_TITLE} meta={meta} crumbs={[{ href: ONE_LIST_PATH, text: ONE_LIST_TITLE }]}>
+  <div class="page">
+    <div class="container">
+      <div class="grid">
+        <div class="col-lead9 cp-head">
+          <h1 class="masthead__hed">{ONE_LIST_TITLE}</h1>
+          {audit === undefined && <p class="page-lede">{NO_AUDIT_BODY}</p>}
+          {audit !== undefined && count !== undefined && (
+            <>
+              <p
+                class="page-lede"
+                data-one-list-lede
+                data-listing={count.listing}
+                data-holding={count.holding}
+                data-questions={count.questions}
+                data-questions-with-case={count.questionsWithCase}
+              >
+                {oneListLede(editionLabelFor(audit.week), count)}
+              </p>
+              <AuditSourceLine week={audit.week} />
+              <section class="ol-method" aria-labelledby="ol-method-hed" data-one-list-method>
+                <h2 class="ol-method__hed" id="ol-method-hed">
+                  센 방법
+                </h2>
+                <ul class="cp-cautions">
+                  {ONE_LIST_METHOD.map((line) => (
+                    <li>{line}</li>
+                  ))}
+                  <li>{ONE_LIST_NOTE}</li>
+                </ul>
+                <p class="copied-link">
+                  <a href={`${ABOUT_PATH}#${ONE_LIST_ANCHOR}`}>계산 방법 자세히 보기</a>
+                </p>
+              </section>
+            </>
+          )}
+        </div>
+      </div>
+
+      {groups.map((group) => (
+        <section
+          class="cp-list ol-group"
+          id={categoryAnchor(group.categoryKey)}
+          aria-labelledby={`${categoryAnchor(group.categoryKey)}-hed`}
+          data-one-list-category={group.categoryKey}
+        >
+          <h2 class="ol-group__hed" id={`${categoryAnchor(group.categoryKey)}-hed`}>
+            {group.nameKo}
+          </h2>
+          <ol class="cp">
+            {group.cases.map((item) => {
+              const page = shownPage(item);
+              return (
+                <li
+                  class="cp__row"
+                  id={caseAnchor(item)}
+                  data-one-list-row
+                  data-question={item.questionSlug}
+                  data-surface={item.surfaceId}
+                  data-names={item.names.length}
+                >
+                  <h3 class="cp__q">
+                    <a href={questionLabelPath(item.questionSlug)} data-one-list-question>
+                      {item.questionText}
+                    </a>
+                  </h3>
+                  <p class="cp__s" data-one-list-names>
+                    <span class="cp__who">AI 답변이 꼽은 {item.names.length}곳</span>{' '}
+                    {item.names.join(', ')}
+                  </p>
+                  <p class="cp__label" data-one-list-page-label>
+                    이 답변이 인용한 글 한 편에 모두 나와요
+                    {item.pages.length > 1 && ` · ${holdingPagesText(item.pages.length)}`}
+                    {' · '}
+                    {labelRowName(page.labelClass)}
+                  </p>
+                  <p class="cp__meta cp__meta--one-list">
+                    {isWebUrl(page.url) ? (
+                      <a
+                        class="cp__page cp__sim"
+                        href={page.url}
+                        target="_blank"
+                        rel="nofollow noopener noreferrer"
+                        data-one-list-page
+                      >
+                        {pageName(page)}
+                        <span class="sr"> (새 탭)</span>
+                      </a>
+                    ) : (
+                      <span class="cp__sim">{pageName(page)}</span>
+                    )}
+                    <span class="cp__part">
+                      <span class="cp__dot" aria-hidden="true">
+                        ·
+                      </span>
+                      <span data-one-list-host>{page.domain}</span>
+                    </span>
+                    <span class="cp__part">
+                      <span class="cp__dot" aria-hidden="true">
+                        ·
+                      </span>
+                      <span data-one-list-service>
+                        {surfaceLabel(site.surfaces, item.surfaceId)} 답변
+                      </span>
+                    </span>
+                    <span class="cp__part">
+                      <span class="cp__dot" aria-hidden="true">
+                        ·
+                      </span>
+                      <GenrankDeepLink href={item.genrankUrl} kind="question" />
+                    </span>
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
+
+      {audit !== undefined && (
+        <div class="grid">
+          <div class="col-lead9 cp-foot">
+            <AuditSourceLine week={audit.week} />
+          </div>
+        </div>
+      )}
+    </div>
+  </div>
+</Base>

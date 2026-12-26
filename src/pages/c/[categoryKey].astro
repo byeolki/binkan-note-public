@@ -43,6 +43,14 @@ import {
   sharedState,
 } from '../../components/agreement-view.ts';
 import { ZERO_CHECKS } from '../../components/shared-zero-checks.ts';
+import { ONE_LIST_CHECKS } from '../../components/one-list-checks.ts';
+import {
+  ONE_LIST_LINK,
+  categoryListPath,
+  categoryOneListLine,
+  oneListCount,
+  routeCases,
+} from '../../components/one-list-view.ts';
 import { getSite } from '../../components/site-data.ts';
 import Base from '../../layouts/Base.astro';
 import { categoryMeta } from '../../og/page-meta.ts';
@@ -63,6 +71,11 @@ const site = getSite();
 const audit = getAudit();
 const questions = audit === undefined ? [] : questionsByShare(audit, category.categoryKey);
 const genrankUrl = genrankCategoryUrl(site, category.categoryKey);
+const categoryQuestions =
+  audit?.questions.filter((label) => label.categoryKey === category.categoryKey) ?? [];
+const oneListLine = categoryOneListLine(
+  oneListCount(categoryQuestions, routeCases(categoryQuestions, ONE_LIST_CHECKS)),
+);
 const longest = (() => {
   const footprint = category.longestRunningDisclosed;
   if (footprint === null) return null;
@@ -202,6 +215,14 @@ const citedLine = categoryCitedLine(site.genrankCited, category.categoryKey, sit
               )}
             </ul>
             <p class="summary__more">{IMAGE_LIMIT}</p>
+            {oneListLine !== null && (
+              <p class="summary__more" data-derived data-category-one-list>
+                {oneListLine}{' '}
+                <a href={categoryListPath(category.categoryKey)} data-one-list-link>
+                  {ONE_LIST_LINK}
+                </a>
+              </p>
+            )}
             {citedLine !== null && (
               <p class="summary__more" data-derived data-category-genrank-cited>
                 {citedLine}{' '}

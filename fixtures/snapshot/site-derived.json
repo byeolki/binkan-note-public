@@ -10750,10 +10750,10 @@
       },
       "notes": ["panel_change", "entity_merge"],
       "categoryRate": {
-        "k": 3,
-        "n": 6,
-        "low": 0.18761630648265054,
-        "high": 0.8123836935173494
+        "k": 5,
+        "n": 8,
+        "low": 0.3057423946026273,
+        "high": 0.8631557141764027
       },
       "grid": [
         {
@@ -10858,11 +10858,13 @@
               "weeks": [
                 {
                   "week": "2026-11-22",
-                  "state": "not_measured"
+                  "state": "mentioned",
+                  "rivalNamed": false
                 },
                 {
                   "week": "2026-11-29",
-                  "state": "not_measured"
+                  "state": "mentioned",
+                  "rivalNamed": false
                 },
                 {
                   "week": "2026-12-06",
@@ -10876,12 +10878,12 @@
                 }
               ],
               "count": {
-                "k": 2,
-                "n": 2
+                "k": 4,
+                "n": 4
               },
               "rivalCount": {
                 "k": 1,
-                "n": 2
+                "n": 4
               }
             },
             {
@@ -10948,34 +10950,34 @@
       "rankSeries": [],
       "rankNoiseBand": null,
       "change": {
-        "verdict": "insufficient_data",
+        "verdict": "within_noise",
         "previous": [
           {
             "week": "2026-10-25",
             "count": {
-              "k": 0,
-              "n": 0
+              "k": 1,
+              "n": 1
             }
           },
           {
             "week": "2026-11-01",
             "count": {
-              "k": 0,
-              "n": 0
+              "k": 1,
+              "n": 1
             }
           },
           {
             "week": "2026-11-08",
             "count": {
-              "k": 0,
-              "n": 0
+              "k": 1,
+              "n": 1
             }
           },
           {
             "week": "2026-11-15",
             "count": {
-              "k": 0,
-              "n": 0
+              "k": 1,
+              "n": 1
             }
           }
         ],
@@ -10983,33 +10985,33 @@
           {
             "week": "2026-11-22",
             "count": {
-              "k": 0,
-              "n": 0
+              "k": 1,
+              "n": 1
             }
           },
           {
             "week": "2026-11-29",
             "count": {
-              "k": 0,
-              "n": 0
+              "k": 1,
+              "n": 1
             }
           },
           {
             "week": "2026-12-06",
             "count": {
-              "k": 0,
-              "n": 0
+              "k": 1,
+              "n": 2
             }
           },
           {
             "week": "2026-12-13",
             "count": {
-              "k": 0,
-              "n": 0
+              "k": 2,
+              "n": 4
             }
           }
         ],
-        "pValue": null,
+        "pValue": 0.42857142857142855,
         "notes": ["panel_change", "entity_merge"]
       },
       "gaps": [],
@@ -11204,6 +11206,14 @@
         "inFourWeeks": 29,
         "rows": 61,
         "rowsInFourWeeks": 46
+      },
+      "starts": {
+        "slots": 95,
+        "whole": 90,
+        "started": 5,
+        "arrived": 1,
+        "weeks": 8,
+        "notes": ["panel_change", "entity_merge"]
       }
     },
     "categories": [
@@ -11829,7 +11839,16 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": true
+            "allNamingPagesDisclosedOrOwn": true,
+            "starts": [
+              {
+                "surfaceId": "google/gemini-new",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-cloudbed",
@@ -11856,7 +11875,16 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "google/gemini-new",
+                "weeksNamed": 1,
+                "weeksAnswered": 8,
+                "startWeek": "2026-12-13",
+                "arrivalUrls": ["https://blog.naver.com/sample-diary/224000000003"]
+              }
+            ]
           }
         ],
         "beforePaying": [
@@ -12186,7 +12214,8 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": []
           }
         ],
         "beforePaying": [
@@ -12819,7 +12848,44 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-rival",
@@ -12878,7 +12944,44 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 7,
+                "weeksAnswered": 8,
+                "startWeek": "2026-11-01",
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           }
         ],
         "beforePaying": [
@@ -13569,7 +13672,44 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-rival",
@@ -13628,7 +13768,44 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 7,
+                "weeksAnswered": 8,
+                "startWeek": "2026-11-01",
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           }
         ],
         "beforePaying": [
@@ -14314,7 +14491,44 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-rival",
@@ -14373,7 +14587,44 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 7,
+                "weeksAnswered": 8,
+                "startWeek": "2026-11-01",
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-small",
@@ -14432,7 +14683,44 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 7,
+                "weeksAnswered": 8,
+                "startWeek": "2026-11-01",
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           }
         ],
         "beforePaying": [
@@ -15021,7 +15309,44 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-brand",
@@ -15037,7 +15362,23 @@
               "notRead": 0
             },
             "pages": [],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-rival",
@@ -15076,7 +15417,44 @@
                 "namedInDisclosure": null
               }
             ],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           }
         ],
         "beforePaying": [
@@ -15433,7 +15811,44 @@
               "notRead": 0
             },
             "pages": [],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-lead",
@@ -15456,7 +15871,44 @@
               "notRead": 0
             },
             "pages": [],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           }
         ],
         "beforePaying": [
@@ -15769,7 +16221,51 @@
               "notRead": 0
             },
             "pages": [],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "google/gemini-new",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-lead",
@@ -15792,7 +16288,51 @@
               "notRead": 0
             },
             "pages": [],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "google/gemini-new",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           }
         ],
         "beforePaying": [
@@ -16105,7 +16645,51 @@
               "notRead": 0
             },
             "pages": [],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "google/gemini-new",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-other",
@@ -16128,7 +16712,51 @@
               "notRead": 0
             },
             "pages": [],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "google/gemini-new",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           }
         ],
         "beforePaying": [
@@ -16441,7 +17069,51 @@
               "notRead": 0
             },
             "pages": [],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "google/gemini-new",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           },
           {
             "entityId": "ent-other",
@@ -16464,7 +17136,51 @@
               "notRead": 0
             },
             "pages": [],
-            "allNamingPagesDisclosedOrOwn": false
+            "allNamingPagesDisclosedOrOwn": false,
+            "starts": [
+              {
+                "surfaceId": "openai/gpt",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "anthropic/claude",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "google/gemini-new",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/google-ai-overview",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              },
+              {
+                "surfaceId": "serpapi/naver-ai-mode",
+                "weeksNamed": 8,
+                "weeksAnswered": 8,
+                "startWeek": null,
+                "arrivalUrls": []
+              }
+            ]
           }
         ],
         "beforePaying": [

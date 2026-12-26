@@ -9,6 +9,7 @@ import {
 } from '@contracts/types.ts';
 import { AUDIT_LABEL_CLASSES, NOT_CHECKED_REASONS } from '@contracts/audit-schemas.ts';
 import { DISCLOSURE_WORDS } from '../analysis/answer-disclosure.ts';
+import { CHANGE_TEST_WEEKS } from '../analysis/constants.ts';
 import { consecutiveWeeks } from '../analysis/raw-view.ts';
 import AuditSourceLine from '../components/AuditSourceLine.astro';
 import {
@@ -19,7 +20,8 @@ import {
 import { ANSWER_WORDS_TERM, silentSurfaceCell } from '../components/answer-words.ts';
 import { getAudit, surfaceLabel } from '../components/audit-data.ts';
 import { groupedCount } from '../components/agreement-view.ts';
-import { recordWindow } from '../components/cited-weeks-view.ts';
+import { SINCE_ANCHOR, SINCE_TITLE } from '../components/brand-since.ts';
+import { recordNotesLine, recordWindow } from '../components/cited-weeks-view.ts';
 import { STATUS_TITLE, editionLabelFor, kstDateTime } from '../components/copy.ts';
 import { STEADY_ANCHOR } from '../components/steady-view.ts';
 import { COPIED_LINK, COPIED_PATH } from '../components/copied-view.ts';
@@ -29,6 +31,14 @@ import { ABOUT_PATH, STATUS_PATH, getSite } from '../components/site-data.ts';
 import Base from '../layouts/Base.astro';
 import { aboutMeta } from '../og/page-meta.ts';
 import { ZERO_CHECKS, zeroChecksOf } from '../components/shared-zero-checks.ts';
+import { ONE_LIST_CHECKS } from '../components/one-list-checks.ts';
+import {
+  MIN_LISTED_BRANDS,
+  ONE_LIST_ANCHOR,
+  ONE_LIST_LINK,
+  ONE_LIST_PATH,
+  ONE_LIST_TITLE,
+} from '../components/one-list-view.ts';
 import { questionLabelPath } from '../components/audit-data.ts';
 
 const CORRECTION_URL = 'https://github.com/byeolki/binkan-note-public/issues';
@@ -118,7 +128,13 @@ const recordDate = shortDate(recordWeek);
 const steadySpan = STEADY_ANSWER_WEEKS;
 const steadyFirst = shortDate(consecutiveWeeks(recordWeek, steadySpan).at(0) ?? recordWeek);
 const steadyTotals = audit?.headline.steady;
+const startTotals = audit?.headline.starts;
+const startSpan = startTotals?.weeks ?? CHANGE_TEST_WEEKS;
+const startNotes =
+  startTotals === undefined ? null : recordNotesLine({ continuityNotes: startTotals.notes });
 const STEADY_TITLE = `${String(steadySpan)}주 동안 같은 브랜드, 인용한 페이지`;
+const oneListChecked = ONE_LIST_CHECKS.filter((check) => check.week === recordWeek);
+const oneListPassed = oneListChecked.filter((check) => check.result === 'main_text').length;
 
 const sections = [
   { id: 'sources', title: '두 가지 데이터' },
@@ -131,8 +147,10 @@ const sections = [
   { id: 'agreement', title: '같은 브랜드, 함께 인용한 페이지' },
   { id: 'cited-weeks', title: `${String(recordSpan)}주 인용 기록` },
   { id: STEADY_ANCHOR, title: STEADY_TITLE },
+  { id: SINCE_ANCHOR, title: SINCE_TITLE },
   { id: 'precision', title: '손으로 확인한 결과' },
   { id: 'genrank-cited', title: GENRANK_CITED_TITLE },
+  { id: ONE_LIST_ANCHOR, title: ONE_LIST_TITLE },
   { id: 'provenance', title: '데이터 출처와 수집 기록' },
   { id: 'license', title: '데이터 이용 범위' },
   { id: 'correction', title: '고칠 곳 알려 주기' },
@@ -592,6 +610,37 @@ const sections = [
             )}
           </section>
 
+          <section id={SINCE_ANCHOR} aria-labelledby="since-title" data-block="since-method">
+            <h2 id="since-title">{SINCE_TITLE}</h2>
+            <ul>
+              <li>
+                {`같은 AI 서비스가 같은 질문에 답한 최근 ${String(startSpan)}주 답변을 나란히 놓고, 이번 에디션 답변이 꼽은 이름이 몇 월 며칠 주부터 이어졌는지 봐요.`}{' '}
+                그보다 앞선 주 답변 어디에서도 GenRank.com 목록과 답변 글자 모두에서 그 이름을 찾지
+                못했을 때만 '처음 꼽힌 주'라고 적어요. 앞선 주는 더 넓게 찾아서, 더 긴 다른 이름
+                속에 든 경우와 같은 이름이 다른 항목으로 올라간 경우도 찾은 것으로 봐요. 그 주에
+                같은 AI 서비스가 처음 인용한 글에 그 이름이 나오면 함께 적고, 사이트와 경로가 같고
+                주소 뒤에 붙은 값이 어긋나지 않는 주소를 그 전에 인용했으면 처음 인용으로 세지
+                않아요. 같은 주였다는 것만 세고, 그 글 때문에 꼽혔다고 말하지 않아요.
+              </li>
+              <li>
+                {`한 주라도 그 질문에 답하지 않은 AI 서비스는 이 줄에 넣지 않아요. 그래서 '말한 AI'에 있는 서비스가 이 줄에는 없을 수 있어요. AI 서비스의 모델이 바뀐 첫 주, 꼽았다가 빠진 뒤 다시 꼽은 이름도 '처음 꼽힌 주'로 적지 않아요. 주 수는 저장한 답변을 그대로 센 수라 '최소'를 붙이지 않아요.`}
+              </li>
+              {audit !== undefined && startTotals !== undefined && (
+                <li
+                  data-since-totals
+                  data-slots={startTotals.slots}
+                  data-whole={startTotals.whole}
+                  data-started={startTotals.started}
+                  data-arrived={startTotals.arrived}
+                >
+                  {`${shortDate(audit.week)} 에디션: ${String(startSpan)}주 모두 답한 AI 서비스만, AI 서비스별로 센 이름 ${groupedCount(startTotals.slots)}개 중 ${String(startSpan)}주 내내 ${groupedCount(startTotals.whole)}개, ${String(startSpan)}주 안에 처음 꼽힌 이름 ${groupedCount(startTotals.started)}개, 그중 이름이 나온 글도 같은 AI가 그 주에 처음 인용한 경우 ${groupedCount(startTotals.arrived)}개 (자체 계산, 찾은 것만 센 수).`}
+                </li>
+              )}
+              {startNotes !== null && <li data-since-notes>{startNotes}</li>}
+            </ul>
+            {audit !== undefined && <AuditSourceLine week={audit.week} />}
+          </section>
+
           <section id="precision" aria-labelledby="precision-title">
             <h2 id="precision-title">손으로 확인한 결과</h2>
             <ul>
@@ -638,6 +687,40 @@ const sections = [
               다른 숫자는 그대로예요. 왜 늘거나 줄었는지는 재지 않았어요. 에디션마다 센 수는{' '}
               <a href={GENRANK_CITED_PATH} data-genrank-cited-link>
                 {GENRANK_CITED_LINK_TEXT}
+              </a>
+              에 있어요.
+            </p>
+          </section>
+
+          <section
+            id={ONE_LIST_ANCHOR}
+            aria-labelledby="one-list-title"
+            data-block="one-list-method"
+          >
+            <h2 id="one-list-title">{ONE_LIST_TITLE}</h2>
+            <p>
+              AI 답변 하나가 브랜드를 {MIN_LISTED_BRANDS}곳 이상 꼽았을 때, 그 답변이 인용한 페이지
+              가운데 꼽은 이름이 모두 나오는 페이지가 한 곳이라도 있으면 셌어요. 세 곳이면 세 회사가
+              나눠 가진 분야(배달 앱 같은)에서는 거의 모든 비교 글에 이름이 다 나와서,{' '}
+              {MIN_LISTED_BRANDS}곳부터 셌어요.
+            </p>
+            <p>
+              이름은 GenRank.com이 답변에서 뽑은 브랜드 목록을 썼어요. 페이지에서는 이 사이트의
+              브랜드 이름 목록과 확실히 맞는 이름만 찾아요. 다르게 쓴 이름은 놓칠 수 있고 읽지 못한
+              페이지는 세지 않아서, 모든 수는 최소예요.
+            </p>
+            <p>
+              이름은 페이지 전체에서 찾기 때문에 옆 메뉴나 댓글에 나온 이름도 맞을 수 있어요. 그래서
+              첫 화면에 보이는 사례는 페이지를 한 번 열어, 이름이 모두 본문에 나오는지 손으로
+              확인했어요.
+              {oneListChecked.length > 0 &&
+                ` ${editionLabelFor(recordWeek)}에서는 ${String(oneListChecked.length)}건을 확인했고, ${String(oneListPassed)}건은 이름이 모두 본문에 있었어요.`}
+            </p>
+            <p>
+              이름이 모두 나온다는 것만 셌어요. 답변이 이 글을 그대로 옮겼다는 뜻은 아니에요. 모든
+              사례는{' '}
+              <a href={ONE_LIST_PATH} data-one-list-link>
+                {ONE_LIST_LINK}
               </a>
               에 있어요.
             </p>

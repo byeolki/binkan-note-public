@@ -16,6 +16,7 @@ import {
 import type {
   AnswerView,
   AuditSource,
+  BrandSupport,
   CategoryAudit,
   ChangedQuestion,
   CitedWeek,
@@ -33,6 +34,7 @@ import type {
   QuestionLabel,
   QuestionPrevious,
   SiteAudit,
+  StartTotals,
   SteadyAnswer,
   Surface,
   SurfaceId,
@@ -51,9 +53,11 @@ import {
 } from './cited-weeks.ts';
 import { continuityNotes } from './continuity.ts';
 import { buildBeforePaying, buildBrandSupport, type QuoteNames } from './brand-support.ts';
+import { brandStarts, type OwnNames } from './brand-starts.ts';
+import { ownNamesLookup } from './own-names.ts';
 import { PURCHASE_CATEGORY_KEYS } from './data/purchase-categories.ts';
 import { genrankUrl } from './genrank-url.ts';
-import { brandTerms, matchBrands, prepareText } from './mention.ts';
+import { brandTerms, matchBrands, prepareText, type BrandTerms } from './mention.ts';
 import { scopedAudit, uncountedDisclosureOf } from './audit/disclosure-scope.ts';
 import { isVisibleDisclosure } from './audit/disclosures.ts';
 import { pageLabel, type PageLabel } from './audit/label-class.ts';
@@ -145,6 +149,8 @@ interface Edition {
   citedUrls: ReadonlySet<string>;
   hasBrandMentions: boolean;
   identity: PageIdentity;
+  /** The kept weeks the brand starts were read over and their panel-wide changes. */
+  startWindow: { weeks: number; notes: ContinuityNote[] };
 }
 
 function citedUrlsOf(response: AnsweredResponse): string[] {
@@ -566,7 +572,7 @@ function buildQuestion(
     brandRef: (id: EntityId) => brandRef(context, id),
     quoteNames: quoteNamesFor(context, answers),
   };
-  const brandSupport = buildBrandSupport(brandInputs);
+  const brandSupport = withStarts(context, category.view, question, buildBrandSupport(brandInputs));
   const toggleEffect = {
     sentences: views
       .filter((view) => view.strike === null)
@@ -620,6 +626,63 @@ function buildQuestion(
   };
   const audited = [...classes.keys()].some((page) => auditOf(context, page) !== null);
   return { label, answers, classes, audited, steady };
+}
+
+const categoryTerms = new WeakMap<CategoryView, BrandTerms[]>();
+
+/** Every brand any kept week's answers of the category name, for matching names in answer text. */
+function termsOfCategory(context: EditionContext, view: CategoryView): BrandTerms[] {
+  const known = categoryTerms.get(view);
+  if (known !== undefined) return known;
+  const ids = new Set<EntityId>();
+  for (const question of view.answers) {
+    for (const week of question.weeks.values()) {
+      for (const answer of week?.values() ?? []) {
+        if (answer.state === 'answered') for (const id of answer.entityIds) ids.add(id);
+      }
+    }
+  }
+  const terms = [...ids].sort(compareText).map((id) =>
+    brandTerms({
+      id,
+      name: context.view.entityNames.get(id)?.name ?? id,
+      aliases: context.aliasesOf(id),
+    }),
+  );
+  categoryTerms.set(view, terms);
+  return terms;
+}
+
+const categoryOwnNames = new WeakMap<CategoryView, (id: EntityId) => OwnNames>();
+
+function ownNamesOfCategory(context: EditionContext, view: CategoryView) {
+  const known = categoryOwnNames.get(view);
+  if (known !== undefined) return known;
+  const lookup = ownNamesLookup({
+    questions: view.answers,
+    keeperOf: context.keeperOf,
+    nameOf: (id) => context.view.entityNames.get(id)?.name ?? id,
+    aliasesOf: context.aliasesOf,
+  });
+  categoryOwnNames.set(view, lookup);
+  return lookup;
+}
+
+function withStarts(
+  context: EditionContext,
+  view: CategoryView,
+  question: QuestionWeeks,
+  brands: BrandSupport[],
+): BrandSupport[] {
+  const startContext = {
+    question,
+    weeks: editionWeeks(context),
+    citations: context.citations.get(question.slug) ?? new Map<string, readonly CitedWeek[]>(),
+    pageKeyOf: context.identity.keyOf,
+    brands: termsOfCategory(context, view),
+    ownNamesOf: ownNamesOfCategory(context, view),
+  };
+  return brands.map((brand) => ({ ...brand, starts: brandStarts(startContext, brand) }));
 }
 
 /** The kept weeks up to the edition, as the citation indexes read them. */
@@ -964,7 +1027,22 @@ function buildEdition(
     .sort((a, b) => headlineOrder(a.category.audit, b.category.audit) || a.index - b.index)
     .map(({ category }) => category);
   const citedUrls = new Set([...context.citedTwins.values()].flat());
-  return { week, categories, citedUrls, hasBrandMentions: hasBrandMentions(store), identity };
+  const weeks = editionWeeks(context);
+  return {
+    week,
+    categories,
+    citedUrls,
+    hasBrandMentions: hasBrandMentions(store),
+    identity,
+    // A kept week with no stored edition has no methodology to compare, and no start spans it.
+    startWindow: {
+      weeks: weeks.length,
+      notes: notesFor(
+        context,
+        weeks.filter((kept) => Object.hasOwn(context.view.methodologyVersions, kept)),
+      ),
+    },
+  };
 }
 
 function sumCounts(counts: readonly Count[]): Count {
@@ -1050,6 +1128,22 @@ function buildHeadline(
     steady: steadyTotals(
       current.categories.flatMap((category) => category.questions.map(({ steady }) => steady)),
     ),
+    starts: startTotals(current),
+  };
+}
+
+function startTotals(edition: Edition): StartTotals {
+  const starts = editionLabels(edition).flatMap((label) =>
+    label.brandSupport.flatMap((brand) => brand.starts ?? []),
+  );
+  const started = starts.filter((start) => start.startWeek !== null);
+  return {
+    slots: starts.length,
+    whole: starts.filter((start) => start.weeksNamed === start.weeksAnswered).length,
+    started: started.length,
+    arrived: started.filter((start) => start.arrivalUrls.length > 0).length,
+    weeks: edition.startWindow.weeks,
+    notes: [...edition.startWindow.notes],
   };
 }
 

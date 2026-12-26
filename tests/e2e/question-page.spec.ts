@@ -5,6 +5,8 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import { SiteAuditSchema } from '../../src/contracts/audit-schemas.ts';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DerivedSite, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
+import { surfaceLabel } from '../../src/components/audit-data.ts';
+import { arrivalTagFor, brandSinceLine } from '../../src/components/brand-since.ts';
 import { hasBrandStep } from '../../src/components/landing-result.ts';
 import {
   SEEN_INVITATION,
@@ -927,4 +929,134 @@ test.describe('narrow widths', () => {
       await close();
     });
   }
+
+  test('at 390 the crumbs are one row and every action row ends at the primary button', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+    const { page, close } = await openPage(browser, { viewport: PHONE });
+    let withMiddleCrumb = 0;
+    for (const label of audit.questions) {
+      await page.goto(`/q/${label.questionSlug}/`);
+      // Only a page with a middle crumb drops its own crumb; a lone question crumb may still wrap.
+      if ((await page.locator('.crumbs li').count()) >= 3) {
+        withMiddleCrumb += 1;
+        const crumbTops = await page
+          .locator('.crumbs li:visible')
+          .evaluateAll((items) =>
+            items.map((item) => Math.round(item.getBoundingClientRect().top)),
+          );
+        expect(crumbTops.length, label.questionSlug).toBe(2);
+        expect(new Set(crumbTops).size, label.questionSlug).toBe(1);
+      }
+
+      const buttons = await page.locator('.q-actions .btn:visible').evaluateAll((items) =>
+        items.map((item) => {
+          const box = item.getBoundingClientRect();
+          return {
+            top: Math.round(box.top),
+            right: box.right,
+            isPrimary: item.classList.contains('q-actions__todo'),
+          };
+        }),
+      );
+      const primary = buttons.find((button) => button.isPrimary);
+      expect(primary, label.questionSlug).toBeDefined();
+      const rowEnds = new Map<number, number>();
+      for (const button of buttons) {
+        rowEnds.set(button.top, Math.max(rowEnds.get(button.top) ?? 0, button.right));
+      }
+      expect(rowEnds.size, label.questionSlug).toBeGreaterThan(1);
+      for (const end of rowEnds.values()) {
+        expect(Math.abs(end - (primary?.right ?? 0)), label.questionSlug).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(withMiddleCrumb).toBeGreaterThan(0);
+    await close();
+  });
+});
+
+/*
+ * The line under each brand row's "말한 AI" line says since when each AI service has named the
+ * brand, and a page row the service first cited that same week carries the tag, in the brand row
+ * and in that service's cited pages. All are in the first HTML, so a page with scripts off shows
+ * the same lines. The fixture's one start with an arrival page is checked against its own text.
+ */
+test.describe('추천이 시작된 주 on the question page', () => {
+  const surfaceName = (id: string): string => surfaceLabel(site.surfaces, id);
+  const FIXTURE_CASE = {
+    slug: 'mattress-best-value',
+    brand: '포근침대',
+    line: '8주 중 처음 꼽힌 주 · Gemini 12월 13일 주 · 이름이 나온 글 1곳도 같은 AI가 그 주에 처음 인용 자체 계산',
+    page: 'https://blog.naver.com/sample-diary/224000000003',
+    tag: '포근침대 · Gemini가 12월 13일 주에 처음 인용 · 그 주에 처음 꼽음',
+  };
+  const sinceQuestion =
+    audit.questions.find((label) =>
+      label.brandSupport.some((brand) =>
+        (brand.starts ?? []).some((start) => start.arrivalUrls.length > 0),
+      ),
+    ) ?? audit.questions.find((label) => label.brandSupport.length > 0);
+
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'one project');
+    test.skip(sinceQuestion === undefined, 'no question with brands');
+  });
+
+  async function expectSinceLines(page: Page, label: QuestionLabel): Promise<void> {
+    for (const brand of label.brandSupport) {
+      const row = page.locator(`[data-brand-row][aria-label="${brand.nameKo}"]`);
+      const line = row.locator('[data-brand-since]');
+      const expected = brandSinceLine(brand.starts, surfaceName);
+      if (expected === null) {
+        await expect(line, brand.nameKo).toHaveCount(0);
+        continue;
+      }
+      await expect(line, brand.nameKo).toHaveCount(1);
+      await expect(line).toContainText(`${expected} 자체 계산`);
+      await expect(line).not.toContainText('최소');
+      const follows = await line.evaluate(
+        (element) => element.previousElementSibling?.matches('.brand__who') ?? false,
+      );
+      expect(follows, brand.nameKo).toBe(true);
+      for (const item of await row.locator('[data-brand-pages] li').all()) {
+        const url = (await item.locator('a').first().getAttribute('href')) ?? '';
+        const tag = arrivalTagFor(url, [{ name: brand.nameKo, starts: brand.starts }], surfaceName);
+        const shown = item.locator('[data-arrival-tag]');
+        if (tag === null) await expect(shown).toHaveCount(0);
+        else await expect(shown).toHaveText(tag);
+      }
+    }
+    await expect(page.locator('[data-brand-row] [data-since-notes]')).toHaveCount(0);
+    expect(await page.locator('[data-since-notes]').count()).toBeLessThanOrEqual(1);
+    if (label.questionSlug !== FIXTURE_CASE.slug) return;
+    const row = page.locator(`[data-brand-row][aria-label="${FIXTURE_CASE.brand}"]`);
+    await expect(row.locator('[data-brand-since]')).toHaveText(FIXTURE_CASE.line);
+    await expect(row.locator('[data-brand-since] [data-derived-note]')).toHaveAttribute(
+      'href',
+      '/about/#since',
+    );
+    const tagged = page.locator(`[data-source-url="${FIXTURE_CASE.page}"] [data-arrival-tag]`);
+    await expect(tagged).toHaveText([FIXTURE_CASE.tag]);
+    await expect(
+      row.locator(`[data-brand-pages] li:has(a[href="${FIXTURE_CASE.page}"]) [data-arrival-tag]`),
+    ).toHaveText(FIXTURE_CASE.tag);
+  }
+
+  test('each brand row has one since line under "말한 AI" and the arrival pages carry the tag', async ({
+    page,
+  }) => {
+    if (sinceQuestion === undefined) return;
+    await page.goto(`/q/${sinceQuestion.questionSlug}/`);
+    await expectSinceLines(page, sinceQuestion);
+  });
+
+  test('scripts off shows the same lines', async ({ browser }) => {
+    if (sinceQuestion === undefined) return;
+    const { page, close } = await openPage(browser, { viewport: PHONE, javaScriptEnabled: false });
+    await page.goto(`/q/${sinceQuestion.questionSlug}/`);
+    await expectSinceLines(page, sinceQuestion);
+    await close();
+  });
 });

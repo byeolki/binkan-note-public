@@ -246,6 +246,13 @@ const EXACT_BEFORE: readonly RegExp[] = [
   /주소 기준 $/u,
   // How many services qualify for the steady block, a count of stored answers.
   /이 기준을 채운 AI는 $/u,
+  // The names one answer lists ("이 답변이 꼽은 5곳(…)") come from GenRank.com, not from reading.
+  /꼽은 $/u,
+  /*
+   * "추천이 시작된 주" counts stored answers week by week, and its page count is the arrival pages
+   * the derive listed ("이름이 나온 인용 글 1곳도"), which /about states as found ones only.
+   */
+  /(\d+주 내내|처음 꼽힌 이름|그 주에 처음 인용한 경우|AI 서비스별로 센 이름|이름이 나온 (?:인용 )?글) $/u,
 ];
 
 /*
@@ -253,16 +260,17 @@ const EXACT_BEFORE: readonly RegExp[] = [
  * strikes ("답변 1개 전체와", "문장 1개에 줄을"), how many pages a fold holds ("1곳 펼치기"), how
  * many sentences an answer fold holds ("문장 23개 더"), an answer whose cited pages all failed to
  * open ("10곳 모두 읽지 못함") and the brand flag, which speaks of read pages only ("읽은 인용 페이지
- * 가운데 … 이름이 나온 2곳 모두 협찬·제휴 표시가 있거나").
+ * 가운데 … 이름이 나온 2곳 모두 협찬·제휴 표시가 있거나"), and how many pages the landing check
+ * lists right under its lead to open ("아래 2곳을 열어").
  */
-const EXACT_AFTER = /^( 전체와|에 줄| 펼치기| 더| 모두 읽지| 모두 협찬)/u;
+const EXACT_AFTER = /^( 전체와|에 줄| 펼치기| 더| 모두 읽지| 모두 협찬|을 열어)/u;
 
 /*
  * Numbers that are not counts of found things: denominators ("N곳 중"), caps ("최대 3쌍",
- * "3쌍까지"), months ("24개월").
+ * "3쌍까지"), thresholds ("4곳 이상"), months ("24개월").
  */
 function isNotACount(before: string, after: string): boolean {
-  return /^\s*(중|까지|월)/u.test(after) || /최대 $/u.test(before);
+  return /^\s*(중|까지|이상|월)/u.test(after) || /최대 $/u.test(before);
 }
 
 function hasFloorMark(before: string): boolean {

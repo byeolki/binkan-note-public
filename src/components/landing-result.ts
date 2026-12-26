@@ -204,11 +204,10 @@ export function chipAgreement(chip: Pick<LandingChip, 'question'>): ChipAgreemen
 /**
  * The agreement the first chip's result shows: the category's agreement question when it is about
  * the chip's name, differs from the chip's question, cites a disclosed page and can be shown on the
- * landing; else the chip's own agreement. The landing's title, description and share card name
- * this same agreement (`leadAgreement`), so they always match a sentence on the first screen. The
- * other chips keep their own question's agreement, since the category question may be about
- * another buyer (공무원 인강 under 중학생 인강), and a question without a disclosed page would put
- * "표시 찾지 못함" under a result that leads with disclosed pages.
+ * landing; else the chip's own agreement. The other chips keep their own question's agreement,
+ * since the category question may be about another buyer (공무원 인강 under 중학생 인강), and a
+ * question without a disclosed page would put "표시 찾지 못함" under a result that leads with
+ * disclosed pages.
  */
 export function firstChipAgreement(
   audit: Pick<SiteAudit, 'questions' | 'categories'>,
@@ -238,19 +237,6 @@ export function chipAgreements(
   return chips.map((chip, index) =>
     index === 0 ? firstChipAgreement(audit, chip) : chipAgreement(chip),
   );
-}
-
-/**
- * The agreement the landing's title, description and share card lead with: the first chip's
- * agreement, so the fact they name is the one its result shows first.
- */
-export function leadAgreement(
-  audit: SiteAudit,
-): { chip: LandingChip; label: QuestionLabel & { agreement: QuestionAgreement } } | undefined {
-  const chip = landingChips(audit)[0];
-  if (chip === undefined) return undefined;
-  const shown = firstChipAgreement(audit, chip);
-  return shown === null ? undefined : { chip, label: shown.label };
 }
 
 /**
@@ -605,20 +591,32 @@ export function plainQuote(text: string): string {
   return text.trim().replace(LEADING_PICTOGRAPHS, '').replace(ENCLOSING_QUOTE_MARKS, '$1').trim();
 }
 
+const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+
+/** The number of graphemes, so a counted limit matches what a reader sees as letters. */
+export function graphemeCount(text: string): number {
+  return Array.from(graphemes.segment(text)).length;
+}
+
+/**
+ * Text cut at the last space within `maxChars` graphemes (mid-word only when it has none), then
+ * '…'; text within the limit as it is. The '…' comes on top of the limit.
+ */
+export function cutAtSpace(text: string, maxChars: number): string {
+  const chars = Array.from(graphemes.segment(text), (part) => part.segment);
+  if (chars.length <= maxChars) return text;
+  const head = chars.slice(0, maxChars + 1).join('');
+  const space = head.lastIndexOf(' ');
+  const cut = space > 0 ? head.slice(0, space) : chars.slice(0, maxChars).join('');
+  return `${cut.trimEnd()}…`;
+}
+
 /**
  * A disclosure line short enough to keep the caption under the struck sentence to two lines on a
- * phone: without leading pictographs or enclosing quote marks, cut at the last space within the
- * limit (mid-word only when it has none), then '…'.
+ * phone: without leading pictographs or enclosing quote marks, cut at a space (`cutAtSpace`).
  */
 export function compactQuote(text: string): string {
-  const segmenter = new Intl.Segmenter('ko', { granularity: 'grapheme' });
-  const plain = plainQuote(text);
-  const chars = Array.from(segmenter.segment(plain), (part) => part.segment);
-  if (chars.length <= COMPACT_QUOTE_CHARS) return chars.join('');
-  const head = chars.slice(0, COMPACT_QUOTE_CHARS + 1).join('');
-  const space = head.lastIndexOf(' ');
-  const cut = space > 0 ? head.slice(0, space) : chars.slice(0, COMPACT_QUOTE_CHARS).join('');
-  return `${cut.trimEnd()}…`;
+  return cutAtSpace(plainQuote(text), COMPACT_QUOTE_CHARS);
 }
 
 /** The hash that opens the landing with a chip's result, read by the landing script. */

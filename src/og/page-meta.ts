@@ -24,6 +24,7 @@ import {
   categoryPath,
   questionLabelPath,
   recommendedQuestions,
+  surfaceLabel,
 } from '../components/audit-data.ts';
 import {
   MINIMUM,
@@ -36,16 +37,21 @@ import {
   questionRowCounts,
 } from '../components/label-copy.ts';
 import { LANDING_TITLE, landingFinding } from '../components/landing-finding.ts';
-import { landingAgreement, leadAgreement } from '../components/landing-result.ts';
+import { graphemeCount, landingAgreement, landingChips } from '../components/landing-result.ts';
+import { agreementShortLine, sharedState } from '../components/agreement-view.ts';
+import { ONE_LIST_CHECKS } from '../components/one-list-checks.ts';
 import {
-  agreementCardLines,
-  agreementLine,
-  agreementShortLine,
-  agreementTitle,
-  editionAgreementLine,
-  editionAgreementShort,
-  sharedState,
-} from '../components/agreement-view.ts';
+  ONE_LIST_PATH,
+  ONE_LIST_TITLE,
+  chipOneLists,
+  landingOneListCardLeads,
+  landingOneListDescriptions,
+  landingOneListTitle,
+  oneListCardLeads,
+  oneListCount,
+  oneListLede,
+  routeCases,
+} from '../components/one-list-view.ts';
 import { ZERO_CHECKS, type ZeroCheck } from '../components/shared-zero-checks.ts';
 import { silentAllLine } from '../components/answer-words.ts';
 import { questionCount } from '../components/landing-view.ts';
@@ -136,12 +142,6 @@ const ABOUT_TITLE = '계산 방법과 데이터 출처';
 const NOT_FOUND_ROUTE = '/404/';
 const NOT_FOUND_TITLE = '페이지를 찾을 수 없음';
 const LANDING_KICKER = 'AI 답변이 인용한 페이지의 협찬·제휴 표시';
-
-const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
-
-function graphemeCount(text: string): number {
-  return Array.from(graphemes.segment(text)).length;
-}
 
 /**
  * The first description that fits a search result, from candidates written longest first; when
@@ -257,7 +257,7 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
       },
     );
   }
-  const lead = landingAgreementLead(audit);
+  const lead = landingOneListMeta(site, audit);
   if (lead !== null) return lead;
   const finding = landingFinding(audit);
   const { headline } = audit;
@@ -281,38 +281,28 @@ export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
 }
 
 /**
- * The landing's title, description and card led by the first chip category's agreement: who named
- * which brand, then the shared count of the pages they cited; the edition-wide base rate follows in
- * the description. Null when that category shows no agreement.
+ * The landing's title, description and card led by the first chip's one-list case: which service
+ * named how many brands that all appear on one page it cites, then the edition count. The card
+ * keeps to counts and the service, as every card does. Null when the first chip shows no case.
  */
-function landingAgreementLead(audit: SiteAudit): PageMeta | null {
-  const lead = leadAgreement(audit);
-  if (lead === undefined) return null;
-  const { chip, label: question } = lead;
-  const { agreement } = question;
-  const state = sharedState({ ...question, agreement }, ZERO_CHECKS);
-  const leads = agreementCardLines(agreement, state);
-  const sentence = `「${question.questionText}」: ${agreementLine(agreement, state)}`;
-  const base = editionAgreementLine(audit.questions.length, audit.headline.agreement);
-  const shortBase = editionAgreementShort(audit.headline.agreement);
+function landingOneListMeta(site: DerivedSite, audit: SiteAudit): PageMeta | null {
+  const chip = landingChips(audit)[0];
+  if (chip === undefined) return null;
+  const surfaceName = (id: string): string => surfaceLabel(site.surfaces, id);
+  const [line] = chipOneLists(audit.questions, [chip], ONE_LIST_CHECKS, surfaceName);
+  if (line === undefined || line === null) return null;
+  const { item } = line;
+  const service = surfaceName(item.surfaceId);
+  const count = oneListCount(audit.questions, routeCases(audit.questions, ONE_LIST_CHECKS));
   return {
-    ...meta(
-      '/',
-      fitDescription([
-        `${sentence} ${base}`,
-        `${sentence} ${shortBase}`,
-        `${sentence} ${DERIVED_SUFFIX}`,
-        sentence,
-      ]),
-      {
-        kicker: question.questionText,
-        title: SITE_NAME,
-        leads,
-        isDerived: true,
-        editionLabel: editionLabelFor(audit.week),
-      },
-    ),
-    title: agreementTitle(chip.name, agreement, state),
+    ...meta('/', fitDescription(landingOneListDescriptions(item, service, count)), {
+      kicker: item.questionText,
+      title: SITE_NAME,
+      leads: landingOneListCardLeads(item, service, count),
+      isDerived: true,
+      editionLabel: editionLabelFor(audit.week),
+    }),
+    title: landingOneListTitle(item, service, chip.name),
   };
 }
 
@@ -694,6 +684,32 @@ export function genrankCitedMeta(site: DerivedSite): PageMeta {
   );
 }
 
+/** The /one-list/ page: the edition count of answers whose whole list sits on one cited page. */
+export function oneListMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
+  const editionLabel =
+    audit === undefined ? site.manifest.editionLabel : editionLabelFor(audit.week);
+  const page = (description: string, leads: string[], isDerived: boolean): PageMeta => ({
+    ...meta(ONE_LIST_PATH, description, {
+      kicker: `${SITE_NAME} · ${editionLabel}`,
+      title: ONE_LIST_TITLE,
+      leads,
+      isDerived,
+      editionLabel,
+    }),
+    title: ONE_LIST_TITLE,
+  });
+  if (audit === undefined) {
+    return page(
+      `${SITE_NAME}: AI 답변이 꼽은 브랜드가 그 답변이 인용한 글 한 편에 모두 나오는 경우를 모아 보여 줘요.`,
+      ['이번 에디션의 성분표는 아직 없어요.'],
+      false,
+    );
+  }
+  const count = oneListCount(audit.questions, routeCases(audit.questions, ONE_LIST_CHECKS));
+  const lede = oneListLede(editionLabel, count);
+  return page(fitDescription([`${lede} 출처: GenRank.com`, lede]), oneListCardLeads(count), true);
+}
+
 /** Every page that gets its own share card, in build order. */
 export function allPageMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta[] {
   return [
@@ -704,6 +720,7 @@ export function allPageMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
     copiedMeta(site, audit),
     notFoundMeta(site, audit),
     genrankCitedMeta(site),
+    oneListMeta(site, audit),
     ...(audit?.categories ?? []).map(categoryMeta),
     ...(audit?.questions ?? []).map((label) =>
       questionLabelMeta(

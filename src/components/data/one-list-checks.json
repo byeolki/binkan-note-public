@@ -1,0 +1,444 @@
+{
+  "checks": [
+    {
+      "week": "2026-12-20",
+      "questionSlug": "mattress-brands-back-pain",
+      "surfaceId": "serpapi/google-ai-overview",
+      "url": "https://brikorea.com/bbs/board.php?bo_table=rep_1&wr_id=5166",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "지누스",
+          "foundIn": "article body paragraph listing the July 2025 reputation ranking"
+        },
+        {
+          "name": "템퍼",
+          "foundIn": "article body paragraph listing the July 2025 reputation ranking"
+        },
+        {
+          "name": "시몬스",
+          "foundIn": "article body paragraph listing the July 2025 reputation ranking"
+        },
+        {
+          "name": "씰리",
+          "foundIn": "article body paragraph listing the July 2025 reputation ranking"
+        },
+        {
+          "name": "에이스침대",
+          "foundIn": "article body paragraph listing the July 2025 reputation ranking"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "food-best-general-4",
+      "surfaceId": "serpapi/google-ai-overview",
+      "url": "https://mom-mom.net/rankings/%EC%8B%9C%ED%8C%90%20%EC%9D%B4%EC%9C%A0%EC%8B%9D",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "베베쿡",
+          "foundIn": "ranking list item heading"
+        },
+        {
+          "name": "루솔",
+          "foundIn": "ranking list item heading"
+        },
+        {
+          "name": "푸드케어 (Foodcare)",
+          "foundIn": "ranking list item heading, as 푸드케어 이유식"
+        },
+        {
+          "name": "엘빈즈",
+          "foundIn": "ranking list item heading"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "travel-booking-sites-offer-deals-ko",
+      "surfaceId": "serpapi/google-ai-overview",
+      "url": "https://www.teamblind.com/kr/post/%EC%97%AC%ED%96%89-%EC%A4%80%EB%B9%84%ED%95%A0-%EB%95%8C-%EC%93%B0%EB%8A%94-%EC%82%AC%EC%9D%B4%ED%8A%B8-%EC%A0%95%EB%A6%AC%ED%95%B4%EB%B4%84%EC%9A%94%F0%9F%8F%9D-1mQCtiEX",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "아고다",
+          "foundIn": "post body text"
+        },
+        {
+          "name": "부킹닷컴 (Booking.com)",
+          "foundIn": "post body text, as 부킹닷컴"
+        },
+        {
+          "name": "trip.com",
+          "foundIn": "post body text, as 트립닷컴 and a kr.trip.com link"
+        },
+        {
+          "name": "스카이스캐너",
+          "foundIn": "post body text"
+        },
+        {
+          "name": "호텔스컴바인",
+          "foundIn": "post body text"
+        },
+        {
+          "name": "마이리얼트립",
+          "foundIn": "post body text"
+        },
+        {
+          "name": "올스테이",
+          "foundIn": "post body text"
+        },
+        {
+          "name": "클룩",
+          "foundIn": "post body text"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "travel-booking-transactional-general",
+      "surfaceId": "google/gemini-3.5-flash-lite",
+      "url": "https://catchfrog.ai/blog/flight-deal-sites-comparison",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "스카이스캐너",
+          "foundIn": "article body paragraph"
+        },
+        {
+          "name": "Google Flights",
+          "foundIn": "article body paragraph, as 구글 플라이트"
+        },
+        {
+          "name": "네이버 항공권",
+          "foundIn": "article body paragraph"
+        },
+        {
+          "name": "trip.com",
+          "foundIn": "article body paragraph, as 트립닷컴"
+        },
+        {
+          "name": "땡처리닷컴",
+          "foundIn": "article body paragraph"
+        },
+        {
+          "name": "마이리얼트립",
+          "foundIn": "article body paragraph"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "education-best-general-2",
+      "surfaceId": "serpapi/naver-ai-mode",
+      "url": "https://blog.naver.com/theblack_edu/224497531588",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "메가스터디",
+          "foundIn": "post body text (PostView frame of the post)"
+        },
+        {
+          "name": "이투스",
+          "foundIn": "post body text (PostView frame of the post)"
+        },
+        {
+          "name": "EBSi",
+          "foundIn": "post body text, as EBSi and EBS"
+        },
+        {
+          "name": "대성마이맥",
+          "foundIn": "post body text (PostView frame of the post)"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "education-online-best-general",
+      "surfaceId": "serpapi/naver-ai-mode",
+      "url": "https://blog.naver.com/firstrune/224510910456",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "엠베스트",
+          "foundIn": "post body text (PostView frame of the post)"
+        },
+        {
+          "name": "EBS 중학 프리미엄",
+          "foundIn": "post body text, as EBS 중학프리미엄"
+        },
+        {
+          "name": "강남인강",
+          "foundIn": "post body text (PostView frame of the post)"
+        },
+        {
+          "name": "밀크T 중학",
+          "foundIn": "post body text (PostView frame of the post)"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "education-languages-best-general-2",
+      "surfaceId": "serpapi/google-ai-overview",
+      "url": "https://getfluently.app/ko/blog/online-english-lessons",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "링글",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "캠블리",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "Speak",
+          "foundIn": "article body text, as 스픽"
+        },
+        {
+          "name": "민트영어",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "엔구",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "민병철유폰",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "Fluently",
+          "foundIn": "article body text"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "restaurant-brands-best-general-5",
+      "surfaceId": "anthropic/claude-haiku-5.5",
+      "url": "https://abcblog.co.kr/2025/11/23/2024-%EC%A1%B1%EB%B0%9C-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EC%88%9C%EC%9C%84-top15-%EA%B0%80%EB%A7%B9%EC%A0%90%EC%88%98-%EA%B8%B0%EC%A4%80/",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "가장맛있는족발",
+          "foundIn": "article body table and text, as 가장 맛있는 족발"
+        },
+        {
+          "name": "마왕족발",
+          "foundIn": "article body table and text"
+        },
+        {
+          "name": "귀한족발",
+          "foundIn": "article body table and text"
+        },
+        {
+          "name": "더맛있는족발보쌈",
+          "foundIn": "article body table and text"
+        },
+        {
+          "name": "놀부보쌈족발",
+          "foundIn": "article body table and text"
+        },
+        {
+          "name": "장충동왕족발보쌈",
+          "foundIn": "article body table and text"
+        },
+        {
+          "name": "족발신선생",
+          "foundIn": "article body table and text"
+        },
+        {
+          "name": "완미족발",
+          "foundIn": "article body table and text"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "restaurant-brands-best-general-2",
+      "surfaceId": "serpapi/naver-ai-overview",
+      "url": "https://jumpo.shop/franchise-ranking/pizza/",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "도미노피자",
+          "foundIn": "ranking table in the main content"
+        },
+        {
+          "name": "파파존스",
+          "foundIn": "ranking table in the main content"
+        },
+        {
+          "name": "노모어피자",
+          "foundIn": "ranking table in the main content"
+        },
+        {
+          "name": "반올림피자",
+          "foundIn": "ranking table in the main content"
+        },
+        {
+          "name": "청년피자",
+          "foundIn": "ranking table in the main content"
+        },
+        {
+          "name": "피자헛",
+          "foundIn": "note under the ranking table in the main content (not in the table itself)"
+        },
+        {
+          "name": "피자알볼로",
+          "foundIn": "ranking table in the main content"
+        },
+        {
+          "name": "미스터피자",
+          "foundIn": "ranking table in the main content"
+        },
+        {
+          "name": "빽보이피자",
+          "foundIn": "ranking table in the main content"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "financial-insurance-best-general-4",
+      "surfaceId": "anthropic/claude-haiku-5.5",
+      "url": "https://www.insjournal.co.kr/news/articleView.html?idxno=34239",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "한화생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "삼성생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "DB생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "동양생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "메트라이프생명",
+          "foundIn": "article body text, as 메트라이프생명 and 메트라이프"
+        },
+        {
+          "name": "KB라이프",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "처브라이프생명",
+          "foundIn": "article body text, as 처브"
+        },
+        {
+          "name": "푸본현대생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "하나생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "ABL생명",
+          "foundIn": "article body text"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "financial-insurance-best-general-4",
+      "surfaceId": "google/gemini-3.5-flash-lite",
+      "url": "https://www.insjournal.co.kr/news/articleView.html?idxno=29690",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "한화생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "삼성생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "DB생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "신한라이프",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "KB라이프",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "iM라이프",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "KDB생명",
+          "foundIn": "article body text"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-20",
+      "questionSlug": "financial-insurance-best-general-4",
+      "surfaceId": "serpapi/google-ai-overview",
+      "url": "https://www.insjournal.co.kr/news/articleView.html?idxno=29707",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "한화생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "삼성생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "교보생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "DB생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "신한라이프",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "동양생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "메트라이프생명",
+          "foundIn": "article body text"
+        },
+        {
+          "name": "처브라이프생명",
+          "foundIn": "article body text, as 처브"
+        }
+      ],
+      "checkedOn": "2026-12-26"
+    }
+  ]
+}

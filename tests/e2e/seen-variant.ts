@@ -1,5 +1,6 @@
 import { SiteAuditSchema, compareBrandSupport } from '../../src/contracts/audit-schemas.ts';
 import type { BrandSupport, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
+import { leadBrands } from '../../src/components/landing-brands.ts';
 
 /*
  * The audit with one question's brand pages widened for the check record: one brand with four
@@ -80,4 +81,41 @@ export function withSeenVariant(source: SiteAudit): SeenVariant | null {
     return { audit, slug: label.questionSlug, wide, sharing, sharedUrl };
   }
   return null;
+}
+
+export interface ChipSeenVariant {
+  audit: SiteAudit;
+  slug: string;
+  /** The widened brand: four pages without a text label found, three open and one folded. */
+  wide: BrandSupport;
+}
+
+/**
+ * The audit with one named question's first unflagged lead-row brand (in the first-screen row's
+ * order) widened to four pages, for a landing chip whose question the committed fixture gives one
+ * such page at most. Only that question changes; null when it has no unflagged lead brand or fewer
+ * than four unlabelled sources.
+ */
+export function withChipSeenVariant(source: SiteAudit, slug: string): ChipSeenVariant | null {
+  const label = source.questions.find((item) => item.questionSlug === slug);
+  if (label === undefined) return null;
+  const leadIds = leadBrands(label)?.brands.map((item) => item.entityId) ?? [];
+  const brand = leadIds
+    .map((id) => label.brandSupport.find((item) => item.entityId === id))
+    .find((item) => item !== undefined && !item.allNamingPagesDisclosedOrOwn);
+  if (brand === undefined) return null;
+  const urls = label.sources
+    .filter((item) => item.labelClass !== 'disclosed' && item.labelClass !== 'brand_side')
+    .map((item) => item.url)
+    .slice(0, WIDE_PAGE_COUNT);
+  if (urls.length < WIDE_PAGE_COUNT) return null;
+  const wide = withNoLabelPages(brand, urls);
+  const brandSupport = label.brandSupport
+    .map((item) => (item.entityId === wide.entityId ? wide : item))
+    .toSorted(compareBrandSupport);
+  const audit = SiteAuditSchema.parse({
+    ...source,
+    questions: source.questions.map((item) => (item === label ? { ...label, brandSupport } : item)),
+  });
+  return { audit, slug, wide };
 }

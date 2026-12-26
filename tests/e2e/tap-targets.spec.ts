@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { DerivedSite, QuestionLabel } from '../../src/contracts/types.ts';
 import { GENRANK_CITED_PATH } from '../../src/components/genrank-cited-view.ts';
 import { landingChips } from '../../src/components/landing-result.ts';
+import { ONE_LIST_PATH } from '../../src/components/one-list-view.ts';
 import { buildSite } from './astro-build.ts';
 import { serveFrom } from './serve-dir.ts';
 
@@ -68,6 +69,7 @@ function sweepRoutes(): string[] {
     '/changes/',
     '/copied/',
     GENRANK_CITED_PATH,
+    ONE_LIST_PATH,
     ...new Set(picked),
     ...categoryRoutes(),
   ];
@@ -157,6 +159,7 @@ function tapRoutes(): string[] {
     '/about/',
     '/changes/',
     '/copied/',
+    ONE_LIST_PATH,
     ...(question === undefined ? [] : [question.route]),
     ...categoryRoutes(),
   ];

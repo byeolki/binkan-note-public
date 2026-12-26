@@ -4,6 +4,8 @@
  * buttons that record what the visitor saw on it. Titles are third-party text, so the link is
  * nofollow like every other link to a cited page. A page that is not a web URL cannot be opened,
  * and one whose URL is too long for the stored record cannot be kept, so neither gets buttons.
+ * Where the list mixes brands, `names` says after the host which of them the page names; `tag`
+ * says when an AI service first cited the page in the week it first named the brand.
  */
 import { isWebUrl } from './copy.ts';
 import { SEEN_LABELS, SEEN_MARKS } from './page-seen.ts';
@@ -11,9 +13,11 @@ import { hasSeenButton, type BrandPageLink } from './question-top.ts';
 
 interface Props {
   page: BrandPageLink;
+  names?: readonly string[];
+  tag?: string | null;
 }
 
-const { page } = Astro.props;
+const { page, names = [], tag = null } = Astro.props;
 ---
 
 <li>
@@ -25,7 +29,14 @@ const { page } = Astro.props;
   ) : (
     page.title
   )}
-  <span class="step__meta">{page.domain}</span>
+  <span class="step__meta">
+    {names.length === 0 ? page.domain : `${page.domain} · ${names.join(', ')} 이름이 나옴`}
+  </span>
+  {tag !== null && (
+    <span class="step__meta step__arrival" data-arrival-tag>
+      {tag}
+    </span>
+  )}
   {hasSeenButton(page.url) && (
     <div
       class="seen"

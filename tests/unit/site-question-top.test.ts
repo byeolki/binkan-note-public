@@ -286,7 +286,7 @@ describe('the pages under each brand and step 1', () => {
     expect(line.unreadLine).toBe('읽지 못해 세지 못한 페이지 2곳 (위 6곳과 따로)');
     expect(line.noLabelPages.shown.map((item) => item.url)).toEqual(urls);
     expect(line.noLabelPages.folded).toEqual([]);
-    expect(line.stepLine).toBe('포근침대: 글자로 된 표시를 못 찾은 곳 3');
+    expect(line.stepLine).toBe('포근침대: 글자로 된 표시를 못 찾은 곳\u00a03');
     expect(brandFilterUrls(line)).toEqual(urls);
     expect(line.filterSaid).toContain('이미지');
   });

@@ -410,6 +410,8 @@ describe('buildSiteAudit brand support', () => {
         { url: URL_OFFICIAL, pageClass: 'own', namedInDisclosure: null },
       ],
       allNamingPagesDisclosedOrOwn: true,
+      // The store answers in two weeks only, so no surface answered in every kept week.
+      starts: [],
     });
     expect(brand(q1, RIVAL.id)).toMatchObject({
       namedBy: [CLAUDE],

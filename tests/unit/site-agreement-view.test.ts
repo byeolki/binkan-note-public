@@ -11,8 +11,6 @@ import {
   agreeFigure,
   agreeKey,
   agreeListHeading,
-  agreementCardLines,
-  agreementTitle,
   agreementLine,
   agreementSentence,
   agreementShortLine,
@@ -34,7 +32,6 @@ import {
   firstChipAgreement,
   landingAgreement,
   landingChips,
-  leadAgreement,
   matchesChip,
   namedAgreementLine,
 } from '../../src/components/landing-result.ts';
@@ -157,13 +154,6 @@ describe('agreement copy', () => {
       pages: '인용한 페이지 3곳 중 AI 두 곳 이상이 함께 인용한 페이지는 최소 1곳이에요.',
     });
     expect(agreementLine(label.agreement, state)).toContain('말했어요. 인용한 페이지 3곳 중');
-    expect(agreementCardLines(label.agreement, state)).toEqual([
-      'AI 두 곳이 모두 에이스침대를 말했어요',
-      '인용한 페이지 3곳 중 AI 두 곳 이상이 함께 인용한 페이지 최소 1곳',
-    ]);
-    expect(agreementCardLines(label.agreement, { kind: 'not_found' })[1]).toBe(
-      '인용한 페이지 3곳 중 AI 두 곳 이상이 함께 인용한 페이지는 찾지 못함',
-    );
   });
 
   it('writes the landing sentence short, with 지만 for no shared page and 고 for some', () => {
@@ -225,18 +215,6 @@ describe('agreement copy', () => {
       '함께 인용한 페이지',
     ]);
     expect(parts.filter((part) => part.lead !== null).map((part) => part.kind)).toEqual(['tick']);
-  });
-});
-
-describe('agreementTitle', () => {
-  it('names the chip subject, the brand and the shared count with its lower bound', () => {
-    const label = question([{ pages: ['a', 'b'] }, { pages: ['a'] }]);
-    expect(agreementTitle('매트리스', label.agreement, sharedState(label, []))).toBe(
-      '매트리스 질문에서 AI 두 곳이 모두 에이스침대를 말했어요 · 인용한 페이지 2곳 중 함께 인용한 페이지 최소 1곳',
-    );
-    expect(agreementTitle('매트리스', label.agreement, { kind: 'checked_zero' })).toMatch(
-      /함께 인용한 페이지 0곳$/u,
-    );
   });
 });
 
@@ -409,14 +387,15 @@ describe('chip questions', () => {
     expect(landingAgreement({ agreement: null })).toBeNull();
   });
 
-  it("leads the landing's title with the first chip category's agreement question", () => {
+  it("shows the first chip category's agreement question on the first chip", () => {
     const chip = landingChips(SITE_AUDIT_FIXTURE)[0];
-    const lead = leadAgreement(SITE_AUDIT_FIXTURE);
+    if (chip === undefined) throw new Error('expected a chip');
     const category = SITE_AUDIT_FIXTURE.categories.find(
-      (item) => item.categoryKey === chip?.categoryKey,
+      (item) => item.categoryKey === chip.categoryKey,
     );
-    expect(lead?.chip.categoryKey).toBe(chip?.categoryKey);
-    expect(lead?.label.questionSlug).toBe(category?.agreementQuestionSlug);
+    expect(firstChipAgreement(SITE_AUDIT_FIXTURE, chip)?.label.questionSlug).toBe(
+      category?.agreementQuestionSlug,
+    );
   });
 
   it('leaves a chip off when no question of its category is about its name', () => {
@@ -565,7 +544,6 @@ describe('chip agreement', () => {
       expect(chips[0]?.question.questionSlug).toBe(fixtureChip.question.questionSlug);
       const shown = chipAgreements(audit, chips)[0];
       expect(shown?.label.questionSlug).toBe(expected);
-      expect(leadAgreement(audit)?.label.questionSlug).toBe(shown?.label.questionSlug);
     }
   });
 

@@ -3,6 +3,21 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-27
+
+### Added
+
+- `/one-list/` (한 글에 다 있는 추천 목록): answers that name four or more brands where one cited article lists every named brand, with the article title and the note that this does not mean the answer copied the article.
+- Check block on the landing result: open a remaining cited page, press '표시 봤어요' or '표시 못 봤어요', and the remaining count per brand is recounted in place, stored on this device only and shown again on the question page.
+- Recommendation start week: per AI service that answered in all eight kept weeks, the week a brand was first named and whether a page naming it was first cited that same week, on the landing, the question page and `/about#since`.
+- Design rule tests that read the stylesheet, the source and the public SVGs (no gradients, shadows or backdrop blur, one link blue and greys, no emoji icons, no coloured side stripes) and check the built pages in a headless browser.
+- README section 화면 근거 that links each phone layout rule, screen state and on-screen action to the code and the test that covers it.
+
+### Changed
+
+- Visual polish of the landing and question pages on phones: type and spacing on the 1.2 and 1.44 scales, 44px tap targets, and the 결제 전에 할 일 button inside the first 844px at 320, 360 and 390px.
+- The favicon uses the link blue instead of the retired red.
+
 ## [Unreleased]
 
 ### Added

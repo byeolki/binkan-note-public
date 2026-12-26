@@ -57,15 +57,6 @@ export function editionAgreementLine(questions: number, totals: AgreementTotals)
     : `${lead}가 최소 ${groupedCount(shared)}곳이에요.`;
 }
 
-/** The base rate in fewer words, for a search-result description beside the first chip's line. */
-export function editionAgreementShort(totals: AgreementTotals): string {
-  const lead = `질문마다 센 인용 페이지를 더하면 ${groupedCount(totals.pages)}곳, 그중 같은 질문에서 함께 인용한 페이지`;
-  const shared = totals.sharedPages.k;
-  return shared === 0
-    ? `${lead}는 찾지 못했어요.`
-    : `${lead} 최소 ${groupedCount(shared)}곳이에요.`;
-}
-
 type AgreementLabel = Pick<QuestionLabel, 'week' | 'questionSlug' | 'agreement'>;
 
 /** How the shared count reads, by the lower-bound rule: a flat zero only with a hand check. */
@@ -141,43 +132,6 @@ export function agreementShortLine(
   if (agreement.pages === 0) return `${brand}했지만, 인용한 페이지는 없어요.`;
   const shared = sharedClause(state).replace(/^AI /u, '');
   return state.kind === 'some' ? `${brand}했고, ${shared}` : `${brand}했지만, ${shared}`;
-}
-
-function sharedTail(lead: string, state: SharedState): string {
-  if (state.kind === 'some') return `${lead} 최소 ${String(state.pages)}곳`;
-  if (state.kind === 'checked_zero') return `${lead} 0곳`;
-  return `${lead}는 찾지 못함`;
-}
-
-/**
- * The landing's page title: "매트리스 질문에서 AI 다섯 곳이 에이스침대를 말했어요 · 인용한 페이지
- * 41곳 중 함께 인용한 페이지 0곳". The chip's short name stands for the question, whose own text
- * is too long for a title beside the two counts.
- */
-export function agreementTitle(
-  subject: string,
-  agreement: QuestionAgreement,
-  state: SharedState,
-): string {
-  const brand = brandClause(agreement).replace(/\.$/u, '');
-  const pages = sharedTail(
-    `인용한 페이지 ${groupedCount(agreement.pages)}곳 중 함께 인용한 페이지`,
-    state,
-  );
-  return `${subject} 질문에서 ${brand} · ${pages}`;
-}
-
-/**
- * The sentence in two short lines for a share card: "AI 다섯 곳이 에이스침대를 말했어요" and
- * "인용한 페이지 41곳 중 AI 두 곳 이상이 함께 인용한 페이지 0곳".
- */
-export function agreementCardLines(agreement: QuestionAgreement, state: SharedState): string[] {
-  const brand = brandClause(agreement).replace(/\.$/u, '');
-  const pages = sharedTail(
-    `인용한 페이지 ${groupedCount(agreement.pages)}곳 중 AI 두 곳 이상이 함께 인용한 페이지`,
-    state,
-  );
-  return [brand, pages];
 }
 
 export interface AgreeKeyPart {

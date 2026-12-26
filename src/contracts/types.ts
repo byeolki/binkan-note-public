@@ -833,6 +833,39 @@ export interface BrandSupport {
   counts: BrandSupportCounts;
   pages: BrandSupportPage[];
   allNamingPagesDisclosedOrOwn: boolean;
+  /**
+   * Since when each surface in `namedBy` has named the brand, for the surfaces that answered the
+   * question in every kept week, in panel order. Absent in derived files made before the field.
+   */
+  starts?: BrandStart[];
+}
+/**
+ * One surface's run of naming one brand for one question over the kept weeks up to the edition.
+ * A week counts as named when GenRank's list or the answer text names the brand. `startWeek` is
+ * the first week of the run ending at the edition, set only when no earlier kept week named it
+ * and the run does not cover every kept week. `arrivalUrls` are read cited pages of the brand row
+ * (any class but `not_read`) that this surface cited in the edition week and first cited for the
+ * question in `startWeek`; one URL per page, empty unless `startWeek` is set.
+ */
+export interface BrandStart {
+  surfaceId: SurfaceId;
+  weeksNamed: number;
+  weeksAnswered: number;
+  startWeek: WeekStart | null;
+  arrivalUrls: string[];
+}
+/**
+ * Every `BrandSupport.starts` entry of the edition summed: `slots` entries, `whole` named in every
+ * kept week, `started` with a `startWeek`, `arrived` of those with an arrival page. `weeks` is
+ * the number of kept weeks every entry was answered in, and `notes` the panel-wide changes in them.
+ */
+export interface StartTotals {
+  slots: number;
+  whole: number;
+  started: number;
+  arrived: number;
+  weeks: number;
+  notes: ContinuityNote[];
 }
 /**
  * One item of "결제 전에 할 일", built from the question's result in a fixed order:
@@ -1118,6 +1151,8 @@ export interface Headline {
   /** Summed over every question, whether or not its answers agree on a brand. */
   agreement: AgreementTotals;
   steady: SteadyTotals;
+  /** Absent in derived files made before the field. */
+  starts?: StartTotals;
 }
 /**
  * The landing's lead pair, by rule: answer sentence of at least `LEAD_PAIR_MIN_ANSWER_CHARS`

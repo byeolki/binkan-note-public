@@ -128,6 +128,14 @@ export interface BrandSeenPages {
   folded: readonly string[];
 }
 
+/**
+ * Joins a record line's parts with dots. Spaces inside a part become no-break spaces, so a wrapped
+ * line breaks only at a dot and "못 본 곳" never splits into a different-looking phrase.
+ */
+function joinSeenParts(parts: readonly string[]): string {
+  return parts.map((part) => part.replaceAll(' ', '\u00a0')).join(' · ');
+}
+
 export interface BrandSeenLine {
   text: string;
   isDone: boolean;
@@ -143,7 +151,7 @@ export function brandSeenLine(pages: BrandSeenPages, marks: SeenMarks): BrandSee
   );
   const total = places(openUrls.length);
   if (open.marked === 0 && folded.marked === 0)
-    return { text: `내 확인 · 먼저 볼 ${total} 중 0곳 확인`, isDone: false };
+    return { text: joinSeenParts(['내 확인', `먼저 볼 ${total} 중 0곳 확인`]), isDone: false };
   const isDone = openUrls.length > 0 && open.marked === openUrls.length;
   const parts = [
     '내 확인',
@@ -152,15 +160,20 @@ export function brandSeenLine(pages: BrandSeenPages, marks: SeenMarks): BrandSee
     `표시 본 곳 ${places(open.saw + folded.saw)}`,
     `못 본 곳 ${places(open.none + folded.none)}`,
   ];
-  return { text: parts.join(' · '), isDone };
+  return { text: joinSeenParts(parts), isDone };
 }
 
+/** A sentence longer than a phone line, so it keeps its plain spaces and wraps between words. */
 const UNSAVED_NOTE = '이 브라우저는 저장이 막혀 있어 화면을 닫으면 사라져요';
 
-export const SEEN_INVITATION = '내 확인 기록 · 아직 누른 곳이 없어요 · 이 기기에만 저장';
+export const SEEN_INVITATION = joinSeenParts([
+  '내 확인 기록',
+  '아직 누른 곳이 없어요',
+  '이 기기에만 저장',
+]);
 
 /** The zero-mark line where storage refuses, so it does not promise a save. */
-export const SEEN_INVITATION_UNSAVED = `내 확인 기록 · 아직 누른 곳이 없어요 · ${UNSAVED_NOTE}`;
+export const SEEN_INVITATION_UNSAVED = `${joinSeenParts(['내 확인 기록', '아직 누른 곳이 없어요'])} · ${UNSAVED_NOTE}`;
 
 /** The question's line under "이 질문의 결과로 만든 목록이에요", over every listed page. */
 export function questionSeenLine(
@@ -170,14 +183,14 @@ export function questionSeenLine(
 ): string {
   const tally = tallySeen(urls, marks);
   if (tally.marked === 0) return isSaved ? SEEN_INVITATION : SEEN_INVITATION_UNSAVED;
-  return [
+  const counted = joinSeenParts([
     '내 확인 기록',
     `이 질문에서 열어 본 페이지 ${places(tally.marked)}`,
     `표시 본 곳 ${places(tally.saw)}`,
     `못 본 곳 ${places(tally.none)}`,
     '내가 누른 것만 센 수',
-    isSaved ? '이 기기에만 저장' : UNSAVED_NOTE,
-  ].join(' · ');
+  ]);
+  return `${counted} · ${isSaved ? joinSeenParts(['이 기기에만 저장']) : UNSAVED_NOTE}`;
 }
 
 function seenKeys(storage: StorageLike): string[] {
@@ -209,3 +222,96 @@ export function clearSeen(storage: StorageLike | null): boolean {
     return false;
   }
 }
+
+/** The landing check's status line: the question page's brand line over the listed rows. */
+export function checkStatusLine(
+  urls: readonly string[],
+  marks: SeenMarks,
+  isSaved: boolean,
+): BrandSeenLine {
+  const { text, isDone } = brandSeenLine({ open: urls, folded: [] }, marks);
+  return {
+    text: `${text} · ${isSaved ? joinSeenParts(['이 기기에만 저장']) : UNSAVED_NOTE}`,
+    isDone,
+  };
+}
+
+/** One lead brand of a landing result as the check's outcome line recounts it. */
+export interface CheckBrand {
+  name: string;
+  /** M of the first-screen row: read cited pages naming the brand with no text label found. */
+  total: number;
+  /** The URLs behind M that can carry a mark, open and folded on the question page. */
+  urls: readonly string[];
+  /** How many of them the landing lists with buttons. */
+  listed: number;
+  /** The first-screen row's note for a brand no read page names, kept instead of a count. */
+  note: string | null;
+}
+
+export interface RemainingPages {
+  before: number;
+  /** M less the pages marked "표시 봤어요". */
+  after: number;
+  /** Pages of M without any mark yet. */
+  unmarked: number;
+}
+
+/** What is left of a brand's M after the visitor's marks; a mark on another page is ignored. */
+export function remainingAfterCheck(
+  brand: Pick<CheckBrand, 'total' | 'urls'>,
+  marks: SeenMarks,
+): RemainingPages {
+  const tally = tallySeen(brand.urls, marks);
+  return {
+    before: brand.total,
+    after: Math.max(0, brand.total - tally.saw),
+    unmarked: Math.max(0, brand.total - tally.marked),
+  };
+}
+
+export const CHECK_OUTCOME_INVITATION = '누르면 남는 인용 페이지를 여기서 다시 세어 줘요.';
+
+const nb = (text: string): string => text.replaceAll(' ', '\u00a0');
+
+/*
+ * A brand name keeps its plain spaces, so a long name wraps inside itself; the count with its arrow
+ * and the unmarked note each stay whole on one line.
+ */
+function checkBrandPart(brand: CheckBrand, marks: SeenMarks): string {
+  if (brand.note !== null) {
+    // The note's unread count goes in parentheses, so it stays inside this brand's part.
+    const [head = '', ...rest] = brand.note.split(' · ');
+    return `${brand.name} ${nb(head)}${rest.length > 0 ? ` ${nb(`(${rest.join(', ')})`)}` : ''}`;
+  }
+  const { before, after, unmarked } = remainingAfterCheck(brand, marks);
+  const count =
+    after === before ? nb(`${places(before)} 그대로`) : nb(`${places(before)} → ${places(after)}`);
+  const rest =
+    before > brand.listed && unmarked > 0 ? ` ${nb(`(아직 안 누른 곳 ${places(unmarked)})`)}` : '';
+  return `${brand.name} ${count}${rest}`;
+}
+
+/**
+ * The landing check's outcome line: each lead brand's M recounted with the visitor's own marks,
+ * labelled as such so it is never read as a figure of this site or of GenRank.com.
+ */
+export function checkOutcomeLine(brands: readonly CheckBrand[], marks: SeenMarks): string {
+  const isMarked = brands.some((brand) => tallySeen(brand.urls, marks).marked > 0);
+  if (!isMarked) return CHECK_OUTCOME_INVITATION;
+  return [
+    nb('내 확인 뒤 남는 인용 페이지'),
+    ...brands.map((brand) => checkBrandPart(brand, marks)),
+    nb('내가 누른 것만 반영한 수'),
+  ].join(' · ');
+}
+
+export const CheckBrandsSchema = z.array(
+  z.object({
+    name: z.string(),
+    total: z.number().int().nonnegative(),
+    urls: z.array(z.string().max(MAX_URL_LENGTH)).max(MAX_ENTRIES),
+    listed: z.number().int().nonnegative(),
+    note: z.string().nullable(),
+  }),
+);

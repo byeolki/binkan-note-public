@@ -7,7 +7,8 @@
  * is folded under its one-line count, so six answers do not each add a screen of page rows.
  * A disclosed page also shows its week record for this question; the list then ends with the
  * source line those counts need and the panel's measurement changes, once per answer rather than
- * once per page.
+ * once per page. A page this service first cited in the week it first named a brand carries that
+ * tag here too, since the brand rows list only the pages without a text label.
  */
 import {
   AUDIT_LABEL_TEXT_KO,
@@ -21,6 +22,7 @@ import {
 } from '@contracts/types.ts';
 import { sourcesByCitedUrl } from '@contracts/audit-schemas.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
+import { answerArrivalTags } from './brand-since.ts';
 import { citedTitle } from './cited-title.ts';
 import { genrankKindsByUrl, genrankRowText } from './genrank-cited-view.ts';
 import CitedWeeks from './CitedWeeks.astro';
@@ -63,6 +65,17 @@ const nameOf = (source: AuditSource): string => labelRowName(source.labelClass);
 // A GenRank.com row keeps its status words, so the card's unread count still has its rows; the
 // note only says what the page is.
 const genrankKinds = genrankKindsByUrl(answer.citedUrls, label.questionSlug);
+const startBrands = label.brandSupport.map((brand) => ({
+  name: brand.nameKo,
+  starts: brand.starts,
+}));
+const tagsOf = (url: string, source: AuditSource | undefined): string[] =>
+  answerArrivalTags(
+    source === undefined ? [url] : [url, source.url],
+    answer.surfaceId,
+    startBrands,
+    () => surfaceName,
+  );
 ---
 
 {rows.length > 0 && (
@@ -199,6 +212,11 @@ const genrankKinds = genrankKindsByUrl(answer.citedUrls, label.questionSlug);
               {source?.bannerImageCandidate === true && (
                 <p class="srow__find srow__find--muted">{BANNER_IMAGE_CANDIDATE_TEXT_KO}</p>
               )}
+              {tagsOf(url, source).map((tag) => (
+                <p class="srow__find step__arrival" data-arrival-tag>
+                  {tag}
+                </p>
+              ))}
             </li>
           );
         })}

@@ -11,6 +11,7 @@ import {
   genrankCategoryUrl,
   getAudit,
   questionLabelPath,
+  surfaceLabel,
 } from '../components/audit-data.ts';
 import type { Count } from '@contracts/types.ts';
 import { editionLabelFor, withSubject } from '../components/copy.ts';
@@ -35,6 +36,12 @@ import { byShare, percentText, questionsByShare } from '../components/landing-vi
 import { agreementLine, editionAgreementLine, sharedState } from '../components/agreement-view.ts';
 import { ZERO_CHECKS } from '../components/shared-zero-checks.ts';
 import type { ChipAgreement, LandingChip } from '../components/landing-result.ts';
+import { ONE_LIST_CHECKS } from '../components/one-list-checks.ts';
+import {
+  chipOneLists,
+  landingOneListSentence,
+  type LandingOneList,
+} from '../components/one-list-view.ts';
 import { ABOUT_PATH, SEARCH_INDEX_PATH, getSite } from '../components/site-data.ts';
 import type { WatchData } from '../components/watch.ts';
 import Base from '../layouts/Base.astro';
@@ -72,8 +79,18 @@ const headlineSource =
       };
 const agreements = audit === undefined ? [] : chipAgreements(audit, chips);
 const shownAgreement = (index: number): ChipAgreement | null => agreements[index] ?? null;
-// The polite status names the new question, then reads the figure's sentence that replaced it.
+const oneLists =
+  audit === undefined
+    ? []
+    : chipOneLists(audit.questions, chips, ONE_LIST_CHECKS, (id) =>
+        surfaceLabel(site.surfaces, id),
+      );
+const shownOneList = (index: number): LandingOneList | null => oneLists[index] ?? null;
+// The polite status names the new question, then reads the sentence that replaced it: the one-list
+// line where the chip has one, else the figure's agreement sentence.
 const chipSaid = (chip: LandingChip, index: number): string => {
+  const oneList = shownOneList(index);
+  if (oneList !== null) return `${chipSaidLine(chip)} ${landingOneListSentence(oneList)}`;
   const shown = shownAgreement(index);
   if (shown === null) return chipSaidLine(chip);
   const { label, asked } = shown;
@@ -173,6 +190,7 @@ const watchJson =
               nextEdition={headline.nextEditionDate}
               surfaces={site.surfaces}
               agreement={shownAgreement(index)}
+              oneList={shownOneList(index)}
               isActive={index === 0}
               isFirst={index === 0}
               findingPart={chip.categoryKey === finding?.categoryKey ? finding.partSentence : null}

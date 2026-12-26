@@ -13,6 +13,7 @@ import {
   fitsLead,
   landingMeta,
   notFoundMeta,
+  oneListMeta,
   ogImagePath,
   questionAgreementLine,
   questionPairLine,
@@ -25,12 +26,8 @@ import {
 import { cardTree } from '../../src/og/render.ts';
 import { LANDING_TITLE, landingFinding } from '../../src/components/landing-finding.ts';
 import { silentAllLine } from '../../src/components/answer-words.ts';
-import { leadAgreement } from '../../src/components/landing-result.ts';
-import {
-  agreementCardLines,
-  agreementShortLine,
-  sharedState,
-} from '../../src/components/agreement-view.ts';
+import { agreementShortLine, sharedState } from '../../src/components/agreement-view.ts';
+import { RECORDED_CASE, auditWithRecordedCase } from './one-list-helpers.ts';
 import type { QuestionAgreement, QuestionLabel } from '../../src/contracts/types.ts';
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
@@ -94,9 +91,9 @@ describe('share card paths', () => {
 describe('page meta', () => {
   const metas = allPageMeta(site, audit);
 
-  it('covers the landing, about, status, changes, copied, 404, /genrank-cited/ and every category, question and brand page once', () => {
+  it('covers the landing, about, status, changes, copied, 404, /genrank-cited/, /one-list/ and every category, question and brand page once', () => {
     expect(metas).toHaveLength(
-      7 + audit.categories.length + audit.questions.length + site.worklists.length,
+      8 + audit.categories.length + audit.questions.length + site.worklists.length,
     );
     expect(new Set(metas.map((meta) => meta.imagePath)).size).toBe(metas.length);
   });
@@ -119,23 +116,51 @@ describe('page meta', () => {
     }
   });
 
-  it('leads the landing title, description and card with the first chip category agreement', () => {
-    const { card, description, title } = landingMeta(site, audit);
-    const lead = leadAgreement(audit);
-    if (lead === undefined) throw new Error('the fixture agrees');
-    const { chip, label: question } = lead;
-    const { agreement } = question;
-    const lines = agreementCardLines(agreement, sharedState({ ...question, agreement }, []));
-    expect(card.leads).toEqual(lines);
-    expect(card.kicker).toBe(question.questionText);
-    expect(lines[1]).toContain('AI 두 곳 이상이 함께 인용한 페이지');
-    expect(title?.startsWith(`${chip.name} 질문에서 AI `)).toBe(true);
-    expect(title).toContain(`인용한 페이지 ${String(agreement.pages)}곳 중 함께 인용한 페이지`);
-    expect(description.startsWith(`「${question.questionText}」: AI `)).toBe(true);
-    expect(description).toContain('질문마다 센 인용 페이지를 더하면');
-    expect(description).toContain('최소');
+  it('leads the landing title, description and card with the first chip one-list case', () => {
+    const { card, description, title } = landingMeta(site, auditWithRecordedCase());
+    expect(title).toBe(
+      '매트리스 질문에 구글 AI 개요가 꼽은 브랜드 5곳, 인용한 글 한 편에 다 나와요',
+    );
+    expect(description).toBe(
+      `'${RECORDED_CASE.questionText}'에 구글 AI 개요가 꼽은 브랜드 5곳은 인용한 글 한 편에 다 나와요. 브랜드를 4곳 이상 꼽은 답변 1개 중 최소 1개가 그래요(자체 계산). 출처: GenRank.com`,
+    );
     expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    expect(card.kicker).toBe(RECORDED_CASE.questionText);
+    expect(card.leads).toEqual([
+      '구글 AI 개요가 꼽은 브랜드 5곳은 인용한 글 한 편에 다 나와요.',
+      '브랜드를 4곳 이상 꼽은 답변 1개 중 최소 1개가 그래요.',
+    ]);
+    // The card keeps to counts: no page title and no brand name.
+    for (const name of RECORDED_CASE.names) expect(card.leads.join(' ')).not.toContain(name);
+    expect(card.leads.join(' ')).not.toContain('브랜드평판');
     for (const lead of card.leads) expect(fitsLead(lead)).toBe(true);
+  });
+
+  it('does not lead the landing with the agreement count when the first chip has no case', () => {
+    const { description, title } = landingMeta(site, audit);
+    expect(title).toBe(LANDING_TITLE);
+    expect(title).not.toContain('함께 인용');
+    expect(description).not.toContain('함께 인용');
+  });
+
+  it('gives /one-list/ its title, description and card from the edition count', () => {
+    const meta = oneListMeta(site, auditWithRecordedCase());
+    expect(meta.route).toBe('/one-list/');
+    expect(meta.title).toBe('한 글에 다 있는 추천 목록');
+    expect(meta.imagePath).toBe('/og/one-list.png');
+    expect(
+      meta.description.startsWith(`${editionLabelFor(audit.week)}에서 브랜드를 4곳 이상`),
+    ).toBe(true);
+    expect(meta.description).toContain('(자체 계산)');
+    expect(graphemeCount(meta.description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    expect(meta.card.leads[0]).toBe(
+      '브랜드를 4곳 이상 꼽은 답변 1개 중 최소 1개는 꼽은 이름이 인용한 글 한 편에 모두 나와요.',
+    );
+    for (const lead of meta.card.leads) expect(fitsLead(lead)).toBe(true);
+    expect(oneListMeta(site, audit).card.leads).toEqual([
+      '브랜드를 4곳 이상 꼽은 AI 답변 0개를 봤어요.',
+      '꼽은 이름이 인용한 글 한 편에 모두 나오는 답변은 찾지 못했어요.',
+    ]);
   });
 
   it('builds the landing card and description from the finding without an agreement', () => {
@@ -250,7 +275,7 @@ describe('page meta', () => {
 
   it('falls back to a plain landing card without an audit', () => {
     expect(landingMeta(site, undefined).card.isDerived).toBe(false);
-    expect(allPageMeta(site, undefined)).toHaveLength(7 + site.worklists.length);
+    expect(allPageMeta(site, undefined)).toHaveLength(8 + site.worklists.length);
   });
 
   it('words the status card request count as the page does', () => {

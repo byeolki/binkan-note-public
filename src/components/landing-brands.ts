@@ -20,6 +20,7 @@ export const LEAD_BRANDS_LABEL = '남는 인용 페이지';
 export const LEAD_BRANDS_CAUTION = '표시를 못 찾았다고 협찬이 없던 건 아니에요';
 
 export interface LeadBrand {
+  entityId: string;
   name: string;
   /** M: read cited pages naming the brand with no text label found; not a lower bound. */
   noTextLabel: number;
@@ -81,6 +82,7 @@ export function leadBrands(
       const others = shown.filter((other) => other.key !== line.key).map((o) => o.key);
       const isNamed = line.counts.named > 0;
       return {
+        entityId: line.entityId,
         name: line.name,
         noTextLabel: line.counts.noTextLabel,
         named: line.counts.named,

@@ -424,7 +424,7 @@ button {
 .btn {
   display: inline-block;
   padding: var(--spacing-1) var(--spacing0);
-  border: 1px solid var(--gray-10);
+  border: 1px solid var(--gray-40);
   border-radius: var(--radius-btn);
   background: #fff;
   color: var(--gray-80);
@@ -434,15 +434,15 @@ button {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    opacity 0.2s ease-in,
+    color 0.2s ease-in,
     background-color 0.2s ease-in,
     border-color 0.2s ease-in;
 }
 
-/* Touch screens keep :hover after a tap, which would leave a pressed button washed out. */
+/* Touch screens keep :hover after a tap; a darker border is harmless there, unlike a fade. */
 @media (hover: hover) {
-  .btn:hover {
-    opacity: 0.75;
+  .btn:not([aria-pressed='true'], .btn--primary):hover {
+    border-color: var(--gray-60);
   }
 }
 
@@ -1923,14 +1923,21 @@ button {
   font-weight: 700;
 }
 
-/* After a long line the disclosure-word note link and the GenRank-cited link under an answer or a
-   category summary wrap onto a line of their own, where their tap area would be one text line. On
-   phones they get a 44px row of their own, like the site's other standalone deep links; the one in
-   the /about prose stays inline. */
+/* The one-list line under an answer: the count, the page, then what the count does not mean. */
+.answer__one-list p + p {
+  margin-top: var(--spacing-2);
+}
+
+/* After a long line the disclosure-word note link and the GenRank-cited and one-list links under
+   an answer or a category summary wrap onto a line of their own, where their tap area would be one
+   text line. On phones they get a 44px row of their own, like the site's other standalone deep
+   links; the ones in the /about prose stay inline. */
 @media (width < 60em) {
   [data-answer-words-note],
   [data-answer-genrank] [data-genrank-cited-link],
-  [data-category-genrank-cited] [data-genrank-cited-link] {
+  [data-category-genrank-cited] [data-genrank-cited-link],
+  [data-answer-one-list] [data-one-list-link],
+  [data-category-one-list] [data-one-list-link] {
     display: flex;
     align-items: center;
     width: fit-content;
@@ -3284,8 +3291,8 @@ a.srow__title:hover {
 }
 
 /* The h1 is a 45-character definition. Phones set it at 23.04px, which keeps it to three lines at
-   390 so the finding, the chips and the struck sentence stay on the 390x844 first screen; between
-   60em and 80em, where its column is under 460px, it is one step down from the desktop size. */
+   390 so the finding, the chips and the struck sentence stay on the 390x844 first screen; from
+   60em it stops at 39.81px, so the result under it, not the headline, carries the wide screen. */
 .first .hero__hed {
   font-size: var(--scale2);
 }
@@ -3309,12 +3316,6 @@ a.srow__title:hover {
 @media (60em <= width < 68em) {
   .first .hero__hed {
     font-size: var(--scale3);
-  }
-}
-
-@media (width >= 80em) {
-  .first .hero__hed {
-    font-size: var(--scale5);
   }
 }
 
@@ -3441,7 +3442,7 @@ a.srow__title:hover {
   min-inline-size: 44px;
   min-height: 44px;
   padding: 0 0.75rem;
-  border: 1px solid var(--gray-20);
+  border: 1px solid var(--gray-40);
   border-radius: var(--radius-btn);
   background: #fff;
   color: var(--gray-80);
@@ -3921,9 +3922,9 @@ a.srow__title:hover {
     border-top: var(--rule);
   }
 
-  /* The reason belongs to the watch button at the row's end, not to the primary action. */
+  /* The reason fills most of the row at phone widths, so it starts at the column edge. */
   .actions__why {
-    text-align: end;
+    text-align: start;
   }
 }
 
@@ -4020,6 +4021,13 @@ a.srow__title:hover {
   text-wrap: pretty;
 }
 
+/* The one-list line is the result's only fact about the AI's own list, so it reads in the body
+   colour (12.6:1 on the page) while keeping the note's size and spacing; forced colours replace
+   both colours alike. */
+.result__agree[data-one-list] {
+  color: var(--gray-80);
+}
+
 /* The first screen shows GenRank's numbers, so their source and edition close it above the action
    row at every width, also where the agreement note moves below the row. It sits close under the
    note before it, as one more secondary line, so the action row stays within the first screen. */
@@ -4039,7 +4047,8 @@ a.srow__title:hover {
 
 /* Under 360px the watch button takes its own row under the primary action, so the sentence moves
    under the action row to keep both buttons on the 844px first screen, as the brands' caution
-   does. It holds no link or control, so the focus order is the same either way. */
+   does. The agreement sentence holds no link; the one-list line that takes its place for some
+   chips holds one, which keyboard focus then reaches before the buttons it is drawn under. */
 @media (width < 22.5em) {
   .result__agree {
     order: 1;
@@ -6295,6 +6304,27 @@ html.js [data-noscript-only] {
   }
 }
 
+/* ---- /one-list/ ---- */
+
+.ol-method {
+  margin-top: var(--spacing0);
+  padding-top: var(--spacing-1);
+  border-top: var(--rule);
+}
+
+.ol-method__hed {
+  color: var(--gray-60);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.ol-group__hed {
+  margin-bottom: var(--spacing-1);
+  font-size: var(--scale1);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 /* ---- phone type and targets ----
    Terms are not smaller than their definitions and prose is 16px. Small links get a hit area at
    least 44px high from a pseudo element centred on the link, so the line and its neighbours do not
@@ -6394,4 +6424,205 @@ html.js [data-noscript-only] {
 .clean__fold[open] .clean__closed,
 .clean__fold:not([open]) .clean__open {
   display: none;
+}
+
+/* A question's h1 names the page, so on phones the crumb list drops the current page when a middle
+   crumb exists and stays one row; a page with a single crumb keeps it. */
+@media (width < 30em) {
+  .crumbs li:nth-child(n + 3):last-child {
+    display: none;
+  }
+}
+
+/* Under a full-width primary, the buttons of each row share the row so their right edges line up
+   with it. */
+@media (width < 60em) {
+  .q-actions .btn:not(.q-actions__todo) {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .step__do .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .step__brand-filter {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+.step__brand p,
+.pick__legend small {
+  text-wrap: pretty;
+}
+
+/* The label takes its own line, so the four re-ask links share the next one instead of leaving the
+   last link alone on a second row. */
+@media (width < 60em) {
+  .reask {
+    column-gap: var(--spacing-1);
+  }
+
+  .reask__lead {
+    flex-basis: 100%;
+  }
+}
+
+/* On phones the line under a page's h1 steps down to the sans, as the landing's line under its h1
+   does, so the title is the one heavy line. */
+@media (width < 60em) {
+  .masthead__sub {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: var(--text);
+    line-height: 1.44;
+    letter-spacing: 0;
+    color: var(--gray-60);
+  }
+}
+
+/* Both status lines share one grid cell; the shown line is centred in it, so it sits level with
+   the switch beside it rather than at the top of the taller hidden line's box. */
+.switch__status > span {
+  align-self: center;
+}
+
+/* A zero-height item that fills its own line keeps the page title on the first line and the host,
+   service and links on the second in every /one-list/ row, whatever the title's length. */
+.cp__meta--one-list::after {
+  content: '';
+  flex-basis: 100%;
+  order: 1;
+}
+
+.cp__meta--one-list .cp__part {
+  order: 2;
+}
+
+/* Wide screens set the landing's line under the h1 in the sans, as phones do, and the chips and the
+   two actions at reading size, so the controls do not read as fine print beside the label. */
+@media (width >= 60em) {
+  .first .hero__sub {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .first .chip,
+  .first .actions .btn {
+    font-size: var(--text);
+  }
+}
+
+/* ---- the landing check: the lead brands' remaining pages, marked in place ---- */
+
+/* It continues the action row above it, so it opens with a rule rather than a heading gap. */
+.result__check {
+  padding-top: var(--spacing0);
+  border-top: var(--rule);
+}
+
+.result__check-hed {
+  color: var(--gray-90);
+  font-size: var(--scale0);
+  font-weight: 700;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.result__check-lead {
+  max-width: 39em;
+  margin-top: var(--spacing-2);
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.result__check-outcome {
+  color: var(--gray-90);
+}
+
+.result__check-more {
+  margin-top: var(--spacing-1);
+  font-size: var(--small);
+}
+
+.result__check-more a {
+  color: var(--blue-70);
+  font-weight: 600;
+}
+
+@media (width < 60em) {
+  .result__check-more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .result__check-lead {
+    font-size: var(--text);
+  }
+}
+
+/* Under 360px the agreement sentence moves under the action row (see above); the check follows
+   it with the exhibit, so the sentence stays right under the buttons. */
+@media (width < 22.5em) {
+  .result > .result__check {
+    order: 2;
+  }
+}
+
+/* The week a brand first entered an AI service's answer: the check block's first line, the line
+   under a brand row's "말한 AI" line and the tag on a page that came in the same week. */
+.result__check-since {
+  max-width: 39em;
+  margin-top: var(--spacing-2);
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.result__check-since a {
+  color: var(--blue-70);
+}
+
+.result__check-since-note {
+  color: var(--text-meta);
+}
+
+.brand__since {
+  margin-top: var(--spacing-2);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.brand__since a {
+  color: var(--blue-70);
+}
+
+/* The measurement changes behind every row's line, said once for the block. */
+.brands__since-note {
+  margin-top: var(--spacing0);
+  color: var(--text-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.step__arrival {
+  color: var(--gray-80);
+}
+
+@media (width < 60em) {
+  .result__check-since,
+  .brand__since {
+    font-size: var(--text);
+  }
 }

@@ -152,6 +152,27 @@ test.describe('/copied/', () => {
   });
 });
 
+// The one-list rows break after the page title; a /copied/ row keeps its similarity with the
+// service on one line wherever the row has room for both.
+test('a /copied/ row keeps its similarity and service on one line at 1280 @data-smoke', async ({
+  browser,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.goto(COPIED_PATH);
+  const rows = await page.locator('p.cp__meta').evaluateAll((metas) =>
+    metas.map((meta) => {
+      const first = meta.querySelector('.cp__sim')?.getBoundingClientRect();
+      const part = meta.querySelector('.cp__part')?.getBoundingClientRect();
+      return first === undefined || part === undefined ? null : part.top - first.bottom;
+    }),
+  );
+  test.skip(rows.length === 0, 'this build lists no pair on a disclosed page');
+  for (const gap of rows) expect(gap ?? 0).toBeLessThan(0);
+  await context.close();
+});
+
 test.describe('/copied/ on an edition without such a pair', () => {
   test('says so plainly with the method, and the landing still links to it', async ({
     browser,

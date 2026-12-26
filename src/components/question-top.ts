@@ -196,7 +196,8 @@ function noLabelPages(
 
 function brandStepLine(name: string, counts: BrandSupport['counts']): string {
   if (counts.named === 0) return `${name}: ${NONE_NAMED}`;
-  return `${name}: ${NO_LABEL_HEAD} ${String(counts.noTextLabel)}`;
+  // A no-break space keeps the count on the line of the words it counts.
+  return `${name}: ${NO_LABEL_HEAD}\u00a0${String(counts.noTextLabel)}`;
 }
 
 /**

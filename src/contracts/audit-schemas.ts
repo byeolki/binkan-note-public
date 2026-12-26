@@ -606,6 +606,39 @@ function brandCountsMatchPages(brand: BrandSupport) {
   );
 }
 
+const BrandStartSchema = z
+  .strictObject({
+    surfaceId: z.string().min(1),
+    weeksNamed: z.number().int().positive(),
+    weeksAnswered: z.number().int().positive(),
+    startWeek: WeekStartSchema.nullable(),
+    arrivalUrls: z.array(z.string().min(1)),
+  })
+  .refine(
+    (start) =>
+      start.weeksNamed <= start.weeksAnswered &&
+      (start.startWeek === null
+        ? start.arrivalUrls.length === 0
+        : start.weeksNamed < start.weeksAnswered) &&
+      new Set(start.arrivalUrls).size === start.arrivalUrls.length,
+    {
+      error:
+        'a start names the brand in at most the answered weeks, never covers them all, and only a start lists arrival pages, each once',
+    },
+  );
+
+function brandStartsHold(brand: BrandSupport): boolean {
+  if (brand.starts === undefined) return true;
+  const read = new Set(
+    brand.pages.filter((page) => page.pageClass !== 'not_read').map((page) => page.url),
+  );
+  const order = brand.starts.map((start) => brand.namedBy.indexOf(start.surfaceId));
+  return (
+    order.every((index, i) => index >= 0 && (i === 0 || index > (order[i - 1] ?? -1))) &&
+    brand.starts.every((start) => start.arrivalUrls.every((url) => read.has(url)))
+  );
+}
+
 const BrandSupportSchema = z
   .strictObject({
     entityId: z.string().min(1),
@@ -622,6 +655,7 @@ const BrandSupportSchema = z
     }),
     pages: z.array(BrandSupportPageSchema),
     allNamingPagesDisclosedOrOwn: z.boolean(),
+    starts: z.array(BrandStartSchema).exactOptional(),
   })
   .refine(brandCountsMatchPages, {
     error: 'brand counts must count its pages by class, with N = K + J + O + M',
@@ -631,7 +665,11 @@ const BrandSupportSchema = z
     {
       error: 'allNamingPagesDisclosedOrOwn is true exactly when N >= 2, K >= 1, M = 0 and O = 0',
     },
-  );
+  )
+  .refine(brandStartsHold, {
+    error:
+      'starts follow namedBy order, each surface once, and arrival pages are read pages of the brand row',
+  });
 
 const CountSchema = z
   .strictObject({ k: NonNegativeInt, n: NonNegativeInt })
@@ -1259,6 +1297,21 @@ const HeadlineSchema = z
             'steady totals nest: questions within pairs, pages in four weeks within addresses, and the pairs within every row',
         },
       ),
+    starts: z
+      .strictObject({
+        slots: NonNegativeInt,
+        whole: NonNegativeInt,
+        started: NonNegativeInt,
+        arrived: NonNegativeInt,
+        weeks: NonNegativeInt,
+        notes: z.array(ContinuityNoteSchema),
+      })
+      .refine(
+        (totals) =>
+          totals.whole + totals.started <= totals.slots && totals.arrived <= totals.started,
+        { error: 'start totals nest: whole and started within slots, arrived within started' },
+      )
+      .exactOptional(),
   })
   .refine(
     (headline) =>
@@ -1487,6 +1540,23 @@ function steadyTotalsHold(audit: SiteAudit) {
   );
 }
 
+/** The headline's start totals, when present, sum every question's brand starts. */
+function startTotalsHold(audit: SiteAudit) {
+  const totals = audit.headline.starts;
+  if (totals === undefined) return true;
+  const starts = audit.questions.flatMap((label) =>
+    label.brandSupport.flatMap((brand) => brand.starts ?? []),
+  );
+  return (
+    totals.slots === starts.length &&
+    totals.whole === starts.filter((start) => start.weeksNamed === start.weeksAnswered).length &&
+    totals.started === starts.filter((start) => start.startWeek !== null).length &&
+    totals.arrived ===
+      starts.filter((start) => start.startWeek !== null && start.arrivalUrls.length > 0).length &&
+    starts.every((start) => start.weeksAnswered === totals.weeks)
+  );
+}
+
 function agreementTotalsHold(audit: SiteAudit) {
   const { agreement } = audit.headline;
   return (
@@ -1603,6 +1673,10 @@ export const SiteAuditSchema = z
   .refine(steadyTotalsHold, {
     error:
       "headline steady counts every question's qualifying surfaces and the questions with one, at least the shown answers' counts",
+  })
+  .refine(startTotalsHold, {
+    error:
+      "headline starts sum every question's brand starts, each over the same number of kept weeks",
   })
   .refine(agreementTotalsHold, {
     error: "headline agreement sums every question's cited pages and pages cited by 2+ surfaces",
