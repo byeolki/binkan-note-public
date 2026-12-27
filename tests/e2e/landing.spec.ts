@@ -27,7 +27,9 @@ import {
   checkStatusLine,
   type SeenMark,
 } from '../../src/components/page-seen.ts';
+import { watchCalendarLinkText } from '../../src/components/watch-calendar.ts';
 import { buildSite } from './astro-build.ts';
+import { collectRequests, expectCalendarDownload } from './calendar-download.ts';
 import { buildPrintsEditionBanner } from './edition-notice.ts';
 import { withChipSeenVariant } from './seen-variant.ts';
 import { serveFrom } from './serve-dir.ts';
@@ -948,10 +950,10 @@ test.describe('watching a question', () => {
     ][];
     expect(names).toHaveLength(2);
     await expect(why).toHaveText(
-      watchOnLine(
+      `${watchOnLine(
         names.map(([, name]) => name),
         audit.headline.nextEditionDate,
-      ),
+      )}\u00a0·\u00a0${watchCalendarLinkText(audit.headline.nextEditionDate)}`,
     );
     await expect(page.locator('[data-watch-strip]')).toBeHidden();
     expect(await pageTop()).toBe(before);
@@ -971,6 +973,8 @@ test.describe('watching a question', () => {
       `지켜보는 질문 · ${names.map(([, name]) => name).join(', ')} · 다음 에디션에 다시 알려 줘요`,
     );
     await expect(why).toHaveText(/^지켜보는 중 · /);
+    // The calendar link follows a press only, so a watch read back on return shows none.
+    await expect(why.locator('[data-watch-calendar]')).toHaveCount(0);
     await expect(page.locator('[data-watch-strip] a')).toHaveAttribute('href', `/q/${slug}/`);
 
     await page.goto('/about/#device');
@@ -1086,7 +1090,32 @@ test.describe('watching a question', () => {
       '저장이 막혀',
     );
     await expect(page.locator('[data-watch-strip]')).toBeHidden();
+    await expect(page.locator('[data-watch-calendar]')).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+
+  test('after a press the watch line offers the next edition as a calendar file, made without a request', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const requests = collectRequests(page);
+    const button = page.locator('[data-result]:visible [data-watch-button]');
+    const calendar = page.locator('[data-result]:visible [data-watch-why] [data-watch-calendar]');
+    await expect(page.locator('[data-watch-calendar]')).toHaveCount(0);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expectCalendarDownload(
+      page,
+      calendar,
+      (await button.getAttribute('data-slug')) ?? '',
+      audit.headline.nextEditionDate,
+    );
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-watch-calendar]')).toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(requests).toEqual([]);
   });
 });
 

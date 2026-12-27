@@ -16,7 +16,9 @@ import {
   brandSeenLine,
   questionSeenLine,
 } from '../../src/components/page-seen.ts';
+import { watchCalendarLinkText } from '../../src/components/watch-calendar.ts';
 import { buildSite } from './astro-build.ts';
+import { collectRequests, expectCalendarDownload } from './calendar-download.ts';
 import { withSeenVariant, type SeenVariant } from './seen-variant.ts';
 import { serveFrom } from './serve-dir.ts';
 
@@ -440,10 +442,10 @@ test.describe('watch and copy', () => {
     );
     expect(defaults).toHaveLength(2);
     await expect(said).toHaveText(
-      questionWatchOnLine(
+      `${questionWatchOnLine(
         defaults.map(([, name]) => name),
         audit.headline.nextEditionDate,
-      ),
+      )}\u00a0${watchCalendarLinkText(audit.headline.nextEditionDate)}`,
     );
     await watch.click();
     await expect(watch).toHaveAttribute('aria-pressed', 'false');
@@ -461,8 +463,45 @@ test.describe('watch and copy', () => {
     const picked = choices.find(([choice]) => choice === chipKey);
     expect(await storedBrands()).toEqual([[picked?.[1], picked?.[2]]]);
     await expect(said).toHaveText(
-      questionWatchOnLine([picked?.[2] ?? ''], audit.headline.nextEditionDate),
+      `${questionWatchOnLine([picked?.[2] ?? ''], audit.headline.nextEditionDate)}\u00a0${watchCalendarLinkText(audit.headline.nextEditionDate)}`,
     );
+  });
+
+  test('after a press the sentence offers the next edition as a calendar file, made without a request', async ({
+    page,
+  }) => {
+    const label = audit.questions[0];
+    test.skip(label === undefined, 'no question');
+    const slug = label?.questionSlug ?? '';
+    await page.goto(`/q/${slug}/`, { waitUntil: 'networkidle' });
+    const requests = collectRequests(page);
+    const watch = page.locator('[data-watch-button]');
+    const calendar = page.locator('[data-action-said] [data-watch-calendar]');
+    await expect(page.locator('[data-watch-calendar]')).toHaveCount(0);
+    await watch.click();
+    await expect(watch).toHaveAttribute('aria-pressed', 'true');
+    await expectCalendarDownload(page, calendar, slug, audit.headline.nextEditionDate);
+    await watch.click();
+    await expect(watch).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-watch-calendar]')).toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(requests).toEqual([]);
+  });
+
+  test('blocked storage shows no calendar link', async ({ page }) => {
+    const label = audit.questions[0];
+    test.skip(label === undefined, 'no question');
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('blocked', 'SecurityError');
+        },
+      });
+    });
+    await page.goto(`/q/${label?.questionSlug ?? ''}/`);
+    await page.locator('[data-watch-button]').click();
+    await expect(page.locator('[data-action-said]')).toContainText('저장이 막혀');
+    await expect(page.locator('[data-watch-calendar]')).toHaveCount(0);
   });
 
   test('the script-only controls keep their place before scripts run', async ({ browser }) => {

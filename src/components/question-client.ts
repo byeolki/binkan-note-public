@@ -31,6 +31,7 @@ import {
   type StorageLike,
   type WatchBrand,
 } from './watch.ts';
+import { appendCalendarLink } from './watch-calendar-link.ts';
 
 const WIDE_QUERY = '(min-width: 60em)';
 
@@ -73,6 +74,7 @@ function mountWatch(): void {
     button.setAttribute('aria-pressed', String(isOn));
   };
   show(isWatching(storage(), slug));
+  let removeCalendarLink: (() => void) | null = null;
   button.addEventListener('click', () => {
     const wasOn = button.getAttribute('aria-pressed') === 'true';
     const brands = brandsToWatch(button);
@@ -84,14 +86,15 @@ function mountWatch(): void {
       return;
     }
     show(!wasOn);
-    setText(
+    removeCalendarLink?.();
+    removeCalendarLink = null;
+    const names = brands.map((brand) => brand.name);
+    setText(said, wasOn ? '지켜보기를 그만뒀어요.' : questionWatchOnLine(names, next));
+    if (wasOn || said === null) return;
+    removeCalendarLink = appendCalendarLink(
       said,
-      wasOn
-        ? '지켜보기를 그만뒀어요.'
-        : questionWatchOnLine(
-            brands.map((brand) => brand.name),
-            next,
-          ),
+      { question: button.dataset['question'] ?? '', slug, brands: names, nextEdition: next },
+      '\u00a0',
     );
   });
 }

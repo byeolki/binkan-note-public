@@ -3,6 +3,12 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-29
+
+### Added
+
+- Calendar file after a watch press: on the landing and on a question page the watch line gains '달력에 넣기 (M월 D일)', which downloads `binkan-note-<slug>.ics` made in the browser, with no request. It holds one all-day event on the day after the next edition's week start, with the question page address and the watched brands.
+
 ## 2026-12-28
 
 ### Added

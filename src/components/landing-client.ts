@@ -42,6 +42,7 @@ import {
   type WatchNames,
   type WatchRow,
 } from './watch.ts';
+import { appendCalendarLink } from './watch-calendar-link.ts';
 
 /** Rows the strip shows before folding the rest into "외 N개", so it stays short on phones. */
 const STRIP_ROWS = 2;
@@ -217,6 +218,7 @@ function mountWatch(data: WatchData): void {
         ),
       );
     }
+    let removeCalendarLink: (() => void) | null = null;
     button.addEventListener('click', () => {
       const wasOn = button.getAttribute('aria-pressed') === 'true';
       const stored = wasOn
@@ -227,9 +229,22 @@ function mountWatch(data: WatchData): void {
         return;
       }
       showWatchState(button, !wasOn);
+      removeCalendarLink?.();
+      removeCalendarLink = null;
       // The strip waits for the next visit: drawn now above the finding, it would push the pressed
       // button out of the screen, so the line under the button carries the confirmation.
       showWatchReason(wasOn ? null : pressedText);
+      if (wasOn || why == null) return;
+      removeCalendarLink = appendCalendarLink(
+        why,
+        {
+          question: data.questions[slug]?.text ?? '',
+          slug,
+          brands: brands.map((brand) => brand.name),
+          nextEdition: data.nextEdition,
+        },
+        '\u00a0·\u00a0',
+      );
     });
   }
 }
