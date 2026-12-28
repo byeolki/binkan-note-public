@@ -30,6 +30,10 @@ const CONTINUITY_TABLE: readonly ContinuityRow[] = [
   { era: '7.1', matches: (version) => version === '7.1', noteAtStart: 'entity_merge' },
   // 7.2 adds reader-proposed questions only; those show as `new_question`, not as a note.
   { era: '7.2', matches: (version) => version === '7.2', noteAtStart: null },
+  // 7.3 caps a category ranking at 8 counted questions and measures the rest as additional
+  // questions, adds a monthly question review, and keeps panel, weights and scoring; the site
+  // reads every question's answers, so nothing it shows changes.
+  { era: '7.3', matches: (version) => version === '7.3', noteAtStart: null },
 ];
 
 /** Position of a version in the continuity table. @throws UnknownMethodologyError */

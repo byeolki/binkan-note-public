@@ -16,8 +16,13 @@
  *   this author's pages were read to confirm the pattern.
  *
  * The affiliate link itself stays, so a banner page still counts as a page with an affiliate link.
+ *
+ * A stored `consideration` line that the detector now skips (`CONSIDERATION_NOT_DISCLOSURE`, a
+ * warning about selling account access) is dropped too, so records audited before that rule
+ * read as a fresh audit would.
  */
 import type { DisclosureItem, PageAudit, UncountedDisclosureReason } from '@contracts/types.ts';
+import { CONSIDERATION_NOT_DISCLOSURE } from './disclosures.ts';
 import { hostOf } from './seller.ts';
 
 const COUPANG_PARTNERS = '쿠팡파트너스';
@@ -33,6 +38,13 @@ function onHost(host: string, hosts: readonly string[]): boolean {
 
 function isCoupangPartnersLine(item: DisclosureItem): boolean {
   return item.class === 'label_text' && item.quote.replace(/\s/gu, '').includes(COUPANG_PARTNERS);
+}
+
+function isSkippedConsiderationLine(item: DisclosureItem): boolean {
+  return (
+    item.rule === 'consideration' &&
+    CONSIDERATION_NOT_DISCLOSURE.test(item.quote.replace(/\s/gu, ''))
+  );
 }
 
 function affiliateLinks(disclosures: readonly DisclosureItem[]): DisclosureItem[] {
@@ -65,10 +77,14 @@ export function uncountedDisclosureOf(
   return reason !== null && audit.disclosures.some(isCoupangPartnersLine) ? reason : null;
 }
 
-/** The page's disclosure items without the Coupang Partners lines that cover something else. */
+/**
+ * The page's disclosure items without the Coupang Partners lines that cover something else and
+ * without skipped `consideration` lines.
+ */
 export function pageDisclosures(audit: Pick<PageAudit, 'url' | 'disclosures'>): DisclosureItem[] {
-  if (otherContentReason(audit) === null) return [...audit.disclosures];
-  return audit.disclosures.filter((item) => !isCoupangPartnersLine(item));
+  const disclosures = audit.disclosures.filter((item) => !isSkippedConsiderationLine(item));
+  if (otherContentReason(audit) === null) return disclosures;
+  return disclosures.filter((item) => !isCoupangPartnersLine(item));
 }
 
 /** The record as the label reads it: only disclosures about the page itself. */

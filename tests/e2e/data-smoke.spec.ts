@@ -25,6 +25,7 @@ import {
   ANSWER_WORDS_TERM,
   answerWords,
   answerWordsLine,
+  silentAllLine,
 } from '../../src/components/answer-words.ts';
 import { allPageMeta } from '../../src/og/page-meta.ts';
 import {
@@ -61,6 +62,13 @@ import {
   routeOf,
 } from './lower-bounds.ts';
 import { htmlText } from './html-text.ts';
+import {
+  findSources,
+  findTargets,
+  leadQuoteUrl,
+  type FindTarget,
+} from '../../src/components/find-view.ts';
+import { questionLabelPath } from '../../src/components/routes.ts';
 import { landingCheck } from '../../src/components/landing-check.ts';
 import { keptLine } from '../../src/components/kept-names-view.ts';
 import { SEEN_PREFIX, checkOutcomeLine } from '../../src/components/page-seen.ts';
@@ -384,11 +392,81 @@ test.describe('real-data smoke', () => {
       // The page renders the comparison from the excerpt, which needs an answer sentence holding the pair.
       const excerpt = pair === undefined ? undefined : pairExcerpt(chip.question, pair);
       const hasPair = excerpt !== undefined;
-      const hasQuote = leadQuote(chip.question, quotedScene(excerpt)) !== undefined;
+      // With a line to find, the quote line names the button's first page.
+      const hasQuote =
+        leadQuote(chip.question, quotedScene(excerpt)) !== undefined ||
+        findSources(chip.question, null).length > 0;
       await expect(result.locator('[data-lead-quote]')).toHaveCount(hasQuote ? 1 : 0);
       await expect(result.locator('[data-exhibit] [data-struck]')).toHaveCount(hasPair ? 1 : 0);
       await expect(result.locator('[data-exhibit-toggle]')).toHaveCount(hasPair ? 1 : 0);
     }
+  });
+
+  test('every chip with a line to find carries it, and each line is the one its question page lists for that page @data-smoke', async ({
+    page,
+  }) => {
+    const site = loadSite(process.env);
+    const audit = resolveAudit(site, process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    await page.goto('/');
+    const carried = new Map<string, FindTarget[]>();
+    for (const chip of landingChips(audit)) {
+      const result = page.locator(`article[data-result="${chip.categoryKey}"]`);
+      // A chip whose cited pages hold no quoted line keeps the plain to-do row.
+      const hasTarget =
+        findTargets(chip.question, leadQuoteUrl(chip.question), site.surfaces, site.manifest.weeks)
+          .length > 0;
+      await expect(result.locator('[data-find-open]'), chip.name).toHaveCount(hasTarget ? 1 : 0);
+      if (!hasTarget) continue;
+      const targets = JSON.parse(
+        (await result.locator('[data-find-targets]').textContent()) ?? '[]',
+      ) as FindTarget[];
+      expect(targets.length, chip.name).toBeGreaterThan(0);
+      await expect(result.locator('[data-find-open]')).toHaveAttribute(
+        'href',
+        targets[0]?.url ?? '',
+      );
+      carried.set(chip.question.questionSlug, targets);
+    }
+    for (const [slug, targets] of carried) {
+      await page.goto(questionLabelPath(slug));
+      for (const target of targets) {
+        const listed = await page
+          .locator(`li[data-source-url="${target.url}"] q.disclosure-quote`)
+          .allTextContents();
+        expect(
+          listed.map((text) => text.trim()),
+          `${slug} ${target.url}`,
+        ).toContain(target.quote);
+      }
+    }
+  });
+
+  test('the question pages with a line to find, and only those, carry the find button @data-smoke', () => {
+    const site = loadSite(process.env);
+    const audit = resolveAudit(site, process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    const expected = audit.questions
+      .filter(
+        (label) =>
+          findTargets(label, leadQuoteUrl(label), site.surfaces, site.manifest.weeks).length > 0,
+      )
+      .map((label) => label.questionSlug)
+      .sort();
+    const carrying = audit.questions
+      .filter((label) =>
+        readFileSync(join(DIST, 'q', label.questionSlug, 'index.html'), 'utf8').includes(
+          'data-find-open',
+        ),
+      )
+      .map((label) => label.questionSlug)
+      .sort();
+    expect(carrying).toEqual(expected);
+    console.log(
+      `find-button questions ${String(carrying.length)} of ${String(audit.questions.length)}`,
+    );
   });
 
   test('every landing result and question row has its GenRank question link @data-smoke', async ({
@@ -549,9 +627,15 @@ test.describe('real-data smoke', () => {
         `${weeks} 모두 답한 AI 서비스별로 센 이름 ${groupedCount(starts.slots)}개 중 ${groupedCount(starts.started)}개는 ${weeks} 안에 처음 꼽혔고, 그중 최소 ${groupedCount(starts.arrived)}개는 이름이 나온 글도 같은 AI가 그 주에 처음 인용했습니다`,
       );
     }
+    // The example follows the first chip's landing start line; an edition without one keeps none.
     const startExample = readmeStartExample(audit);
-    expect(startExample, "the first chip's landing start line").toBeDefined();
-    if (startExample !== undefined) expected.push(startExample);
+    if (startExample === undefined) {
+      expect(lead, 'a start example without a first chip start line').not.toMatch(
+        /처음 꼽은 \d+월 \d+일 주에/u,
+      );
+    } else {
+      expected.push(startExample);
+    }
 
     const oneList = oneListCount(audit.questions, routeCases(audit.questions, ONE_LIST_CHECKS));
     expected.push(
@@ -577,14 +661,17 @@ test.describe('real-data smoke', () => {
       );
     }
 
+    // The row, not the landing line: a long company name can keep the line off the first screen
+    // while its question page still shows the row.
     const firstChip = landingChips(audit)[0];
     const ownCited =
-      firstChip === undefined
-        ? null
-        : landingOwnCitedLine(chipOwnCited(audit.questions, firstChip.categoryKey));
-    expect(ownCited, "the first chip's own-site line").not.toBeNull();
-    if (ownCited !== null) {
-      const { question, row, name, weeks } = ownCited.pick;
+      firstChip === undefined ? undefined : chipOwnCited(audit.questions, firstChip.categoryKey);
+    if (ownCited === undefined) {
+      expect(lead, 'an own-site item without a passing first chip row').not.toContain(
+        '사이트를 인용했고, 인용 안 한',
+      );
+    } else {
+      const { question, row, name, weeks } = ownCited;
       expected.push(
         `'${question.questionText}'에 ${String(weeks)}주간 ${withSubject(name)} 나온 답변 ${groupedCount(row.both)}개는 모두 ${name} 사이트를 인용했고, 인용 안 한 ${groupedCount(row.neither)}개엔 없었습니다`,
       );
@@ -1144,6 +1231,23 @@ test.describe('real-data smoke', () => {
     await expect(source).toContainText(ATTRIBUTION);
     await expect(source).toContainText(EDITION_PATTERN);
     await expect(source).toContainText(/자체\s계산/u);
+  });
+
+  test('/about/#answer-words prints the edition total of silent answers above the table @data-smoke', async ({
+    page,
+  }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    const line =
+      audit === undefined ? null : silentAllLine(audit.headline.answersSilentOnDisclosure);
+    test.skip(line === null, 'this build has no silent answers');
+    if (line === null) return;
+    await page.goto('/about/#answer-words');
+    const section = page.locator('#answer-words');
+    await expect(section.getByTestId('silent-all')).toHaveText(`${line} (자체 계산)`);
+    const tableBelowTotal = section.locator(
+      '[data-testid="silent-all"] ~ .table-scroll [data-testid="silent-by-surface"]',
+    );
+    await expect(tableBelowTotal).toHaveCount(1);
   });
 
   /*

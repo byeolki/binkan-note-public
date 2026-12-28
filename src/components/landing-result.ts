@@ -412,7 +412,8 @@ export interface FallbackPages {
 
 const FALLBACK_LIMIT = 2;
 
-function mostCitedFirst(sources: readonly AuditSource[]): AuditSource[] {
+/** The sources, most citing services first; equal ones keep derive order. */
+export function mostCitedFirst(sources: readonly AuditSource[]): AuditSource[] {
   return sources
     .map((source, index) => ({ source, index }))
     .sort((a, b) => b.source.citedBy.length - a.source.citedBy.length || a.index - b.index)
@@ -444,6 +445,7 @@ export function disclosureText(line: DisclosureLine): string {
 
 /** One disclosure found on a cited page, for the count line under the question. */
 export interface LeadQuote {
+  url: string;
   domain: string;
   text: string;
 }
@@ -505,7 +507,7 @@ export function leadQuote(
   const isRepeat = (entry: { url: string; text: string }): boolean =>
     entry.url === scene?.url || (sceneText !== null && readsSame(entry.text, sceneText));
   const pick = quoted.find((entry) => !isRepeat(entry));
-  return pick === undefined ? undefined : { domain: pick.domain, text: pick.text };
+  return pick;
 }
 
 /** Disclosed cited pages in this edition and, when it exists, the previous one. */

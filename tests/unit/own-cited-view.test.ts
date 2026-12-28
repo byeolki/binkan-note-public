@@ -6,10 +6,8 @@ import {
   aboutOwnCitedTotals,
   brandOwnCitedLine,
   chipOwnCited,
-  landingOwnCitedDescriptions,
   landingOwnCitedLine,
   landingOwnCitedText,
-  landingOwnCitedTitle,
   onlyWithOwnSite,
   type OwnCitedPick,
 } from '../../src/components/own-cited-view.ts';
@@ -126,15 +124,6 @@ describe('landingOwnCitedLine', () => {
 
   it('gives no line without a pick', () => {
     expect(landingOwnCitedLine(undefined)).toBeNull();
-  });
-
-  it('writes the title and the descriptions from the same counts', () => {
-    expect(landingOwnCitedTitle(pick())).toBe(
-      '한 질문에 8주간 삼분의일이 나온 AI 답변 18개, 모두 삼분의일 사이트를 인용했어요',
-    );
-    const [long, short] = landingOwnCitedDescriptions(pick());
-    expect(long).toContain('인용 안 한 29개엔 없었어요(자체 계산). 출처: GenRank.com');
-    expect(short).toContain('사이트를 인용했어요(자체 계산). 출처: GenRank.com');
   });
 });
 

@@ -476,11 +476,21 @@ describe('the hand-check record', () => {
   });
 
   it('records the case the README names', () => {
+    const readmeCase = {
+      week: '2026-12-27',
+      questionSlug: 'education-best-general-2',
+      surfaceId: 'serpapi/naver-ai-mode',
+      url: 'https://blog.naver.com/sejong3831779/224505199057',
+      names: ['메가스터디', '대성마이맥', '이투스', 'EBSi'],
+    };
+    expect(isCheckedInMainText(ONE_LIST_CHECKS, readmeCase)).toBe(true);
     const readme = readFileSync('README.md', 'utf8');
     const item = readme.split('\n').find((line) => line.includes('한 글에 다 있는 목록'));
     expect(item).toBeDefined();
-    expect(item).toContain(RECORDED_CASE.questionText);
-    expect(item).toContain('[브랜드평판] 매트리스 브랜드 2025년 7월 빅데이터 분석결과');
+    expect(item).toContain("'고등학생 인강 사이트 어디가 좋아?'에 네이버 AI탭이 꼽은 4곳");
+    expect(item).toContain(
+      '고등 인강 추천 & 사이트 비교 총정리! 메가스터디·대성마이맥·이투스·EBSi 선택법',
+    );
     expect(item).toContain('/one-list/');
   });
 });

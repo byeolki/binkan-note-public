@@ -39,8 +39,8 @@ const VERSIONS: Record<string, string> = {
   '2026-11-29': '4.3',
   '2026-12-06': '7.0',
   '2026-12-13': '7.1',
-  '2026-12-20': '7.1',
-  '2026-12-27': '7.2',
+  '2026-12-20': '7.2',
+  '2026-12-27': '7.3',
 };
 
 describe('surface-alias map', () => {
@@ -123,14 +123,15 @@ describe('surface-alias map', () => {
 describe('continuity table', () => {
   const surfaces = buildSurfaceAliasMap(CURRENT, seen());
 
-  it('accepts every kept version and 7.2', () => {
-    expect(['4.0', '4.2', '4.3', '7.0', '7.1', '7.2'].map(methodologyEra)).toEqual([
+  it('accepts every kept version', () => {
+    expect(['4.0', '4.2', '4.3', '7.0', '7.1', '7.2', '7.3'].map(methodologyEra)).toEqual([
       '4.x',
       '4.x',
       '4.x',
       '7.0',
       '7.1',
       '7.2',
+      '7.3',
     ]);
   });
 
@@ -152,7 +153,7 @@ describe('continuity table', () => {
     expect(continuityNotes(window, VERSIONS, surfaces)).toEqual(['entity_merge']);
   });
 
-  it('adds no note for the 7.2 week and accepts it', () => {
+  it('adds no note for the 7.2 and 7.3 weeks', () => {
     const window = ['2026-12-13', '2026-12-20', '2026-12-27'];
     expect(continuityNotes(window, VERSIONS, surfaces)).toEqual([]);
   });

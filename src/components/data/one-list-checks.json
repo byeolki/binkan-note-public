@@ -439,6 +439,242 @@
         }
       ],
       "checkedOn": "2026-12-26"
+    },
+    {
+      "week": "2026-12-27",
+      "questionSlug": "travel-booking-transactional-general",
+      "surfaceId": "serpapi/naver-ai-overview",
+      "url": "https://catchfrog.ai/blog/flight-deal-sites-comparison",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "스카이스캐너",
+          "foundIn": "article body paragraph"
+        },
+        {
+          "name": "Google Flights",
+          "foundIn": "article body paragraph, as 구글 플라이트"
+        },
+        {
+          "name": "trip.com",
+          "foundIn": "article body paragraph, as 트립닷컴"
+        },
+        {
+          "name": "네이버 항공권",
+          "foundIn": "article body paragraph"
+        },
+        {
+          "name": "마이리얼트립",
+          "foundIn": "article body paragraph listing seller prices"
+        }
+      ],
+      "checkedOn": "2026-12-28"
+    },
+    {
+      "week": "2026-12-27",
+      "questionSlug": "travel-booking-transactional-general",
+      "surfaceId": "serpapi/naver-ai-mode",
+      "url": "https://blog.naver.com/mooni_7576/224502878582",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "스카이스캐너",
+          "foundIn": "post body comparison table and numbered heading (PostView frame of the post)"
+        },
+        {
+          "name": "Google Flights",
+          "foundIn": "post body numbered heading, as 구글 플라이트 (Google Flights)"
+        },
+        {
+          "name": "trip.com",
+          "foundIn": "post body numbered heading, as 트립닷컴 (Trip.com)"
+        },
+        {
+          "name": "네이버 항공권",
+          "foundIn": "post body comparison table and numbered heading"
+        },
+        {
+          "name": "KAYAK",
+          "foundIn": "post body numbered heading, as 카약 (KAYAK)"
+        }
+      ],
+      "checkedOn": "2026-12-28"
+    },
+    {
+      "week": "2026-12-27",
+      "questionSlug": "travel-agencies-package-tours-ko",
+      "surfaceId": "serpapi/google-ai-overview",
+      "url": "https://blog.naver.com/hermesk/224198199693",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "하나투어",
+          "foundIn": "post body ranking text (PostView frame of the post)"
+        },
+        {
+          "name": "노랑풍선",
+          "foundIn": "post body ranking heading, 4위"
+        },
+        {
+          "name": "모두투어",
+          "foundIn": "post body ranking heading, 3위"
+        },
+        {
+          "name": "한진관광",
+          "foundIn": "post body ranking heading, 9위, and summary table"
+        },
+        {
+          "name": "참좋은여행",
+          "foundIn": "post body ranking heading, 8위, and summary table"
+        }
+      ],
+      "checkedOn": "2026-12-28"
+    },
+    {
+      "week": "2026-12-27",
+      "questionSlug": "travel-booking-best-general-2",
+      "surfaceId": "serpapi/naver-ai-overview",
+      "url": "https://blog.naver.com/aitravellab2025/224256579817",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "클룩",
+          "foundIn": "post body text, as Klook and 클룩 (PostView frame of the post)"
+        },
+        {
+          "name": "마이리얼트립",
+          "foundIn": "post body text"
+        },
+        {
+          "name": "와그 (Waug)",
+          "foundIn": "post body text, as WAUG"
+        },
+        {
+          "name": "GetYourGuide",
+          "foundIn": "post body text"
+        },
+        {
+          "name": "KKday",
+          "foundIn": "post body text"
+        },
+        {
+          "name": "Viator",
+          "foundIn": "post body text"
+        }
+      ],
+      "checkedOn": "2026-12-28"
+    },
+    {
+      "week": "2026-12-27",
+      "questionSlug": "education-best-general-2",
+      "surfaceId": "serpapi/naver-ai-overview",
+      "url": "https://blog.naver.com/donghajimin/224429362344",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "메가스터디",
+          "foundIn": "post body comparison tables (PostView frame of the post)"
+        },
+        {
+          "name": "대성마이맥",
+          "foundIn": "post body comparison tables"
+        },
+        {
+          "name": "이투스",
+          "foundIn": "post body comparison tables"
+        },
+        {
+          "name": "EBSi",
+          "foundIn": "post body comparison tables"
+        },
+        {
+          "name": "강남인강",
+          "foundIn": "post body comparison tables"
+        }
+      ],
+      "checkedOn": "2026-12-28"
+    },
+    {
+      "week": "2026-12-27",
+      "questionSlug": "education-best-general-2",
+      "surfaceId": "serpapi/naver-ai-mode",
+      "url": "https://blog.naver.com/sejong3831779/224505199057",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "메가스터디",
+          "foundIn": "post body paragraph (PostView frame of the post)"
+        },
+        {
+          "name": "대성마이맥",
+          "foundIn": "post body paragraph"
+        },
+        {
+          "name": "이투스",
+          "foundIn": "post body paragraph"
+        },
+        {
+          "name": "EBSi",
+          "foundIn": "post body paragraph"
+        }
+      ],
+      "checkedOn": "2026-12-28"
+    },
+    {
+      "week": "2026-12-27",
+      "questionSlug": "education-online-best-general-2",
+      "surfaceId": "serpapi/naver-ai-overview",
+      "url": "https://rankmin.com/2025%EB%85%84-%EA%B3%B5%EB%AC%B4%EC%9B%90-%EC%9D%B8%EA%B0%95-%ED%94%8C%EB%9E%AB%ED%8F%BC-%EC%88%9C%EC%9C%84-top20/",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "공단기",
+          "foundIn": "article ranking table, as 공단기(커넥츠)"
+        },
+        {
+          "name": "해커스공무원",
+          "foundIn": "article ranking table and body text, as 해커스 공무원"
+        },
+        {
+          "name": "메가공무원",
+          "foundIn": "article ranking table and body text"
+        },
+        {
+          "name": "에듀윌",
+          "foundIn": "article ranking table and body text, as 에듀윌 공무원"
+        },
+        {
+          "name": "커넥츠 (교육 플랫폼)",
+          "foundIn": "article ranking table, as 공단기(커넥츠)"
+        }
+      ],
+      "checkedOn": "2026-12-28"
+    },
+    {
+      "week": "2026-12-27",
+      "questionSlug": "education-online-best-general-2",
+      "surfaceId": "google/gemini-3.5-flash-lite",
+      "url": "https://studygov.kr/blog/0133-civil-servant-lecture-book-recommendation/",
+      "result": "main_text",
+      "names": [
+        {
+          "name": "공단기",
+          "foundIn": "article body paragraph"
+        },
+        {
+          "name": "해커스공무원",
+          "foundIn": "article body paragraph"
+        },
+        {
+          "name": "메가공무원",
+          "foundIn": "article body paragraph"
+        },
+        {
+          "name": "박문각 공무원",
+          "foundIn": "article body paragraph, as 박문각공무원"
+        }
+      ],
+      "checkedOn": "2026-12-28"
     }
   ]
 }

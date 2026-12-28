@@ -10,7 +10,7 @@ import { getAudit, pageReads, type PageReads } from '../components/audit-data.ts
 import {
   STATUS_TITLE,
   editionLabelFor,
-  runRequestsLine,
+  editionResponsesLine,
   kstDateTime,
   editionStateLine,
 } from '../components/copy.ts';
@@ -129,7 +129,9 @@ const state = editionState(manifest);
             data-testid="status-requests"
           >
             <h2 id="requests-title">요청 기록</h2>
-            <p data-testid="status-run-requests">{runRequestsLine(provenance.requestCount)}.</p>
+            <p data-testid="status-run-requests">
+              {editionResponsesLine(provenance.requestCount)}.
+            </p>
             {ledger === null ? (
               <p data-testid="status-no-ledger">
                 이 빌드는 요청 기록 파일(ledger.jsonl)이 없는 데이터로 만들어, 요청별 기록을 보여

@@ -372,3 +372,83 @@ test.describe('long brand names and page titles on phones', () => {
     }
   });
 });
+
+/*
+ * A lead brand that no read page names carries a note under its link (LandingResult.astro). The
+ * fixture's landing brands are all named, and its counts must match its pages, so the test writes
+ * that markup into the first lead brand of the built landing: a long name, which takes two lines
+ * and fills the link's 44px box, without its count, and the longest note under it.
+ */
+const NOTE_PARTS = ['읽은 곳엔 이름 없음', '못 읽은 곳 12'];
+
+function addNoteUnderLongName([name, parts]: [string, string[]]): boolean {
+  const item = document.querySelector('[data-lead-brands] [data-lead-brand-item]');
+  const nameEl = item?.querySelector('.result__brand-name');
+  if (item === null || item === undefined || nameEl === null || nameEl === undefined) return false;
+  nameEl.textContent = name;
+  item.querySelector('.result__brand-n')?.remove();
+  const note = document.createElement('span');
+  note.className = 'result__brand-note';
+  parts.forEach((part, index) => {
+    if (index > 0) note.append(' · ');
+    const piece = document.createElement('span');
+    piece.className = 'nowrap';
+    piece.textContent = part;
+    note.append(piece);
+  });
+  item.append(note);
+  return true;
+}
+
+/** Runs in the page: each lead brand whose note's text starts above its name's last text line. */
+function notesOverNames(): string[] {
+  // Content areas include the font's descender room, which Hangul ink does not reach.
+  const DESCENDER_ROOM = 2;
+  const textRects = (el: Element | null): DOMRect[] => {
+    if (el === null) return [];
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+  };
+  return [...document.querySelectorAll('[data-lead-brands] [data-lead-brand-item]')]
+    .filter((item) => item.getClientRects().length > 0)
+    .flatMap((item) => {
+      const nameBottom = Math.max(
+        ...textRects(item.querySelector('.result__brand-name')).map((rect) => rect.bottom),
+      );
+      const noteTop = Math.min(
+        ...textRects(item.querySelector('.result__brand-note')).map((rect) => rect.top),
+      );
+      if (!Number.isFinite(nameBottom) || !Number.isFinite(noteTop)) return [];
+      const overlap = nameBottom - noteTop;
+      return overlap > DESCENDER_ROOM ? [`note over its name by ${overlap.toFixed(2)}px`] : [];
+    });
+}
+
+test.describe('lead brands with a note on phones', () => {
+  test('a note under a two-line brand name leaves the name readable and every tap to the link', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+    const problems: string[] = [];
+    for (const width of LONG_TEXT_WIDTHS) {
+      const context = await browser.newContext({ viewport: { width, height: 800 } });
+      const page = await context.newPage();
+      await page.goto('/');
+      const hasBrand = await page.evaluate(addNoteUnderLongName, [
+        LONG_NAMES[0] ?? '',
+        NOTE_PARTS,
+      ] as [string, string[]]);
+      test.skip(!hasBrand, 'the landing shows no lead brand');
+      const at = `${String(width)} landing`;
+      problems.push(...(await page.evaluate(notesOverNames)).map((miss) => `${at} ${miss}`));
+      problems.push(
+        ...(await page.evaluate(stolenTaps))
+          .filter((miss) => miss.includes('result__brand'))
+          .map((miss) => `${at} ${miss}`),
+      );
+      await context.close();
+    }
+    expect(problems).toEqual([]);
+  });
+});

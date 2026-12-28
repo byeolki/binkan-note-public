@@ -2,20 +2,18 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { resolveAudit } from '../../src/components/audit-data.ts';
+import { editionLabelFor } from '../../src/components/copy.ts';
 import { landingChips } from '../../src/components/landing-result.ts';
-import {
-  chipOwnCited,
-  landingOwnCitedDescriptions,
-  landingOwnCitedLine,
-  landingOwnCitedTitle,
-} from '../../src/components/own-cited-view.ts';
+import { FIND_ACT_LINE, findSources } from '../../src/components/find-view.ts';
 import { questionLabelPath } from '../../src/components/routes.ts';
 import { loadSite } from '../../src/components/site-data.ts';
 import {
+  allPageMeta,
   fitDescription,
   landingMeta,
   oneListMeta,
   questionDescriptionCandidates,
+  type PageMeta,
 } from '../../src/og/page-meta.ts';
 import { routeOf } from './lower-bounds.ts';
 
@@ -33,6 +31,8 @@ const CANONICAL = 'link[rel="canonical"]';
 const DESCRIPTION = 'meta[name="description"]';
 const OG_IMAGE = 'meta[property="og:image"]';
 const DESCRIPTION_MAX_CHARS = 160;
+/** The README line that quotes built descriptions, by the words that open the quotes. */
+const README_QUOTES_MARK = '실제 빌드 설명';
 const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
 const REQUIRED = [
   'meta[name="description"]',
@@ -188,8 +188,8 @@ test.describe('share previews @data-smoke', () => {
     }
   });
 
-  // The landing leads with the first chip's one-list case when it has one, never with the
-  // agreement count, and /one-list/ has its own card.
+  // The landing leads with the first chip's question and count, the first thing its screen shows,
+  // never with the agreement count, and /one-list/ has its own card.
   test('the landing and /one-list/ carry the title, description and card the meta module builds', () => {
     const site = loadSite(process.env);
     const audit = resolveAudit(site, process.env);
@@ -209,29 +209,88 @@ test.describe('share previews @data-smoke', () => {
     const landing = landingMeta(site, audit);
     expect(landing.title ?? '').not.toContain('함께 인용');
     expect(landing.description).not.toContain('함께 인용');
+    const chip = audit === undefined ? undefined : landingChips(audit)[0];
+    if (chip !== undefined) {
+      expect(landing.description).toContain(`「${chip.question.questionText}」 질문의 인용 페이지`);
+      expect(landing.imageAlt).toContain(`「${chip.question.questionText}」 질문의 인용 페이지`);
+      // With a line to find, the preview leads with the act the first screen asks for.
+      if (findSources(chip.question, null).length > 0) {
+        expect(landing.description).toMatch(new RegExp(`^협찬 성분표: ${FIND_ACT_LINE}`, 'u'));
+        expect(landing.imageAlt).toContain(FIND_ACT_LINE);
+      }
+    }
   });
 
-  // When the first chip shows the own-site line, the landing title and description say it too.
-  test('the landing title and description follow the first chip own-site line', () => {
+  /*
+   * A quick reader of the first HTML often takes an attribute with this one regex, which stops at
+   * the first quote mark of either kind. Every description, share image and title must come out
+   * whole through it, not empty or cut.
+   */
+  test('a naive regex reads the whole description, og:image and title of the main pages', () => {
     const site = loadSite(process.env);
     const audit = resolveAudit(site, process.env);
-    const chip = audit === undefined ? undefined : landingChips(audit)[0];
-    const line =
-      audit === undefined || chip === undefined
-        ? null
-        : landingOwnCitedLine(chipOwnCited(audit.questions, chip.categoryKey));
-    const page = pages.find((entry) => entry.name === 'index.html');
-    if (page === undefined) throw new Error('index.html missing');
-    const title = decodeEntities(/<title>([^<]*)<\/title>/.exec(page.html)?.[1] ?? '');
-    const description = decodeEntities(tagValue(page.html, DESCRIPTION) ?? '');
-    if (line === null) {
-      expect(title).not.toContain('사이트를 인용했어요');
-      return;
+    const metas = allPageMeta(site, audit);
+    const firstQuestion = audit?.questions[0];
+    const routes = [
+      '/',
+      '/one-list/',
+      '/about/',
+      ...(firstQuestion === undefined ? [] : [questionLabelPath(firstQuestion.questionSlug)]),
+    ];
+    const naiveContent = /content=["']([^"']*)["']/u;
+    const tagOf = (html: string, attr: string): string => {
+      const tag = new RegExp(`<meta\\b[^>]*\\b${attr}[^>]*>`, 'u').exec(html)?.[0];
+      if (tag === undefined) throw new Error(`no tag with ${attr}`);
+      return tag;
+    };
+    for (const route of routes) {
+      const meta: PageMeta | undefined = metas.find((item) => item.route === route);
+      if (meta === undefined) throw new Error(`no meta for ${route}`);
+      const page = pages.find((entry) => routeOf(entry.name) === route);
+      if (page === undefined) throw new Error(`${route} missing from dist`);
+      const description = naiveContent.exec(tagOf(page.html, 'name="description"'))?.[1] ?? '';
+      expect(description, route).not.toBe('');
+      expect(decodeEntities(description), route).toBe(meta.description);
+      for (const attr of ['property="og:description"', 'name="twitter:description"']) {
+        const value = naiveContent.exec(tagOf(page.html, attr))?.[1] ?? '';
+        expect(decodeEntities(value), `${route} ${attr}`).toBe(meta.description);
+      }
+      for (const attr of ['property="og:image:alt"', 'name="twitter:image:alt"']) {
+        const value = naiveContent.exec(tagOf(page.html, attr))?.[1] ?? '';
+        expect(decodeEntities(value), `${route} ${attr}`).toBe(meta.imageAlt);
+      }
+      const image = naiveContent.exec(tagOf(page.html, 'property="og:image"'))?.[1] ?? '';
+      expect(image, route).toMatch(new RegExp(`${meta.imagePath.replaceAll('.', '\\.')}$`, 'u'));
+      const title = decodeEntities(/<title>([^<]*)<\/title>/u.exec(page.html)?.[1] ?? '');
+      expect(title, route).toBe(`${meta.title ?? meta.card.title} | 협찬 성분표`);
     }
-    expect(title).toBe(`${landingOwnCitedTitle(line.pick)} | 협찬 성분표`);
-    expect(description).toBe(fitDescription(landingOwnCitedDescriptions(line.pick)));
-    expect([...graphemes.segment(description)].length).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
-    expect(description).toContain('출처: GenRank.com');
+  });
+
+  /*
+   * The README quotes the built description of a few pages from a real build. The quotes must be
+   * what this build writes, word for word; a build of an edition the README does not name, or the
+   * fixture build, skips.
+   */
+  test('the README quotes the descriptions this build writes', () => {
+    const site = loadSite(process.env);
+    test.skip(site.manifest.dataMode === 'sample', 'the README quotes a real-data build');
+    const audit = resolveAudit(site, process.env);
+    if (audit === undefined) throw new Error('a real-data build carries an audit');
+    const readme = readFileSync('README.md', 'utf8');
+    const row = readme.split('\n').find((line) => line.includes(README_QUOTES_MARK));
+    if (row === undefined) throw new Error(`README.md has no "${README_QUOTES_MARK}" line`);
+    test.skip(!row.includes(editionLabelFor(audit.week)), 'the README quotes another edition');
+    const quotes = [...row.matchAll(/`(\/[^`]*)` "([^"]+)"/gu)].map((match) => ({
+      route: match[1] ?? '',
+      text: match[2] ?? '',
+    }));
+    expect(quotes.map((quote) => quote.route)).toEqual(expect.arrayContaining(['/', '/about/']));
+    expect(quotes.some((quote) => quote.route.startsWith('/q/'))).toBe(true);
+    for (const { route, text } of quotes) {
+      const page = pages.find((entry) => routeOf(entry.name) === route);
+      if (page === undefined) throw new Error(`${route} missing from dist`);
+      expect(decodeEntities(tagValue(page.html, DESCRIPTION) ?? ''), route).toBe(text);
+    }
   });
 
   // The PNG itself is checked by 'every og:image exists in dist and is a 1200x630 PNG'.

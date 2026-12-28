@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
-import { editionLabelFor, runRequestsLine } from '../../src/components/copy.ts';
+import { editionLabelFor, editionResponsesLine } from '../../src/components/copy.ts';
 import {
   allPageMeta,
   categoryMeta,
+  chipBrandsLine,
   changesCardLeads,
   changesMeta,
   DESCRIPTION_MAX_CHARS,
@@ -22,19 +23,49 @@ import {
   questionLabelMeta,
   squareCards,
   statusMeta,
+  withoutAsciiQuotes,
 } from '../../src/og/page-meta.ts';
 import { cardTree } from '../../src/og/render.ts';
 import { LANDING_TITLE, landingFinding } from '../../src/components/landing-finding.ts';
 import { silentAllLine } from '../../src/components/answer-words.ts';
 import { agreementShortLine, sharedState } from '../../src/components/agreement-view.ts';
-import { RECORDED_CASE, auditWithRecordedCase } from './one-list-helpers.ts';
-import type { QuestionAgreement, QuestionLabel } from '../../src/contracts/types.ts';
+import { auditWithRecordedCase } from './one-list-helpers.ts';
+import { landingChips } from '../../src/components/landing-result.ts';
+import { leadBrands } from '../../src/components/landing-brands.ts';
+import type { QuestionAgreement, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
+import { FIND_ACT_LINE, findSources } from '../../src/components/find-view.ts';
+
+/** The audit with no line to find on the first chip's pages: their disclosures read as links only. */
+function withoutFindTargets(source: SiteAudit): SiteAudit {
+  const slug = landingChips(source)[0]?.question.questionSlug;
+  return {
+    ...source,
+    questions: source.questions.map((label) =>
+      label.questionSlug !== slug
+        ? label
+        : {
+            ...label,
+            sources: label.sources.map((item) => ({
+              ...item,
+              disclosures: item.disclosures.map((disclosure) => ({
+                ...disclosure,
+                class: 'affiliate_link_only' as const,
+              })),
+            })),
+          },
+    ),
+  };
+}
 
 const site = loadDerivedSite('fixtures/snapshot/site-derived.json');
 const audit = SITE_AUDIT_FIXTURE;
-const withoutAgreement = {
+// No question is about a chip's name, so the landing shows no chip and falls back to the finding.
+const withoutChips = {
   ...audit,
-  questions: audit.questions.map((label) => ({ ...label, agreement: null })),
+  questions: audit.questions.map((label) => ({
+    ...label,
+    questionText: `${label.questionSlug} 질문`,
+  })),
 };
 const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
 const graphemeCount = (text: string): number => Array.from(graphemes.segment(text)).length;
@@ -116,24 +147,95 @@ describe('page meta', () => {
     }
   });
 
-  it('leads the landing title, description and card with the first chip one-list case', () => {
-    const { card, description, title } = landingMeta(site, auditWithRecordedCase());
-    expect(title).toBe(
-      '매트리스 질문에 구글 AI 개요가 꼽은 브랜드 5곳, 인용한 글 한 편에 다 나와요',
-    );
+  it('leads the landing description and card with the act, then the first chip question and its count', () => {
+    const chip = landingChips(audit)[0];
+    if (chip === undefined) throw new Error('the fixture has a chip');
+    expect(findSources(chip.question, null).length).toBeGreaterThan(0);
+    const { n, k } = chip.question.counts.disclosedPages;
+    const count = `「${chip.question.questionText}」 질문의 인용 페이지 ${String(n)}곳 중 최소 ${String(k)}곳에 협찬·제휴 표시가 있어요.`;
+    const { card, description, imageAlt, title } = landingMeta(site, auditWithRecordedCase());
+    expect(title).toBe(LANDING_TITLE);
     expect(description).toBe(
-      `'${RECORDED_CASE.questionText}'에 구글 AI 개요가 꼽은 브랜드 5곳은 인용한 글 한 편에 다 나와요. 브랜드를 4곳 이상 꼽은 답변 1개 중 최소 1개가 그래요(자체 계산). 출처: GenRank.com`,
+      `협찬 성분표: ${FIND_ACT_LINE} ${count} 수치는 AI 답변과 인용 페이지로 한 자체 계산이에요. 출처: GenRank.com`,
     );
-    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
-    expect(card.kicker).toBe(RECORDED_CASE.questionText);
-    expect(card.leads).toEqual([
-      '구글 AI 개요가 꼽은 브랜드 5곳은 인용한 글 한 편에 다 나와요.',
-      '브랜드를 4곳 이상 꼽은 답변 1개 중 최소 1개가 그래요.',
-    ]);
-    // The card keeps to counts: no page title and no brand name.
-    for (const name of RECORDED_CASE.names) expect(card.leads.join(' ')).not.toContain(name);
-    expect(card.leads.join(' ')).not.toContain('브랜드평판');
+    expect(card.leads).toEqual([FIND_ACT_LINE, count]);
+    expect(imageAlt).toBe(`협찬 성분표: ${FIND_ACT_LINE} ${count}`);
     for (const lead of card.leads) expect(fitsLead(lead)).toBe(true);
+    for (const text of [description, imageAlt, title]) {
+      expect(text).not.toMatch(/['"]/u);
+      expect(text).not.toMatch(/숨은|숨긴/u);
+    }
+    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
+    const named = leadBrands(chip.question)?.brands ?? [];
+    for (const brand of named) expect(card.leads.join(' ')).not.toContain(brand.name);
+  });
+
+  it('leads the landing with the count and the two-brand row when the first chip has no line to find', () => {
+    const recorded = withoutFindTargets(auditWithRecordedCase());
+    const chip = landingChips(recorded)[0];
+    if (chip === undefined) throw new Error('the fixture has a chip');
+    expect(findSources(chip.question, null)).toEqual([]);
+    const { n, k } = chip.question.counts.disclosedPages;
+    const count = `「${chip.question.questionText}」 질문의 인용 페이지 ${String(n)}곳 중 최소 ${String(k)}곳에 협찬·제휴 표시가 있어요.`;
+    const brands = chipBrandsLine(chip);
+    if (brands === null) throw new Error('the fixture chip names brands');
+    const { card, description, imageAlt, title } = landingMeta(site, recorded);
+    expect(title).toBe(LANDING_TITLE);
+    expect(description).toBe(
+      `협찬 성분표: ${count} ${brands.slice(0, -1)}(자체 계산). 출처: GenRank.com`,
+    );
+    expect(card.leads).toEqual([count, brands]);
+    expect(imageAlt).toBe(`협찬 성분표: ${count} ${brands}`);
+  });
+
+  it('keeps the two-brand sentence when only one lead brand count is 0', () => {
+    const chip = landingChips(auditWithRecordedCase())[0];
+    if (chip === undefined) throw new Error('the fixture has a chip');
+    const counts = leadBrands(chip.question)?.brands.map((brand) => brand.noTextLabel);
+    expect(counts).toEqual([0, 1]);
+    expect(chipBrandsLine(chip)).toBe(
+      '표시 있는 글과 자기 페이지를 빼면 AI가 가장 많이 말한 두 브랜드가 나오는 인용 페이지는 0곳, 1곳이에요.',
+    );
+  });
+
+  it('leaves the two-brand sentence out of the landing meta when both lead brand counts are 0', () => {
+    const recorded = withoutFindTargets(auditWithRecordedCase());
+    const first = landingChips(recorded)[0];
+    if (first === undefined) throw new Error('the fixture has a chip');
+    // The pages move to another brand's class so each brand's counts still add up to named.
+    const zeroed = {
+      ...recorded,
+      questions: recorded.questions.map((label) =>
+        label.questionSlug !== first.question.questionSlug
+          ? label
+          : {
+              ...label,
+              brandSupport: label.brandSupport.map((brand) => ({
+                ...brand,
+                counts: {
+                  ...brand.counts,
+                  otherBrand: brand.counts.otherBrand + brand.counts.noTextLabel,
+                  noTextLabel: 0,
+                },
+              })),
+            },
+      ),
+    };
+    const chip = landingChips(zeroed)[0];
+    if (chip === undefined) throw new Error('the zeroed fixture keeps its chip');
+    expect(leadBrands(chip.question)?.brands.map((brand) => brand.noTextLabel)).toEqual([0, 0]);
+    expect(chipBrandsLine(chip)).toBeNull();
+    const { n, k } = chip.question.counts.disclosedPages;
+    const count = `「${chip.question.questionText}」 질문의 인용 페이지 ${String(n)}곳 중 최소 ${String(k)}곳에 협찬·제휴 표시가 있어요.`;
+    const { card, description, imageAlt } = landingMeta(site, zeroed);
+    expect(description).toBe(
+      `협찬 성분표: ${count} 수치는 AI 답변과 인용 페이지로 한 자체 계산이에요. 출처: GenRank.com`,
+    );
+    expect(card.leads).toEqual([count, '표시를 못 찾았다고 협찬이 없던 건 아니에요.']);
+    for (const text of [description, imageAlt, ...card.leads])
+      expect(text).not.toContain('0곳, 0곳');
+    expect(description).not.toMatch(/['"]/u);
+    expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
   });
 
   it('does not lead the landing with the agreement count when the first chip has no case', () => {
@@ -149,7 +251,9 @@ describe('page meta', () => {
     expect(meta.title).toBe('한 글에 다 있는 추천 목록');
     expect(meta.imagePath).toBe('/og/one-list.png');
     expect(
-      meta.description.startsWith(`${editionLabelFor(audit.week)}에서 브랜드를 4곳 이상`),
+      meta.description.startsWith(
+        `협찬 성분표: ${editionLabelFor(audit.week)}에서 브랜드를 4곳 이상`,
+      ),
     ).toBe(true);
     expect(meta.description).toContain('(자체 계산)');
     expect(graphemeCount(meta.description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
@@ -163,9 +267,10 @@ describe('page meta', () => {
     ]);
   });
 
-  it('builds the landing card and description from the finding without an agreement', () => {
-    const { card, description, title } = landingMeta(site, withoutAgreement);
-    const finding = landingFinding(audit);
+  it('builds the landing card and description from the finding without a chip', () => {
+    expect(landingChips(withoutChips)).toEqual([]);
+    const { card, description, title } = landingMeta(site, withoutChips);
+    const finding = landingFinding(withoutChips);
     if (finding === undefined) throw new Error('the fixture has a finding');
     expect(card.title).toBe('협찬 성분표');
     const silentAll = silentAllLine(audit.headline.answersSilentOnDisclosure);
@@ -278,9 +383,11 @@ describe('page meta', () => {
     expect(allPageMeta(site, undefined)).toHaveLength(8 + site.worklists.length);
   });
 
-  it('words the status card request count as the page does', () => {
+  it('words the status card response count as the page does and ends each fact with a full stop', () => {
     const count = site.manifest.provenance.requestCount;
-    expect(statusMeta(site).card.leads.join(' ')).toContain(runRequestsLine(count));
+    const leads = statusMeta(site).card.leads;
+    expect(leads.join(' ')).toContain(`${editionResponsesLine(count)}.`);
+    for (const lead of leads) expect(lead).toMatch(/\.$/u);
   });
 
   it('keeps every description within the length a search result shows', () => {
@@ -292,9 +399,9 @@ describe('page meta', () => {
   });
 
   it('leaves the result definition to the landing title and describes the finding', () => {
-    const finding = landingFinding(audit);
+    const finding = landingFinding(withoutChips);
     if (finding === undefined) throw new Error('the fixture has a finding');
-    const { description, title } = landingMeta(site, withoutAgreement);
+    const { description, title } = landingMeta(site, withoutChips);
     expect(title).toBe(LANDING_TITLE);
     expect(description.startsWith(finding.sentence)).toBe(true);
     expect(description).toMatch(/자체 계산이에요\.$/u);
@@ -302,7 +409,7 @@ describe('page meta', () => {
 
   it('names the edition in the /changes/ description and labels the counts as our calculation', () => {
     const { description } = changesMeta(site, audit);
-    expect(description.startsWith(`${editionLabelFor(audit.week)}:`)).toBe(true);
+    expect(description.startsWith(`협찬 성분표 ${editionLabelFor(audit.week)}:`)).toBe(true);
     expect(description).toMatch(/자체 계산이에요\.$/u);
   });
 
@@ -345,6 +452,49 @@ describe('page meta', () => {
     expect(graphemeCount(description)).toBeLessThanOrEqual(DESCRIPTION_MAX_CHARS);
     expect(description).toContain(name);
     expect(description).toContain(worklist.category.nameKo);
+  });
+
+  it('writes every description and image text without an ASCII quote mark, from a letter, within the limit', () => {
+    const quoted = {
+      ...audit,
+      questions: audit.questions.map((label) => ({
+        ...label,
+        questionText: `${label.questionText} "quoted" kid's`,
+      })),
+    };
+    const all = [
+      ...metas,
+      ...allPageMeta(site, auditWithRecordedCase()),
+      ...allPageMeta(site, quoted),
+    ];
+    for (const meta of all) {
+      for (const text of [meta.description, meta.imageAlt]) {
+        expect(text, meta.route).not.toMatch(/['"]/u);
+        expect(text.trim(), meta.route).not.toBe('');
+      }
+      expect(meta.description, meta.route).toMatch(/^(?:협찬 성분표|\p{L})/u);
+      // An image text opens with the card title, which may be a question that opens with a number.
+      expect(meta.imageAlt, meta.route).toMatch(/^[\p{L}\p{N}]/u);
+      expect(graphemeCount(meta.description), meta.route).toBeLessThanOrEqual(
+        DESCRIPTION_MAX_CHARS,
+      );
+      for (const text of [meta.card.kicker, meta.card.title, ...meta.card.leads]) {
+        expect(text, meta.route).not.toMatch(/['"]/u);
+      }
+    }
+  });
+
+  it('labels every description that states a derived count as our calculation', () => {
+    for (const meta of [...metas, ...allPageMeta(site, auditWithRecordedCase())]) {
+      if (!meta.card.isDerived || !/\d/u.test(meta.description)) continue;
+      expect(meta.description, meta.route).toContain('자체 계산');
+    }
+  });
+
+  it('turns quoted spans into corner brackets and lone marks into typographic ones', () => {
+    expect(withoutAsciiQuotes(`'질문'에 "브랜드"를`)).toBe('「질문」에 「브랜드」를');
+    expect(withoutAsciiQuotes("Kid's 매트리스")).toBe('Kid\u2019s 매트리스');
+    expect(withoutAsciiQuotes('5" 두께')).toBe('5\u201d 두께');
   });
 
   it('gives the 404 page its own card and description, apart from the landing', () => {

@@ -65,9 +65,12 @@ export function overdueBanner(editionLabel: string, ageDays: number): string {
 }
 
 export const STATUS_TITLE = '데이터 상태';
-/** The latest run's request count, worded the same on the /status page and its share card. */
-export function runRequestsLine(requestCount: number): string {
-  return `이번 실행 API 요청 ${String(requestCount)}회`;
+/**
+ * The number of stored API responses the edition is built from, worded the same on the /status
+ * page and its share card. It spans every run that filled the store, not only the latest one.
+ */
+export function editionResponsesLine(requestCount: number): string {
+  return `이번 에디션을 이룬 API 응답 ${requestCount.toLocaleString('en-US')}개`;
 }
 export const STATUS_LINK = '데이터 상태 보기';
 

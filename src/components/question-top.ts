@@ -20,6 +20,7 @@ import type {
 import { reAskLink } from './audit-data.ts';
 import { citedTitle } from './cited-title.ts';
 import { isWebUrl, readableUrl } from './copy.ts';
+import { decodeEntities } from './html-entities.ts';
 import { MINIMUM, floorCount, shortDate } from './label-copy.ts';
 import { unreadPages } from './label-view.ts';
 import { MAX_URL_LENGTH } from './page-seen.ts';
@@ -257,7 +258,7 @@ export function brandLines(
     namedInDisclosure: [
       ...new Set(
         brand.pages.flatMap((page) =>
-          page.namedInDisclosure === null ? [] : [page.namedInDisclosure.quote],
+          page.namedInDisclosure === null ? [] : [decodeEntities(page.namedInDisclosure.quote)],
         ),
       ),
     ],

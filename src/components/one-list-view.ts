@@ -397,48 +397,6 @@ export function chipOneLists(
   });
 }
 
-/**
- * The landing title led by the first chip's case, under the chip's short name rather than the
- * question, so the fact stays inside what a search result shows of a title.
- */
-export function landingOneListTitle(
-  item: OneListCase,
-  surfaceName: string,
-  chipName: string,
-): string {
-  return `${chipName} 질문에 ${withSubject(surfaceName)} 꼽은 브랜드 ${namesCount(item)}, 인용한 글 한 편에 다 나와요`;
-}
-
-/** How many answers hold their list on one page: "…중 최소 53개가 그래요". */
-function editionCountClause(count: OneListCount): string {
-  return `${editionCountShort(count)}가 그래요`;
-}
-
-/** Landing descriptions, longest first, for `fitDescription`. */
-export function landingOneListDescriptions(
-  item: OneListCase,
-  surfaceName: string,
-  count: OneListCount,
-): string[] {
-  const lead = landingOneListLead(item, surfaceName);
-  return [
-    `${lead}. ${editionCountClause(count)}(자체 계산). 출처: GenRank.com`,
-    `${lead}(자체 계산). 출처: GenRank.com`,
-  ];
-}
-
-/** The landing card's two lines: counts and the service only, never the page or the brands. */
-export function landingOneListCardLeads(
-  item: OneListCase,
-  surfaceName: string,
-  count: OneListCount,
-): string[] {
-  return [
-    `${withSubject(surfaceName)} 꼽은 브랜드 ${namesCount(item)}은 인용한 글 한 편에 다 나와요.`,
-    `${editionCountClause(count)}.`,
-  ];
-}
-
 /** The route card's lines. */
 export function oneListCardLeads(count: OneListCount): string[] {
   if (count.holding === 0) {

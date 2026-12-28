@@ -133,6 +133,30 @@ describe('pageDisclosures', () => {
     expect(uncountedDisclosureOf(audit('https://blog.example/post', [PARTNERS]))).toBeNull();
   });
 
+  it('drops a stored consideration line that warns about selling account access', () => {
+    const warning: DisclosureItem = {
+      rule: 'consideration',
+      class: 'label_text',
+      quote:
+        '다만 가족이 아닌 타인과 계정 정보를 대가를 받고 공유&middot;판매하는 행위는 각 사 이용약관 위반이므로 주의해야 합니다.',
+    };
+    const page = audit('https://pt1000.tistory.com/391', [warning]);
+    expect(pageDisclosures(page)).toEqual([]);
+    expect(pageLabel(scopedAudit(page), NONE).labelClass).toBe('no_text_label');
+    expect(uncountedDisclosureOf(page)).toBeNull();
+  });
+
+  it('keeps a stored consideration line about the post itself', () => {
+    const paid: DisclosureItem = {
+      rule: 'consideration',
+      class: 'label_text',
+      quote: '이 글은 업체로부터 소정의 대가를 받고 작성한 후기입니다.',
+    };
+    const page = audit('https://blog.example/post', [paid, FEE]);
+    expect(pageDisclosures(page)).toEqual([paid, FEE]);
+    expect(pageLabel(scopedAudit(page), NONE).labelClass).toBe('disclosed');
+  });
+
   it('leaves the stored record untouched', () => {
     const page = audit('https://www.ajd.co.kr/a', [PARTNERS]);
     scopedAudit(page);

@@ -182,6 +182,7 @@ const watchNamesJson =
               chip={chip}
               nextEdition={headline.nextEditionDate}
               surfaces={site.surfaces}
+              storedWeeks={site.manifest.weeks}
               agreement={shownAgreement(index)}
               oneList={shownOneList(index)}
               ownCited={ownCitedLines[index] ?? null}
@@ -211,6 +212,7 @@ const watchNamesJson =
               chip={chip}
               nextEdition={headline.nextEditionDate}
               surfaces={site.surfaces}
+              storedWeeks={site.manifest.weeks}
               isActive={index === 0}
               isFirst={index === 0}
               part="label"

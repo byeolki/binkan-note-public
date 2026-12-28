@@ -5,6 +5,8 @@ import AnswerBlock from '../../components/AnswerBlock.astro';
 import AuditSourceLine from '../../components/AuditSourceLine.astro';
 import BeforePaying from '../../components/BeforePaying.astro';
 import FilterToggle from '../../components/FilterToggle.astro';
+import FindAction from '../../components/FindAction.astro';
+import { FIND_ANCHOR, findTargets, leadQuoteUrl } from '../../components/find-view.ts';
 import GenrankDeepLink from '../../components/GenrankDeepLink.astro';
 import LabelTable from '../../components/LabelTable.astro';
 import PairsTable from '../../components/PairsTable.astro';
@@ -82,6 +84,8 @@ const watchChoices = JSON.stringify(
   brands.map((line) => [line.key, line.entityId, line.name.slice(0, MAX_WATCH_NAME_CHARS)]),
 );
 const steps = toDoCount(label);
+const findList = findTargets(label, leadQuoteUrl(label), site.surfaces, site.manifest.weeks);
+const hasFind = findList.length > 0;
 const steady = label.steady;
 // The schema puts the shown service among the answers, so the index is never -1 on valid data.
 const steadyAnswerIndex =
@@ -175,14 +179,38 @@ const crumbs = [
             </details>
           )}
 
-          <div class="q-actions" data-block="actions">
-            <a class="btn btn--primary q-actions__todo" href="#todo" data-todo-link>
-              결제 전에 할 일 {steps}가지
-            </a>
+          <div
+            class:list={['q-actions', { 'q-actions--find': hasFind }]}
+            id={hasFind ? FIND_ANCHOR : undefined}
+            data-block="actions"
+            data-find-root
+          >
+            <FindAction
+              slug={label.questionSlug}
+              week={label.week}
+              questionText={label.questionText}
+              genrankUrl={label.genrankUrl}
+              targets={findList}
+              total={findList.length}
+              moreHref={null}
+              scenePath={route}
+              onwardHref={null}
+              headingLevel={2}
+              showsLine={true}
+            >
+              {hasFind ? (
+                <a class="btn find__todo" href="#todo" data-todo-link>
+                  <span class="find__todo-lead">결제 전에 </span>할 일 {steps}가지
+                </a>
+              ) : (
+                <a class="btn btn--primary q-actions__todo" href="#todo" data-todo-link>
+                  결제 전에 할 일 {steps}가지
+                </a>
+              )}
+            </FindAction>
             <button
               class="btn"
               type="button"
-              aria-pressed="false"
               data-script-only
               data-watch-button
               data-slug={label.questionSlug}
@@ -192,7 +220,10 @@ const crumbs = [
               data-watch-choices={watchChoices}
               data-question={label.questionText}
             >
-              이 질문 지켜보기
+              <span class="watch-label">
+                <span data-watch-label="off">이 질문 지켜보기</span>
+                <span data-watch-label="on">지켜보는 중</span>
+              </span>
             </button>
             <button
               class="btn"

@@ -2,7 +2,8 @@
  * The landing's behaviour in the browser: chips swap the result already in the page, the switch
  * strikes the paired sentence in place, the watch and copy buttons work without any request, and a
  * copied scene link (`#c=<category>`) reopens its chip's result, and the check under each result
- * marks its pages in the question page's record and recounts them.
+ * marks its pages in the question page's record and recounts them. A trip to a cited page to find
+ * its disclosure line is timed on return (find-client.ts).
  * Watched questions and check marks live in localStorage only (watch.ts, page-seen.ts). Text is set with DOM nodes, never HTML
  * strings, since question text comes from data.
  */
@@ -43,6 +44,7 @@ import {
   type WatchRow,
 } from './watch.ts';
 import { appendCalendarLink } from './watch-calendar-link.ts';
+import { mountFind } from './find-client.ts';
 
 /** Rows the strip shows before folding the rest into "외 N개", so it stays short on phones. */
 const STRIP_ROWS = 2;
@@ -188,8 +190,9 @@ function watchBrandsOf(button: HTMLButtonElement): WatchBrand[] {
 }
 
 function showWatchState(button: HTMLButtonElement, isOn: boolean): void {
-  // aria-pressed alone carries the state; changing the text too would announce it twice.
-  button.setAttribute('aria-pressed', String(isOn));
+  // The visible label carries the state, so the button has no aria-pressed: a toggle whose name
+  // changes with its state would read as contradictory ("지켜보는 중, not pressed").
+  button.dataset['watching'] = String(isOn);
 }
 
 function mountWatch(data: WatchData): void {
@@ -220,7 +223,7 @@ function mountWatch(data: WatchData): void {
     }
     let removeCalendarLink: (() => void) | null = null;
     button.addEventListener('click', () => {
-      const wasOn = button.getAttribute('aria-pressed') === 'true';
+      const wasOn = button.dataset['watching'] === 'true';
       const stored = wasOn
         ? removeWatch(storage(), slug)
         : addWatch(storage(), { slug, week: data.week, brands });
@@ -367,8 +370,18 @@ function mountChecks(): void {
   });
 }
 
+/** A trip back from a cited page opens the chip whose result it started from. */
+function mountFindReturn(): void {
+  const chips = [...document.querySelectorAll<HTMLAnchorElement>('[data-chip]')];
+  mountFind((block) => {
+    const chip = chips.find((item) => item.dataset['chip'] === block.root.dataset['result']);
+    if (chip !== undefined) selectChip(chip, chips);
+  });
+}
+
 export function mountLanding(): void {
   mountChips();
+  mountFindReturn();
   mountFindLink();
   mountToggles();
   mountCopy();

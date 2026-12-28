@@ -40,6 +40,12 @@ const EDGE_SHARE = 0.1;
 /** An affiliate programme name only discloses when the sentence says what it pays. */
 const AFFILIATE_TERMS = /활동|일환|수수료|커미션|제공받|지급받|수익/;
 
+/**
+ * A line on selling account access or a terms-of-service breach uses 대가를 받고 for a warning
+ * to readers, not for the post's own tie. Tested with whitespace removed.
+ */
+export const CONSIDERATION_NOT_DISCLOSURE = /이용약관|약관위반|판매하는행위/;
+
 const TEXT_RULES: readonly Rule[] = [
   {
     name: 'coupang_partners',
@@ -107,7 +113,12 @@ const TEXT_RULES: readonly Rule[] = [
       /유료광고(?:를)?포함|광고(?:를)?포함(?:하고있|되어있|된글|된포스팅|하여작성)|#광고(?![가-힣])/g,
     postLevel: true,
   },
-  { name: 'consideration', pattern: /대가를(?:지급)?받(?:고|아|았|으며)/g, postLevel: true },
+  {
+    name: 'consideration',
+    pattern: /대가를(?:지급)?받(?:고|아|았|으며)/g,
+    postLevel: true,
+    excludeLine: CONSIDERATION_NOT_DISCLOSURE,
+  },
   {
     name: 'free_provided',
     pattern: /(?:무상|무료)(?:로|으로)?(?:제공|지원)받(?:아|았|은|고)/g,

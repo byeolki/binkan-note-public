@@ -21,6 +21,7 @@ import { buildSite } from './astro-build.ts';
 import { collectRequests, expectCalendarDownload } from './calendar-download.ts';
 import { withSeenVariant, type SeenVariant } from './seen-variant.ts';
 import { serveFrom } from './serve-dir.ts';
+import { expectTapHeight, expectWatchLabel, pageBox } from './watch-label.ts';
 
 /*
  * The question page's "결제 전에 할 일", the brand picker, watch and copy without requests, the
@@ -414,13 +415,48 @@ test.describe('watch and copy', () => {
     page.on('request', (request) => requests.push(request.url()));
     const watch = page.locator('[data-watch-button]');
     await watch.click();
-    await expect(watch).toHaveAttribute('aria-pressed', 'true');
+    await expectWatchLabel(watch, true);
     await page.locator('[data-copy-link]').click();
     await page.locator('[data-copy-question]').click();
     await expect(page.locator('[data-action-said]')).not.toBeEmpty();
     expect(requests).toEqual([]);
     const stored = await page.evaluate(() => Object.keys(window.localStorage));
     expect(stored).toContain(`hyeopchan:watch:${label?.questionSlug ?? ''}@${audit.week}`);
+  });
+
+  test('the watch button reads 지켜보는 중 while watched, after a reload too, without moving its row', async ({
+    page,
+  }) => {
+    const label = audit.questions[0];
+    test.skip(label === undefined, 'no question');
+    await page.goto(`/q/${label?.questionSlug ?? ''}/`, { waitUntil: 'networkidle' });
+    const watch = page.locator('[data-watch-button]');
+    const neighbours = [
+      page.locator('[data-block="actions"] [data-todo-link]'),
+      page.locator('[data-copy-link]'),
+      page.locator('[data-save-label]'),
+    ];
+    const neighbourBoxes = (): Promise<Awaited<ReturnType<typeof pageBox>>[]> =>
+      Promise.all(neighbours.map((neighbour) => pageBox(neighbour)));
+    const width = page.viewportSize()?.width ?? 0;
+    await expectWatchLabel(watch, false);
+    const offBox = await pageBox(watch);
+    const offNeighbours = await neighbourBoxes();
+    expectTapHeight(offBox, width);
+
+    await watch.click();
+    await expectWatchLabel(watch, true);
+    expect(await pageBox(watch)).toEqual(offBox);
+    expect(await neighbourBoxes()).toEqual(offNeighbours);
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await expectWatchLabel(watch, true);
+    expect(await pageBox(watch)).toEqual(offBox);
+    expect(await neighbourBoxes()).toEqual(offNeighbours);
+
+    await watch.click();
+    await expectWatchLabel(watch, false);
+    expect(await pageBox(watch)).toEqual(offBox);
   });
 
   test('the watch stores the picked brands, else the two the page opens with', async ({ page }) => {
@@ -448,7 +484,7 @@ test.describe('watch and copy', () => {
       )}\u00a0${watchCalendarLinkText(audit.headline.nextEditionDate)}`,
     );
     await watch.click();
-    await expect(watch).toHaveAttribute('aria-pressed', 'false');
+    await expectWatchLabel(watch, false);
 
     const chip = page.locator('[data-brand-chip]:visible').last();
     const chipKey = (await chip.getAttribute('data-brand-chip')) ?? '';
@@ -479,10 +515,10 @@ test.describe('watch and copy', () => {
     const calendar = page.locator('[data-action-said] [data-watch-calendar]');
     await expect(page.locator('[data-watch-calendar]')).toHaveCount(0);
     await watch.click();
-    await expect(watch).toHaveAttribute('aria-pressed', 'true');
+    await expectWatchLabel(watch, true);
     await expectCalendarDownload(page, calendar, slug, audit.headline.nextEditionDate);
     await watch.click();
-    await expect(watch).toHaveAttribute('aria-pressed', 'false');
+    await expectWatchLabel(watch, false);
     await expect(page.locator('[data-watch-calendar]')).toHaveCount(0);
     await page.waitForTimeout(300);
     expect(requests).toEqual([]);
@@ -785,12 +821,14 @@ test.describe('내 확인 기록', () => {
     await page.goto('/about/#device');
     const said = page.locator('[data-watch-clear-said]');
     await expect(said).toHaveText(
-      /^지켜보는 질문 1개, 브랜드를 고른 질문 \d+개, 확인 기록이 있는 질문 1개$/u,
+      /^지켜보는 질문 1개, 브랜드를 고른 질문 \d+개, 확인 기록이 있는 질문 1개, 찾기 기록이 있는 질문 0개$/u,
     );
     const requests: string[] = [];
     page.on('request', (request) => requests.push(request.url()));
     await page.getByRole('button', { name: '지우기' }).click();
-    await expect(said).toHaveText('지웠어요. 지켜보는 질문도, 고른 브랜드도, 확인 기록도 없어요.');
+    await expect(said).toHaveText(
+      '지웠어요. 지켜보는 질문도, 고른 브랜드도, 확인 기록도, 찾기 기록도 없어요.',
+    );
     expect(requests).toEqual([]);
     expect(await seenKeys(page)).toEqual([]);
     await page.goto(`${route}#todo`);
@@ -1034,13 +1072,14 @@ test.describe('narrow widths', () => {
         expect(new Set(crumbTops).size, label.questionSlug).toBe(1);
       }
 
-      const buttons = await page.locator('.q-actions .btn:visible').evaluateAll((items) =>
+      const buttons = await page.locator('.q-actions > .btn:visible').evaluateAll((items) =>
         items.map((item) => {
           const box = item.getBoundingClientRect();
           return {
             top: Math.round(box.top),
             right: box.right,
-            isPrimary: item.classList.contains('q-actions__todo'),
+            // The find button leads the row on a page with a line to find, else the to-do link.
+            isPrimary: item.classList.contains('btn--primary'),
           };
         }),
       );
@@ -1051,8 +1090,11 @@ test.describe('narrow widths', () => {
         rowEnds.set(button.top, Math.max(rowEnds.get(button.top) ?? 0, button.right));
       }
       expect(rowEnds.size, label.questionSlug).toBeGreaterThan(1);
+      // With the find button the first row ends at the to-do link beside it, so rows are
+      // compared with each other.
+      const edge = Math.max(...rowEnds.values());
       for (const end of rowEnds.values()) {
-        expect(Math.abs(end - (primary?.right ?? 0)), label.questionSlug).toBeLessThanOrEqual(1);
+        expect(Math.abs(end - edge), label.questionSlug).toBeLessThanOrEqual(1);
       }
     }
     expect(withMiddleCrumb).toBeGreaterThan(0);

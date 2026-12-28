@@ -544,8 +544,13 @@ describe('landing result', () => {
       disclosures: quote === null ? [] : [{ class: 'label_text', rule: 'r', quote }],
     });
     const sources = [page('a', 9, null), page('b', 1, '제휴 링크'), page('c', 3, '소정의 수수료')];
-    expect(leadQuote({ sources }, null)).toEqual({ domain: 'c.example', text: '소정의 수수료' });
+    expect(leadQuote({ sources }, null)).toEqual({
+      url: 'c',
+      domain: 'c.example',
+      text: '소정의 수수료',
+    });
     expect(leadQuote({ sources }, { url: 'c', text: '소정의 수수료' })).toEqual({
+      url: 'b',
       domain: 'b.example',
       text: '제휴 링크',
     });

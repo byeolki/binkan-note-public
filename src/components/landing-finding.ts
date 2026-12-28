@@ -11,9 +11,9 @@ import { silentAfterLine } from './answer-words.ts';
 import { floorCount } from './label-copy.ts';
 import { disclosedSentenceCount } from './landing-result.ts';
 
-/** The first screen's one-line result definition, the landing h1. */
+/** The first screen's main act, the landing h1: find the line yourself, and the site times it. */
 export const LANDING_HED =
-  'AI가 추천한 두 브랜드, 협찬·제휴 표시가 있는 글과 자기 페이지를 빼면 남는 인용 페이지를 보세요';
+  'AI가 추천 근거로 든 글에서 협찬·제휴 표시를 직접 찾아보세요. 몇 초 걸리는지 재 드려요';
 
 /** The key term of the h1 and the finding, which must not break at its middle dot. */
 export const LANDING_HED_TERM = '협찬·제휴';
@@ -24,7 +24,7 @@ export const LANDING_SUB =
 
 /** The landing's page title, before the site name. */
 export const LANDING_TITLE =
-  'AI가 추천한 두 브랜드, 협찬·제휴 표시가 있는 글과 자기 페이지를 빼면 남는 인용 페이지';
+  'AI가 추천 근거로 든 글에서 협찬·제휴 표시를 직접 찾아보고 걸린 시간을 재는 곳';
 
 export type FindingPart =
   | { kind: 'disclosed_sentences'; sentences: number }

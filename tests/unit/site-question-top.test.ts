@@ -291,6 +291,21 @@ describe('the pages under each brand and step 1', () => {
     expect(line.filterSaid).toContain('이미지');
   });
 
+  it('decodes entities in the disclosure lines that name the brand, once per line', () => {
+    const quoted = (url: string, quote: string): BrandSupportPage => ({
+      url,
+      pageClass: 'disclosed',
+      namedInDisclosure: { rule: 'sponsored', quote },
+    });
+    const line = lineOf(
+      brandWith({ named: 2, disclosed: 2 }, [
+        quoted('https://c.example/1', '포근침대&middot;협찬을 받아 작성한 글입니다.'),
+        quoted('https://c.example/2', '포근침대·협찬을 받아 작성한 글입니다.'),
+      ]),
+    );
+    expect(line.namedInDisclosure).toEqual(['포근침대·협찬을 받아 작성한 글입니다.']);
+  });
+
   it('shows three pages and folds the rest, titled from the sources or by address', () => {
     const urls = Array.from({ length: 5 }, (_, index) => `https://b.example/p${String(index)}`);
     const titled = base.sources[0];

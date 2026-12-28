@@ -1,0 +1,226 @@
+---
+/*
+ * "표시 직접 찾아보기": a real link to the first cited page whose disclosure line the visitor can
+ * look for, and the panel that takes its place when they come back (find-client.ts). Every panel
+ * state is in the first HTML and hidden; the client only swaps texts and links with DOM nodes, so
+ * without scripts the link still opens the page and the line under the row says no time is kept.
+ * The slot holds the to-do link, which shares the button's row.
+ */
+import type { WeekStart } from '@contracts/types.ts';
+import AuditSourceLine from './AuditSourceLine.astro';
+import OutArrow from './OutArrow.astro';
+import { ANSWER_WORDS_PATH } from './answer-words.ts';
+import { editionLabelFor } from './copy.ts';
+import {
+  FIND_BUTTON,
+  SCRIPTS_OFF_LINE,
+  WORDS_LINK_TEXT,
+  findLimits,
+  type FindTarget,
+} from './find-view.ts';
+import { SAVED_NOTE, findDescription, nextLabel, targetNote } from './find-record.ts';
+import { shortDate } from './label-copy.ts';
+
+interface Props {
+  slug: string;
+  week: WeekStart;
+  questionText: string;
+  genrankUrl: string;
+  /** The targets this view carries, in order; the first one is the button's. */
+  targets: readonly FindTarget[];
+  /** Every target of the question, which the next button counts against. */
+  total: number;
+  /** Where the targets past the carried ones are, or null when every target is carried. */
+  moreHref: string | null;
+  /** The address a shared record points at. */
+  scenePath: string;
+  /** The block of remaining pages to check, when the view has one. */
+  onwardHref: string | null;
+  headingLevel: 2 | 3;
+  /** Whether the line to look for is printed under the row; the landing has its own quote line. */
+  showsLine: boolean;
+}
+
+const {
+  slug,
+  week,
+  questionText,
+  genrankUrl,
+  targets,
+  total,
+  moreHref,
+  scenePath,
+  onwardHref,
+  headingLevel,
+  showsLine,
+} = Astro.props;
+const [first] = targets;
+const Hed = headingLevel === 2 ? 'h2' : 'h3';
+const describedBy = `find-desc-${slug}`;
+const date = shortDate(week);
+const [limitLead] = findLimits(date);
+// "<" is escaped so no page line can close the script element it sits in.
+const targetsJson = JSON.stringify(targets).replaceAll('<', '\\u003c');
+const hasNext = total > 1;
+const nextHref = targets[1]?.url ?? moreHref ?? '';
+---
+
+{first !== undefined && (
+  <>
+    <div
+      class="find"
+      id={`find-panel-${slug}`}
+      data-find-panel
+      data-slug={slug}
+      data-week={week}
+      data-total={total}
+      data-more-href={moreHref ?? undefined}
+      data-question={questionText}
+      data-scene={scenePath}
+      data-edition={editionLabelFor(week)}
+      data-short-date={date}
+      hidden
+    >
+      <script type="application/json" data-find-targets set:html={targetsJson} />
+      <div class="find__state" data-find-state="away" hidden>
+        <Hed class="find__hed" tabindex="-1" data-find-focus>
+          다녀오는 데 걸린 시간
+        </Hed>
+        <p class="find__k">찾던 문장</p>
+        <p class="find__quote">
+          <q data-find-quote>{first.quote}</q>
+        </p>
+        <p class="find__note">
+          <span data-find-note>{targetNote(first.domain, date)}</span>
+          <span data-find-hint hidden={first.hint === null}>
+            {' · '}
+            <span data-find-hint-text>{first.hint ?? ''}</span>
+          </span>
+        </p>
+        <div class="find__do">
+          <button class="btn" type="button" data-find-press="found">
+            찾았어요
+          </button>
+          <button class="btn" type="button" data-find-press="missed">
+            못 찾았어요
+          </button>
+          <a
+            class="find__reopen"
+            href={first.url}
+            target="_blank"
+            rel="nofollow noopener noreferrer"
+            data-find-trip="reopen"
+          >
+            다시 열기<span class="sr"> (새 탭)</span>
+          </a>
+        </div>
+        <p class="find__limit">
+          {limitLead} <a href="/about/#find">시간 재는 방법</a>
+        </p>
+      </div>
+
+      <div class="find__state" data-find-state="found" hidden>
+        <Hed class="find__hed" tabindex="-1" data-find-focus>
+          찾았어요.
+        </Hed>
+        <p class="find__line" data-find-answer hidden>
+          <span data-find-answer-text></span>
+          <span data-find-words hidden>
+            {' '}
+            <a href={ANSWER_WORDS_PATH}>{WORDS_LINK_TEXT}</a>
+          </span>
+        </p>
+        <p class="find__line" data-find-weeks hidden></p>
+        <AuditSourceLine week={week} href={genrankUrl} note="문장은 자체 계산" />
+        <div class="find__do">
+          {hasNext && (
+            <a
+              class="btn btn--primary"
+              href={nextHref}
+              target="_blank"
+              rel="nofollow noopener noreferrer"
+              data-find-trip="next"
+            >
+              {nextLabel(total, 2)}
+            </a>
+          )}
+          <p class="find__done" data-find-done hidden></p>
+          <button class="btn" type="button" data-find-share>
+            기록 보내기
+          </button>
+        </div>
+        <p class="find__said" role="status" data-find-said></p>
+        {onwardHref !== null && (
+          <p class="find__onward">
+            <a href={onwardHref}>남는 인용 페이지도 확인하기</a>
+          </p>
+        )}
+        <p class="find__tally">
+          <span data-find-tally></span>{' '}
+          <span data-find-saved>
+            {`· ${SAVED_NOTE} · `}
+            <a href="/about/#device">지우기</a>
+          </span>
+          <span data-find-unsaved hidden></span>
+        </p>
+      </div>
+
+      <div class="find__state" data-find-state="missed" hidden>
+        <Hed class="find__hed" tabindex="-1" data-find-focus>
+          찾지 못했어요.
+        </Hed>
+        <p class="find__line" data-find-missed-note></p>
+        <div class="find__do">
+          <a
+            class="btn"
+            href={first.url}
+            target="_blank"
+            rel="nofollow noopener noreferrer"
+            data-find-trip="retry"
+          >
+            다시 찾아보기<span class="sr"> (새 탭)</span>
+          </a>
+          {hasNext && (
+            <a
+              class="btn"
+              href={nextHref}
+              target="_blank"
+              rel="nofollow noopener noreferrer"
+              data-find-trip="next"
+            >
+              {nextLabel(total, 2)}
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+    <a
+      class="btn btn--primary find__open"
+      href={first.url}
+      target="_blank"
+      rel="nofollow noopener noreferrer"
+      aria-describedby={describedBy}
+      data-find-open={slug}
+      data-find-trip="open"
+    >
+      {FIND_BUTTON}
+      <OutArrow />
+    </a>
+    <span class="sr" id={describedBy} data-find-desc>
+      {findDescription(first.domain)}
+    </span>
+    <slot />
+    {showsLine && (
+      <p class="find__target" data-find-line>
+        <span class="find__target-from" data-find-line-from>
+          {first.domain}
+        </span>{' '}
+        <q data-find-line-text>{first.compact}</q>
+      </p>
+    )}
+    <p class="find__off" data-noscript-only>
+      {SCRIPTS_OFF_LINE}
+    </p>
+  </>
+)}
+{first === undefined && <slot />}

@@ -64,12 +64,16 @@ import { diffParts } from './pair-diff.ts';
 import { leadBrands } from './landing-brands.ts';
 import { landingCheck } from './landing-check.ts';
 import LandingCheck from './LandingCheck.astro';
+import FindAction from './FindAction.astro';
+import { LANDING_TARGETS, findTargets } from './find-view.ts';
 import { ANSWER_WORDS_TERM, SCENE_SILENT_NOTE, answerWords } from './answer-words.ts';
 
 interface Props {
   chip: LandingChip;
   nextEdition: string;
   surfaces: readonly Surface[];
+  /** The store's sealed weeks, for the cited-weeks sentence of the find panel. */
+  storedWeeks: readonly string[];
   /**
    * The agreement the result shows, which may come from another question of the chip's category;
    * only the main part reads it.
@@ -91,6 +95,7 @@ const {
   chip,
   nextEdition,
   surfaces,
+  storedWeeks,
   agreement = null,
   oneList = null,
   ownCited = null,
@@ -120,7 +125,14 @@ const watchedBrands = (brands?.brands ?? []).map((brand) => ({
 }));
 const kept = keptLine(label.keptNames);
 const check = landingCheck(label, (id) => surfaceLabel(surfaces, id));
-const quote = leadQuote(label, quotedScene(excerpt));
+const sceneQuote = leadQuote(label, quotedScene(excerpt));
+const targets = findTargets(label, sceneQuote?.url ?? null, surfaces, storedWeeks);
+const [firstTarget] = targets;
+// The quote line names what the find button asks the visitor to look for.
+const quote =
+  firstTarget === undefined
+    ? sceneQuote
+    : { url: firstTarget.url, domain: firstTarget.domain, text: firstTarget.quote };
 const agreeShort =
   agreement === null
     ? null
@@ -143,6 +155,7 @@ const firstQuote = (url: string): string | undefined => {
     id={`result-${chip.categoryKey}`}
     data-result={chip.categoryKey}
     data-question={label.questionSlug}
+    data-find-root
     aria-label={`${chip.nameKo} 질문의 결과`}
     hidden={!isActive}
   >
@@ -163,7 +176,10 @@ const firstQuote = (url: string): string | undefined => {
       </p>
       {quote !== undefined && (
         <p class="result__quote" data-block="quote" data-lead-quote>
-          <span class="result__quote-from">{quote.domain}</span> <q>{compactQuote(quote.text)}</q>
+          <span class="result__quote-from" data-find-line-from>
+            {quote.domain}
+          </span>{' '}
+          <q data-find-line-text>{compactQuote(quote.text)}</q>
         </p>
       )}
       {brands !== null && (
@@ -234,13 +250,32 @@ const firstQuote = (url: string): string | undefined => {
     </div>
 
     <div class="actions" data-block="actions">
-      <a class="btn btn--primary" href={`${path}#todo`} data-todo-link>
-        결제 전에 할 일 {steps}가지
-      </a>
+      <FindAction
+        slug={label.questionSlug}
+        week={label.week}
+        questionText={label.questionText}
+        genrankUrl={label.genrankUrl}
+        targets={targets.slice(0, LANDING_TARGETS)}
+        total={targets.length}
+        moreHref={targets.length > LANDING_TARGETS ? `${path}#find` : null}
+        scenePath={copyPath}
+        onwardHref={check === null ? null : `#check-${label.questionSlug}`}
+        headingLevel={3}
+        showsLine={false}
+      >
+        {firstTarget === undefined ? (
+          <a class="btn btn--primary" href={`${path}#todo`} data-todo-link>
+            결제 전에 할 일 {steps}가지
+          </a>
+        ) : (
+          <a class="btn find__todo" href={`${path}#todo`} data-todo-link>
+            <span class="find__todo-lead">결제 전에 </span>할 일 {steps}가지
+          </a>
+        )}
+      </FindAction>
       <button
         class="btn"
         type="button"
-        aria-pressed="false"
         aria-describedby={`why-${label.questionSlug}`}
         data-block="watch"
         data-watch-button
@@ -252,7 +287,10 @@ const firstQuote = (url: string): string | undefined => {
         )}
         data-script-only
       >
-        이 질문 지켜보기
+        <span class="watch-label">
+          <span data-watch-label="off">이 질문 지켜보기</span>
+          <span data-watch-label="on">지켜보는 중</span>
+        </span>
       </button>
       <p class="actions__why" id={`why-${label.questionSlug}`} aria-live="polite" data-watch-why>
         <span class="actions__promise" data-script-only data-watch-promise>

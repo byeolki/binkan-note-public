@@ -33,6 +33,7 @@ import { collectRequests, expectCalendarDownload } from './calendar-download.ts'
 import { buildPrintsEditionBanner } from './edition-notice.ts';
 import { withChipSeenVariant } from './seen-variant.ts';
 import { serveFrom } from './serve-dir.ts';
+import { expectTapHeight, expectWatchLabel, pageBox } from './watch-label.ts';
 
 /*
  * The landing's first screen on the fixture build: the question search in each of its states (the
@@ -75,8 +76,13 @@ test.describe('question search states', () => {
   for (const route of ['/', '/no-such-page/']) {
     test(`${route}: loading, then slow after three seconds, then results`, async ({ page }) => {
       await page.route(INDEX, async (request) => {
-        await new Promise((resolve) => setTimeout(resolve, SLOW_RESPONSE_MS));
-        await request.continue();
+        // Fetch while holding, not after: under a full parallel run the preview server can take
+        // seconds, and added after the hold that time ran past the page's own index timeout.
+        const [response] = await Promise.all([
+          request.fetch(),
+          new Promise((resolve) => setTimeout(resolve, SLOW_RESPONSE_MS)),
+        ]);
+        await request.fulfill({ response });
       });
       await page.goto(route);
       await page.locator('[data-search-input]').fill(firstWord);
@@ -232,15 +238,23 @@ test.describe('first-screen result', () => {
     expect(await pageTop()).toBe(before);
   });
 
-  test('the primary action leads to the question list of things to do', async ({ page }) => {
+  test('the to-do link leads to the question list of things to do, beside the find button when there is one', async ({
+    page,
+  }) => {
     await page.goto('/');
-    await expect(page.locator('[data-result]:visible [data-todo-link]')).toHaveAttribute(
-      'href',
-      /^\/q\/[^/]+\/#todo$/,
-    );
-    await expect(page.locator('[data-result]:visible [data-todo-link]')).toHaveText(
-      /결제 전에 할 일 \d+가지/,
-    );
+    const result = page.locator('[data-result]:visible');
+    const todo = result.locator('[data-todo-link]');
+    await expect(todo).toHaveAttribute('href', /^\/q\/[^/]+\/#todo$/);
+    await expect(todo).toHaveAccessibleName(/^결제 전에 할 일 \d+가지$/u);
+    const find = result.locator('[data-find-open]');
+    if ((await find.count()) === 0) {
+      await expect(todo).toHaveClass(/\bbtn--primary\b/u);
+      return;
+    }
+    // The find button is the primary action; the to-do link is the outlined one beside it.
+    await expect(find).toHaveClass(/\bbtn--primary\b/u);
+    await expect(todo).not.toHaveClass(/\bbtn--primary\b/u);
+    await expect(find).toHaveAttribute('target', '_blank');
   });
 
   test('copying the scene link copies the landing address and says so', async ({
@@ -341,7 +355,8 @@ test.describe('first-screen result', () => {
  * The first screen holds, without scrolling, for every chip at 390, 360 and 320 (844px high) and at
  * 1440x900: the header, the h1, the who/when line, the chips, the result question, the count line
  * with its disclosure quote on phones (the label beside the result replaces both on wide screens),
- * the two-brand row, the source line and the primary action; from 360px also the watch button,
+ * the two-brand row, the source line and the action row (the find button and the to-do link beside
+ * it, or the to-do link alone when the result has no line to find); from 360px also the watch button,
  * which takes its own row under the primary on phones, and at 390 the watch promise under it. The
  * rest of what watching tells is measured but not gated. The comparison, the agreement sentence and
  * its figure sit under the check and are not measured. A late edition
@@ -394,6 +409,7 @@ function firstScreenBlocks(): {
       true,
     ],
     ['source line', inResult('[data-first-source]'), true, true],
+    ['find button', inResult('[data-find-open]'), false, true],
     ['action buttons', inResult('[data-todo-link]'), true, true],
     ['watch button', inResult('[data-watch-button]'), true, window.innerWidth >= 360],
     ['watch promise', inResult('[data-watch-promise]'), true, isPhone && window.innerWidth >= 390],
@@ -940,7 +956,7 @@ test.describe('watching a question', () => {
       button.evaluate((node) => node.getBoundingClientRect().top + window.scrollY);
     const before = await pageTop();
     await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expectWatchLabel(button, true);
     // The press confirms in the line under the button, naming the two brands it stored, and
     // leaves the button where it was.
     const why = page.locator('[data-result]:visible [data-watch-why]');
@@ -982,6 +998,37 @@ test.describe('watching a question', () => {
     await expect(page.locator('[data-watch-clear-said]')).toContainText('지웠어요');
     await page.goto('/');
     await expect(page.locator('[data-watch-strip]')).toBeHidden();
+  });
+
+  test('the watch button reads 지켜보는 중 while watched, after a reload too, without moving its row', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const actions = page.locator('[data-result]:visible [data-block="actions"]');
+    const button = actions.locator('[data-watch-button]');
+    const todo = actions.locator('[data-todo-link]');
+    const width = page.viewportSize()?.width ?? 0;
+    await expectWatchLabel(button, false);
+    const offBox = await pageBox(button);
+    const todoBox = await pageBox(todo);
+    expectTapHeight(offBox, width);
+
+    await button.click();
+    await expectWatchLabel(button, true);
+    expect(await pageBox(button)).toEqual(offBox);
+    expect(await pageBox(todo)).toEqual(todoBox);
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await expectWatchLabel(button, true);
+    const reloadedBox = await pageBox(button);
+    expect(reloadedBox.width).toBe(offBox.width);
+    expect(reloadedBox.height).toBe(offBox.height);
+    expectTapHeight(reloadedBox, width);
+
+    await button.click();
+    await expectWatchLabel(button, false);
+    expect(await pageBox(button)).toEqual(reloadedBox);
   });
 
   test('a watch from an earlier edition says per brand whether it is named again', async ({
@@ -1104,7 +1151,7 @@ test.describe('watching a question', () => {
     const calendar = page.locator('[data-result]:visible [data-watch-why] [data-watch-calendar]');
     await expect(page.locator('[data-watch-calendar]')).toHaveCount(0);
     await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expectWatchLabel(button, true);
     await expectCalendarDownload(
       page,
       calendar,
@@ -1112,7 +1159,7 @@ test.describe('watching a question', () => {
       audit.headline.nextEditionDate,
     );
     await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expectWatchLabel(button, false);
     await expect(page.locator('[data-watch-calendar]')).toHaveCount(0);
     await page.waitForTimeout(300);
     expect(requests).toEqual([]);

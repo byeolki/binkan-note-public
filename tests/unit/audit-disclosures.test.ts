@@ -74,6 +74,20 @@ describe('text rules', () => {
   });
 });
 
+describe('consideration skips', () => {
+  it('does not flag a warning about selling account access', () => {
+    const warning =
+      '다만 가족이 아닌 타인과 계정 정보를 대가를 받고 공유·판매하는 행위는 각 사 이용약관 위반이므로 주의해야 합니다.';
+    expect(rules(`${BODY}\n${warning}`)).toEqual([]);
+  });
+
+  it('still flags a post that says it was written for consideration', () => {
+    expect(rules(`${BODY}\n이 글은 업체로부터 소정의 대가를 받고 작성한 후기입니다.`)).toEqual([
+      'consideration',
+    ]);
+  });
+});
+
 describe('news-footer skips for manuscript_fee', () => {
   it('does not flag the donation footer (원고료로 응원)', () => {
     const text = readFileSync(`${FIXTURES}/news-footer-donation.txt`, 'utf8');

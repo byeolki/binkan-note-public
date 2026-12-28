@@ -17,42 +17,44 @@ import {
   GENRANK_CITED_TITLE,
   citedCardLeads,
 } from '../components/genrank-cited-view.ts';
-import { STATUS_TITLE, editionLabelFor, kstDateTime, runRequestsLine } from '../components/copy.ts';
+import {
+  STATUS_TITLE,
+  editionLabelFor,
+  editionResponsesLine,
+  kstDateTime,
+} from '../components/copy.ts';
 import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
 import {
   brandPath,
   categoryPath,
   questionLabelPath,
   recommendedQuestions,
-  surfaceLabel,
 } from '../components/audit-data.ts';
 import {
   MINIMUM,
   SITE_NAME,
   answersLine,
   brandPageTitle,
+  floorCount,
   koreanDate,
   pageShareLine,
   pairsCount,
   questionRowCounts,
 } from '../components/label-copy.ts';
 import { LANDING_TITLE, landingFinding } from '../components/landing-finding.ts';
-import { graphemeCount, landingAgreement, landingChips } from '../components/landing-result.ts';
 import {
-  chipOwnCited,
-  landingOwnCitedDescriptions,
-  landingOwnCitedLine,
-  landingOwnCitedTitle,
-} from '../components/own-cited-view.ts';
+  graphemeCount,
+  landingAgreement,
+  landingChips,
+  type LandingChip,
+} from '../components/landing-result.ts';
+import { LEAD_BRANDS_CAUTION, leadBrands } from '../components/landing-brands.ts';
+import { FIND_ACT_LINE, findSources } from '../components/find-view.ts';
 import { agreementShortLine, sharedState } from '../components/agreement-view.ts';
 import { ONE_LIST_CHECKS } from '../components/one-list-checks.ts';
 import {
   ONE_LIST_PATH,
   ONE_LIST_TITLE,
-  chipOneLists,
-  landingOneListCardLeads,
-  landingOneListDescriptions,
-  landingOneListTitle,
   oneListCardLeads,
   oneListCount,
   oneListLede,
@@ -144,6 +146,7 @@ export interface PageMeta {
 }
 
 const DERIVED_SUFFIX = '수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.';
+const SOURCE_LINE = '출처: GenRank.com';
 const ABOUT_TITLE = '계산 방법과 데이터 출처';
 const NOT_FOUND_ROUTE = '/404/';
 const NOT_FOUND_TITLE = '페이지를 찾을 수 없음';
@@ -176,7 +179,31 @@ export function ogSquarePath(route: string): string {
   return `${OG_DIR}${routeStem(route)}${SQUARE_SUFFIX}.png`;
 }
 
-function meta(route: string, description: string, card: OgCard): PageMeta {
+/**
+ * The text with no ASCII quote marks: a quoted span becomes 「…」 and a lone mark its typographic
+ * form. A quote mark inside an attribute value ends the value for the many simple readers that
+ * match `content="…"` or `content='…'` with a regex, which then see an empty or cut description.
+ */
+export function withoutAsciiQuotes(text: string): string {
+  return text
+    .replace(/(?<![\p{L}\p{N}])'([^'\n]*)'/gu, '「$1」')
+    .replace(/"([^"\n]*)"/gu, '「$1」')
+    .replaceAll("'", '\u2019')
+    .replaceAll('"', '\u201d');
+}
+
+function plainCard(card: OgCard): OgCard {
+  return {
+    ...card,
+    kicker: withoutAsciiQuotes(card.kicker),
+    title: withoutAsciiQuotes(card.title),
+    leads: card.leads.map(withoutAsciiQuotes),
+  };
+}
+
+function meta(route: string, rawDescription: string, rawCard: OgCard): PageMeta {
+  const description = withoutAsciiQuotes(rawDescription);
+  const card = plainCard(rawCard);
   const rows = card.facts?.lines.map((line) => `${line.name} ${line.count}`).join(', ');
   return {
     route,
@@ -249,28 +276,12 @@ function landingSecondLead(headline: SiteAudit['headline'], partLead: string | n
   return partLead === null ? [] : [partLead];
 }
 
-export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
-  const base = landingBaseMeta(site, audit);
-  return audit === undefined ? base : withOwnCitedLead(base, audit);
-}
-
 /**
- * The landing's title and description led by the first chip's own-site line when it shows one;
- * the card stays as it is, since it never names a brand.
+ * The landing's title, description and card. With a chip they state what the first screen leads
+ * with, the first chip's question and its count, so a share preview and the screen it opens agree;
+ * the title names the act the first screen's h1 asks for.
  */
-function withOwnCitedLead(base: PageMeta, audit: SiteAudit): PageMeta {
-  const chip = landingChips(audit)[0];
-  if (chip === undefined) return base;
-  const line = landingOwnCitedLine(chipOwnCited(audit.questions, chip.categoryKey));
-  if (line === null) return base;
-  return {
-    ...base,
-    description: fitDescription(landingOwnCitedDescriptions(line.pick)),
-    title: landingOwnCitedTitle(line.pick),
-  };
-}
-
-function landingBaseMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
+export function landingMeta(site: DerivedSite, audit: SiteAudit | undefined): PageMeta {
   if (audit === undefined) {
     return meta(
       '/',
@@ -284,8 +295,100 @@ function landingBaseMeta(site: DerivedSite, audit: SiteAudit | undefined): PageM
       },
     );
   }
-  const lead = landingOneListMeta(site, audit);
-  if (lead !== null) return lead;
+  const chip = landingChips(audit)[0];
+  return chip === undefined ? landingFindingMeta(audit) : landingChipMeta(audit, chip);
+}
+
+/** The first chip's count as its result prints it: "인용 페이지 N곳 중 최소 M곳에 …". */
+function chipCountLine(chip: LandingChip): string {
+  const { n, k } = chip.question.counts.disclosedPages;
+  return `인용 페이지 ${String(n)}곳 중 ${floorCount(k, '곳')}에 협찬·제휴 표시가 있어요.`;
+}
+
+/**
+ * The two-brand row of the first chip's result as one sentence, in the h1's words, counts only;
+ * null when the answers name no brand or every count is 0, since "0곳, 0곳" tells a reader of a
+ * share preview nothing the first sentence does not.
+ */
+export function chipBrandsLine(chip: LandingChip): string | null {
+  const brands = leadBrands(chip.question);
+  if (brands === null) return null;
+  if (brands.brands.every((brand) => brand.noTextLabel === 0)) return null;
+  const counts = brands.brands.map((brand) => `${String(brand.noTextLabel)}곳`).join(', ');
+  const which = brands.brands.length === 1 ? '브랜드가' : '두 브랜드가';
+  return `표시 있는 글과 자기 페이지를 빼면 AI가 가장 많이 말한 ${which} 나오는 인용 페이지는 ${counts}이에요.`;
+}
+
+function landingChipMeta(audit: SiteAudit, chip: LandingChip): PageMeta {
+  return findSources(chip.question, null).length > 0
+    ? landingFindMeta(audit, chip)
+    : landingCountMeta(audit, chip);
+}
+
+/**
+ * The landing when the first chip's result has a page to look for a line on: the act the first
+ * screen asks for, then the chip's count, so the preview says what the visitor will do there.
+ */
+function landingFindMeta(audit: SiteAudit, chip: LandingChip): PageMeta {
+  const count = chipCountLine(chip);
+  const countLead = `「${chip.question.questionText}」 질문의 ${count}`;
+  const asked = `${SITE_NAME}: ${FIND_ACT_LINE} ${countLead}`;
+  return {
+    ...meta(
+      '/',
+      fitDescription([
+        `${asked} ${DERIVED_SUFFIX} ${SOURCE_LINE}`,
+        `${withOwnCalculation(asked)} ${SOURCE_LINE}`,
+        `${SITE_NAME}: ${FIND_ACT_LINE} ${withOwnCalculation(count)} ${SOURCE_LINE}`,
+      ]),
+      {
+        kicker: LANDING_KICKER,
+        title: SITE_NAME,
+        leads: [FIND_ACT_LINE, fitsLead(countLead) ? countLead : count],
+        isDerived: true,
+        editionLabel: editionLabelFor(audit.week),
+      },
+    ),
+    title: LANDING_TITLE,
+  };
+}
+
+/** The landing when no chip page has a line to look for: the chip's count and two-brand row. */
+function landingCountMeta(audit: SiteAudit, chip: LandingChip): PageMeta {
+  const question = chip.question.questionText;
+  const count = chipCountLine(chip);
+  const brandsLine = chipBrandsLine(chip);
+  const countLead = `「${question}」 질문의 ${count}`;
+  const brandsLead = brandsLine !== null && fitsLead(brandsLine) ? brandsLine : null;
+  const leads = [fitsLead(countLead) ? countLead : count, brandsLead ?? `${LEAD_BRANDS_CAUTION}.`];
+  const asked = `${SITE_NAME}: ${countLead}`;
+  return {
+    ...meta(
+      '/',
+      fitDescription([
+        ...(brandsLine === null
+          ? []
+          : [
+              `${asked} ${brandsLine} ${DERIVED_SUFFIX} ${SOURCE_LINE}`,
+              `${asked} ${brandsLine.replace(/\.$/u, '')}(자체 계산). ${SOURCE_LINE}`,
+            ]),
+        `${asked} ${DERIVED_SUFFIX} ${SOURCE_LINE}`,
+        `${asked.replace(/\.$/u, '')}(자체 계산). ${SOURCE_LINE}`,
+      ]),
+      {
+        kicker: LANDING_KICKER,
+        title: SITE_NAME,
+        leads,
+        isDerived: true,
+        editionLabel: editionLabelFor(audit.week),
+      },
+    ),
+    title: LANDING_TITLE,
+  };
+}
+
+/** The landing without a chip: the edition's finding, else its two headline counts. */
+function landingFindingMeta(audit: SiteAudit): PageMeta {
   const finding = landingFinding(audit);
   const { headline } = audit;
   const leads =
@@ -304,32 +407,6 @@ function landingBaseMeta(site: DerivedSite, audit: SiteAudit | undefined): PageM
       editionLabel: editionLabelFor(audit.week),
     }),
     title: LANDING_TITLE,
-  };
-}
-
-/**
- * The landing's title, description and card led by the first chip's one-list case: which service
- * named how many brands that all appear on one page it cites, then the edition count. The card
- * keeps to counts and the service, as every card does. Null when the first chip shows no case.
- */
-function landingOneListMeta(site: DerivedSite, audit: SiteAudit): PageMeta | null {
-  const chip = landingChips(audit)[0];
-  if (chip === undefined) return null;
-  const surfaceName = (id: string): string => surfaceLabel(site.surfaces, id);
-  const [line] = chipOneLists(audit.questions, [chip], ONE_LIST_CHECKS, surfaceName);
-  if (line === undefined || line === null) return null;
-  const { item } = line;
-  const service = surfaceName(item.surfaceId);
-  const count = oneListCount(audit.questions, routeCases(audit.questions, ONE_LIST_CHECKS));
-  return {
-    ...meta('/', fitDescription(landingOneListDescriptions(item, service, count)), {
-      kicker: item.questionText,
-      title: SITE_NAME,
-      leads: landingOneListCardLeads(item, service, count),
-      isDerived: true,
-      editionLabel: editionLabelFor(audit.week),
-    }),
-    title: landingOneListTitle(item, service, chip.name),
   };
 }
 
@@ -409,15 +486,14 @@ export function questionDescriptionCandidates(label: QuestionLabel): string[] {
     disclosed: disclosedPages(label.rows),
     pairs: label.copiedPairs,
   });
-  const plain = [
-    `「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
-    `「${label.questionText}」의 ${SITE_NAME}: ${fact}. ${DERIVED_SUFFIX}`,
-  ];
+  const asked = `${SITE_NAME}: 「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지`;
+  const short = `${SITE_NAME}: 「${label.questionText}」`;
+  const plain = [`${asked}, ${fact}. ${DERIVED_SUFFIX}`, `${short}, ${fact}. ${DERIVED_SUFFIX}`];
   const agreement = questionAgreementLine(label, ZERO_CHECKS);
   if (agreement === null) return plain;
   return [
-    `「${label.questionText}」에 AI ${String(label.answers.length)}곳이 한 답변과 그 답변이 인용한 페이지의 ${SITE_NAME}: ${fact}. ${agreement} ${DERIVED_SUFFIX}`,
-    `「${label.questionText}」의 ${SITE_NAME}: ${fact}. ${agreement} ${DERIVED_SUFFIX}`,
+    `${asked}, ${fact}. ${agreement} ${DERIVED_SUFFIX}`,
+    `${short}, ${fact}. ${agreement} ${DERIVED_SUFFIX}`,
     ...plain,
   ];
 }
@@ -524,10 +600,10 @@ export function statusMeta(site: DerivedSite): PageMeta {
       : isEditionOverdue(manifest.latestWeek, madeAt)
         ? `갱신 지연 (${String(age)}일)`
         : '최신';
-  const fact = `${state} · 실행 ${manifest.provenance.runId.slice(0, 8)} · ${runRequestsLine(manifest.provenance.requestCount)}`;
+  const fact = `${state} · 실행 ${manifest.provenance.runId.slice(0, 8)} · ${editionResponsesLine(manifest.provenance.requestCount)}.`;
   return meta(
     STATUS_PATH,
-    `${manifest.editionLabel} 데이터의 상태: ${state}. 수집 시각, API 요청 수, 요청 한도 초과와 서버 오류 기록, 빠진 주, 인용 페이지 확인 여부를 적었어요.`,
+    `${SITE_NAME}의 ${manifest.editionLabel} 데이터 상태: ${state}. 수집 시각, API 요청 수, 요청 한도 초과와 서버 오류 기록, 빠진 주, 인용 페이지 확인 여부를 적었어요.`,
     {
       kicker: SITE_NAME,
       title: STATUS_TITLE,
@@ -565,9 +641,9 @@ function changesDescription(editionLabel: string, summary: ChangesSummary): stri
   const changed = `질문 ${String(summary.questions)}개 중 ${String(summary.changed)}개에서 협찬·제휴 표시가 있는 인용 페이지나 답변이 바뀌었어요.`;
   const direction = `찾은 표시 페이지가 늘어난 질문 ${String(summary.more)}개, 줄어든 질문 ${String(summary.fewer)}개예요.`;
   return fitDescription([
-    `${editionLabel}: ${changesLede(summary)} ${DERIVED_SUFFIX}`,
-    `${editionLabel}: ${changed} ${direction} ${DERIVED_SUFFIX}`,
-    `${editionLabel}: ${changed} ${DERIVED_SUFFIX}`,
+    `${SITE_NAME} ${editionLabel}: ${changesLede(summary)} ${DERIVED_SUFFIX}`,
+    `${SITE_NAME} ${editionLabel}: ${changed} ${direction} ${DERIVED_SUFFIX}`,
+    `${SITE_NAME} ${editionLabel}: ${changed} ${DERIVED_SUFFIX}`,
   ]);
 }
 
@@ -602,7 +678,7 @@ export function copiedMeta(site: DerivedSite, audit: SiteAudit | undefined): Pag
   if (strongest === undefined) {
     const none = `${editionLabel}에는 협찬·제휴 표시가 있는 인용 페이지 문장과 거의 같은 AI 답변 문장을 찾지 못했어요.`;
     return page(
-      `${none} 답변 문장과 그 답변이 인용한 페이지의 문장을 글자 3개 단위로 견줬어요. ${DERIVED_SUFFIX}`,
+      `${SITE_NAME}: ${none} 답변 문장과 그 답변이 인용한 페이지의 문장을 글자 3개 단위로 견줬어요. ${DERIVED_SUFFIX}`,
       [none, '답변 문장과 인용 페이지 문장을 글자 3개 단위로 견줬어요.'],
       true,
     );
@@ -611,17 +687,22 @@ export function copiedMeta(site: DerivedSite, audit: SiteAudit | undefined): Pag
   const strongLine = strongestPairLine(strongest);
   const cardLine = strongestPairCardLine(strongest);
   const strongLead = fitsLead(cardLine) ? cardLine : strongestPairCardShort(strongest);
-  const found = `${editionLabel} AI 답변에서 협찬·제휴 표시가 있는 인용 페이지 문장과 거의 같은 답변 문장 ${pairsCount(entries.length)}을 찾았어요.`;
+  const found = `${SITE_NAME}: ${editionLabel} AI 답변에서 협찬·제휴 표시가 있는 인용 페이지 문장과 거의 같은 답변 문장 ${pairsCount(entries.length)}을 찾았어요.`;
   return page(
     fitDescription([
       `${found} ${strongLine} ${DERIVED_SUFFIX}`,
-      `${found} ${strongLine}`,
+      `${withOwnCalculation(found)} ${strongLine}`,
       `${found} ${strongestPairShort(strongest)} ${DERIVED_SUFFIX}`,
       `${found} ${DERIVED_SUFFIX}`,
     ]),
     [count, strongLead],
     true,
   );
+}
+
+/** A sentence ending in "요." labelled in place as our calculation: "…찾았어요(자체 계산).". */
+function withOwnCalculation(sentence: string): string {
+  return sentence.replace(/요\.$/u, '요(자체 계산).');
 }
 
 /** Whether the card draws `text` as a lead without cutting it, counted as the card counts. */
@@ -697,9 +778,9 @@ export function genrankCitedMeta(site: DerivedSite): PageMeta {
   return meta(
     GENRANK_CITED_PATH,
     fitDescription([
-      `${editionLabel}: ${leads.join(' ')} ${about} ${DERIVED_SUFFIX}`,
-      `${editionLabel}: ${leads.join(' ')} ${DERIVED_SUFFIX}`,
-      `${editionLabel}: ${leads[0] ?? about}`,
+      `${SITE_NAME} ${editionLabel}: ${leads.join(' ')} ${about} ${DERIVED_SUFFIX}`,
+      `${SITE_NAME} ${editionLabel}: ${leads.join(' ')} ${DERIVED_SUFFIX}`,
+      `${SITE_NAME} ${editionLabel}: ${withOwnCalculation(leads[0] ?? about)}`,
     ]),
     {
       kicker: `${SITE_NAME} · ${editionLabel}`,
@@ -734,7 +815,11 @@ export function oneListMeta(site: DerivedSite, audit: SiteAudit | undefined): Pa
   }
   const count = oneListCount(audit.questions, routeCases(audit.questions, ONE_LIST_CHECKS));
   const lede = oneListLede(editionLabel, count);
-  return page(fitDescription([`${lede} 출처: GenRank.com`, lede]), oneListCardLeads(count), true);
+  return page(
+    fitDescription([`${SITE_NAME}: ${lede} 출처: GenRank.com`, `${SITE_NAME}: ${lede}`, lede]),
+    oneListCardLeads(count),
+    true,
+  );
 }
 
 /** Every page that gets its own share card, in build order. */

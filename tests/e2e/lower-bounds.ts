@@ -238,6 +238,10 @@ const EXACT_BEFORE: readonly RegExp[] = [
   /(사이트가 수집을 막음( \(robots\.txt\))?|수집하지 않는 사이트|웹 문서가 아님|문서가 너무 큼|글을 읽지 못함|한국어 페이지가 아님( \(한국어 표시만 찾음\))?|확인 기록 없음|\(읽지 않음\)) $/u,
   /찾은 (페이지 |곳 )?$/u,
   /빼면 $/u,
+  // The stored API responses behind the edition (/status) are counted exactly, not read pages.
+  /이번 에디션을 이룬 API 응답 $/u,
+  // The landing share text restates the two-brand row's no-label counts (M), which are never floors.
+  /두? ?브랜드가 나오는 인용 페이지는 (\d+곳, )?$/u,
   /(질문|AI|AI 답변|분야|브랜드|이름이 나온 질문) $/u,
   /질문 \d+개 중 $/u,
   /가려지는 것: (문장 \d+개, )?(문장|답변) $/u,
@@ -299,7 +303,7 @@ const FLOORED_ZERO = /(?:최소|적어도) 0(?:쌍|곳|개)(?!\d)/gu;
  * raise the number, image labels can lower it, so it is never a floor and never carries '최소'.
  */
 const FLOORED_NO_LABEL =
-  /(?:표시를 못 찾은 곳|표시 못 찾음|표시를 찾지 못한 페이지) (?:최소|적어도) \d+/gu;
+  /(?:표시를 못 찾은 곳|표시 못 찾음|표시를 찾지 못한 페이지|브랜드가 나오는 인용 페이지는(?: \d+곳,)?) (?:최소|적어도) \d+/gu;
 
 /**
  * Lower-bound counts in `text` written without '최소', and zeros and no-label counts written with

@@ -1,4 +1,5 @@
 import type { DisclosureItem } from '@contracts/types.ts';
+import { decodeEntities } from './html-entities.ts';
 
 /**
  * How one cited page's disclosure items read on the page. Several rules can match the same line
@@ -48,13 +49,18 @@ export function firstHost(text: string): string | null {
   return new URL(match[0]).hostname.replace(/^www\./, '');
 }
 
+// A quote is the page's own text, which can keep its source's entities ("공유&middot;판매").
+function quoteLine(item: DisclosureItem): DisclosureLine {
+  return { kind: 'quote', text: decodeEntities(item.quote), rules: [item.rule] };
+}
+
 function bannerLine(item: DisclosureItem): DisclosureLine {
   const known = REVIEW_PLATFORMS_KO[item.rule];
   // A banner found in the text is a line naming the platform, which reads as it is.
   const isTextHit = known === undefined ? HANGUL.test(item.quote) : item.quote.includes(known.name);
-  if (isTextHit) return { kind: 'quote', text: item.quote, rules: [item.rule] };
+  if (isTextHit) return quoteLine(item);
   const host = known?.host ?? firstHost(item.quote);
-  if (host === null) return { kind: 'quote', text: item.quote, rules: [item.rule] };
+  if (host === null) return quoteLine(item);
   return { kind: 'banner_link', platform: known?.name ?? null, host, rules: [item.rule] };
 }
 
@@ -82,11 +88,7 @@ function mergeByKey<T extends { rules: string[] }>(
 export function disclosureView(items: readonly DisclosureItem[]): DisclosureView {
   const lines = items
     .filter((item) => item.class !== 'affiliate_link_only')
-    .map((item): DisclosureLine =>
-      item.class === 'banner'
-        ? bannerLine(item)
-        : { kind: 'quote', text: item.quote, rules: [item.rule] },
-    );
+    .map((item) => (item.class === 'banner' ? bannerLine(item) : quoteLine(item)));
   const links = items
     .filter((item) => item.class === 'affiliate_link_only')
     .map((item) => ({ host: firstHost(item.quote) ?? item.quote, rules: [item.rule] }));

@@ -29,6 +29,19 @@ describe('disclosure lines of one cited page', () => {
     ]);
   });
 
+  it('decodes the entities a page kept in its quoted line', () => {
+    const view = disclosureView([
+      {
+        rule: 'consideration',
+        class: 'label_text',
+        quote: '대가를 받고 공유&middot;판매하는 행위',
+      },
+    ]);
+    expect(view.lines).toEqual([
+      { kind: 'quote', text: '대가를 받고 공유·판매하는 행위', rules: ['consideration'] },
+    ]);
+  });
+
   it('keeps different lines apart', () => {
     expect(
       quoteKeys([

@@ -296,3 +296,26 @@ describe('no coloured side stripe', () => {
     expect(problems).toEqual([]);
   });
 });
+
+describe('the README token table', () => {
+  const readme = readFileSync('README.md', 'utf8');
+  const start = readme.indexOf('\n## 디자인');
+  const design = readme.slice(start, readme.indexOf('\n## ', start + 1));
+  const css = readFileSync(GLOBAL_CSS, 'utf8');
+  const rootBlock = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
+
+  it('names only tokens the :root block defines, with the values it gives them', () => {
+    const rows = [...design.matchAll(/^\| `(--[\w-]+)` \| (#[0-9a-f]{6}) \|/gmu)];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const [, token = '', hex = ''] of rows) {
+      expect(rootBlock, token).toContain(`${token}: ${hex};`);
+    }
+  });
+
+  it('states only colours that global.css uses', () => {
+    const colours = new Set(design.match(/#[0-9a-f]{6}\b/gu) ?? []);
+    expect(colours.size).toBeGreaterThan(0);
+    // #777777 is named as the grey the meta text replaced, and stays as --gray-50.
+    for (const hex of colours) expect(css, hex).toContain(hex);
+  });
+});

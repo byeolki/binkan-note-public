@@ -2,7 +2,8 @@
  * A question page's behaviour in the browser: watching the question, copying its link and its
  * text, the brand picker with its brand rows and step 1, the visitor's check record on the brand
  * pages, the source filters of "결제 전에 할 일" (all pages without a label found, or one picked
- * brand's), and the folds that stay open on wide screens. Nothing here makes a request: watches,
+ * brand's), the timed trip to a cited page to find its disclosure line (find-client.ts), and the
+ * folds that stay open on wide screens. Nothing here makes a request: watches,
  * the brand choice and the check record live in localStorage (every access wrapped, so blocked
  * storage leaves the page working), and the brand choice is also in the URL hash so a copied link
  * carries it. Text is set with DOM nodes, never HTML.
@@ -32,6 +33,7 @@ import {
   type WatchBrand,
 } from './watch.ts';
 import { appendCalendarLink } from './watch-calendar-link.ts';
+import { mountFind } from './find-client.ts';
 
 const WIDE_QUERY = '(min-width: 60em)';
 
@@ -70,13 +72,14 @@ function mountWatch(): void {
   const week = button?.dataset['week'];
   const next = button?.dataset['next'];
   if (button == null || slug === undefined || week === undefined || next === undefined) return;
+  // Same toggle pattern as the landing: the visible label carries the state, without aria-pressed.
   const show = (isOn: boolean): void => {
-    button.setAttribute('aria-pressed', String(isOn));
+    button.dataset['watching'] = String(isOn);
   };
   show(isWatching(storage(), slug));
   let removeCalendarLink: (() => void) | null = null;
   button.addEventListener('click', () => {
-    const wasOn = button.getAttribute('aria-pressed') === 'true';
+    const wasOn = button.dataset['watching'] === 'true';
     const brands = brandsToWatch(button);
     const stored = wasOn
       ? removeWatch(storage(), slug)
@@ -474,4 +477,5 @@ export function mountQuestion(): void {
   mountCopyQuestion();
   mountBrandPicker(mountSourceFilters());
   mountPageSeen();
+  mountFind();
 }

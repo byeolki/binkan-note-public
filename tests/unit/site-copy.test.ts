@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  editionResponsesLine,
   isWebUrl,
   readableUrl,
   withObject,
@@ -133,4 +134,12 @@ describe('particles after a name', () => {
       expect(withSubject(word)).toBe(subject);
     },
   );
+});
+
+describe('edition response count', () => {
+  it('counts the stored responses behind the edition, grouped, not one run', () => {
+    expect(editionResponsesLine(1091)).toBe('이번 에디션을 이룬 API 응답 1,091개');
+    expect(editionResponsesLine(88)).toBe('이번 에디션을 이룬 API 응답 88개');
+    expect(editionResponsesLine(1091)).not.toContain('실행');
+  });
 });

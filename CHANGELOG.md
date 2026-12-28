@@ -3,24 +3,37 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 2026-12-29
-
-### Added
-
-- Calendar file after a watch press: on the landing and on a question page the watch line gains '달력에 넣기 (M월 D일)', which downloads `binkan-note-<slug>.ics` made in the browser, with no request. It holds one all-day event on the day after the next edition's week start, with the question page address and the watched brands.
-
 ## 2026-12-28
 
 ### Added
 
-- Two-brand watch: '이 질문 지켜보기' stores the two brands on screen with the question, on this device only. On the next edition the first screen says for each brand whether it was named again (이번에도 꼽힘), found only in the answer text (답변 글에만 나옴) or not found under that name (이 이름으로는 없음). On a question page the watch stores the brands picked there, or the default two.
-- Kept-name count line on the landing result, under the action buttons: 'N월 N일에 꼽힌 이름 X개 중 Y개가 이번엔 없어요', our calculation from the names the previous edition listed, with the rule and the edition total at `/about#kept` (12월 20일 에디션: 1,475 names from 12월 13일, 536 not found in this edition's answers).
-- Own-site line on the landing result, under the two brands: for a question where a company's name came only in answers that cite its own website (the address on its GenRank.com entity record) over the kept weeks, the counts of those answers and of the answers that do not cite the site, none of which name the company, our calculation, with the company's line on its brand row and the rule and the edition totals at `/about#own-cited` (12월 20일 에디션, over the question and company pairs where the name and the site came together at least once: 1,395 answers citing a company site, 1,265 of them naming that company; 10,095 not citing it, 4,908 naming it). The landing title and description lead with it when the first chip shows it.
+- '표시 직접 찾아보기' on the landing and on the 44 question pages that have a cited page with a quoted disclosure line: the button opens that page in a new tab, and on return the site states the time away ('다녀오는 데 48초 걸렸어요'), the line to look for and the edition it was read in. After '찾았어요' it says whether the answers citing the page used any of the listed words and how many of the last eight weeks they cited it; after '못 찾았어요' it says the line was on the page in that edition and may have changed since. The next page, a copy or share of the record ('기록 보내기') and a tally kept on this device only follow. `/about#find` states what the time includes and what is not checked, and the clear button on `/about#device` removes the find record too.
+- Edition total of silent answers at `/about#answer-words`: above the per-service table, the count of answers citing a page with a disclosure that hold none of the listed words, with 최소 and the own-calculation label.
+
+### Changed
+
+- Landing h1, title, description and share card now describe that act ('AI가 추천 근거로 든 글에서 협찬·제휴 표시를 직접 찾아보세요. 몇 초 걸리는지 재 드려요'), followed by the first chip's count of cited pages with a disclosure. The quote line under the count names the page the button opens.
+- The to-do link sits beside the find button as an outlined button; below 960px its visible text is '할 일 N가지', with '결제 전에' kept in its accessible name. Results without a line to find keep the filled '결제 전에 할 일 N가지' button.
+- The site moved to the 2026-12-27 GenRank edition (93 questions, methodology 7.3), with the first-screen one-list cases, the zero shared-page questions and the quoted GenRank.com sentences checked by hand again for that edition.
+- Watch button: while a question is watched, on the landing and on a question page, the button reads '지켜보는 중' instead of '이 질문 지켜보기', in the same width so nothing beside it moves.
+- Landing title, description and share card: the title is always the first screen's h1; the description and card state the first chip's question and its count of cited pages with a disclosure. Descriptions and image texts carry no ASCII quote marks, open with the site name or a letter and keep the own-calculation label when shortened.
+- `/status` names its count as the stored API responses the edition is built from ('이번 에디션을 이룬 API 응답 1,091개'), which span every run that filled the store, instead of the latest run's requests; the share card facts end with a full stop.
+
+### Fixed
+
+- Greek letter entities in cited page titles and entities in quoted disclosure lines, including the lines that name a brand, are decoded.
+- On phones a note under a two-line lead brand name no longer overlaps the name or takes the link's taps.
+- On `/genrank-cited/` a quote's question link stays on a line with its source.
+- A sentence warning that selling account access breaks the terms of service is no longer counted as a consideration disclosure; in the 2026-12-27 edition this moves one cited page out of the disclosed class (answers citing a disclosed page 80 to 79 of 531).
 
 ## 2026-12-27
 
 ### Added
 
+- Calendar file after a watch press: on the landing and on a question page the watch line gains '달력에 넣기 (M월 D일)', which downloads `binkan-note-<slug>.ics` made in the browser, with no request. It holds one all-day event on the day after the next edition's week start, with the question page address and the watched brands.
+- Two-brand watch: '이 질문 지켜보기' stores the two brands on screen with the question, on this device only. On the next edition the first screen says for each brand whether it was named again (이번에도 꼽힘), found only in the answer text (답변 글에만 나옴) or not found under that name (이 이름으로는 없음). On a question page the watch stores the brands picked there, or the default two.
+- Kept-name count line on the landing result, under the action buttons: 'N월 N일에 꼽힌 이름 X개 중 Y개가 이번엔 없어요', our calculation from the names the previous edition listed, with the rule and the edition total at `/about#kept` (12월 20일 에디션: 1,475 names from 12월 13일, 536 not found in this edition's answers).
+- Own-site line on the landing result, under the two brands: for a question where a company's name came only in answers that cite its own website (the address on its GenRank.com entity record) over the kept weeks, the counts of those answers and of the answers that do not cite the site, none of which name the company, our calculation, with the company's line on its brand row and the rule and the edition totals at `/about#own-cited` (12월 20일 에디션, over the question and company pairs where the name and the site came together at least once: 1,395 answers citing a company site, 1,265 of them naming that company; 10,095 not citing it, 4,908 naming it).
 - `/one-list/` (한 글에 다 있는 추천 목록): answers that name four or more brands where one cited article lists every named brand, with the article title and the note that this does not mean the answer copied the article.
 - Check block on the landing result: open a remaining cited page, press '표시 봤어요' or '표시 못 봤어요', and the remaining count per brand is recounted in place, stored on this device only and shown again on the question page.
 - Recommendation start week: per AI service that answered in all eight kept weeks, the week a brand was first named and whether a page naming it was first cited that same week, on the landing, the question page and `/about#since`.

@@ -121,19 +121,6 @@ export function landingOwnCitedText(line: Pick<LandingOwnCited, 'lead'>): string
   return `${line.lead}${LANDING_TAIL}`;
 }
 
-/** The landing title when the first chip shows the line, without the site name. */
-export function landingOwnCitedTitle(pick: OwnCitedPick): string {
-  return `한 질문에 ${String(pick.weeks)}주간 ${withSubject(pick.name)} 나온 AI 답변 ${String(pick.row.both)}개, 모두 ${pick.name} 사이트를 인용했어요`;
-}
-
-/** Landing descriptions, longest first, for `fitDescription`. */
-export function landingOwnCitedDescriptions(pick: OwnCitedPick): string[] {
-  return [
-    `${fullLead(pick)}(자체 계산). 출처: GenRank.com`,
-    `${shortLead(pick)}(자체 계산). 출처: GenRank.com`,
-  ];
-}
-
 /**
  * The line under the company's count on its brand row, without the tag that links the method;
  * null unless the row passes.

@@ -10,6 +10,15 @@ describe('citedTitle', () => {
     );
   });
 
+  it('decodes the Greek letter names a blog title uses as a separator', () => {
+    expect(citedTitle('일본어공부앱추천&Iota;만화원서로 일본어 공부')).toBe(
+      '일본어공부앱추천Ι만화원서로 일본어 공부',
+    );
+    expect(citedTitle('&Alpha;&Rho;&Sigma;&Omega; &alpha;&rho;&sigmaf;&sigma;&omega;')).toBe(
+      'ΑΡΣΩ αρςσω',
+    );
+  });
+
   it('decodes decimal and hex entities', () => {
     expect(citedTitle('&#8216;추천&#8217; &#x2F; &#X2013;')).toBe('‘추천’ / –');
   });

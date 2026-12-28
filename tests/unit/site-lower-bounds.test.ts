@@ -115,6 +115,27 @@ describe('bareFloorCountsInText', () => {
     ]);
   });
 
+  it('reads the two-brand counts of the landing share text as exact, and flags them with "최소"', () => {
+    const text =
+      '표시 있는 글과 자기 페이지를 빼면 AI가 가장 많이 말한 두 브랜드가 나오는 인용 페이지는 0곳, 1곳이에요(자체 계산). · 한 브랜드: AI가 가장 많이 말한 브랜드가 나오는 인용 페이지는 1곳이에요. · 표시 있는 페이지 1곳';
+    expect(bareFloorCountsInText(text, floors({ pages: [1] }))).toEqual([
+      expect.stringContaining('표시 있는 페이지 [1곳]'),
+    ]);
+    expect(
+      bareFloorCountsInText(
+        'AI가 가장 많이 말한 두 브랜드가 나오는 인용 페이지는 0곳, 최소 1곳이에요.',
+        floors({ pages: [1] }),
+      ),
+    ).toEqual([expect.stringContaining('no-label count written as a lower bound')]);
+  });
+
+  it('reads the edition response count of /status as exact', () => {
+    const text = '이번 에디션을 이룬 API 응답 1개. 수집 시각 · 표시 있는 페이지 1개';
+    expect(bareFloorCountsInText(text, floors({ answers: [1] }))).toEqual([
+      expect.stringContaining('표시 있는 페이지 [1개]'),
+    ]);
+  });
+
   it("leaves numbers that are not this page's lower bounds alone", () => {
     expect(bareFloorCountsInText('거의 같은 문장 4쌍', floors({ pairs: [5] }))).toEqual([]);
   });

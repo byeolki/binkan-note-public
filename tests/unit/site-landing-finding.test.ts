@@ -141,20 +141,20 @@ describe('landingFinding', () => {
 });
 
 describe('landing copy', () => {
-  it('states the per-brand result, not only whether a cited page carries a label', () => {
-    for (const text of [LANDING_HED, LANDING_SUB, LANDING_TITLE]) {
-      expect(text).toMatch(/브랜드/);
+  it('describes the act of finding the line yourself, in the h1 and the title', () => {
+    for (const text of [LANDING_HED, LANDING_TITLE]) {
+      expect(text).toMatch(/^AI가 추천 근거로 든 글에서 협찬·제휴 표시를 직접 찾아보/u);
     }
-    expect(LANDING_HED).toContain('자기 페이지');
+    expect(LANDING_HED).toMatch(/몇 초 걸리는지 재 드려요$/u);
+    expect(LANDING_TITLE).toMatch(/걸린 시간을 재는 곳$/u);
     expect(LANDING_SUB).toMatch(/^내일 매트리스를 결제할 사람이 오늘 밤/);
   });
 
-  it('says the removed pages are the ones with a disclosure found, as the count does', () => {
-    for (const text of [LANDING_HED, LANDING_TITLE]) {
-      expect(text).toContain(`${LANDING_HED_TERM} 표시가 있는 글`);
-    }
+  it('keeps the key term once in the h1, so it can be kept from breaking', () => {
     expect(LANDING_HED.split(LANDING_HED_TERM)).toHaveLength(2);
-    expect(LANDING_HED).toContain(LEAD_BRANDS_LABEL);
+    for (const text of [LANDING_HED, LANDING_SUB, LANDING_TITLE]) {
+      expect(text).not.toMatch(/숨은|숨긴/u);
+    }
   });
 });
 

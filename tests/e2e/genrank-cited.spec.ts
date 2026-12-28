@@ -77,6 +77,38 @@ test.describe('answers citing GenRank.com', () => {
     }
   });
 
+  test('a quote keeps its question link on a line with its source, at any question length @data-smoke', async ({
+    page,
+  }) => {
+    await page.goto(ROUTE);
+    const note = page.locator('[data-genrank-cited-quote] .genrank-cited-note:has(> a)').first();
+    test.skip((await note.count()) === 0, 'no quote with a question page in this build');
+    for (const width of PHONE_WIDTHS) {
+      await page.setViewportSize({ width, height: HEIGHT });
+      // Every length of a spaced question, so some length ends the link exactly at the line end.
+      const alone = await note.evaluate((element) => {
+        const link = element.querySelector(':scope > a');
+        const source = link?.nextElementSibling?.firstChild;
+        if (!(link instanceof HTMLElement) || !(source instanceof Text))
+          return ['no link or source'];
+        const words = '비상주 사무실 서비스 괜찮은 공유오피스 추천해 줘 '.repeat(3);
+        const lengths: number[] = [];
+        for (let length = 4; length <= words.length; length += 1) {
+          link.textContent = words.slice(0, length).trim();
+          const last = [...link.getClientRects()].at(-1);
+          const range = document.createRange();
+          range.setStart(source, 0);
+          range.setEnd(source, 1);
+          const separator = range.getClientRects()[0];
+          if (last === undefined || separator === undefined) continue;
+          if (Math.abs(last.top - separator.top) > 1) lengths.push(length);
+        }
+        return lengths.map((length) => `length ${String(length)}`);
+      });
+      expect(alone, String(width)).toEqual([]);
+    }
+  });
+
   test('an edition without a citing question says so instead of listing none', async ({ page }) => {
     await page.goto(ROUTE);
     const questions = page.locator('[data-block="genrank-cited-questions"]');

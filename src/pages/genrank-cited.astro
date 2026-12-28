@@ -119,7 +119,11 @@ const surfaceCounts =
                         ) : (
                           (questionTexts.get(quote.questionSlug) ?? quote.questionSlug)
                         )}
-                        <span> · {citedQuoteSource(quote, site.surfaces)}</span>
+                        {/* A no-break space ties the separator to the question's last word, so the link never takes a line of its own as a short tap target. */}
+                        <span>
+                          {'\u00a0· '}
+                          {citedQuoteSource(quote, site.surfaces)}
+                        </span>
                       </p>
                     </li>
                   ))}
