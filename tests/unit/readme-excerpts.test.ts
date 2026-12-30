@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /*
@@ -34,6 +34,19 @@ const API_PATH_LINE = /^\/api\/v2\/\S+$/;
 const PATH_PARAM = /\{(\w+)\}/g;
 // Methods of the object the client factory returns sit at four spaces of indent.
 const NEXT_CLIENT_METHOD = /\n {4}\w+:/;
+
+// The phone capture row sits between the API section and the responsive excerpt, so a reader who
+// stops early meets the screens next to the CSS that lays them out.
+const API_HEADING = '## GenRank API 경로';
+const PHONE_ROW_HEADING = '## 화면 근거';
+const RESPONSIVE_HEADING = '### 반응형 서식';
+const PHONE_ROW_IMAGES = [
+  '.github/readme/phone-landing.png',
+  '.github/readme/phone-find-returned.png',
+  '.github/readme/phone-question-top.png',
+];
+const PHONE_ROW_BEFORE_BYTE = 4500;
+const HEADING_LINE = /^#{1,6} /;
 
 interface Excerpt {
   readmeLine: number;
@@ -170,6 +183,8 @@ const REQUIRED_EXCERPTS = [
 
 // Readers who stop around 8,000 bytes must still meet these excerpts whole.
 const EARLY_EXCERPT_BEFORE_BYTE = 8000;
+// Next to the cron excerpt, the same window must say the schedule is gated and checks for a new edition.
+const EARLY_REFRESH_TERMS = ['REFRESH_ENABLED', '새 에디션'];
 const EARLY_EXCERPTS = [
   'src/components/LandingResult.astro#L357-L362',
   'src/styles/global.css#L3283-L3291',
@@ -219,6 +234,16 @@ describe('README code excerpts', () => {
       expect(excerpt).toBeDefined();
       if (excerpt === undefined) return;
       expect(excerptEndByte(excerpt)).toBeLessThan(EARLY_EXCERPT_BEFORE_BYTE);
+    },
+  );
+
+  it.each(EARLY_REFRESH_TERMS.map((term) => [term]))(
+    `mentions %s before byte ${String(EARLY_EXCERPT_BEFORE_BYTE)}`,
+    (term) => {
+      const early = Buffer.from(README, 'utf8')
+        .subarray(0, EARLY_EXCERPT_BEFORE_BYTE)
+        .toString('utf8');
+      expect(early).toContain(term);
     },
   );
 
@@ -310,4 +335,47 @@ describe('README API path block', () => {
       }
     },
   );
+});
+
+/** UTF-8 offset just past README line `index` (0-based). */
+function lineEndByte(index: number): number {
+  return Buffer.byteLength(`${README_LINES.slice(0, index + 1).join('\n')}\n`, 'utf8');
+}
+
+function nextHeadingIndex(after: number): number {
+  return README_LINES.findIndex((line, index) => index > after && HEADING_LINE.test(line));
+}
+
+describe('README phone capture row', () => {
+  const apiLine = README_LINES.indexOf(API_HEADING);
+  const rowHeadingLine = README_LINES.indexOf(PHONE_ROW_HEADING);
+  const imageLine = README_LINES.findIndex((line) =>
+    PHONE_ROW_IMAGES.every((path) => line.includes(`](${path})`)),
+  );
+  // The caption row follows the image row and its delimiter row.
+  const captionLine = imageLine + 2;
+
+  it(`follows "${API_HEADING}" directly and is followed by "${RESPONSIVE_HEADING}"`, () => {
+    expect(apiLine).toBeGreaterThanOrEqual(0);
+    expect(nextHeadingIndex(apiLine)).toBe(rowHeadingLine);
+    expect(README_LINES[nextHeadingIndex(rowHeadingLine)]).toBe(RESPONSIVE_HEADING);
+  });
+
+  it('shows the three captures in order on one table row, with a caption row under it', () => {
+    expect(imageLine).toBeGreaterThan(rowHeadingLine);
+    expect(imageLine).toBeLessThan(nextHeadingIndex(rowHeadingLine));
+    const line = README_LINES[imageLine] ?? '';
+    const positions = PHONE_ROW_IMAGES.map((path) => line.indexOf(path));
+    expect(positions).toEqual([...positions].sort((left, right) => left - right));
+    expect(README_LINES[captionLine]).toMatch(/^\| .+ \|$/);
+  });
+
+  it.each(PHONE_ROW_IMAGES.map((path) => [path]))('%s exists', (path) => {
+    expect(existsSync(path)).toBe(true);
+  });
+
+  it(`ends before byte ${String(PHONE_ROW_BEFORE_BYTE)}`, () => {
+    expect(imageLine).toBeGreaterThanOrEqual(0);
+    expect(lineEndByte(captionLine)).toBeLessThan(PHONE_ROW_BEFORE_BYTE);
+  });
 });

@@ -15,7 +15,7 @@ AI가 추천한 브랜드로 결제하기 직전에, 그 답변이 출처로 단
 
 ## 실행 방법
 
-Node 26(`.nvmrc`). 키 없이 저장소의 샘플 데이터로 빌드하고 검사합니다(화면에 샘플 띠, 실제 데이터는 [주간 갱신](#주간-갱신)).
+Node 26(`.nvmrc`). 키 없이 저장소의 샘플 데이터로 빌드하고 검사합니다.
 
 ```sh
 npm ci
@@ -41,7 +41,7 @@ npm run test:e2e  # 만든 dist/를 headless Chromium으로 검사
 /api/v2/categories/{key}/graph?domains=
 ```
 
-질문, 브랜드, 카테고리 옆에는 그 GenRank.com 페이지 링크('원 질문', '원 브랜드', '원 카테고리')가 있고 그 블록 출처 줄의 GenRank.com도 그 페이지를 엽니다. 브랜드 줄([L357-L362](src/components/LandingResult.astro#L357-L362)):
+질문, 브랜드, 카테고리 옆에는 그 GenRank.com 페이지 링크('원 질문', '원 브랜드', '원 카테고리')가 있고 출처 줄의 GenRank.com도 그 페이지를 엽니다. 브랜드 줄([L357-L362](src/components/LandingResult.astro#L357-L362)):
 
 ```astro
                   {brands.brands.map((brand) => (
@@ -52,9 +52,17 @@ npm run test:e2e  # 만든 dist/를 headless Chromium으로 검사
                   ))}
 ```
 
+## 화면 근거
+
+실제 데이터(2026년 12월 27일 에디션, 출처: GenRank.com, 수는 자체 계산) 빌드, 390px.
+
+| ![390px 첫 화면: 매트리스 결과와 표시 직접 찾아보기](.github/readme/phone-landing.png) | ![돌아온 뒤 걸린 시간 48초와 찾던 문장](.github/readme/phone-find-returned.png) | ![밀키트 질문 화면 위쪽: 출처 줄, 원 질문](.github/readme/phone-question-top.png) |
+|---|---|---|
+| 제목 Noto Serif KR 900 23.04px, 결과 질문 Pretendard 700 19.2px, 출처 줄 13.33px #5e5e5e, 버튼 #006997 | 시간 줄 Pretendard 700 16px #1b1b1b, 버튼 높이 44px, 테두리 1px #919191 | 제목 Noto Serif KR 900 33.18px #303030, 바탕 #f9fafa, 글자 1.2배씩, 간격 16px부터 1.44배씩 |
+
 ### 반응형 서식
 
-휴대폰은 한 열(`minmax(0, 1fr)`), 960px부터는 14열을 첫 화면 결과와 성분표로 나누고([L3269-L3281](src/styles/global.css#L3269-L3281)) 1280px 전까지는 7열씩입니다([L3283-L3291](src/styles/global.css#L3283-L3291)):
+휴대폰은 한 열(`minmax(0, 1fr)`), 960px부터는 14열을 첫 화면 결과와 성분표로 나누고 1280px 전까지는 7열씩입니다([L3283-L3291](src/styles/global.css#L3283-L3291)):
 
 ```css
 @media (60em <= width < 80em) {
@@ -68,7 +76,7 @@ npm run test:e2e  # 만든 dist/를 headless Chromium으로 검사
 }
 ```
 
-960px보다 좁으면 찾아보기 버튼이 첫 줄을, 지켜보기 버튼(`flex: 1 1 100%`)이 다음 줄을 채웁니다([L6742-L6745](src/styles/global.css#L6742-L6745)):
+960px보다 좁으면 찾아보기와 지켜보기 버튼이 한 줄씩 채웁니다([L6742-L6745](src/styles/global.css#L6742-L6745)):
 
 ```css
   .actions .find__open {
@@ -77,11 +85,9 @@ npm run test:e2e  # 만든 dist/를 headless Chromium으로 검사
   }
 ```
 
-글자는 16px에서 1.2배(11.11~39.81px, [L35-L42](src/styles/global.css#L35-L42)), 간격은 16px부터 1.44배(16~47.78px, [L53-L56](src/styles/global.css#L53-L56)) 단계입니다.
-
 ### 페이지마다 다른 제목과 설명
 
-화면마다 메타 함수 값을 Base.astro에 넘기고([L114](src/pages/q/[slug].astro#L114)), `meta()`가 설명과 주소별 공유 그림을 묶습니다([L214-L220](src/og/page-meta.ts#L214-L220)):
+화면마다 `meta()`가 묶은 설명과 주소별 공유 그림을 Base.astro에 넘깁니다([L114](src/pages/q/[slug].astro#L114), [L214-L220](src/og/page-meta.ts#L214-L220)):
 
 ```ts
   return {
@@ -93,7 +99,7 @@ npm run test:e2e  # 만든 dist/를 headless Chromium으로 검사
   };
 ```
 
-Base.astro는 [`<title>`](src/layouts/Base.astro#L74), [description](src/layouts/Base.astro#L79)과 공유 태그를 씁니다([L85-L87](src/layouts/Base.astro#L85-L87)):
+Base.astro의 공유 태그([L85-L87](src/layouts/Base.astro#L85-L87)):
 
 ```astro
     <meta property="og:title" content={pageTitle} />
@@ -116,7 +122,7 @@ Base.astro는 [`<title>`](src/layouts/Base.astro#L74), [description](src/layouts
     this.upsertRecord(week, slot, record);
 ```
 
-갱신은 월~토 05:10(KST) 예약과 수동 실행입니다([L8-L11](.github/workflows/refresh.yml#L8-L11)):
+갱신은 월~토 05:10(KST) 예약(`REFRESH_ENABLED`가 `'true'`일 때만)과 수동 실행입니다([L8-L11](.github/workflows/refresh.yml#L8-L11)):
 
 ```yaml
 on:
@@ -125,7 +131,7 @@ on:
   workflow_dispatch:
 ```
 
-예약 실행은 `REFRESH_ENABLED`가 `'true'`일 때만 돌아갑니다([L33](.github/workflows/refresh.yml#L33)). 수집은 [`readRuns`](src/pipeline/prefetch.ts#L325-L335)로 새 에디션이 나왔는지 확인해 받고, 저장본이 바뀌면 저장본만 다시 읽어 계산하고 배포합니다.
+새 에디션은 `readRuns`로 확인하고, 저장본이 바뀌면 저장본만 다시 읽어 계산하고 배포합니다.
 
 ### 질문마다 따로 열리는 주소
 
@@ -142,7 +148,7 @@ export function getStaticPaths() {
 
 ### 느림, 결과 없음, 실패
 
-검색 상태 블록은 모두 첫 HTML에 있습니다([전체](src/components/QuestionSearch.astro#L43-L97)). 목록이 3초(`SLOW_AFTER_MS`) 안에 오지 않으면 느림입니다([L131-L136](src/components/search-client.ts#L131-L136)):
+목록이 3초(`SLOW_AFTER_MS`) 안에 오지 않으면 느림입니다([L131-L136](src/components/search-client.ts#L131-L136)):
 
 ```ts
     const slowTimer = setTimeout(() => {
@@ -153,7 +159,7 @@ export function getStaticPaths() {
     }, SLOW_AFTER_MS);
 ```
 
-8초(`INDEX_TIMEOUT_MS`) 초과, HTTP 오류, 다른 형식의 응답이면 실패입니다([L137-L144](src/components/search-client.ts#L137-L144)):
+8초(`INDEX_TIMEOUT_MS`) 초과, HTTP 오류, 형식 오류면 실패입니다([L137-L144](src/components/search-client.ts#L137-L144)):
 
 ```ts
     fetchIndexJson(path)
@@ -199,7 +205,7 @@ e2e: [불러오는 중과 느림](tests/e2e/landing.spec.ts#L105-L123), [실패�
 
 ### 제목과 설명 예
 
-질문 화면은 제목에 그 질문 문장을 쓰고, [`questionLabelMeta`](src/og/page-meta.ts#L507-L529)가 그 질문의 설명과 공유 그림을 만듭니다. 카테고리(`categoryMeta`), 브랜드(`brandMeta`), `/about`, `/copied/` 같은 다른 화면도 각자의 함수가 있습니다. 질문 화면 설명은 질문 문장과 그 질문의 인용 페이지 수, 표시 수, 거의 같은 문장 쌍 수로 만듭니다([`src/og/page-meta.ts` L490-L497](src/og/page-meta.ts#L490-L497)):
+Base.astro는 [`<title>`](src/layouts/Base.astro#L74)와 [description](src/layouts/Base.astro#L79)에 화면마다 받은 제목과 설명을 씁니다. 질문 화면은 제목에 그 질문 문장을 쓰고, [`questionLabelMeta`](src/og/page-meta.ts#L507-L529)가 그 질문의 설명과 공유 그림을 만듭니다. 카테고리(`categoryMeta`), 브랜드(`brandMeta`), `/about`, `/copied/` 같은 다른 화면도 각자의 함수가 있습니다. 질문 화면 설명은 질문 문장과 그 질문의 인용 페이지 수, 표시 수, 거의 같은 문장 쌍 수로 만듭니다([`src/og/page-meta.ts` L490-L497](src/og/page-meta.ts#L490-L497)):
 
 ```ts
   const fact = questionRowCounts({
@@ -245,7 +251,7 @@ const TEXT: Readonly<Record<Props['kind'], string>> = {
 
 ### 새 에디션 반영
 
-새 에디션 확인은 [`readRuns`](src/pipeline/prefetch.ts#L325-L335)가 합니다. [Prefetch](.github/workflows/refresh.yml#L76-L83) 단계가 새 에디션 응답을 받고 [Commit raw data](.github/workflows/refresh.yml#L85-L117) 단계가 `data` 브랜치에 올리며, 아래 코드가 배포하기로 정하면 다시 계산, 빌드, e2e, 배포가 이어집니다([`.github/workflows/refresh.yml` L129-L137](.github/workflows/refresh.yml#L129-L137)):
+예약 실행은 `REFRESH_ENABLED`가 `'true'`일 때만 돌아갑니다([L33](.github/workflows/refresh.yml#L33)). 새 에디션 확인은 [`readRuns`](src/pipeline/prefetch.ts#L325-L335)가 합니다. [Prefetch](.github/workflows/refresh.yml#L76-L83) 단계가 새 에디션 응답을 받고 [Commit raw data](.github/workflows/refresh.yml#L85-L117) 단계가 `data` 브랜치에 올리며, 아래 코드가 배포하기로 정하면 다시 계산, 빌드, e2e, 배포가 이어집니다([`.github/workflows/refresh.yml` L129-L137](.github/workflows/refresh.yml#L129-L137)):
 
 ```sh
           if [ ! -f "$DATA_DIR/manifest.json" ]; then
@@ -374,21 +380,16 @@ const TEXT: Readonly<Record<Props['kind'], string>> = {
 
 실제 데이터(2026년 12월 27일 에디션, 출처: GenRank.com, 수는 자체 계산) 빌드를 headless Chromium에서 찍었습니다. 휴대폰은 너비 390px(배율 2), 한 장만 320px입니다.
 
-| 첫 화면 | 확인 블록 | 질문 화면 위쪽 |
-|---|---|---|
-| ![390px 첫 화면으로, 매트리스 질문의 '36곳 중 최소 7곳에 표시', pricepick.shop 문장, 질문 93개 전체의 '답변 79개 중 최소 58개' 줄, 출처 줄, 줄을 채운 '표시 직접 찾아보기' 버튼, 지켜보기 버튼과 지켜보면 알려 줄 것, 접힌 '두 브랜드와 할 일 4가지 더 보기'가 보입니다.](.github/readme/phone-landing.png) | ![390px 학습지 확인 블록에서 tilnote.io의 '표시 봤어요'를 누르자 777영어학습지가 6곳에서 5곳으로 다시 세어졌습니다.](.github/readme/phone-landing-check.png) | ![390px 밀키트 질문 위쪽으로, 경로, 제목, 출처 줄, 바뀐 줄 요약, '표시 직접 찾아보기'와 '할 일 3가지', youtube.com 문장, 버튼 셋과 성분표 위쪽이 보입니다.](.github/readme/phone-question-top.png) |
-| 첫 화면(390px): 제목은 Noto Serif KR 900, 23.04px로 세 줄, 결과 질문은 Pretendard 700, 19.2px, 출처 줄은 13.33px 회색 #5e5e5e입니다. 파랑은 '표시 직접 찾아보기' 버튼과 링크의 #006997 한 색입니다. | 확인 블록(390px): 페이지 목록은 흰 바탕에 1px #e2e2e2 테두리, 페이지 글은 Pretendard 16px(줄 간격 1.44)이고, 누른 '표시 봤어요'는 #1b1b1b 바탕에 흰 글자와 체크 표시로 바뀝니다. | 질문 화면 위쪽(390px): 제목은 Noto Serif KR 900 33.18px, 경로는 13.33px(첫 칸 '질문 목록'만 명조 16px), 본문 바탕은 #f9fafa입니다. |
-
 | 화면 | 휴대폰에서 정한 것 |
 |---|---|
-| 위 첫 화면 캡처 | 칩마다 표시가 있는 인용 페이지가 하나 이상인 질문을 고르고, 표시 페이지와 거의 같은 답변 문장이 있는 질문을 먼저 고르며, 찾은 표시 문구 한 줄을 버튼 줄 위에 둡니다. 출처와 에디션 줄은 모든 너비에서 버튼 줄 바로 위이고, 나머지는 접힌 요약 하나에 넣습니다. 0곳은 손으로 확인한 질문에서만 0곳으로 쓰고, 그 밖에는 '찾지 못했어요'로 씁니다. |
-| 위 확인 블록 캡처 | 결과의 접힌 요약 바로 아래에서 남는 인용 페이지를 열고 누르면 그 자리에서 브랜드마다 다시 셉니다. 기록은 질문 화면과 같습니다. |
+| [화면 근거](#화면-근거)의 첫 화면 | 칩마다 표시가 있는 인용 페이지가 하나 이상인 질문을 고르고, 표시 페이지와 거의 같은 답변 문장이 있는 질문을 먼저 고르며, 찾은 표시 문구 한 줄을 버튼 줄 위에 둡니다. 출처와 에디션 줄은 모든 너비에서 버튼 줄 바로 위이고, 나머지는 접힌 요약 하나에 넣습니다. 0곳은 손으로 확인한 질문에서만 0곳으로 쓰고, 그 밖에는 '찾지 못했어요'로 씁니다. |
+| <img src=".github/readme/phone-landing-check.png" alt="390px 학습지 확인 블록에서 tilnote.io의 '표시 봤어요'를 누르자 777영어학습지가 6곳에서 5곳으로 다시 세어졌습니다." width="240"> | 결과의 접힌 요약 바로 아래에서 남는 인용 페이지를 열고 누르면 그 자리에서 브랜드마다 다시 셉니다. 기록은 질문 화면과 같습니다. 페이지 목록은 흰 바탕에 1px #e2e2e2 테두리, 페이지 글은 Pretendard 16px(줄 간격 1.44)이고, 누른 '표시 봤어요'는 #1b1b1b 바탕에 흰 글자와 체크 표시로 바뀝니다. |
 | <img src=".github/readme/phone-landing-watch.png" alt="390px 첫 화면 맨 위에 지켜보는 매트리스 질문 줄이 '베스트슬립 이번에도 꼽힘 (AI 2곳) · 이케아 답변 글에만 나옴 · 자체 계산'과 질문 링크, 출처 줄로 보이고 그 아래 칩과 결과가 이어집니다." width="240"> | 12월 13일 에디션에 두 브랜드를 지켜보기로 저장해 둔 상태로 연 12월 27일 첫 화면입니다. 브랜드마다 이번에도 꼽혔는지, 답변 글에만 나오는지, 그 이름으로는 없는지를 맨 위에 적고, 저장은 이 기기에만 합니다. |
-| <img src=".github/readme/phone-find-idle.png" alt="390px 매트리스 결과로, 제목, 표시 수, pricepick.shop 문장, 질문 93개 전체의 표시 낱말 줄, 출처 줄 아래 줄을 채운 '표시 직접 찾아보기', 지켜보기 버튼, 지켜보면 알려 줄 것, 접힌 '두 브랜드와 할 일 4가지 더 보기'가 보입니다." width="240"> <img src=".github/readme/phone-find-returned.png" alt="48초 뒤 돌아온 같은 결과로, 문장 한 줄, 질문 93개 전체의 표시 낱말 줄, 출처 줄 아래 '다녀오는 데 48초 걸렸어요', 찾던 문장 '이 포스팅은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다.', 'pricepick.shop · 12월 27일 에디션에 읽은 문장', '찾았어요', '못 찾았어요', '다시 열기'와 걸린 시간에 글이 뜨는 시간과 읽은 시간이 들어 있다는 줄이 보입니다." width="240"> <img src=".github/readme/phone-find-found.png" alt="'찾았어요'를 누른 뒤로, '48초 만에 찾았어요.', 이 글을 출처로 단 네이버 AI 브리핑 답변에는 협찬·광고·제휴 같은 말이 없었다는 줄, 같은 질문의 답변이 최근 8주 중 7주 인용했다는 줄, 출처 줄, '다음 글 찾아보기 (7곳 중 2번째)'와 '기록 보내기', '내 기록 · 찾은 표시 1곳 · 가장 오래 걸린 글 48초 · 이 기기에만 저장돼요 · 지우기'가 보입니다." width="240"> | 버튼 줄의 '표시 직접 찾아보기'는 인용 페이지를 새 탭에 열고, 돌아오면 그 자리에 걸린 시간과 찾던 문장을 둡니다. 찾았어요를 누르면 그 글을 단 답변의 낱말, 다음 글, 기록 보내기가 이어집니다. 걸린 시간은 브라우저 시계를 48초 앞당겨 찍었습니다. |
+| <img src=".github/readme/phone-find-idle.png" alt="390px 매트리스 결과로, 제목, 표시 수, pricepick.shop 문장, 질문 93개 전체의 표시 낱말 줄, 출처 줄 아래 줄을 채운 '표시 직접 찾아보기', 지켜보기 버튼, 지켜보면 알려 줄 것, 접힌 '두 브랜드와 할 일 4가지 더 보기'가 보입니다." width="240"> <img src=".github/readme/phone-find-found.png" alt="'찾았어요'를 누른 뒤로, '48초 만에 찾았어요.', 이 글을 출처로 단 네이버 AI 브리핑 답변에는 협찬·광고·제휴 같은 말이 없었다는 줄, 같은 질문의 답변이 최근 8주 중 7주 인용했다는 줄, 출처 줄, '다음 글 찾아보기 (7곳 중 2번째)'와 '기록 보내기', '내 기록 · 찾은 표시 1곳 · 가장 오래 걸린 글 48초 · 이 기기에만 저장돼요 · 지우기'가 보입니다." width="240"> | 버튼 줄의 '표시 직접 찾아보기'는 인용 페이지를 새 탭에 열고, 돌아오면 그 자리에 걸린 시간과 찾던 문장을 둡니다([화면 근거](#화면-근거)의 둘째 장). 찾았어요를 누르면 그 글을 단 답변의 낱말, 다음 글, 기록 보내기가 이어집니다. 걸린 시간은 브라우저 시계를 48초 앞당겨 찍었습니다. |
 | <img src=".github/readme/phone-landing-switch.png" alt="390px 첫 화면에서 '협찬 빼고 보기'를 켠 모습으로, 왼쪽 칸의 줄 그은 Claude 답변 문장과 오른쪽 칸의 reviewpro.co.kr 문장, 쿠팡파트너스 표시 문구, 유사도 0.89가 나란히 보입니다." width="240"> | 두 문장을 좌우로 나란히 두고 340px보다 좁을 때만 위아래로 놓습니다. 켜고 끌 때 문장 자리가 움직이지 않고, 줄 그은 문장도 읽을 수 있습니다. |
 | <img src=".github/readme/phone-brands.png" alt="390px 모션베드 질문의 브랜드 줄로, 템퍼(AI 5곳)와 일룸(AI 4곳)마다 말한 AI, 8주 동안 꼽은 AI 줄, 센 인용 페이지 수, 표시를 못 찾은 페이지 셋과 페이지마다 '표시 봤어요', '표시 못 봤어요' 버튼이 보입니다." width="240"> | 고르기 전에는 AI 서비스가 가장 많이 말한 두 브랜드가 첫 HTML에 펼쳐져 있고, 표시를 못 찾은 페이지를 제목 링크로 셋까지 펼칩니다. 어느 브랜드가 낫다는 말은 하지 않습니다. 고른 브랜드는 주소(`#b=`)에 담깁니다. |
 | <img src=".github/readme/phone-check-record.png" alt="390px 스프링 매트리스 질문의 시몬스 줄로, 첫 페이지의 '표시 봤어요'만 눌려 어둡게 칠해지고 아래 줄이 '먼저 볼 3곳 중 1곳 확인 · 표시 본 곳 1곳 · 못 본 곳 0곳'으로 바뀐 모습입니다." width="240"> | 누른 버튼은 어둡게 칠하고 체크 표시를 붙이며, 같은 브랜드 줄 끝의 '먼저 볼 N곳 중 M곳 확인'을 바로 다시 셉니다. 먼저 볼 곳을 모두 누르면 '먼저 볼 N곳 확인 끝'이 되고, 접힌 페이지에서 누른 것은 따로 셉니다. 누른 것은 이 기기에만 남습니다. |
-| 위 질문 화면 위쪽 캡처 | 질문, 바뀐 줄, 버튼 줄을 성분표보다 위에 둡니다. 표시를 찾아볼 글이 있으면 '표시 직접 찾아보기'가 첫 줄을 채우고 옆에 '할 일 N가지'를 두며, 없으면 할 일 버튼만 화면 너비로 채웁니다. 바뀐 줄은 휴대폰에서 한 줄 요약과 '더 보기'로 접고 960px부터 펼칩니다. |
+| [화면 근거](#화면-근거)의 질문 화면 위쪽 | 질문, 바뀐 줄, 버튼 줄을 성분표보다 위에 둡니다. 표시를 찾아볼 글이 있으면 '표시 직접 찾아보기'가 첫 줄을 채우고 옆에 '할 일 N가지'를 두며, 없으면 할 일 버튼만 화면 너비로 채웁니다. 바뀐 줄은 휴대폰에서 한 줄 요약과 '더 보기'로 접고 960px부터 펼칩니다. |
 | <img src=".github/readme/phone-question-steps.png" alt="390px 밀키트 질문의 '결제 전에 할 일' 세 단계로, 프레시지와 컬리의 남기기 버튼, 줄을 채운 '협찬 빼고 보기', 질문 복사와 모아 보기 버튼, 한 줄에 놓인 다시 묻기 링크 넷이 보입니다." width="240"> | 단계는 이 질문의 결과로 만들고, 1단계 문장과 상태 줄은 이 질문에서 실제로 바뀌는 것만 셉니다. 단계 안 버튼은 높이 44px입니다. |
 | <img src=".github/readme/phone320-landing.png" alt="320px 첫 화면으로, 메뉴 둘, 네 줄 제목, 한 줄의 칩 다섯 개, 매트리스 결과의 표시 수, pricepick.shop 문장, 질문 93개 전체의 표시 낱말 줄, 출처 줄, 줄을 채운 '표시 직접 찾아보기', 지켜보기 버튼과 지켜보면 알려 줄 것의 네 줄 중 세 줄이 보입니다." width="240"> | 칩 다섯 개는 320px까지 한 줄이고, 메뉴의 '계산 방법'은 바닥글로 옮깁니다. 가로 스크롤은 없습니다. |
 
@@ -478,7 +479,7 @@ DATA_DIR=./data npm run build
 
 - 단위 테스트(`tests/unit`, `tests/client`, `tests/pipeline`, `tests/contracts`): 표시 규칙, 유사도 기준, 성분표 줄, 가리는 수, 표시 낱말, 8주 기록, 같은 글 주소 묶기, 지난 에디션 비교, robots.txt, 429·503·할당량·오래된 응답 처리.
 - e2e(`tests/e2e`, headless Chromium): 모든 경로의 출처 표시와 에디션 날짜, 위 화면 상태, 320·360·390px 가로 넘침, 따로 선 버튼과 링크의 44px(`tests/e2e/tap-targets.spec.ts`), 화면을 열 때 밖으로 나가는 요청이 없는지.
-- 화면 코드가 API 클라이언트(`src/genrank`)를 불러오면 린트가 실패합니다(`eslint.config.js`). CI(`.github/workflows/ci.yml`)는 키 없이 샘플 데이터로 검사합니다.
+- 화면 코드가 API 클라이언트(`src/genrank`)를 불러오면 린트가 실패합니다(`eslint.config.js`). CI(`.github/workflows/ci.yml`)는 키 없이 샘플 데이터로 검사합니다. 샘플 데이터 빌드는 화면에 '샘플 데이터 (실제 최신 데이터 아님)' 띠를 답니다.
 
 아래 표는 12월 27일 에디션 빌드를 headless Chromium, 높이 844px로 잰 값입니다(첫 화면은 칩 다섯 개를 하나씩, 질문 화면은 밀키트, 누르는 곳은 문장 밖의 링크와 버튼). 0.25px 단위라 소수점 픽셀에 걸린 44px 상자는 43.5px나 43.75px로 나오고, [e2e](tests/e2e/tap-targets.spec.ts#L243-L261)는 320, 390px에서 0.5px까지 허용합니다. 첫 화면의 버튼 첫 줄은 줄을 채운 찾아보기 버튼 하나이고 지켜보기 버튼은 그 아랫줄이며, 표의 첫 화면 값은 칩 다섯 개 중 가장 아래 값입니다. 1440px(높이 900px)에서는 두 버튼이 한 줄이고 그 줄은 603px에서 끝납니다. [e2e](tests/e2e/landing.spec.ts#L1237-L1241)가 844px 안을, [e2e](tests/e2e/data-smoke.spec.ts#L1084-L1142)가 한 글 목록 문장의 줄 수를 검사합니다.
 
