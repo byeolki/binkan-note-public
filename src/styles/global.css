@@ -3866,6 +3866,21 @@ a.srow__title:hover {
   text-decoration: underline;
 }
 
+/* The brands' GenRank.com links under the row keep the deep-link size, not the brand links' size,
+   and a name longer than the line wraps instead of pushing the page sideways. */
+.result__brands .gr {
+  /* The brand links' min-width: 0 would let this unbreakable link shrink below its own text beside
+     a long name in the phone flex row, so its text ran past the page edge; the name wraps instead. */
+  flex: none;
+  font-size: var(--small);
+}
+
+.result__brands .fact__link {
+  /* Below 60em the link is a flex row, which drops the space between the name and its link. */
+  column-gap: 0.4em;
+  overflow-wrap: anywhere;
+}
+
 @media (width >= 60em) {
   .result__brands a {
     min-height: 2.34rem;
@@ -3950,8 +3965,7 @@ a.srow__title:hover {
   }
 }
 
-/* The question, the figure and the brands keep one gap, so the sentence reads as the question's
-   answer and the brands as a part of their own. */
+/* The question and the figure keep one gap, so the sentence reads as the question's answer. */
 .result__head {
   container: result / inline-size;
   display: flex;
@@ -4016,8 +4030,8 @@ a.srow__title:hover {
 }
 
 /* The first screen shows GenRank's numbers, so their source and edition close it above the action
-   row at every width. It sits close under the caution before it, as one more secondary line, so
-   the action row stays within the first screen. */
+   row at every width. It sits close under the fact before it, as one more secondary line of the
+   same group, so the action row stays within the first screen. */
 .result__src {
   margin-top: calc(var(--spacing-2) - var(--spacing-1));
 }
@@ -4029,6 +4043,38 @@ a.srow__title:hover {
 @media (width >= 60em) {
   .result__src {
     margin-top: calc(var(--spacing-2) - var(--spacing0));
+  }
+}
+
+/* The edition-wide fact closes the result's statements, right over the source line that covers it,
+   at the count line's weight: only the number is bold and its one link is a word in the sentence,
+   so the find button under it stays the strongest shape. */
+.result__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.result__fact-line {
+  color: var(--gray-80);
+  font-size: var(--text);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.result__fact-line b {
+  color: var(--gray-90);
+}
+
+.result__fact-line a {
+  color: var(--blue-70);
+}
+
+/* On phones the result's parts sit a small step apart; the fact starts a group of its own, so it
+   takes the full step from the quote above it. */
+@media (width < 60em) {
+  .result__fact {
+    margin-top: calc(var(--spacing0) - var(--spacing-1));
   }
 }
 
@@ -4598,33 +4644,17 @@ span.steady__page .steady__title {
   font-weight: 700;
 }
 
-/* The result's change from the previous edition, folded under the watch control. */
+/* The change from the previous edition, one line inside the result's disclosure. */
 .change {
-  flex: 1 1 100%;
   color: var(--gray-60);
   font-size: var(--small);
   font-variant-numeric: tabular-nums;
   line-height: 1.44;
 }
 
-.change summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--blue-70);
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .change__arrow {
   margin: 0 0.25em;
   color: var(--gray-40);
-}
-
-@media (width >= 60em) {
-  .change summary {
-    min-height: 2.34rem;
-  }
 }
 
 .actions {
@@ -4649,23 +4679,89 @@ span.steady__page .steady__title {
   font-size: var(--small);
   line-height: 1.44;
   text-wrap: pretty;
+  /* Brand names in the promise and the pressed line can be one long word wider than the column. */
+  overflow-wrap: anywhere;
 }
 
-/* The edition change fold and the scene link share the row under what watching tells. */
-.actions__more {
-  display: flex;
+/* Everything past the find and watch buttons sits behind one closed disclosure at the end of the
+   action row, so the first screen holds two buttons and one summary. A plain details element, so
+   it opens without scripts; the summary is a 44px row in the link blue, like the figure's fold. */
+.more {
   flex: 1 1 100%;
-  align-items: flex-start;
-  gap: var(--spacing-1);
-}
-
-.actions__more .change {
-  flex: 1 1 0;
   min-width: 0;
 }
 
-.actions__more .btn {
+.more summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue-70);
+  font-size: var(--text);
+  font-weight: 600;
+  line-height: 1.44;
+  list-style: none;
+  cursor: pointer;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The accordion's chevron, so the summary shows whether it is open. */
+.more summary::after {
+  content: '';
   flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin: -0.25em 0 0 0.6em;
+  border-right: 1.5px solid var(--gray-60);
+  border-bottom: 1.5px solid var(--gray-60);
+  transform: rotate(45deg);
+}
+
+.more[open] summary::after {
+  margin-top: 0.25em;
+  transform: rotate(-135deg);
+}
+
+.more__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding-bottom: var(--spacing-1);
+  color: var(--gray-80);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.more__body a {
+  color: var(--blue-70);
+}
+
+.more__line {
+  text-wrap: pretty;
+}
+
+.more__todo a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text);
+  font-weight: 600;
+}
+
+.more__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+@media (width >= 60em) {
+  .more summary,
+  .more__todo a {
+    min-height: 2.34rem;
+  }
 }
 
 .actions__said {
@@ -4741,6 +4837,11 @@ span.steady__page .steady__title {
   .actions__promise {
     color: var(--gray-90);
     font-size: var(--text);
+  }
+
+  /* The disclosure is a group of its own under the action row's last line. */
+  .more {
+    margin-top: calc(var(--spacing0) - var(--spacing-2));
   }
 }
 
@@ -6468,7 +6569,7 @@ html.js [data-noscript-only] {
 
 /* ---- the find action: open a cited page, look for its line, come back ---- */
 
-/* The button and the to-do link share the first row of the action row. */
+/* On the question page the button and the to-do link share the first row of the action row. */
 .find__open {
   display: inline-flex;
   align-items: center;
@@ -6637,13 +6738,17 @@ html.js [data-noscript-only] {
     font-size: var(--text);
   }
 
-  .actions .find__open,
+  /* On the landing the to-do link sits in the disclosure, so the find button has its row alone. */
+  .actions .find__open {
+    flex: 1 1 100%;
+    font-size: var(--text);
+  }
+
   .q-actions .find__open {
     flex: 1 1 auto;
     font-size: var(--text);
   }
 
-  .actions .find__todo,
   .q-actions .find__todo {
     flex: none;
     font-size: var(--text);
@@ -6750,7 +6855,7 @@ html.js [data-noscript-only] {
 
 /* ---- last edition's names found again, and the watched brands ---- */
 
-/* What watching tells comes first on its own line, then the count of names. */
+/* The promise and the no-script date each take their own line. */
 .actions__why > span {
   display: block;
 }

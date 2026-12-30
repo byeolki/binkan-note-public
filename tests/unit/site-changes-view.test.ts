@@ -3,6 +3,7 @@ import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
 import {
   changeEntries,
   changesLede,
+  changesNoneLine,
   changesSummary,
   escapeXml,
   rssDate,
@@ -29,6 +30,20 @@ describe('/changes/', () => {
         expect(`${row.before} ${row.after}`).not.toMatch(/[+-]\d/);
       }
     }
+  });
+});
+
+describe('/changes/ without a previous edition', () => {
+  it('promises the first comparison on the next edition', () => {
+    expect(changesNoneLine('2026-12-13', '2026-12-20')).toBe(
+      '2026년 12월 13일 에디션은 견줄 지난 에디션 기록이 없어요. 다음 에디션 12월 20일부터 바뀐 질문을 보여 줘요.',
+    );
+  });
+
+  it('promises nothing on the final edition', () => {
+    expect(changesNoneLine('2026-12-13', null)).toBe(
+      '2026년 12월 13일 에디션은 견줄 지난 에디션 기록이 없어요.',
+    );
   });
 });
 

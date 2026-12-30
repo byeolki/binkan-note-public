@@ -7,6 +7,7 @@ import {
   answerWords,
   SCENE_SILENT_NOTE,
   answerWordsLine,
+  landingFact,
   quotedWithSubject,
   silentAfterLine,
   silentAllLine,
@@ -107,6 +108,7 @@ describe('answerWords', () => {
       SCENE_SILENT_NOTE,
       silentAfterLine({ k: 3, n: 4 }),
       silentAllLine({ k: 59, n: 94 }),
+      landingFact({ k: 58, n: 79 }, 93)?.sentence,
     ];
     for (const text of texts) expect(text).not.toMatch(CLAIMS);
   });
@@ -125,6 +127,36 @@ describe('silent count lines', () => {
   it('is null at zero, which would be a zero of a lower bound', () => {
     expect(silentAfterLine({ k: 0, n: 5 })).toBeNull();
     expect(silentAllLine({ k: 0, n: 5 })).toBeNull();
+  });
+});
+
+describe('landingFact', () => {
+  it('states the edition-wide silent count with its scope, 최소 and the total', () => {
+    const fact = landingFact({ k: 58, n: 79 }, 93);
+    expect(fact?.scope).toBe('질문 93개 전체에서');
+    expect(fact?.count).toBe('79개 중 최소 58개');
+    expect(fact?.sentence).toBe(
+      `표시가 있는 페이지를 인용한 AI 답변 79개 중 최소 58개에는 ${ANSWER_WORDS_TERM} 같은 말이 없었어요.`,
+    );
+  });
+
+  it('takes the scope from the question count it is given', () => {
+    expect(landingFact({ k: 1, n: 2 }, 12)?.scope).toBe('질문 12개 전체에서');
+  });
+
+  it('joins its styled parts into the sentence, with one space before the link', () => {
+    const fact = landingFact({ k: 3, n: 4 }, 5);
+    expect(fact).not.toBeNull();
+    if (fact === null) return;
+    expect(`${fact.lead}${fact.count}${fact.middle}${fact.term} ${fact.link}${fact.end}`).toBe(
+      fact.sentence,
+    );
+    expect(fact.term).toBe(ANSWER_WORDS_TERM);
+    expect(fact.link).toBe('같은 말');
+  });
+
+  it('is null at zero, which would be a zero of a lower bound', () => {
+    expect(landingFact({ k: 0, n: 79 }, 93)).toBeNull();
   });
 });
 

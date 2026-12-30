@@ -8,7 +8,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { Manifest, WeekStart } from '@contracts/types.ts';
-import { STALE_AFTER_DAYS } from './edition-age.ts';
+import { FINAL_EDITION_WEEK } from '../config/collection.ts';
+import { STALE_AFTER_DAYS, isFinalEdition } from './edition-age.ts';
 import type { BuildEnv } from './site-data.ts';
 
 const LEDGER_FILE = 'ledger.jsonl';
@@ -134,34 +135,45 @@ export function isEditionOverdue(latestWeek: WeekStart, at: Date): boolean {
 }
 
 /** The notice about a late edition a page carries; see `editionNotice`. */
-export type EditionNotice = 'stale' | 'overdue' | 'band';
+export type EditionNotice = 'stale' | 'overdue' | 'ended' | 'band';
 
 /**
  * Which one notice about a late edition a page carries. A build that already knew the edition was
  * behind ('stale': GenRank.com had a newer run; 'overdue': the edition was past the threshold when
  * the site data was made) prints its banner in the HTML, so visitors without scripts see it too;
- * only a build that knew of neither leaves the visitor's browser to decide ('band'). Two notices
- * with the same meaning never share a screen.
+ * when that edition is `finalWeek`, the banner says collection ended there instead ('ended'). Only
+ * a build that knew of neither leaves the visitor's browser to decide ('band'). Two notices with
+ * the same meaning never share a screen.
  */
 export function editionNotice(
   manifest: Pick<Manifest, 'latestWeek' | 'generatedAt' | 'newerRunAtBuild'>,
+  finalWeek: string | null = FINAL_EDITION_WEEK,
 ): EditionNotice {
+  const isBehind =
+    manifest.newerRunAtBuild !== null ||
+    isEditionOverdue(manifest.latestWeek, new Date(manifest.generatedAt));
+  if (isBehind && isFinalEdition(manifest.latestWeek, finalWeek)) return 'ended';
   if (manifest.newerRunAtBuild !== null) return 'stale';
-  if (isEditionOverdue(manifest.latestWeek, new Date(manifest.generatedAt))) return 'overdue';
+  if (isBehind) return 'overdue';
   return 'band';
 }
 
 /** What the /status page says about the edition; see `editionState`. */
-export type EditionState = 'sample' | 'stale' | 'overdue' | 'current';
+export type EditionState = 'sample' | 'stale' | 'overdue' | 'ended' | 'current';
 
 /**
- * The /status edition state. It follows `editionNotice`, so the state line and the page's banner
- * never disagree; sample data says so first, since its dates are not a real collection.
+ * The /status edition state. Sample data says so first, since its dates are not a real
+ * collection. Live data on `finalWeek` is 'ended' at any age: the setting itself is the fact that
+ * no newer edition will come, and the state line is no warning, so unlike the banners it does not
+ * wait for the threshold. Otherwise it follows `editionNotice`, so the state line and the page's
+ * banner never disagree.
  */
 export function editionState(
   manifest: Pick<Manifest, 'dataMode' | 'latestWeek' | 'generatedAt' | 'newerRunAtBuild'>,
+  finalWeek: string | null = FINAL_EDITION_WEEK,
 ): EditionState {
   if (manifest.dataMode === 'sample') return 'sample';
-  const notice = editionNotice(manifest);
+  if (isFinalEdition(manifest.latestWeek, finalWeek)) return 'ended';
+  const notice = editionNotice(manifest, finalWeek);
   return notice === 'band' ? 'current' : notice;
 }

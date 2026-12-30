@@ -182,7 +182,7 @@ test.describe('표시 직접 찾아보기', () => {
     test.skip(first === null, 'no chip has a page with a line to find');
   });
 
-  test('the button is a real link to the first target, beside the short to-do link, with the quote line naming it', async ({
+  test('the button is a real link to the first target, alone on its row, with the quote line naming it and the to-do link in the disclosure', async ({
     browser,
     baseURL,
   }) => {
@@ -199,13 +199,15 @@ test.describe('표시 직접 찾아보기', () => {
       `새 탭에서 ${target.domain} 글이 열려요. 돌아오면 다녀오는 데 걸린 시간을 알려 드려요.`,
     );
     await expectQuoteLine(result, target);
+    // The find button fills its row; the to-do link waits behind the result's disclosure.
+    const [openBox, resultBox] = await Promise.all([open.boundingBox(), result.boundingBox()]);
+    expect(openBox?.width ?? 0, 'full row').toBeGreaterThanOrEqual(0.9 * (resultBox?.width ?? 0));
     const todo = result.locator('[data-todo-link]');
+    await expect(todo).toBeHidden();
+    await result.locator('[data-block="more"] summary').click();
+    await expect(todo).toBeVisible();
     await expect(todo).toHaveAccessibleName(/^결제 전에 할 일 \d+가지$/u);
-    // Below 60em only "할 일 N가지" shows; "결제 전에 " stays in the name.
-    const lead = await todo.locator('.find__todo-lead').boundingBox();
-    expect(lead?.width ?? 0, 'the clipped lead words').toBeLessThanOrEqual(1);
-    const [openBox, todoBox] = await Promise.all([open.boundingBox(), todo.boundingBox()]);
-    expect(openBox?.y, 'one row').toBe(todoBox?.y);
+    await expect(todo).toHaveText(/^결제 전에 할 일 \d+가지$/u);
     await expect(result.locator('[data-find-panel]')).toBeHidden();
     await page.waitForTimeout(300);
     expect(outside, 'no request to another host on load').toEqual([]);
@@ -566,31 +568,6 @@ test.describe('표시 직접 찾아보기', () => {
     await close();
   });
 
-  test('from 60em the to-do link reads 결제 전에 할 일 with the space kept', async ({
-    browser,
-    baseURL,
-  }) => {
-    if (first === null) return;
-    const { page, close } = await openLanding(browser, baseURL, {
-      viewport: { width: 1440, height: 900 },
-    });
-    const lead = shownResult(page).locator('[data-todo-link] .find__todo-lead');
-    // The lead's box is wider than its words alone only when the trailing space still renders.
-    const widths = await lead.evaluate((node) => {
-      const text = node.firstChild;
-      const range = document.createRange();
-      range.setStart(text ?? node, 0);
-      range.setEnd(text ?? node, (text?.textContent ?? '').trimEnd().length);
-      return {
-        box: node.getBoundingClientRect().width,
-        words: range.getBoundingClientRect().width,
-      };
-    });
-    expect(widths.words).toBeGreaterThan(0);
-    expect(widths.box - widths.words).toBeGreaterThanOrEqual(2);
-    await close();
-  });
-
   test('with scripts off the button is a plain link and the line says no time is kept', async ({
     browser,
     baseURL,
@@ -655,6 +632,53 @@ test.describe('표시 직접 찾아보기 on question pages', () => {
     await comeBack(page, AWAY_MS);
     await expect(actions.locator('[data-find-state="away"] h2')).toHaveText(awayHeading(48));
     expectOnlyTarget(outside, target);
+    await context.close();
+  });
+
+  test('below 60em the to-do link shares the find button row and shows only 할 일 N가지', async ({
+    browser,
+  }) => {
+    const label = audit?.questions.find((item) => targetsOf(item).length > 0);
+    test.skip(label === undefined, 'no question has a line to find');
+    if (label === undefined) return;
+    const context = await browser.newContext({ viewport: PHONE });
+    const page = await context.newPage();
+    await page.goto(questionLabelPath(label.questionSlug));
+    const actions = page.locator('[data-block="actions"]');
+    const open = actions.getByRole('link', { name: FIND_BUTTON });
+    const todo = actions.locator('[data-todo-link]');
+    await expect(todo).toHaveAccessibleName(/^결제 전에 할 일 \d+가지$/u);
+    // "결제 전에 " stays in the name but is clipped from view on phones.
+    const lead = await todo.locator('.find__todo-lead').boundingBox();
+    expect(lead?.width ?? 0, 'the clipped lead words').toBeLessThanOrEqual(1);
+    const [openBox, todoBox] = await Promise.all([open.boundingBox(), todo.boundingBox()]);
+    expect(openBox?.y, 'one row').toBe(todoBox?.y);
+    await context.close();
+  });
+
+  test('from 60em the to-do link beside the find button reads 결제 전에 할 일 with the space kept', async ({
+    browser,
+  }) => {
+    const label = audit?.questions.find((item) => targetsOf(item).length > 0);
+    test.skip(label === undefined, 'no question has a line to find');
+    if (label === undefined) return;
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(questionLabelPath(label.questionSlug));
+    const lead = page.locator('[data-block="actions"] [data-todo-link] .find__todo-lead');
+    // The lead's box is wider than its words alone only when the trailing space still renders.
+    const widths = await lead.evaluate((node) => {
+      const text = node.firstChild;
+      const range = document.createRange();
+      range.setStart(text ?? node, 0);
+      range.setEnd(text ?? node, (text?.textContent ?? '').trimEnd().length);
+      return {
+        box: node.getBoundingClientRect().width,
+        words: range.getBoundingClientRect().width,
+      };
+    });
+    expect(widths.words).toBeGreaterThan(0);
+    expect(widths.box - widths.words).toBeGreaterThanOrEqual(2);
     await context.close();
   });
 

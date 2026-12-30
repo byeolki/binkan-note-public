@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /*
- * README code excerpts quote repository files line for line, and the opening sections must fit the
- * part of the README that is read first. These checks fail when a quoted file changes under an
- * excerpt, when text pushes a section past its window, or when the API path list names a path the
- * client does not call.
+ * README code excerpts quote repository files line for line, line links named after a symbol land
+ * on that symbol, and the opening sections must stay within fixed offsets. These checks fail when a
+ * quoted or linked file changes under the README, when text pushes a section past its window, or
+ * when the API path list names a path the client does not call.
  */
 
 const README = readFileSync('README.md', 'utf8');
@@ -15,6 +15,10 @@ const README_LINES = README.split('\n');
 const LINK_LOOKBACK = 3;
 const RANGE_LINK = /\]\(([^)#\s]+)#L(\d+)-L(\d+)\)/g;
 const FENCE = /^```/;
+// A link whose whole text is one backticked identifier, to a line range: [`name`](path#La-Lb).
+const SYMBOL_LINK = /\[`([A-Za-z_$][\w$]*)`\]\(([^)#\s]+)#L(\d+)-L(\d+)\)/g;
+// A link whose whole text is a line range: [La-Lb](path#fragment).
+const RANGE_LABEL_LINK = /\[(L\d+-L\d+)\]\([^)#\s]+#([^)\s]+)\)/g;
 
 const RUN_HEADING = '## 실행 방법';
 const RUN_HEADING_BEFORE = 1400;
@@ -23,8 +27,8 @@ const FINDINGS_HEADING_AT_MOST = 13000;
 
 const CLIENT_SOURCE = readFileSync('src/genrank/client.ts', 'utf8');
 const API_PREFIX = '/api/v2';
-// Some readers stop around 8,000 bytes, so the full list of called paths must end before that.
-const API_BLOCK_BEFORE_BYTE = 8000;
+// The path list opens the code a reader meets first, so it must end within the first 4,000 bytes.
+const API_BLOCK_BEFORE_BYTE = 4000;
 const API_PATH_COUNT = 9;
 const API_PATH_LINE = /^\/api\/v2\/\S+$/;
 const PATH_PARAM = /\{(\w+)\}/g;
@@ -146,17 +150,45 @@ function codePointOffset(text: string, needle: string): number {
 }
 
 const REQUIRED_EXCERPTS = [
-  '.github/workflows/refresh.yml#L8-L10',
+  '.github/workflows/refresh.yml#L8-L11',
   '.github/workflows/refresh.yml#L129-L137',
-  'src/og/page-meta.ts#L484-L491',
-  'src/pages/q/[slug].astro#L48-L53',
+  'src/pipeline/store-writer.ts#L268-L275',
+  'src/og/page-meta.ts#L214-L220',
+  'src/layouts/Base.astro#L85-L87',
+  'src/og/page-meta.ts#L490-L497',
+  'src/styles/global.css#L3283-L3291',
+  'src/styles/global.css#L6742-L6745',
+  'src/pages/q/[slug].astro#L52-L57',
   'src/components/search-client.ts#L131-L136',
   'src/components/search-client.ts#L137-L144',
   'src/components/QuestionSearch.astro#L75-L85',
   'src/components/QuestionSearch.astro#L86-L93',
-  'src/pages/q/[slug].astro#L122-L131',
+  'src/pages/q/[slug].astro#L130-L139',
   'src/components/GenrankDeepLink.astro#L14-L18',
+  'src/components/LandingResult.astro#L357-L362',
 ];
+
+// Readers who stop around 8,000 bytes must still meet these excerpts whole.
+const EARLY_EXCERPT_BEFORE_BYTE = 8000;
+const EARLY_EXCERPTS = [
+  'src/components/LandingResult.astro#L357-L362',
+  'src/styles/global.css#L3283-L3291',
+  'src/styles/global.css#L6742-L6745',
+  'src/og/page-meta.ts#L214-L220',
+  'src/layouts/Base.astro#L85-L87',
+  'src/pipeline/store-writer.ts#L268-L275',
+  '.github/workflows/refresh.yml#L8-L11',
+  'src/pages/q/[slug].astro#L52-L57',
+  'src/components/search-client.ts#L131-L136',
+  'src/components/search-client.ts#L137-L144',
+  'src/components/QuestionSearch.astro#L86-L93',
+];
+
+/** UTF-8 offset just past the closing fence of the excerpt opened at `readmeLine`. */
+function excerptEndByte({ readmeLine, body }: Excerpt): number {
+  const closeLine = readmeLine + body.split('\n').length + 1;
+  return Buffer.byteLength(`${README_LINES.slice(0, closeLine).join('\n')}\n`, 'utf8');
+}
 
 function excerptSource({ path, start, end }: Excerpt): string {
   return `${path}#L${String(start)}-L${String(end)}`;
@@ -165,7 +197,7 @@ function excerptSource({ path, start, end }: Excerpt): string {
 describe('README code excerpts', () => {
   const excerpts = linkedExcerpts();
 
-  it('finds the refresh, meta, route, state and link excerpts', () => {
+  it('finds the responsive, meta, store, refresh, route, state and link excerpts', () => {
     expect(excerpts.map(excerptSource)).toEqual(expect.arrayContaining(REQUIRED_EXCERPTS));
   });
 
@@ -180,12 +212,64 @@ describe('README code excerpts', () => {
     expect(late).toEqual([]);
   });
 
+  it.each(EARLY_EXCERPTS.map((source) => [source]))(
+    `ends %s before byte ${String(EARLY_EXCERPT_BEFORE_BYTE)}`,
+    (source) => {
+      const excerpt = excerpts.find((item) => excerptSource(item) === source);
+      expect(excerpt).toBeDefined();
+      if (excerpt === undefined) return;
+      expect(excerptEndByte(excerpt)).toBeLessThan(EARLY_EXCERPT_BEFORE_BYTE);
+    },
+  );
+
   it.each(
     excerpts.map((excerpt) => [`README:${String(excerpt.readmeLine)} ${excerpt.path}`, excerpt]),
   )('%s matches the linked lines', (_name, { path, start, end, body }) => {
     const source = readFileSync(path, 'utf8').split('\n');
     expect(end).toBeLessThanOrEqual(source.length);
     expect(body).toBe(source.slice(start - 1, end).join('\n'));
+  });
+});
+
+describe('README symbol links', () => {
+  const links = [...README.matchAll(SYMBOL_LINK)].map(([, name = '', path = '', start, end]) => ({
+    name,
+    path,
+    start: Number(start),
+    end: Number(end),
+  }));
+
+  it('finds the symbol links', () => {
+    expect(links.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(['questionLabelMeta', 'readRuns', 'summarizeLedger']),
+    );
+  });
+
+  it.each(
+    links.map((link) => [
+      `${link.name} ${link.path}#L${String(link.start)}-L${String(link.end)}`,
+      link,
+    ]),
+  )('%s names a symbol inside the linked lines', (_name, { name, path, start, end }) => {
+    const source = readFileSync(path, 'utf8').split('\n');
+    expect(end).toBeLessThanOrEqual(source.length);
+    expect(source.slice(start - 1, end).join('\n')).toContain(name);
+  });
+});
+
+// A line remap moves the fragment, so a label that kept the old numbers would point elsewhere.
+describe('README line-range labels', () => {
+  const links = [...README.matchAll(RANGE_LABEL_LINK)].map(([, label = '', fragment = '']) => ({
+    label,
+    fragment,
+  }));
+
+  it('finds the line-range labels', () => {
+    expect(links.length).toBeGreaterThan(0);
+  });
+
+  it('labels every line-range link with its own fragment', () => {
+    expect(links.filter(({ label, fragment }) => label !== fragment)).toEqual([]);
   });
 });
 

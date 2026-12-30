@@ -117,6 +117,13 @@ const state = editionState(manifest);
               실패하면 새 주를 확정하지 않고 마지막으로 성공한 에디션을 그대로 보여 주므로, 화면의
               숫자는 늘 위 에디션 하나에서 나와요.
             </p>
+            {state === 'ended' && (
+              <p data-testid="status-ended-note">
+                이 에디션은 이 사이트 주간 수집의 마지막 에디션이라,{' '}
+                {`${String(STALE_AFTER_DAYS)}일`}이 지나도 늦어짐 알림 대신 수집을 마쳤다는 줄을
+                보여요.
+              </p>
+            )}
             <div class="block-foot">
               <SourceLine week={manifest.latestWeek} />
             </div>

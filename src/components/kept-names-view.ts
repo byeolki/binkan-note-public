@@ -6,6 +6,7 @@
  */
 import type { KeptNames, QuestionLabel } from '@contracts/types.ts';
 import { editionLabelFor, withSubject } from './copy.ts';
+import { isFinalEdition } from './edition-age.ts';
 import {
   MAX_WATCH_BRANDS,
   MAX_WATCH_NAME_CHARS,
@@ -39,14 +40,21 @@ export function keptLine(kept: KeptNames | null | undefined): string | null {
     : `${day}에 꼽힌 이름 ${String(n)}개 중 ${String(n - k)}개가 이번엔 없어요`;
 }
 
-/** What a press will tell and on which edition, by how many brands the result shows. */
-export function watchPromise(brandCount: number, nextEdition: string): string {
-  const day = shortDate(nextEdition);
-  if (brandCount >= 2)
-    return `지켜보면 ${day} 에디션에도 두 브랜드가 꼽히는지 첫 화면 맨 위에 알려 줘요`;
-  if (brandCount === 1)
-    return `지켜보면 ${day} 에디션에도 이 브랜드가 꼽히는지 첫 화면 맨 위에 알려 줘요`;
-  return watchReason(nextEdition, false);
+/**
+ * Whether the landing offers watching on `week`: every watch line promises a later edition, so the
+ * final edition, after which collection stops, offers none.
+ */
+export function offersWatch(week: string, finalWeek: string | null): boolean {
+  return !isFinalEdition(week, finalWeek);
+}
+
+/**
+ * What a press will tell and on which edition, naming the result's brands, since the brand block
+ * sits behind a disclosure and "두 브랜드" alone would have no referent on the screen.
+ */
+export function watchPromise(names: readonly string[], nextEdition: string): string {
+  if (names.length === 0) return watchReason(nextEdition, false);
+  return `지켜보면 ${shortDate(nextEdition)} 에디션에도 ${namesSubject(names)} 꼽히는지 첫 화면 맨 위에 알려 줘요`;
 }
 
 /** "씰리 (Sealy), 여백 에센셜 매트리스가": the names in stored order, the particle after the last. */

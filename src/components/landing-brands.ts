@@ -22,6 +22,8 @@ export const LEAD_BRANDS_CAUTION = '표시를 못 찾았다고 협찬이 없던 
 export interface LeadBrand {
   entityId: string;
   name: string;
+  /** The brand's GenRank.com page, linked beside its name. */
+  genrankUrl: string;
   /** M: read cited pages naming the brand with no text label found; not a lower bound. */
   noTextLabel: number;
   /** N: read cited pages naming the brand. */
@@ -84,6 +86,7 @@ export function leadBrands(
       return {
         entityId: line.entityId,
         name: line.name,
+        genrankUrl: line.genrankUrl,
         noTextLabel: line.counts.noTextLabel,
         named: line.counts.named,
         notRead: line.counts.notRead,

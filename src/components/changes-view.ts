@@ -94,6 +94,17 @@ export function changesLede(summary: ChangesSummary): string {
   return `질문 ${String(summary.questions)}개 중 ${String(summary.changed)}개에서 협찬·제휴 표시가 있는 인용 페이지나 그 페이지를 인용한 답변이 바뀌었어요. 찾은 표시 페이지가 늘어난 질문 ${String(summary.more)}개, 줄어든 질문 ${String(summary.fewer)}개, 찾은 수는 같고 페이지나 답변이 바뀐 질문 ${String(summary.same)}개예요.`;
 }
 
+/**
+ * The lede of an edition without a previous one; it promises the first comparison only when a next
+ * edition comes (`nextEdition` null on the final edition).
+ */
+export function changesNoneLine(week: string, nextEdition: string | null): string {
+  const none = `${editionLabelFor(week)}은 견줄 지난 에디션 기록이 없어요.`;
+  return nextEdition === null
+    ? none
+    : `${none} 다음 에디션 ${shortDate(nextEdition)}부터 바뀐 질문을 보여 줘요.`;
+}
+
 /** The edition-wide line with both editions, or null when there is no previous edition. */
 export function editionChangeLine(headline: SiteAudit['headline']): string | null {
   if (headline.previous === null) return null;

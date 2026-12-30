@@ -97,7 +97,11 @@ function renderStrip(data: WatchData, names: WatchNames | null): void {
   const strip = document.querySelector<HTMLElement>('[data-watch-strip]');
   const list = strip?.querySelector<HTMLElement>('[data-watch-rows]');
   if (strip == null || list == null) return;
-  const rows = watchRows(readWatches(storage()), data, names);
+  // A watch stored in the final edition itself waits for an edition that never comes; one stored
+  // earlier still gets the row this edition answers.
+  const rows = watchRows(readWatches(storage()), data, names).filter(
+    (row) => data.isFinal !== true || row.status !== 'watching',
+  );
   const shown = rows.slice(0, STRIP_ROWS);
   const items = shown.map((row) => {
     const item = document.createElement('li');
@@ -177,7 +181,10 @@ function mountToggles(): void {
 }
 
 function said(button: HTMLElement, text: string): void {
-  const line = button.closest('[data-block="actions"]')?.querySelector('[data-action-said]');
+  // The copy button's status sits beside it inside the disclosure; the watch button's sits under
+  // its promise, which the disclosure's own line comes after.
+  const scope = button.closest('[data-block="more"]') ?? button.closest('[data-block="actions"]');
+  const line = scope?.querySelector('[data-action-said]');
   if (line != null) line.textContent = text;
 }
 

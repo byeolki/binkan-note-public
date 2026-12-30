@@ -4,7 +4,8 @@
  * look for, and the panel that takes its place when they come back (find-client.ts). Every panel
  * state is in the first HTML and hidden; the client only swaps texts and links with DOM nodes, so
  * without scripts the link still opens the page and the line under the row says no time is kept.
- * The slot holds the to-do link, which shares the button's row.
+ * On the question page the slot holds the to-do link beside the button; on the landing it holds the
+ * to-do link only as the primary action when there is no line to find.
  */
 import type { WeekStart } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';

@@ -637,3 +637,18 @@ export const CHIP_HASH_PREFIX = '#c=';
 export function landingScenePath(categoryKey: string, isFirst: boolean): string {
   return isFirst ? '/' : `/${CHIP_HASH_PREFIX}${categoryKey}`;
 }
+
+/**
+ * The summary of the result's one disclosure, naming what it holds: the brand block, and the to-do
+ * link when the find button takes the primary place. Without a find target the to-do link stays
+ * outside as the primary button, so the summary leaves it out and reads "자세히 보기", since
+ * "더 보기" after the brands alone would read as more brands.
+ */
+export function moreSummary(brandCount: number, steps: number, holdsToDo: boolean): string {
+  const brandsPart = brandCount >= 2 ? '두 브랜드' : brandCount === 1 ? '이 브랜드' : null;
+  if (holdsToDo) {
+    const toDoPart = `할 일 ${String(steps)}가지`;
+    return brandsPart === null ? `${toDoPart} 더 보기` : `${brandsPart}와 ${toDoPart} 더 보기`;
+  }
+  return brandsPart === null ? '자세히 보기' : `${brandsPart} 자세히 보기`;
+}

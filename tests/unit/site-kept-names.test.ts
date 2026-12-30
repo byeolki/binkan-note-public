@@ -7,6 +7,7 @@ import {
   brandStateText,
   brandsRowText,
   keptLine,
+  offersWatch,
   questionWatchOnLine,
   waitingBrandsRowText,
   watchBrandsAttr,
@@ -54,17 +55,25 @@ describe('the count line under the landing buttons', () => {
 });
 
 describe('what watching promises and confirms', () => {
-  it('promises by the number of brands on screen', () => {
-    expect(watchPromise(2, '2026-12-27')).toBe(
-      '지켜보면 12월 27일 에디션에도 두 브랜드가 꼽히는지 첫 화면 맨 위에 알려 줘요',
+  it('names the brands it will check, with the particle of the last one', () => {
+    expect(
+      watchPromise(['지누스 그린티 하이브리드 매트리스', '웰퍼니쳐 (가구 브랜드)'], '2027-01-03'),
+    ).toBe(
+      '지켜보면 1월 3일 에디션에도 지누스 그린티 하이브리드 매트리스, 웰퍼니쳐 (가구 브랜드)가 꼽히는지 첫 화면 맨 위에 알려 줘요',
     );
-    expect(watchPromise(3, '2027-01-03')).toBe(
-      '지켜보면 1월 3일 에디션에도 두 브랜드가 꼽히는지 첫 화면 맨 위에 알려 줘요',
+    expect(watchPromise(['씰리 (Sealy)'], '2026-12-27')).toBe(
+      '지켜보면 12월 27일 에디션에도 씰리 (Sealy)가 꼽히는지 첫 화면 맨 위에 알려 줘요',
     );
-    expect(watchPromise(1, '2026-12-27')).toBe(
-      '지켜보면 12월 27일 에디션에도 이 브랜드가 꼽히는지 첫 화면 맨 위에 알려 줘요',
+    expect(watchPromise(['시몬스'], '2026-12-27')).toBe(
+      '지켜보면 12월 27일 에디션에도 시몬스가 꼽히는지 첫 화면 맨 위에 알려 줘요',
     );
-    expect(watchPromise(0, '2026-12-27')).toBe(
+    expect(watchPromise(['하나투어', '노랑풍선'], '2027-01-03')).toBe(
+      '지켜보면 1월 3일 에디션에도 하나투어, 노랑풍선이 꼽히는지 첫 화면 맨 위에 알려 줘요',
+    );
+  });
+
+  it('keeps the edition promise when the result has no brand', () => {
+    expect(watchPromise([], '2026-12-27')).toBe(
       '지켜보면 12월 27일 에디션에서 바뀔 때 첫 화면에 알려 줘요',
     );
   });
@@ -100,6 +109,20 @@ describe('what watching promises and confirms', () => {
       { entityId: 'a', name: '가'.repeat(80) },
       { entityId: 'b', name: 'B' },
     ]);
+  });
+});
+
+describe('whether the landing offers watching', () => {
+  it('offers it while collection goes on', () => {
+    expect(offersWatch('2027-01-03', null)).toBe(true);
+  });
+
+  it('offers it on an edition before the final one', () => {
+    expect(offersWatch('2026-12-27', '2027-01-03')).toBe(true);
+  });
+
+  it('offers none on the final edition, which has no later edition to tell about', () => {
+    expect(offersWatch('2027-01-03', '2027-01-03')).toBe(false);
   });
 });
 

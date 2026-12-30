@@ -6,6 +6,7 @@ import { SiteAuditSchema } from '../../src/contracts/audit-schemas.ts';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DerivedSite, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
 import { surfaceLabel } from '../../src/components/audit-data.ts';
+import { isFinalEdition } from '../../src/components/edition-age.ts';
 import { arrivalTagFor, brandSinceLine } from '../../src/components/brand-since.ts';
 import { hasBrandStep } from '../../src/components/landing-result.ts';
 import { questionWatchOnLine } from '../../src/components/kept-names-view.ts';
@@ -17,10 +18,12 @@ import {
   questionSeenLine,
 } from '../../src/components/page-seen.ts';
 import { watchCalendarLinkText } from '../../src/components/watch-calendar.ts';
+import { FINAL_EDITION_WEEK } from '../../src/config/collection.ts';
 import { buildSite } from './astro-build.ts';
 import { collectRequests, expectCalendarDownload } from './calendar-download.ts';
 import { withSeenVariant, type SeenVariant } from './seen-variant.ts';
 import { serveFrom } from './serve-dir.ts';
+import { copyText } from './site-copy.ts';
 import { expectTapHeight, expectWatchLabel, pageBox } from './watch-label.ts';
 
 /*
@@ -34,6 +37,13 @@ const audit: SiteAudit = site.audit ?? SITE_AUDIT_FIXTURE;
 const DIST = 'dist';
 const PHONE = { width: 390, height: 844 };
 const MATRIX_PROJECT = 'desktop-1280';
+/** Watching promises a later edition, so the build of the final edition offers none. */
+const isWatchOffered = !isFinalEdition(audit.week, FINAL_EDITION_WEEK);
+const FINAL_SKIP = 'the final edition offers no watching';
+/** The question-page blocks whose text is the site's own copy, read by the final-edition checks. */
+const SITE_COPY_BLOCKS = ['[data-block="change"]', '.q-actions', '.meta'];
+// A watch stored on an earlier visit, in the plain form that reads as a watch of any edition.
+const EARLIER_WEEK = '2026-11-29';
 const FLAG_PHRASE = /모두 협찬·제휴 표시가 있거나 [이그] 브랜드 쪽 페이지였어요/u;
 // The copy button is on every page by construction, so it does not count as acting in place.
 const IN_PLACE = '[data-filter-toggle], [data-clean-toggle]';
@@ -413,21 +423,27 @@ test.describe('watch and copy', () => {
     await page.goto(`/q/${label?.questionSlug ?? ''}/`, { waitUntil: 'networkidle' });
     const requests: string[] = [];
     page.on('request', (request) => requests.push(request.url()));
-    const watch = page.locator('[data-watch-button]');
-    await watch.click();
-    await expectWatchLabel(watch, true);
+    // The final edition renders no watch button; the copy buttons still make no request there.
+    if (isWatchOffered) {
+      const watch = page.locator('[data-watch-button]');
+      await watch.click();
+      await expectWatchLabel(watch, true);
+    }
     await page.locator('[data-copy-link]').click();
     await page.locator('[data-copy-question]').click();
     await expect(page.locator('[data-action-said]')).not.toBeEmpty();
     expect(requests).toEqual([]);
-    const stored = await page.evaluate(() => Object.keys(window.localStorage));
-    expect(stored).toContain(`hyeopchan:watch:${label?.questionSlug ?? ''}@${audit.week}`);
+    if (isWatchOffered) {
+      const stored = await page.evaluate(() => Object.keys(window.localStorage));
+      expect(stored).toContain(`hyeopchan:watch:${label?.questionSlug ?? ''}@${audit.week}`);
+    }
   });
 
   test('the watch button reads 지켜보는 중 while watched, after a reload too, without moving its row', async ({
     page,
   }) => {
     const label = audit.questions[0];
+    test.skip(!isWatchOffered, FINAL_SKIP);
     test.skip(label === undefined, 'no question');
     await page.goto(`/q/${label?.questionSlug ?? ''}/`, { waitUntil: 'networkidle' });
     const watch = page.locator('[data-watch-button]');
@@ -461,6 +477,7 @@ test.describe('watch and copy', () => {
 
   test('the watch stores the picked brands, else the two the page opens with', async ({ page }) => {
     const label = audit.questions.find((question) => question.brandSupport.length >= 2);
+    test.skip(!isWatchOffered, FINAL_SKIP);
     test.skip(label === undefined, 'no question names two brands');
     if (label === undefined) return;
     const key = `hyeopchan:watch:${label.questionSlug}@${audit.week}`;
@@ -507,6 +524,7 @@ test.describe('watch and copy', () => {
     page,
   }) => {
     const label = audit.questions[0];
+    test.skip(!isWatchOffered, FINAL_SKIP);
     test.skip(label === undefined, 'no question');
     const slug = label?.questionSlug ?? '';
     await page.goto(`/q/${slug}/`, { waitUntil: 'networkidle' });
@@ -526,6 +544,7 @@ test.describe('watch and copy', () => {
 
   test('blocked storage shows no calendar link', async ({ page }) => {
     const label = audit.questions[0];
+    test.skip(!isWatchOffered, FINAL_SKIP);
     test.skip(label === undefined, 'no question');
     await page.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', {
@@ -817,11 +836,15 @@ test.describe('내 확인 기록', () => {
     test.skip(seenQuestion === undefined, 'no question with the brand step');
     await page.goto(`${route}#todo`);
     await page.locator('[data-seen-url]:visible [data-seen-mark="saw"]').first().click();
-    await page.locator('[data-watch-button]').click();
+    // The final edition renders no watch button, so only the check record is counted there.
+    if (isWatchOffered) await page.locator('[data-watch-button]').click();
     await page.goto('/about/#device');
     const said = page.locator('[data-watch-clear-said]');
     await expect(said).toHaveText(
-      /^지켜보는 질문 1개, 브랜드를 고른 질문 \d+개, 확인 기록이 있는 질문 1개, 찾기 기록이 있는 질문 0개$/u,
+      new RegExp(
+        `^지켜보는 질문 ${isWatchOffered ? '1' : '0'}개, 브랜드를 고른 질문 \\d+개, 확인 기록이 있는 질문 1개, 찾기 기록이 있는 질문 0개$`,
+        'u',
+      ),
     );
     const requests: string[] = [];
     page.on('request', (request) => requests.push(request.url()));
@@ -913,6 +936,87 @@ test.describe('feed and /changes/', () => {
     }
     await expect(page.locator('main')).toContainText('읽지 못');
     await expect(page.locator('main')).toContainText('출처: GenRank.com');
+  });
+});
+
+/*
+ * On the final edition no later edition comes, so a question page renders no watch button, names
+ * no next edition, and says nothing about a watch stored on an earlier visit; /changes/ and the
+ * correction note on /about/ promise no later edition either. The pages come from the build and
+ * the edition from the page, so it also runs on the deployed data.
+ */
+test.describe('the final edition on question pages @data-smoke', () => {
+  const questionPages = builtPages.filter(({ name }) => /^q\/[^/]+\/index\.html$/.test(name));
+  const routeOf = (name: string): string => `/${name.replace(/index\.html$/, '')}`;
+  // One page with the change rows and one without, so both lines that name editions are read.
+  const routes = [
+    questionPages.find(({ html }) => html.includes('q-change__next')),
+    questionPages.find(({ html }) => html.includes('q-change--none')),
+  ].flatMap((built) => (built === undefined ? [] : [routeOf(built.name)]));
+
+  const NOT_FINAL = 'the build shows an edition before the final one';
+
+  async function showsFinalEdition(page: Page): Promise<boolean> {
+    const week = await page
+      .locator('[data-source-line][data-week]')
+      .first()
+      .getAttribute('data-week');
+    return week !== null && isFinalEdition(week, FINAL_EDITION_WEEK);
+  }
+
+  test('a question page offers no watching and names no next edition, with or without scripts', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'one project');
+    test.skip(FINAL_EDITION_WEEK === null, 'collection goes on');
+    expect(routes.length).toBeGreaterThan(0);
+    for (const javaScriptEnabled of [true, false]) {
+      const { page, close } = await openPage(browser, { viewport: PHONE, javaScriptEnabled });
+      for (const route of routes) {
+        await page.goto(route);
+        if (!(await showsFinalEdition(page))) {
+          await close();
+          test.skip(true, NOT_FINAL);
+          return;
+        }
+        const where = `${route} ${javaScriptEnabled ? 'with scripts' : 'without scripts'}`;
+        if (javaScriptEnabled) {
+          const slug = route.split('/')[2] ?? '';
+          await page.evaluate(
+            ([key, value]) => {
+              window.localStorage.setItem(key, value);
+            },
+            [`hyeopchan:watch:${slug}@${EARLIER_WEEK}`, '1'] as const,
+          );
+          await page.reload({ waitUntil: 'networkidle' });
+        }
+        for (const selector of ['[data-watch-button]', '[data-watch-calendar]']) {
+          await expect(page.locator(selector), `${where} ${selector}`).toHaveCount(0);
+        }
+        await expect(page.locator('[data-action-said]'), where).toBeEmpty();
+        // textContent, so the folded change rows are read too; whole AI answers are left out.
+        const ownCopy = await copyText(page, SITE_COPY_BLOCKS);
+        for (const phrase of ['다음 에디션', '에디션에도', '지켜보']) {
+          expect(ownCopy, `${where} ${phrase}`).not.toContain(phrase);
+        }
+      }
+      await close();
+    }
+  });
+
+  test('/changes/ and the correction note on /about/ promise no later edition, and the device note speaks of earlier watches', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'one project');
+    test.skip(FINAL_EDITION_WEEK === null, 'collection goes on');
+    await page.goto('/changes/');
+    test.skip(!(await showsFinalEdition(page)), NOT_FINAL);
+    await expect(page.locator('main')).not.toContainText('다음 에디션');
+    await page.goto('/about/#correction');
+    await expect(page.locator('#correction')).not.toContainText('다음 에디션');
+    // No page of the final edition offers watching, so the device note names earlier editions.
+    await expect(page.locator('#device')).toContainText("이전 에디션에서 '이 질문 지켜보기'로");
+    await expect(page.locator('#device')).not.toContainText('지켜보기를 누르거나');
   });
 });
 

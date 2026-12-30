@@ -144,6 +144,10 @@ const COLUMN_GAP_PX = 6;
 async function tableCollisions(page: Page, minGap: number): Promise<string[]> {
   return page.evaluate((gap) => {
     const problems: string[] = [];
+    // Tables inside folds count too, so every fold is opened before the sweep measures.
+    for (const fold of document.querySelectorAll('details')) fold.open = true;
+    const isShown = (element: HTMLElement): boolean =>
+      element.offsetParent !== null && element.checkVisibility();
     const isClipped = (element: Element | null): boolean => {
       for (let node = element; node !== null; node = node.parentElement) {
         const box = node.getBoundingClientRect();
@@ -164,11 +168,11 @@ async function tableCollisions(page: Page, minGap: number): Promise<string[]> {
     };
     const name = (cell: Element): string => (cell.textContent ?? '').trim().slice(0, 30);
     for (const table of document.querySelectorAll('main table')) {
-      if (!(table instanceof HTMLElement) || table.offsetParent === null) continue;
+      if (!(table instanceof HTMLElement) || !isShown(table)) continue;
       const scroller = table.closest('.table-scroll');
       const frame = (scroller ?? table).getBoundingClientRect();
       for (const cell of table.querySelectorAll('th, td')) {
-        if (!(cell instanceof HTMLElement) || cell.offsetParent === null) continue;
+        if (!(cell instanceof HTMLElement) || !isShown(cell)) continue;
         const box = cell.getBoundingClientRect();
         if (scroller === null && box.right > frame.right + 1) {
           problems.push(`cell outside its table: ${name(cell)}`);
@@ -182,7 +186,7 @@ async function tableCollisions(page: Page, minGap: number): Promise<string[]> {
       }
       for (const row of table.querySelectorAll('thead tr')) {
         const heads = [...row.children].filter(
-          (cell): cell is HTMLElement => cell instanceof HTMLElement && cell.offsetParent !== null,
+          (cell): cell is HTMLElement => cell instanceof HTMLElement && isShown(cell),
         );
         heads.slice(1).forEach((head, index) => {
           const before = heads[index];
@@ -267,7 +271,7 @@ test.describe('first phone screen', () => {
       'result',
       'count',
       'quote',
-      'brands',
+      'fact',
       'source',
       'actions',
       'check',

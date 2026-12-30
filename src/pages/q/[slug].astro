@@ -35,11 +35,15 @@ import {
 } from '../../components/label-copy.ts';
 import {
   brandLines,
+  changeEditionsLine,
   defaultBrands,
+  noChangeLine,
   questionChange,
   toDoCount,
 } from '../../components/question-top.ts';
-import { watchBrandsAttr } from '../../components/kept-names-view.ts';
+import { offersWatch, watchBrandsAttr } from '../../components/kept-names-view.ts';
+import { nextEditionToName } from '../../components/edition-age.ts';
+import { FINAL_EDITION_WEEK } from '../../config/collection.ts';
 import { MAX_WATCH_NAME_CHARS } from '../../components/watch.ts';
 import { findWorklist, getSite } from '../../components/site-data.ts';
 import Base from '../../layouts/Base.astro';
@@ -66,10 +70,14 @@ const groups = sourceGroups(label);
 const hasCleanPages = groups.noTextLabel.length + groups.bannerCandidates.length > 0;
 const route = questionLabelPath(label.questionSlug);
 const nextEdition = audit?.headline.nextEditionDate ?? nextEditionWeek(label.week);
+// The final edition has no later one, so the page renders no watch button and names no next
+// edition; a watch stored earlier finds no button and the client says nothing about it.
+const isWatchOffered = offersWatch(label.week, FINAL_EDITION_WEEK);
+const namedNextEdition = nextEditionToName(label.week, nextEdition, FINAL_EDITION_WEEK);
 const change = questionChange(
   label,
   audit?.changedQuestions.find((item) => item.questionSlug === label.questionSlug),
-  nextEdition,
+  namedNextEdition,
 );
 const brands = brandLines(label, (entityId) => {
   const worklist = findWorklist(site, entityId, label.categoryKey);
@@ -132,7 +140,7 @@ const crumbs = [
 
           {change === null ? (
             <p class="q-change q-change--none" data-block="change">
-              {`${editionLabelFor(label.week)} · 지난 에디션 기록이 없어요 · 다음 에디션 ${shortDate(nextEdition)}`}
+              {noChangeLine(label.week, namedNextEdition)}
             </p>
           ) : (
             <details class="q-change" data-block="change" data-open-wide>
@@ -173,7 +181,7 @@ const crumbs = [
                 )}
               </ul>
               <p class="q-change__next">
-                {`${shortDate(change.previousWeek)} 에디션과 ${shortDate(change.week)} 에디션 · 다음 에디션 ${shortDate(change.nextEdition)}`}{' '}
+                {changeEditionsLine(change)}{' '}
                 <GenrankDeepLink href={label.genrankUrl} kind="question" />
               </p>
             </details>
@@ -208,23 +216,25 @@ const crumbs = [
                 </a>
               )}
             </FindAction>
-            <button
-              class="btn"
-              type="button"
-              data-script-only
-              data-watch-button
-              data-slug={label.questionSlug}
-              data-week={label.week}
-              data-next={nextEdition}
-              data-watch-brands={watchDefault}
-              data-watch-choices={watchChoices}
-              data-question={label.questionText}
-            >
-              <span class="watch-label">
-                <span data-watch-label="off">이 질문 지켜보기</span>
-                <span data-watch-label="on">지켜보는 중</span>
-              </span>
-            </button>
+            {isWatchOffered && (
+              <button
+                class="btn"
+                type="button"
+                data-script-only
+                data-watch-button
+                data-slug={label.questionSlug}
+                data-week={label.week}
+                data-next={nextEdition}
+                data-watch-brands={watchDefault}
+                data-watch-choices={watchChoices}
+                data-question={label.questionText}
+              >
+                <span class="watch-label">
+                  <span data-watch-label="off">이 질문 지켜보기</span>
+                  <span data-watch-label="on">지켜보는 중</span>
+                </span>
+              </button>
+            )}
             <button
               class="btn"
               type="button"

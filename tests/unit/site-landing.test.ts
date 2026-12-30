@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { AuditSource, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
 import { shortDate } from '../../src/components/label-copy.ts';
-import { staleEditionLine, editionAgeDays } from '../../src/components/edition-age.ts';
+import {
+  staleEditionLine,
+  editionAgeDays,
+  nextEditionToName,
+} from '../../src/components/edition-age.ts';
 import {
   bestDisclosedPair,
   categorySpread,
@@ -15,6 +19,7 @@ import {
   fallbackPages,
   landingChips,
   leadQuote,
+  moreSummary,
   pairExcerpt,
   quotedScene,
   SWITCH_OFF_LINE,
@@ -204,6 +209,17 @@ describe('search index', () => {
       genrankUrl: first?.genrankUrl,
     });
     expect(QuestionSearchIndexSchema.parse(index)).toEqual(index);
+  });
+});
+
+describe('the next edition a page names', () => {
+  it('names it while collection goes on and before the final edition', () => {
+    expect(nextEditionToName('2027-01-03', '2027-01-10', null)).toBe('2027-01-10');
+    expect(nextEditionToName('2026-12-27', '2027-01-03', '2027-01-03')).toBe('2027-01-03');
+  });
+
+  it('names none on the final edition, after which no edition comes', () => {
+    expect(nextEditionToName('2027-01-03', '2027-01-10', '2027-01-03')).toBeNull();
   });
 });
 
@@ -706,5 +722,19 @@ describe('watchReason', () => {
     expect(watchReason('2026-12-27', true)).toBe(
       '지켜보는 중 · 12월 27일 에디션에서 바뀌면 첫 화면 맨 위에 알려 줘요 · 이 기기에만 저장',
     );
+  });
+});
+
+describe('moreSummary', () => {
+  it('names the brands and the to-do steps it holds', () => {
+    expect(moreSummary(2, 4, true)).toBe('두 브랜드와 할 일 4가지 더 보기');
+    expect(moreSummary(1, 4, true)).toBe('이 브랜드와 할 일 4가지 더 보기');
+    expect(moreSummary(0, 3, true)).toBe('할 일 3가지 더 보기');
+  });
+
+  it('leaves the to-do steps out when they stay outside as the primary button', () => {
+    expect(moreSummary(2, 4, false)).toBe('두 브랜드 자세히 보기');
+    expect(moreSummary(1, 4, false)).toBe('이 브랜드 자세히 보기');
+    expect(moreSummary(0, 4, false)).toBe('자세히 보기');
   });
 });

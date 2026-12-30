@@ -359,6 +359,8 @@ test.describe('long brand names and page titles on phones', () => {
         problems.push(...(await sweepOpen(page, `${String(width)} question`)));
         if (variant.isOnLanding) {
           await page.goto('http://long-text.test/');
+          // The brands sit in the result's closed disclosure until a press opens it.
+          await page.locator('[data-result]:visible [data-block="more"] summary').click();
           await expect(page.locator('[data-lead-brands]:visible')).toContainText(
             LONG_NAMES[0] ?? '',
           );
@@ -411,7 +413,7 @@ function notesOverNames(): string[] {
     return [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
   };
   return [...document.querySelectorAll('[data-lead-brands] [data-lead-brand-item]')]
-    .filter((item) => item.getClientRects().length > 0)
+    .filter((item) => item.checkVisibility() && item.getClientRects().length > 0)
     .flatMap((item) => {
       const nameBottom = Math.max(
         ...textRects(item.querySelector('.result__brand-name')).map((rect) => rect.bottom),
@@ -435,6 +437,7 @@ test.describe('lead brands with a note on phones', () => {
       const context = await browser.newContext({ viewport: { width, height: 800 } });
       const page = await context.newPage();
       await page.goto('/');
+      await page.locator('[data-result]:visible [data-block="more"] summary').click();
       const hasBrand = await page.evaluate(addNoteUnderLongName, [
         LONG_NAMES[0] ?? '',
         NOTE_PARTS,

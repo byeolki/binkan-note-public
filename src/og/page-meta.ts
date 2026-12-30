@@ -23,7 +23,13 @@ import {
   editionResponsesLine,
   kstDateTime,
 } from '../components/copy.ts';
-import { editionAgeDays, isEditionOverdue } from '../components/data-status.ts';
+import {
+  type EditionState,
+  editionAgeDays,
+  editionNotice,
+  editionState,
+} from '../components/data-status.ts';
+import { FINAL_EDITION_WEEK } from '../config/collection.ts';
 import {
   brandPath,
   categoryPath,
@@ -590,16 +596,30 @@ export function aboutMeta(site: DerivedSite, audit: SiteAudit | undefined): Page
   );
 }
 
-export function statusMeta(site: DerivedSite): PageMeta {
+function statusStateLabel(state: Exclude<EditionState, 'sample'>, ageDays: number): string {
+  switch (state) {
+    case 'ended':
+      return '수집 종료';
+    case 'stale':
+      return '더 새로운 에디션 미반영';
+    case 'overdue':
+      return `갱신 지연 (${String(ageDays)}일)`;
+    case 'current':
+      return '최신';
+  }
+}
+
+export function statusMeta(
+  site: DerivedSite,
+  finalWeek: string | null = FINAL_EDITION_WEEK,
+): PageMeta {
   const { manifest } = site;
-  const madeAt = new Date(manifest.generatedAt);
-  const age = editionAgeDays(manifest.latestWeek, madeAt);
-  const state =
-    manifest.newerRunAtBuild !== null
-      ? '더 새로운 에디션 미반영'
-      : isEditionOverdue(manifest.latestWeek, madeAt)
-        ? `갱신 지연 (${String(age)}일)`
-        : '최신';
+  const age = editionAgeDays(manifest.latestWeek, new Date(manifest.generatedAt));
+  const pageState = editionState(manifest, finalWeek);
+  // Sample dates are not a real collection, so the final-week setting does not apply to them and
+  // the card keeps the late or current label their dates give.
+  const notice = pageState === 'sample' ? editionNotice(manifest, null) : pageState;
+  const state = statusStateLabel(notice === 'band' ? 'current' : notice, age);
   const fact = `${state} · 실행 ${manifest.provenance.runId.slice(0, 8)} · ${editionResponsesLine(manifest.provenance.requestCount)}.`;
   return meta(
     STATUS_PATH,

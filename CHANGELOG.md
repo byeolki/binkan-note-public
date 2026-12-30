@@ -3,6 +3,21 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-30
+
+### Fixed
+
+- At 320px a brand name longer than the line no longer pushes the '원 브랜드' link in the landing disclosure past the page edge; the name wraps and the link keeps its full width.
+
+## 2026-12-29
+
+### Changed
+
+- Landing first screen at every width: each chip's result now ends its statements with one edition-wide fact over its source line, '질문 93개 전체에서 · 표시가 있는 페이지를 인용한 AI 답변 79개 중 최소 58개에는 협찬·광고·제휴 같은 말이 없었어요.', where '같은 말' opens the word list at `/about#answer-words` and the source line under it carries GenRank.com, the edition and the own-calculation label for both counts. The find button has its row to itself, the watch button follows, and the watch promise names the brands it will check ('지켜보면 1월 3일 에디션에도 … 꼽히는지 첫 화면 맨 위에 알려 줘요').
+- The two default brands with their caution and own-site line, the '결제 전에 할 일 N가지' link, the count of last edition's names, the change from the previous edition (now a plain sentence with the own-calculation label) and '이 장면 링크 복사' moved into one closed disclosure at the end of the action row at every width ('두 브랜드와 할 일 4가지 더 보기'), which opens without scripts and shows a chevron for its state. Results without a line to find keep the filled to-do button outside it and name the disclosure '두 브랜드 자세히 보기'; a result with nothing else to hold has no disclosure.
+- On the final edition, after which the weekly collection stops, the landing no longer offers watching: the watch button, its promise of a next edition, the calendar link and the next-edition date shown without scripts are left out, so the find button (or the to-do button without a line to find) stands alone; questions watched on an earlier edition still get their row for this edition; no row waits for a later one. The same edition names no next one anywhere else: the landing's headline fact drops '다음 에디션 <date>', question pages render no watch button and drop the next edition from their change lines, `/changes/` drops it from its edition line and its first-edition note, the correction note on `/about` no longer promises '다음 에디션에 반영해요', and `/about#device` speaks of questions chosen with '이 질문 지켜보기' on an earlier edition.
+- GenRank.com links beside the data on the landing: the two brands in the result's disclosure each carry '원 브랜드' to their GenRank.com brand page, and each category's question table in the list ends with a source line that opens its GenRank.com category page and names it to screen readers ('<category> 카테고리 페이지').
+
 ## 2026-12-28
 
 ### Added
@@ -12,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Edition age notices: a committed setting, `FINAL_EDITION_WEEK` in `src/config/collection.ts` (null by default, which keeps every notice as before), names the last edition the weekly collection makes. When it equals the edition on screen, the browser band (once the edition is more than 9 days old on the visitor's clock) and the build-time banner (when the site data was made more than 9 days after the week start, or after GenRank.com had a newer run) say '이 사이트의 주간 수집은 1월 3일 에디션을 끝으로 마쳤어요. 화면의 숫자는 모두 이 에디션에서 나와요.' instead of the late or failed collection notice. The `/status` state line ('수집 종료: 이 사이트의 주간 수집은 2027년 1월 3일 에디션이 마지막이에요. 화면의 숫자는 모두 이 에디션에서 나와요.'), a note under its 9-day paragraph, and the `/status` description and share card ('수집 종료') say so at any age. An older edition on screen keeps the late notice.
 - Landing h1, title, description and share card now describe that act ('AI가 추천 근거로 든 글에서 협찬·제휴 표시를 직접 찾아보세요. 몇 초 걸리는지 재 드려요'), followed by the first chip's count of cited pages with a disclosure. The quote line under the count names the page the button opens.
 - The to-do link sits beside the find button as an outlined button; below 960px its visible text is '할 일 N가지', with '결제 전에' kept in its accessible name. Results without a line to find keep the filled '결제 전에 할 일 N가지' button.
 - The site moved to the 2026-12-27 GenRank edition (93 questions, methodology 7.3), with the first-screen one-list cases, the zero shared-page questions and the quoted GenRank.com sentences checked by hand again for that edition.

@@ -18,10 +18,12 @@ import {
   SHOWN_BRAND_PAGES,
   brandFilterUrls,
   brandLines,
+  changeEditionsLine,
   defaultBrands,
   defaultBrandsNote,
   hasSeenButton,
   hasSeenButtons,
+  noChangeLine,
   questionChange,
   rivalStepLines,
   toDoCount,
@@ -454,6 +456,28 @@ describe('the per-question change', () => {
     ]);
     expect(change?.summary).toMatch(/\d+월 \d+일 → \d+월 \d+일 에디션/);
     expect(questionChange({ ...label, previous: null }, undefined, '2026-12-20')).toBeNull();
+  });
+
+  it('names the next edition under the rows, and none on the final edition', () => {
+    const label = questions.find((item) => item.previous !== null);
+    if (label === undefined) throw new Error('fixture has no previous edition');
+    const change = questionChange(label, undefined, '2026-12-20');
+    if (change === null) throw new Error('fixture label has no change');
+    expect(changeEditionsLine(change)).toMatch(
+      /^\d+월 \d+일 에디션과 \d+월 \d+일 에디션 · 다음 에디션 12월 20일$/,
+    );
+    const final = questionChange(label, undefined, null);
+    if (final === null) throw new Error('fixture label has no change');
+    expect(changeEditionsLine(final)).toMatch(/^\d+월 \d+일 에디션과 \d+월 \d+일 에디션$/);
+  });
+
+  it('says a first record has no previous edition, naming the next one unless it is the final', () => {
+    expect(noChangeLine('2026-12-13', '2026-12-20')).toBe(
+      '2026년 12월 13일 에디션 · 지난 에디션 기록이 없어요 · 다음 에디션 12월 20일',
+    );
+    expect(noChangeLine('2026-12-13', null)).toBe(
+      '2026년 12월 13일 에디션 · 지난 에디션 기록이 없어요',
+    );
   });
 });
 

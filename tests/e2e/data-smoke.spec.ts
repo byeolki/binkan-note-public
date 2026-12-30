@@ -25,6 +25,7 @@ import {
   ANSWER_WORDS_TERM,
   answerWords,
   answerWordsLine,
+  landingFact,
   silentAllLine,
 } from '../../src/components/answer-words.ts';
 import { allPageMeta } from '../../src/og/page-meta.ts';
@@ -360,17 +361,58 @@ test.describe('real-data smoke', () => {
 
   // Pixel positions are gated on the fixture build (landing.spec). On real data a new edition's
   // two-line question or longer brand must not hold the deploy back, so this checks only that the
-  // phone result shows its question and its button row; the positions are logged by the first
+  // phone result shows its question and its primary action; the positions are logged by the first
   // screen measurement in landing.spec.
-  test('a phone result shows its question and its button row @data-smoke', async ({ page }) => {
+  test('a phone result shows its question and its primary action @data-smoke', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
     // The chip's label table beside the result carries the same data-result key.
     const result = page.locator('article[data-result]:visible');
     await expect(result).toHaveCount(1);
     await expect(result.locator('.result__q')).toBeVisible();
-    await expect(result.locator('[data-todo-link]')).toBeVisible();
+    await expect(
+      result.locator('[data-find-open], [data-block="actions"] > [data-todo-link]').first(),
+    ).toBeVisible();
+    // With a find button the to-do link waits in the disclosure; it is there either way.
+    await expect(result.locator('[data-todo-link]')).toHaveCount(1);
     await expect(result.locator('[data-todo-link]')).toHaveAttribute('href', /^\/q\/.+#todo$/u);
+  });
+
+  test('every chip result states the edition-wide fact from the audit over its source line @data-smoke', async ({
+    page,
+  }) => {
+    const audit = resolveAudit(loadSite(process.env), process.env);
+    test.skip(audit === undefined, 'no audit in this build');
+    if (audit === undefined) return;
+    const fact = landingFact(audit.headline.answersSilentOnDisclosure, audit.questions.length);
+    console.log(`landing fact ${fact?.sentence ?? 'none'}`);
+    await page.setViewportSize(PHONE);
+    await page.goto('/');
+    for (const chip of landingChips(audit)) {
+      const block = page.locator(`[data-result="${chip.categoryKey}"] [data-block="fact"]`);
+      if (fact === null) {
+        await expect(block, chip.categoryKey).toHaveCount(0);
+        continue;
+      }
+      await expect(block.locator('.small-label'), chip.categoryKey).toHaveText(
+        `질문 ${String(audit.questions.length)}개 전체에서`,
+      );
+      const text = (await block.locator('[data-fact-line]').textContent())
+        ?.replace(/\s+/gu, ' ')
+        .trim();
+      expect(text, chip.categoryKey).toBe(fact.sentence);
+      expect(text, chip.categoryKey).toMatch(/\d+개 중 최소 \d+개/u);
+      await expect(block.locator('a'), chip.categoryKey).toHaveAttribute(
+        'href',
+        '/about/#answer-words',
+      );
+      const source = page.locator(
+        `[data-result="${chip.categoryKey}"] [data-block="fact"] + [data-first-source]`,
+      );
+      await expect(source, chip.categoryKey).toContainText(ATTRIBUTION);
+      await expect(source, chip.categoryKey).toContainText(EDITION_PATTERN);
+      await expect(source, chip.categoryKey).toContainText(/자체\s계산/u);
+    }
   });
 
   test('every chip result leads with its disclosed pages and, with a pair, the struck sentence @data-smoke', async ({
@@ -1090,7 +1132,8 @@ test.describe('real-data smoke', () => {
         // The 320px column is too narrow for three lines, so only the wider phones hold it to three.
         if (width >= 360) expect(lines, `${where} lines`).toBeLessThanOrEqual(3);
         const bottom = await result
-          .locator('[data-todo-link]')
+          .locator('[data-find-open], [data-block="actions"] > [data-todo-link]')
+          .first()
           .evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
         expect(bottom, `${where} action row bottom`).toBeLessThanOrEqual(844);
       }
@@ -1189,16 +1232,17 @@ test.describe('real-data smoke', () => {
     const lines: string[] = [];
     for (const chip of landingChips(audit)) {
       const result = page.locator(`[data-result="${chip.categoryKey}"]`);
-      const why = result.locator('[data-watch-why]');
+      // The count sits in the result's disclosure; its text is read without opening it.
+      const more = result.locator('[data-block="more"]');
       const expected = keptLine(chip.question.keptNames);
       if (expected === null) {
-        await expect(why.locator('[data-kept-line]'), chip.categoryKey).toHaveCount(0);
+        await expect(more.locator('[data-kept-line]'), chip.categoryKey).toHaveCount(0);
         continue;
       }
       lines.push(expected);
-      await expect(why.locator('[data-kept-line]'), chip.categoryKey).toHaveText(expected);
+      await expect(more.locator('[data-kept-line]'), chip.categoryKey).toHaveText(expected);
       await expect(
-        why.locator('[data-kept-row] a[data-derived-note]'),
+        more.locator('[data-kept-row] a[data-derived-note]'),
         chip.categoryKey,
       ).toHaveText(DERIVED_SOURCE);
       const source = result.locator('[data-first-source] [data-source-line]');

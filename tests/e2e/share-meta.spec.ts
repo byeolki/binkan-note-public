@@ -284,7 +284,8 @@ test.describe('share previews @data-smoke', () => {
       route: match[1] ?? '',
       text: match[2] ?? '',
     }));
-    expect(quotes.map((quote) => quote.route)).toEqual(expect.arrayContaining(['/', '/about/']));
+    // The README quotes the landing and one question page; which question page is its choice.
+    expect(quotes.map((quote) => quote.route)).toContain('/');
     expect(quotes.some((quote) => quote.route.startsWith('/q/'))).toBe(true);
     for (const { route, text } of quotes) {
       const page = pages.find((entry) => routeOf(entry.name) === route);

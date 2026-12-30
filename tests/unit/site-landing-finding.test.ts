@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
+import { GENRANK_BRAND_URL_PATTERN } from '../../src/contracts/audit-schemas.ts';
 import type { QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
 import {
   LEAD_BRANDS_CAUTION,
@@ -212,6 +213,16 @@ describe('leadBrands', () => {
           ? `읽은 곳엔 이름 없음 · 못 읽은 곳 ${String(brand.notRead)}`
           : '이름 나온 곳 없음',
       );
+    }
+  });
+
+  it("carries each brand's own GenRank.com brand page for the link beside its name", () => {
+    for (const label of labels) {
+      for (const brand of leadBrands(label)?.brands ?? []) {
+        const support = label.brandSupport.find((item) => item.entityId === brand.entityId);
+        expect(brand.genrankUrl).toBe(support?.genrankUrl);
+        expect(brand.genrankUrl).toMatch(GENRANK_BRAND_URL_PATTERN);
+      }
     }
   });
 

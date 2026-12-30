@@ -19,7 +19,7 @@ import type {
 } from '@contracts/types.ts';
 import { reAskLink } from './audit-data.ts';
 import { citedTitle } from './cited-title.ts';
-import { isWebUrl, readableUrl } from './copy.ts';
+import { editionLabelFor, isWebUrl, readableUrl } from './copy.ts';
 import { decodeEntities } from './html-entities.ts';
 import { MINIMUM, floorCount, shortDate } from './label-copy.ts';
 import { unreadPages } from './label-view.ts';
@@ -42,7 +42,8 @@ export interface ChangeRow {
 export interface QuestionChange {
   previousWeek: string;
   week: string;
-  nextEdition: string;
+  /** Null on the final edition, which has no later edition to name. */
+  nextEdition: string | null;
   rows: ChangeRow[];
   /** The one line phones show: both edition labels and the disclosed pages in each. */
   summary: string;
@@ -68,7 +69,7 @@ const CHANGE_ROWS: readonly { key: ChangeRow['key']; name: string }[] = [
 export function questionChange(
   label: Pick<QuestionLabel, 'week' | 'counts' | 'rows' | 'previous'>,
   changed: Pick<ChangedQuestion, 'deltas'> | undefined,
-  nextEdition: string,
+  nextEdition: string | null,
 ): QuestionChange | null {
   const { previous } = label;
   if (previous === null) return null;
@@ -99,6 +100,20 @@ export function questionChange(
     summary,
     unread: unreadBefore + unreadAfter === 0 ? null : { before: unreadBefore, after: unreadAfter },
   };
+}
+
+function nextEditionPart(nextEdition: string | null): string {
+  return nextEdition === null ? '' : ` · 다음 에디션 ${shortDate(nextEdition)}`;
+}
+
+/** The change line of a question without a previous edition; `nextEdition` null on the final one. */
+export function noChangeLine(week: string, nextEdition: string | null): string {
+  return `${editionLabelFor(week)} · 지난 에디션 기록이 없어요${nextEditionPart(nextEdition)}`;
+}
+
+/** The line under the change rows naming both editions, and the next one unless this is the final. */
+export function changeEditionsLine(change: QuestionChange): string {
+  return `${shortDate(change.previousWeek)} 에디션과 ${shortDate(change.week)} 에디션${nextEditionPart(change.nextEdition)}`;
 }
 
 /** A read page naming the brand with no text label found, as its link shows it. */

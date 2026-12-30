@@ -111,6 +111,45 @@ export function silentAllLine(silent: Count): string | null {
   return `전체 분야에서 협찬·제휴 표시가 있는 페이지를 인용한 답변 ${String(silent.n)}개 중 ${floorCount(silent.k, '개')}는 답변 어디에도 ${ANSWER_WORDS_TERM} 같은 말이 없었어요.`;
 }
 
+/** The landing's edition-wide fact about answers citing a marked page, cut where it is styled. */
+export interface LandingFact {
+  /** The scope above the sentence, since the count over it covers one question only. */
+  scope: string;
+  lead: string;
+  /** The bold part: "79개 중 최소 58개". */
+  count: string;
+  middle: string;
+  /** The term that must not break at its middle dots. */
+  term: string;
+  /** The words that link to the list on /about. */
+  link: string;
+  end: string;
+  /** The whole sentence, the parts above joined. */
+  sentence: string;
+}
+
+/**
+ * The fact inside each landing result: of the answers citing a page with a disclosure, at least k
+ * hold none of the listed words. Null when k is zero, since "최소 0개" says nothing.
+ */
+export function landingFact(silent: Count, questionCount: number): LandingFact | null {
+  if (silent.k === 0) return null;
+  const lead = '표시가 있는 페이지를 인용한 AI 답변 ';
+  const count = `${String(silent.n)}개 중 ${floorCount(silent.k, '개')}`;
+  const middle = '에는 ';
+  const end = '이 없었어요.';
+  return {
+    scope: `질문 ${String(questionCount)}개 전체에서`,
+    lead,
+    count,
+    middle,
+    term: ANSWER_WORDS_TERM,
+    link: ANSWER_WORDS_LINK_TEXT,
+    end,
+    sentence: `${lead}${count}${middle}${ANSWER_WORDS_TERM} ${ANSWER_WORDS_LINK_TEXT}${end}`,
+  };
+}
+
 /**
  * The quoted sentence split around the first place the word occurs, matched with the finder's own
  * pattern on the NFKC text, so the word can be marked inside

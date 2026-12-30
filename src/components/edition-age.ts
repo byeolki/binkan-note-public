@@ -29,9 +29,39 @@ function monthDay(week: string): string {
   return `${String(Number(month))}월 ${String(Number(day))}일`;
 }
 
-/** The line to show, or null while the edition is fresh. */
-export function staleEditionLine(week: string, now: Date): string | null {
+/** Whether the edition on screen is the last one the weekly collection made. */
+export function isFinalEdition(week: string, finalWeek: string | null): boolean {
+  return finalWeek !== null && finalWeek === week;
+}
+
+/**
+ * The next edition's week for `week`'s pages to name, or null on the final edition: collection
+ * stops with it, so no line may promise a later one.
+ */
+export function nextEditionToName(
+  week: string,
+  nextEdition: string,
+  finalWeek: string | null,
+): string | null {
+  return isFinalEdition(week, finalWeek) ? null : nextEdition;
+}
+
+/** Said in place of the late notice when the edition on screen is the final one. */
+export function collectionEndedLine(week: string): string {
+  return `이 사이트의 주간 수집은 ${monthDay(week)} 에디션을 끝으로 마쳤어요. 화면의 숫자는 모두 이 에디션에서 나와요.`;
+}
+
+/**
+ * The line to show, or null while the edition is fresh. Past the threshold it is the late notice,
+ * or the collection-ended line when `week` is `finalWeek`.
+ */
+export function staleEditionLine(
+  week: string,
+  now: Date,
+  finalWeek: string | null = null,
+): string | null {
   const days = editionAgeDays(week, now);
   if (days === null || days <= STALE_AFTER_DAYS) return null;
+  if (isFinalEdition(week, finalWeek)) return collectionEndedLine(week);
   return `${COLLECTION_LATE} 마지막으로 성공한 ${monthDay(week)} 에디션(${String(days)}일 전)을 보여 주고 있어요.`;
 }

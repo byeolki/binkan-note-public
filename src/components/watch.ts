@@ -182,6 +182,8 @@ export function clearWatches(storage: StorageLike | null): boolean {
 export const WatchDataSchema = z.strictObject({
   week: WeekSchema,
   nextEdition: WeekSchema,
+  /** True on the final edition, where no row may wait for a later edition. */
+  isFinal: z.boolean().optional(),
   questions: z.record(
     z.string(),
     z.strictObject({

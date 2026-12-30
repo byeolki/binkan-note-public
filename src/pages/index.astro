@@ -39,7 +39,9 @@ import { chipOneLists, type LandingOneList } from '../components/one-list-view.t
 import { chipOwnCited, landingOwnCitedLine } from '../components/own-cited-view.ts';
 import { ABOUT_PATH, SEARCH_INDEX_PATH, getSite } from '../components/site-data.ts';
 import type { WatchData } from '../components/watch.ts';
-import { watchNames } from '../components/kept-names-view.ts';
+import { offersWatch, watchNames } from '../components/kept-names-view.ts';
+import { nextEditionToName } from '../components/edition-age.ts';
+import { FINAL_EDITION_WEEK } from '../config/collection.ts';
 import Base from '../layouts/Base.astro';
 import { landingMeta } from '../og/page-meta.ts';
 import {
@@ -52,6 +54,7 @@ import {
   ANSWER_WORDS_LINK_TEXT,
   ANSWER_WORDS_PATH,
   ANSWER_WORDS_TERM,
+  landingFact,
 } from '../components/answer-words.ts';
 
 const site = getSite();
@@ -86,6 +89,8 @@ const ownCitedLines = chips.map((chip) =>
   audit === undefined ? null : landingOwnCitedLine(chipOwnCited(audit.questions, chip.categoryKey)),
 );
 const questionTotal = audit?.questions.length ?? 0;
+const fact =
+  audit === undefined ? null : landingFact(audit.headline.answersSilentOnDisclosure, questionTotal);
 const otherQuestions = others.reduce((sum, category) => sum + category.questions, 0);
 const periodId = (key: string): string => `cat-${key}`;
 const atLeast = (k: number): string => floorCount(k, '개');
@@ -93,12 +98,20 @@ const atLeast = (k: number): string => floorCount(k, '개');
 const countOf = (count: Count): string => `${String(count.n)}개 중 ${atLeast(count.k)}`;
 const subjectParticle = (word: string): string => withSubject(word).slice(word.length);
 const shareOf = (count: Count): string => `${countOf(count)} (${percentText(count)})`;
+// On the final edition the landing renders no watch control; the strip and its data stay, so a
+// watch stored on an earlier edition still gets its row for this edition.
+const isWatchOffered = audit !== undefined && offersWatch(audit.week, FINAL_EDITION_WEEK);
+const namedNextEdition =
+  audit === undefined
+    ? null
+    : nextEditionToName(audit.week, audit.headline.nextEditionDate, FINAL_EDITION_WEEK);
 const watchData: WatchData | undefined =
   audit === undefined
     ? undefined
     : {
         week: audit.week,
         nextEdition: audit.headline.nextEditionDate,
+        ...(isWatchOffered ? {} : { isFinal: true }),
         questions: Object.fromEntries(
           audit.questions.map((label) => [
             label.questionSlug,
@@ -186,6 +199,7 @@ const watchNamesJson =
               agreement={shownAgreement(index)}
               oneList={shownOneList(index)}
               ownCited={ownCitedLines[index] ?? null}
+              fact={fact}
               isActive={index === 0}
               isFirst={index === 0}
               findingPart={chip.categoryKey === finding?.categoryKey ? finding.partSentence : null}
@@ -332,9 +346,11 @@ const watchNamesJson =
                 거의 같은 문장은 {pairsCount(headline.copiedPairs.total)}이에요.
               </p>
             )}
-            <p class="fact__next">
-              다음 에디션 <b>{koreanDate(headline.nextEditionDate)}</b>
-            </p>
+            {namedNextEdition !== null && (
+              <p class="fact__next">
+                다음 에디션 <b>{koreanDate(namedNextEdition)}</b>
+              </p>
+            )}
             <AuditSourceLine
               week={audit.week}
               href={headlineSource?.href}
@@ -400,6 +416,8 @@ const watchNamesJson =
               <QuestionIndexTable
                 questions={questionsByShare(audit, category.categoryKey)}
                 week={audit.week}
+                genrankUrl={genrankCategoryUrl(site, category.categoryKey)}
+                label={`${category.nameKo} 카테고리 페이지`}
               />
             </div>
           </section>
@@ -442,6 +460,8 @@ const watchNamesJson =
                     <QuestionIndexTable
                       questions={questionsByShare(audit, category.categoryKey)}
                       week={audit.week}
+                      genrankUrl={genrankCategoryUrl(site, category.categoryKey)}
+                      label={`${category.nameKo} 카테고리 페이지`}
                     />
                   </div>
                 </details>

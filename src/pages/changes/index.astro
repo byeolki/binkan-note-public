@@ -14,13 +14,15 @@ import {
   FOUND_DIFFERENCE_NOTE,
   changeEntries,
   changesLede,
+  changesNoneLine,
   changesSummary,
   editionChangeLine,
   type ChangeEntry,
 } from '../../components/changes-view.ts';
-import { editionLabelFor } from '../../components/copy.ts';
+import { nextEditionToName } from '../../components/edition-age.ts';
 import { NO_AUDIT_BODY, shortDate } from '../../components/label-copy.ts';
 import { getSite } from '../../components/site-data.ts';
+import { FINAL_EDITION_WEEK } from '../../config/collection.ts';
 import Base from '../../layouts/Base.astro';
 import { changesMeta } from '../../og/page-meta.ts';
 
@@ -30,6 +32,10 @@ const entries = audit === undefined ? [] : changeEntries(audit);
 const summary = audit === undefined ? undefined : changesSummary(audit);
 const editionLine = audit === undefined ? null : editionChangeLine(audit.headline);
 const previousWeek = audit?.headline.previous?.week ?? null;
+const namedNextEdition =
+  audit === undefined
+    ? null
+    : nextEditionToName(audit.week, audit.headline.nextEditionDate, FINAL_EDITION_WEEK);
 // Enough rows for a first look; the rest fold so a phone page does not run to forty screens.
 const OPEN_ROWS = 10;
 const groups: { rows: ChangeEntry[]; isFolded: boolean }[] = [
@@ -65,7 +71,7 @@ const groups: { rows: ChangeEntry[]; isFolded: boolean }[] = [
           {audit === undefined && <p class="page-lede">{NO_AUDIT_BODY}</p>}
           {audit !== undefined && summary !== undefined && previousWeek === null && (
             <p class="page-lede" data-changes-none>
-              {`${editionLabelFor(audit.week)}은 견줄 지난 에디션 기록이 없어요. 다음 에디션 ${shortDate(audit.headline.nextEditionDate)}부터 바뀐 질문을 보여 줘요.`}
+              {changesNoneLine(audit.week, namedNextEdition)}
             </p>
           )}
           {audit !== undefined && summary !== undefined && previousWeek !== null && (
@@ -75,10 +81,15 @@ const groups: { rows: ChangeEntry[]; isFolded: boolean }[] = [
               </p>
               {editionLine !== null && (
                 <p class="chg-all">
-                  {editionLine}{' '}
-                  <span class="nowrap chg-all__next">
-                    {`다음 에디션 ${shortDate(audit.headline.nextEditionDate)}`}
-                  </span>
+                  {editionLine}
+                  {namedNextEdition !== null && (
+                    <>
+                      {' '}
+                      <span class="nowrap chg-all__next">
+                        {`다음 에디션 ${shortDate(namedNextEdition)}`}
+                      </span>
+                    </>
+                  )}
                 </p>
               )}
               <p class="chg-note">

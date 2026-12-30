@@ -12,8 +12,10 @@ import {
 import {
   COLLECTION_LATE,
   STALE_AFTER_DAYS,
+  collectionEndedLine,
   staleEditionLine,
 } from '../../src/components/edition-age.ts';
+import { FINAL_EDITION_WEEK } from '../../src/config/collection.ts';
 import { loadDerivedSite } from '../../src/contracts/load-derived-site.ts';
 import { STALE_SITE_FIXTURE } from '../contracts/helpers.ts';
 
@@ -94,7 +96,7 @@ describe('one notice about a late edition', () => {
   it('prints the stale banner, and no band, for the stale snapshot', () => {
     const { manifest } = loadDerivedSite(STALE_SITE_FIXTURE);
     expect(manifest.newerRunAtBuild).not.toBeNull();
-    expect(editionNotice(manifest)).toBe('stale');
+    expect(editionNotice(manifest, null)).toBe('stale');
   });
 
   it('prints the overdue banner, and no band, for data made past the threshold', () => {
@@ -153,6 +155,114 @@ describe('one notice about a late edition', () => {
     it.each(cases)('never repeats the banner opening in the %s state line', (_, manifest) => {
       const days = editionAgeDays(manifest.latestWeek, new Date(manifest.generatedAt));
       expect(editionStateLine(editionState(manifest), label, days)).not.toContain(COLLECTION_LATE);
+    });
+  });
+});
+
+describe('collection ended on purpose', () => {
+  const FINAL = '2027-01-03';
+  const OLDER = '2026-12-27';
+  const DAY_MS = 86_400_000;
+  // Noon KST on the given day after the week start, so the day count is exact.
+  const daysAfter = (week: string, days: number): Date =>
+    new Date(Date.parse(`${week}T12:00:00+09:00`) + days * DAY_MS);
+  const ENDED_LINE =
+    '이 사이트의 주간 수집은 1월 3일 에디션을 끝으로 마쳤어요. 화면의 숫자는 모두 이 에디션에서 나와요.';
+
+  it('ships the final week as null or an ISO date that is a Sunday', () => {
+    if (FINAL_EDITION_WEEK === null) return;
+    expect(FINAL_EDITION_WEEK).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(new Date(`${FINAL_EDITION_WEEK}T00:00:00Z`).getUTCDay()).toBe(0);
+  });
+
+  it.each([8, 9, 10, 30])('with no final week, the band at %i days is unchanged', (days) => {
+    const now = daysAfter(FINAL, days);
+    expect(staleEditionLine(FINAL, now, null)).toBe(staleEditionLine(FINAL, now));
+    const expected =
+      days > STALE_AFTER_DAYS
+        ? `${COLLECTION_LATE} 마지막으로 성공한 1월 3일 에디션(${String(days)}일 전)을 보여 주고 있어요.`
+        : null;
+    expect(staleEditionLine(FINAL, now)).toBe(expected);
+  });
+
+  it.each([8, 9, 10, 30])(
+    'on the final edition, the band at %i days says collection ended',
+    (days) => {
+      const line = staleEditionLine(FINAL, daysAfter(FINAL, days), FINAL);
+      if (days <= STALE_AFTER_DAYS) {
+        expect(line).toBeNull();
+        return;
+      }
+      expect(line).toBe(ENDED_LINE);
+      expect(line).not.toContain(COLLECTION_LATE);
+    },
+  );
+
+  it.each([8, 9, 10, 30])(
+    'on an edition older than the final one, %i days still reads late',
+    (days) => {
+      const line = staleEditionLine(OLDER, daysAfter(OLDER, days), FINAL);
+      expect(line).toBe(staleEditionLine(OLDER, daysAfter(OLDER, days)));
+      if (days > STALE_AFTER_DAYS) expect(line?.startsWith(COLLECTION_LATE)).toBe(true);
+    },
+  );
+
+  it('keeps the ended line free of source and freshness claims', () => {
+    expect(collectionEndedLine(FINAL)).toBe(ENDED_LINE);
+    for (const word of ['GenRank', '최신']) {
+      expect(ENDED_LINE).not.toContain(word);
+    }
+  });
+
+  describe('build-time notice and /status state', () => {
+    const live = { dataMode: 'live', newerRunAtBuild: null } as const;
+    const madeAfter = (week: string, days: number) => ({
+      ...live,
+      latestWeek: week,
+      generatedAt: daysAfter(week, days).toISOString(),
+    });
+
+    it.each([8, 9, 10, 30])('with no final week, data made at %i days keeps its notice', (days) => {
+      const manifest = madeAfter(FINAL, days);
+      const late = days > STALE_AFTER_DAYS;
+      expect(editionNotice(manifest, null)).toBe(late ? 'overdue' : 'band');
+      expect(editionState(manifest, null)).toBe(late ? 'overdue' : 'current');
+      const stale = { ...manifest, newerRunAtBuild: '2027-01-10' };
+      expect(editionNotice(stale, null)).toBe('stale');
+    });
+
+    it.each([8, 9, 10, 30])('on the final edition, data made at %i days says ended', (days) => {
+      const manifest = madeAfter(FINAL, days);
+      const late = days > STALE_AFTER_DAYS;
+      expect(editionNotice(manifest, FINAL)).toBe(late ? 'ended' : 'band');
+      expect(editionState(manifest, FINAL)).toBe('ended');
+      expect(editionNotice({ ...manifest, newerRunAtBuild: '2027-01-10' }, FINAL)).toBe('ended');
+    });
+
+    it.each([8, 9, 10, 30])(
+      'on an older edition, data made at %i days still reads late',
+      (days) => {
+        const manifest = madeAfter(OLDER, days);
+        const late = days > STALE_AFTER_DAYS;
+        expect(editionNotice(manifest, FINAL)).toBe(late ? 'overdue' : 'band');
+        expect(editionNotice({ ...manifest, newerRunAtBuild: FINAL }, FINAL)).toBe('stale');
+      },
+    );
+
+    it('says ended on /status for the final edition from the first day', () => {
+      expect(editionState(madeAfter(FINAL, 1), FINAL)).toBe('ended');
+      expect(editionNotice(madeAfter(FINAL, 1), FINAL)).toBe('band');
+      expect(editionState({ ...madeAfter(FINAL, 1), dataMode: 'sample' }, FINAL)).toBe('sample');
+      expect(editionState(madeAfter(OLDER, 1), FINAL)).toBe('current');
+    });
+
+    it('words the ended /status line exactly', () => {
+      const line = editionStateLine('ended', '2027년 1월 3일 에디션', 10);
+      expect(line).toBe(
+        '수집 종료: 이 사이트의 주간 수집은 2027년 1월 3일 에디션이 마지막이에요. 화면의 숫자는 모두 이 에디션에서 나와요.',
+      );
+      expect(line).not.toContain(COLLECTION_LATE);
+      expect(line).not.toBe(collectionEndedLine(FINAL));
     });
   });
 });

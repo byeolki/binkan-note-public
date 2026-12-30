@@ -108,7 +108,7 @@ function measureLook(minContrast: number): PageLook {
   };
   const isShown = (element: Element): boolean => {
     const rects = element.getClientRects();
-    if (rects.length === 0) return false;
+    if (rects.length === 0 || !element.checkVisibility()) return false;
     const style = getComputedStyle(element);
     return style.visibility !== 'hidden' && element.closest('.sr') === null;
   };
@@ -239,13 +239,20 @@ async function measureWidth(browser: Browser, width: number, routes: string[]): 
   for (const route of routes) {
     const response = await page.goto(route);
     expect(response?.status(), route).toBe(200);
-    // Looks first, on the page as it loads; measuring targets opens every fold.
+    // Looks first, on the page as it loads; measuring targets opens every fold, and the second
+    // look then reaches the text inside the folds.
     const look = await page.evaluate(measureLook, MIN_CONTRAST);
     const smallTargets = await page.evaluate(measureTargets, MIN_TARGET_PX - ROUNDING);
     const openOverflowPx = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
-    details[route] = { ...look, smallTargets, openOverflowPx };
+    const lookOpen = await page.evaluate(measureLook, MIN_CONTRAST);
+    details[route] = {
+      ...look,
+      lowContrast: [...new Set([...look.lowContrast, ...lookOpen.lowContrast])],
+      smallTargets,
+      openOverflowPx,
+    };
   }
   await context.close();
   const measures = Object.values(details);

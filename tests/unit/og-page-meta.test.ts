@@ -390,6 +390,54 @@ describe('page meta', () => {
     for (const lead of leads) expect(lead).toMatch(/\.$/u);
   });
 
+  describe('status card state', () => {
+    const FINAL = '2027-01-03';
+    const DAY_MS = 86_400_000;
+    const liveSite = (week: string, days: number, newerRunAtBuild: string | null = null) => ({
+      ...site,
+      manifest: {
+        ...site.manifest,
+        dataMode: 'live' as const,
+        latestWeek: week,
+        generatedAt: new Date(Date.parse(`${week}T12:00:00+09:00`) + days * DAY_MS).toISOString(),
+        newerRunAtBuild,
+      },
+    });
+    const stateTexts = (meta: ReturnType<typeof statusMeta>): string[] => [
+      meta.description,
+      ...meta.card.leads,
+    ];
+
+    it.each([1, 10, 30])('says 수집 종료 on the final edition at %i days', (days) => {
+      const meta = statusMeta(liveSite(FINAL, days), FINAL);
+      for (const text of stateTexts(meta)) {
+        expect(text).not.toContain('갱신 지연');
+        expect(text).not.toContain('최신');
+      }
+      expect(meta.description).toContain('데이터 상태: 수집 종료.');
+      expect(meta.card.leads[0]).toMatch(/^수집 종료 · /u);
+      for (const lead of meta.card.leads) expect(fitsLead(lead)).toBe(true);
+    });
+
+    it('keeps the late and current labels without a final week', () => {
+      expect(statusMeta(liveSite(FINAL, 1), null).card.leads[0]).toMatch(/^최신 · /u);
+      expect(statusMeta(liveSite(FINAL, 12), null).card.leads[0]).toMatch(
+        /^갱신 지연 \(12일\) · /u,
+      );
+      expect(statusMeta(liveSite(FINAL, 1, '2027-01-10'), null).card.leads[0]).toMatch(
+        /^더 새로운 에디션 미반영 · /u,
+      );
+    });
+
+    it('keeps the sample label as its dates give it, whatever the final week', () => {
+      const sample = {
+        ...site,
+        manifest: { ...liveSite(FINAL, 12).manifest, dataMode: 'sample' as const },
+      };
+      expect(statusMeta(sample, FINAL).card.leads[0]).toMatch(/^갱신 지연 \(12일\) · /u);
+    });
+  });
+
   it('keeps every description within the length a search result shows', () => {
     for (const meta of metas) {
       expect(graphemeCount(meta.description), meta.route).toBeLessThanOrEqual(

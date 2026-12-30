@@ -16,9 +16,11 @@ interface Props {
   questions: readonly QuestionLabel[];
   week: WeekStart;
   genrankUrl?: string | undefined;
+  /** The page `genrankUrl` opens, for screen readers, on a page that holds several such tables. */
+  label?: string | undefined;
 }
 
-const { questions, week, genrankUrl } = Astro.props;
+const { questions, week, genrankUrl, label } = Astro.props;
 ---
 
 <table class="small qindex">
@@ -76,4 +78,4 @@ const { questions, week, genrankUrl } = Astro.props;
     })}
   </tbody>
 </table>
-<AuditSourceLine week={week} href={genrankUrl} note="수치는 자체 계산, 모두 최소값" />
+<AuditSourceLine week={week} href={genrankUrl} label={label} note="수치는 자체 계산, 모두 최소값" />
