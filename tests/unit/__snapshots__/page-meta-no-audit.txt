@@ -1,0 +1,241 @@
+[
+  {
+    "route": "/",
+    "description": "협찬 성분표: AI 답변이 인용한 페이지의 협찬·제휴 표시를 질문마다 보여 줘요.",
+    "imagePath": "/og/index.png",
+    "imageAlt": "협찬 성분표: 이번 에디션의 성분표는 아직 없어요.",
+    "card": {
+      "kicker": "AI 답변이 인용한 페이지의 협찬·제휴 표시",
+      "title": "협찬 성분표",
+      "leads": [
+        "이번 에디션의 성분표는 아직 없어요."
+      ],
+      "isDerived": false,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/about/",
+    "description": "협찬 성분표의 계산 방법: 협찬·제휴 표시 규칙, 거의 같은 문장 찾기, 협찬 빼고 보기의 기준, 읽지 못하는 것, 데이터 출처와 이용 범위를 설명해요.",
+    "imagePath": "/og/about.png",
+    "imageAlt": "계산 방법과 데이터 출처: 협찬·제휴 표시 규칙, 거의 같은 문장 찾기, 협찬 빼고 보기의 기준. 이미지로 된 표시와 열리지 않는 페이지는 읽지 못해, 모든 수는 최소예요.",
+    "card": {
+      "kicker": "협찬 성분표",
+      "title": "계산 방법과 데이터 출처",
+      "leads": [
+        "협찬·제휴 표시 규칙, 거의 같은 문장 찾기, 협찬 빼고 보기의 기준.",
+        "이미지로 된 표시와 열리지 않는 페이지는 읽지 못해, 모든 수는 최소예요."
+      ],
+      "isDerived": false,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/status/",
+    "description": "협찬 성분표의 2026년 12월 13일 에디션 데이터 상태: 최신. 수집 시각, API 요청 수, 요청 한도 초과와 서버 오류 기록, 빠진 주, 인용 페이지 확인 여부를 적었어요.",
+    "imagePath": "/og/status.png",
+    "imageAlt": "데이터 상태: 최신 · 실행 run-2026 · 이번 에디션을 이룬 API 응답 1개. 수집 시각 2026년 12월 14일 09:00 (한국 시간).",
+    "card": {
+      "kicker": "협찬 성분표",
+      "title": "데이터 상태",
+      "leads": [
+        "최신 · 실행 run-2026 · 이번 에디션을 이룬 API 응답 1개.",
+        "수집 시각 2026년 12월 14일 09:00 (한국 시간)."
+      ],
+      "isDerived": false,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/changes/",
+    "description": "협찬 성분표: 지난 에디션과 비교해 바뀐 질문 목록이에요.",
+    "imagePath": "/og/changes.png",
+    "imageAlt": "이번 주 바뀐 질문: 아직 비교할 에디션이 없어요.",
+    "card": {
+      "kicker": "협찬 성분표",
+      "title": "이번 주 바뀐 질문",
+      "leads": [
+        "아직 비교할 에디션이 없어요."
+      ],
+      "isDerived": false,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/copied/",
+    "description": "협찬 성분표: 협찬·제휴 표시가 있는 인용 페이지의 문장과 거의 같은 AI 답변 문장을 모아 보여 줘요.",
+    "imagePath": "/og/copied.png",
+    "imageAlt": "협찬 표시가 있는 글과 거의 같은 AI 답변 문장: 이번 에디션의 성분표는 아직 없어요.",
+    "card": {
+      "kicker": "AI 답변과 인용 페이지 비교",
+      "title": "협찬 표시가 있는 글과 거의 같은 AI 답변 문장",
+      "leads": [
+        "이번 에디션의 성분표는 아직 없어요."
+      ],
+      "isDerived": false,
+      "editionLabel": "2026년 12월 13일 에디션"
+    },
+    "title": "협찬 표시가 있는 글과 거의 같은 AI 답변 문장"
+  },
+  {
+    "route": "/404/",
+    "description": "없는 주소예요. 협찬 성분표에서 질문이나 카테고리 이름으로 찾아보세요.",
+    "imagePath": "/og/404.png",
+    "imageAlt": "페이지를 찾을 수 없음: 주소가 바뀌었거나 없는 페이지예요. 이번 에디션의 성분표는 아직 없어요.",
+    "card": {
+      "kicker": "협찬 성분표",
+      "title": "페이지를 찾을 수 없음",
+      "leads": [
+        "주소가 바뀌었거나 없는 페이지예요.",
+        "이번 에디션의 성분표는 아직 없어요."
+      ],
+      "isDerived": false,
+      "editionLabel": "2026년 12월 13일 에디션"
+    },
+    "title": "페이지를 찾을 수 없음"
+  },
+  {
+    "route": "/genrank-cited/",
+    "description": "협찬 성분표 2026년 12월 13일 에디션: 네이버 AI 브리핑 답변 5개 중 0개가 GenRank.com 페이지를 인용했어요. 10월 25일 에디션에는 0개였어요. 수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.",
+    "imagePath": "/og/genrank-cited.png",
+    "imageAlt": "GenRank.com 페이지를 인용한 답변: 네이버 AI 브리핑 답변 5개 중 0개가 GenRank.com 페이지를 인용했어요. 10월 25일 에디션에는 0개였어요.",
+    "card": {
+      "kicker": "협찬 성분표 · 2026년 12월 13일 에디션",
+      "title": "GenRank.com 페이지를 인용한 답변",
+      "leads": [
+        "네이버 AI 브리핑 답변 5개 중 0개가 GenRank.com 페이지를 인용했어요.",
+        "10월 25일 에디션에는 0개였어요."
+      ],
+      "isDerived": true,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/one-list/",
+    "description": "협찬 성분표: AI 답변이 꼽은 브랜드가 그 답변이 인용한 글 한 편에 모두 나오는 경우를 모아 보여 줘요.",
+    "imagePath": "/og/one-list.png",
+    "imageAlt": "한 글에 다 있는 추천 목록: 이번 에디션의 성분표는 아직 없어요.",
+    "card": {
+      "kicker": "협찬 성분표 · 2026년 12월 13일 에디션",
+      "title": "한 글에 다 있는 추천 목록",
+      "leads": [
+        "이번 에디션의 성분표는 아직 없어요."
+      ],
+      "isDerived": false,
+      "editionLabel": "2026년 12월 13일 에디션"
+    },
+    "title": "한 글에 다 있는 추천 목록"
+  },
+  {
+    "route": "/b/ent-lead/test-cafes/",
+    "description": "테스트 카페 질문 가운데 AI 답변에 리드커피의 이름이 나온 질문과 그 인용 페이지의 협찬 성분표. 수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.",
+    "imagePath": "/og/b/ent-lead/test-cafes.png",
+    "imageAlt": "AI가 리드커피를 추천한 질문: 이름이 나온 질문 6개, 그중 성분표가 있는 질문 0개. 협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개.",
+    "card": {
+      "kicker": "협찬 성분표 · 테스트 카페",
+      "title": "AI가 리드커피를 추천한 질문",
+      "leads": [
+        "이름이 나온 질문 6개, 그중 성분표가 있는 질문 0개.",
+        "협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개."
+      ],
+      "isDerived": true,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/b/ent-rival/test-cafes/",
+    "description": "테스트 카페 질문 가운데 AI 답변에 라이벌커피의 이름이 나온 질문과 그 인용 페이지의 협찬 성분표. 수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.",
+    "imagePath": "/og/b/ent-rival/test-cafes.png",
+    "imageAlt": "AI가 라이벌커피를 추천한 질문: 이름이 나온 질문 5개, 그중 성분표가 있는 질문 0개. 협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개.",
+    "card": {
+      "kicker": "협찬 성분표 · 테스트 카페",
+      "title": "AI가 라이벌커피를 추천한 질문",
+      "leads": [
+        "이름이 나온 질문 5개, 그중 성분표가 있는 질문 0개.",
+        "협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개."
+      ],
+      "isDerived": true,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/b/ent-brand/test-cafes/",
+    "description": "테스트 카페 질문 가운데 AI 답변에 구름다방의 이름이 나온 질문과 그 인용 페이지의 협찬 성분표. 수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.",
+    "imagePath": "/og/b/ent-brand/test-cafes.png",
+    "imageAlt": "AI가 구름다방을 추천한 질문: 이름이 나온 질문 1개, 그중 성분표가 있는 질문 0개. 협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개.",
+    "card": {
+      "kicker": "협찬 성분표 · 테스트 카페",
+      "title": "AI가 구름다방을 추천한 질문",
+      "leads": [
+        "이름이 나온 질문 1개, 그중 성분표가 있는 질문 0개.",
+        "협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개."
+      ],
+      "isDerived": true,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/b/ent-other/test-cafes/",
+    "description": "테스트 카페 질문 가운데 AI 답변에 다른제과의 이름이 나온 질문과 그 인용 페이지의 협찬 성분표. 수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.",
+    "imagePath": "/og/b/ent-other/test-cafes.png",
+    "imageAlt": "AI가 다른제과를 추천한 질문: 이름이 나온 질문 1개, 그중 성분표가 있는 질문 0개. 협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개.",
+    "card": {
+      "kicker": "협찬 성분표 · 테스트 카페",
+      "title": "AI가 다른제과를 추천한 질문",
+      "leads": [
+        "이름이 나온 질문 1개, 그중 성분표가 있는 질문 0개.",
+        "협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개."
+      ],
+      "isDerived": true,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/b/ent-other/test-desserts/",
+    "description": "테스트 디저트 질문 가운데 AI 답변에 다른제과의 이름이 나온 질문과 그 인용 페이지의 협찬 성분표. 수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.",
+    "imagePath": "/og/b/ent-other/test-desserts.png",
+    "imageAlt": "AI가 다른제과를 추천한 질문: 이름이 나온 질문 2개, 그중 성분표가 있는 질문 0개. 협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개.",
+    "card": {
+      "kicker": "협찬 성분표 · 테스트 디저트",
+      "title": "AI가 다른제과를 추천한 질문",
+      "leads": [
+        "이름이 나온 질문 2개, 그중 성분표가 있는 질문 0개.",
+        "협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개."
+      ],
+      "isDerived": true,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/b/ent-brand/test-desserts/",
+    "description": "테스트 디저트 질문 가운데 AI 답변에 구름다방의 이름이 나온 질문과 그 인용 페이지의 협찬 성분표. 수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.",
+    "imagePath": "/og/b/ent-brand/test-desserts.png",
+    "imageAlt": "AI가 구름다방을 추천한 질문: 이름이 나온 질문 2개, 그중 성분표가 있는 질문 0개. 협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개.",
+    "card": {
+      "kicker": "협찬 성분표 · 테스트 디저트",
+      "title": "AI가 구름다방을 추천한 질문",
+      "leads": [
+        "이름이 나온 질문 2개, 그중 성분표가 있는 질문 0개.",
+        "협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개."
+      ],
+      "isDerived": true,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  },
+  {
+    "route": "/b/ent-sleeplab/products-home-mattresses/",
+    "description": "매트리스 질문 가운데 AI 답변에 슬립랩하이브리드스프링매트리스공방의 이름이 나온 질문과 그 인용 페이지의 협찬 성분표. 수치는 AI 답변과 인용 페이지로 한 자체 계산이에요.",
+    "imagePath": "/og/b/ent-sleeplab/products-home-mattresses.png",
+    "imageAlt": "AI가 슬립랩하이브리드스프링매트리스공방을 추천한 질문: 이름이 나온 질문 1개, 그중 성분표가 있는 질문 0개. 협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개.",
+    "card": {
+      "kicker": "협찬 성분표 · 매트리스",
+      "title": "AI가 슬립랩하이브리드스프링매트리스공방을 추천한 질문",
+      "leads": [
+        "이름이 나온 질문 1개, 그중 성분표가 있는 질문 0개.",
+        "협찬·제휴 표시가 있는 페이지를 인용한 답변이 있는 질문 0개."
+      ],
+      "isDerived": true,
+      "editionLabel": "2026년 12월 13일 에디션"
+    }
+  }
+]

@@ -1,0 +1,173 @@
+/* ---- /copied/ ---- */
+
+.cp-cautions {
+  max-width: 39em;
+  margin-top: var(--spacing-1);
+  padding-left: 1.2em;
+  color: var(--ink-body);
+  font-size: var(--small);
+  line-height: 1.44;
+  list-style: disc;
+}
+
+.cp-list {
+  margin-top: var(--spacing1);
+}
+
+.cp {
+  border-top: var(--rule);
+}
+
+.cp__row {
+  padding: var(--spacing-1) 0 var(--spacing0);
+  border-bottom: var(--rule);
+}
+
+.cp__q {
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.cp__q a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cp__q a:hover {
+  text-decoration: underline;
+}
+
+.cp__s {
+  max-width: 39em;
+  margin-top: var(--spacing-2);
+  color: var(--ink-body);
+  font-size: var(--text);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.cp__who {
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+/* The weight of the question page's "협찬 빼고 보기" strike, so the sentence under it stays readable. */
+.cp__s s {
+  color: var(--ink-meta);
+  text-decoration-color: var(--ink-body);
+  text-decoration-thickness: 1px;
+}
+
+.cp__s q,
+.cp__label q {
+  quotes: '“' '”';
+}
+
+.cp__label {
+  max-width: 39em;
+  margin-top: var(--spacing-2);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.cp__label q {
+  color: var(--ink-body);
+}
+
+/* Every part after the first carries its dot in front, so a wrapped line would start on a dot. The
+   row is pulled left by one dot and its gap and clipped just after the dot, which hides the dot at
+   each line start; the clip leaves room for a link's focus outline. */
+.cp__meta {
+  --cp-dot: 0.5em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--spacing-1);
+  margin-top: var(--spacing-2);
+  margin-left: calc(-1 * (var(--cp-dot) + var(--spacing-1)));
+  clip-path: inset(-0.5rem -0.5rem -0.5rem calc(var(--cp-dot) + 1px));
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.44;
+}
+
+.cp__sim {
+  margin-left: calc(var(--cp-dot) + var(--spacing-1));
+}
+
+.cp__part {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.cp__dot {
+  width: var(--cp-dot);
+  text-align: center;
+}
+
+/* The row's main action: the page the answer sentence came from. */
+.cp__page {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.cp__page:hover {
+  text-decoration: underline;
+}
+
+/* The page link already makes the row 44px tall, so the deep link takes the row's height at every
+   width instead of a padded box; a lighter weight keeps it behind the page link. */
+.cp__meta .gr {
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.cp-foot {
+  margin-top: var(--spacing0);
+}
+
+/* The link out of the landing results, /about and a question's pairs: its own 44px line. */
+.copied-link {
+  margin-top: var(--spacing-1);
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.copied-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  text-wrap: balance;
+}
+
+.copied-link a:hover {
+  text-decoration: underline;
+}
+
+@media (width < 60em) {
+  .cp-cautions {
+    font-size: var(--text);
+  }
+}
+
+@media (width >= 60em) {
+  .cp-list {
+    max-width: calc(9 / 14 * 100%);
+  }
+}

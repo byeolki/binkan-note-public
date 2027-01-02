@@ -1,0 +1,170 @@
+/* ---- the landing result: question clamp, change lines, action row and its disclosure ---- */
+
+/* The edition-wide change line in the headline block. */
+.delta {
+  margin-top: var(--spacing-1);
+  color: var(--ink-meta);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.44;
+}
+
+.delta b,
+.change b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The change from the previous edition, one line inside the result's disclosure. */
+.change {
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.44;
+}
+
+.change__arrow {
+  margin: 0 0.25em;
+  color: var(--ink-meta);
+}
+
+.actions__said {
+  flex: 1 1 100%;
+  color: var(--ink-body);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.actions__said:empty {
+  display: none;
+}
+
+/* Everything past the find and watch buttons sits behind one closed disclosure under the action
+   bar and the remaining pages. A plain details element, so it opens without scripts; the summary is
+   a 44px row in ink, like the figure's fold. */
+.more {
+  min-width: 0;
+}
+
+.more summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 600;
+  line-height: 1.44;
+  list-style: none;
+  cursor: pointer;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The accordion's chevron, so the summary shows whether it is open. */
+.more summary::after {
+  content: '';
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin: -0.25em 0 0 0.6em;
+  border-right: 1.5px solid var(--ink-meta);
+  border-bottom: 1.5px solid var(--ink-meta);
+  transform: rotate(45deg);
+}
+
+.more[open] summary::after {
+  margin-top: 0.25em;
+  transform: rotate(-135deg);
+}
+
+.more__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding-bottom: var(--spacing-1);
+  color: var(--ink-body);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.more__body a {
+  color: var(--ink);
+}
+
+.more__line {
+  text-wrap: pretty;
+}
+
+.more__todo a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text);
+  font-weight: 600;
+}
+
+.more__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.more__copy .btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
+@media (width >= 60em) {
+  .more summary,
+  .more__todo a {
+    min-height: var(--target);
+  }
+}
+
+.btn[aria-pressed='true'],
+.btn[data-watching='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* A press on a filled button lifts the ground to #222, as on the primary button, so undoing a
+   mark or a watch shows the press too. */
+.btn[aria-pressed='true']:active,
+.btn[data-watching='true']:active {
+  background: var(--ink-body);
+}
+
+/* Both labels share one grid cell, so the button keeps the width of the longer one and the
+   links beside it stay put when the label changes. The hidden one is left out of the accessible
+   name by visibility, so the name always equals the visible text. */
+.watch-label {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.watch-label > * {
+  grid-area: 1 / 1;
+}
+
+.btn[data-watch-button]:not([data-watching='true']) [data-watch-label='on'],
+.btn[data-watch-button][data-watching='true'] [data-watch-label='off'] {
+  visibility: hidden;
+}
+
+/* The label states the watch; the mark is for sight only. */
+[data-watch-label='on']::before {
+  content: '✓' / '';
+  margin-right: 0.35em;
+}
+
+@media (width < 60em) {
+  .btn--tap {
+    min-height: 44px;
+    padding: 0 var(--spacing0);
+  }
+}

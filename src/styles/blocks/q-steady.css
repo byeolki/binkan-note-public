@@ -1,0 +1,188 @@
+/* ---- the question page's steady block: one service over eight weeks, two rows of week marks ---- */
+
+/* Both rows put their marks at the same x: the row's first column on a phone, one shared grid
+   track on a wide screen, so a mark sits under the mark of the same week. */
+.steady__grid {
+  max-width: 40rem;
+  margin-top: var(--spacing0);
+}
+
+/* The heading breaks after its comma, so "8주 동안의" stays with the service it names; a name too
+   long for one line still wraps inside. */
+.steady__hed-tail {
+  display: inline-block;
+}
+
+.steady__row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: var(--spacing-2) var(--spacing-1);
+}
+
+.steady__row + .steady__row {
+  margin-top: var(--spacing0);
+}
+
+.steady__what {
+  display: grid;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.steady__label {
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+/* Brand names come from third-party data, so a long one wraps instead of widening the page. */
+.steady__brand {
+  color: var(--ink);
+  font-size: var(--scale1);
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* The page is a standalone link, so its box is a 44px target. */
+.steady__page {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  color: var(--ink-body);
+  text-decoration: none;
+}
+
+a.steady__page:hover .steady__title,
+a.steady__page:focus-visible .steady__title {
+  text-decoration: underline;
+}
+
+.steady__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+
+span.steady__page .steady__title {
+  color: var(--ink-body);
+}
+
+.steady__host {
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+
+.steady__host[data-on] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.steady__fig {
+  display: inline-grid;
+  gap: 2px;
+}
+
+.steady__count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-1);
+  min-width: 0;
+  font-size: var(--small);
+  line-height: 1;
+}
+
+.steady__count [data-steady-count] {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.steady__ends--top {
+  display: none;
+}
+
+.steady__key,
+.steady__note {
+  max-width: 40rem;
+}
+
+/* One step more than a note, so the key does not read as the page row's host line. */
+.steady__key {
+  margin-top: var(--spacing-1);
+}
+
+.steady__links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--spacing1);
+  margin-top: var(--spacing-2);
+}
+
+/* Each link stands alone on its line, so it is a 44px target. */
+.steady__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.steady__note {
+  margin-top: var(--spacing-2);
+}
+
+/* On a wide screen the rows share one grid: names left, marks in one track, counts right, and the
+   window's dates once above the marks. */
+@media (width >= 60em) {
+  .steady__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+    align-items: center;
+    gap: var(--spacing0) var(--spacing1);
+  }
+
+  .steady__row {
+    display: contents;
+  }
+
+  .steady__ends--top {
+    display: flex;
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .steady__ends--row {
+    display: none;
+  }
+
+  .steady__row[data-steady-row='brand'] > * {
+    grid-row: 2;
+  }
+
+  .steady__row[data-steady-row='page'] > * {
+    grid-row: 3;
+  }
+
+  .steady__what {
+    grid-column: 1;
+  }
+
+  .steady__fig {
+    grid-column: 2;
+  }
+
+  .steady__count {
+    flex-direction: column;
+    grid-column: 3;
+  }
+}

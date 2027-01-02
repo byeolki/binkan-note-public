@@ -142,12 +142,15 @@ describe('landingFinding', () => {
 });
 
 describe('landing copy', () => {
-  it('describes the act of finding the line yourself, in the h1 and the title', () => {
-    for (const text of [LANDING_HED, LANDING_TITLE]) {
-      expect(text).toMatch(/^AI가 추천 근거로 든 글에서 협찬·제휴 표시를 직접 찾아보/u);
-    }
-    expect(LANDING_HED).toMatch(/몇 초 걸리는지 재 드려요$/u);
-    expect(LANDING_TITLE).toMatch(/걸린 시간을 재는 곳$/u);
+  it('says what to check before paying in the h1, with no promise of a timing', () => {
+    expect(LANDING_HED).toBe('AI가 추천 근거로 든 글, 결제하기 전에 협찬·제휴 표시부터 보세요');
+    expect(LANDING_HED).not.toMatch(/초|시간|재 드려요/u);
+  });
+
+  it('keeps the page title as it shipped, apart from the h1', () => {
+    expect(LANDING_TITLE).toBe(
+      'AI가 추천 근거로 든 글에서 협찬·제휴 표시를 직접 찾아보고 걸린 시간을 재는 곳',
+    );
     expect(LANDING_SUB).toMatch(/^내일 매트리스를 결제할 사람이 오늘 밤/);
   });
 

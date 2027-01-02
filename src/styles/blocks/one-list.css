@@ -1,0 +1,20 @@
+/* ---- /one-list/ ---- */
+
+.ol-method {
+  margin-top: var(--spacing0);
+  padding-top: var(--spacing-1);
+  border-top: var(--rule);
+}
+
+.ol-method__hed {
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.ol-group__hed {
+  margin-bottom: var(--spacing-1);
+  font-size: var(--scale1);
+  font-weight: 600;
+  line-height: 1.3;
+}

@@ -61,6 +61,9 @@ function koreanDay(day: string): string {
   return `${String(Number(month))}월 ${String(Number(date))}일`;
 }
 
+/** What joins the calendar link to the confirmation before it, so the two never break apart. */
+export const WATCH_CALENDAR_GAP = '\u00a0·\u00a0';
+
 /** The link text under the pressed watch button, naming the event's day. */
 export function watchCalendarLinkText(nextEdition: string): string {
   return `달력에 넣기 (${koreanDay(watchCalendarDay(nextEdition))})`;
@@ -76,12 +79,12 @@ function editionSentence(brandCount: number, nextEdition: string): string {
   const day = koreanDay(nextEdition);
   const source = '출처: GenRank.com 데이터.';
   if (brandCount >= 2) {
-    return `${day} 에디션이 올라오면 첫 화면 맨 위에 두 브랜드가 또 꼽혔는지 적혀요. ${source}`;
+    return `${day} 에디션이 올라오면 첫 화면 성분표 아래에 두 브랜드가 또 꼽혔는지 적혀요. ${source}`;
   }
   if (brandCount === 1) {
-    return `${day} 에디션이 올라오면 첫 화면 맨 위에 이 브랜드가 또 꼽혔는지 적혀요. ${source}`;
+    return `${day} 에디션이 올라오면 첫 화면 성분표 아래에 이 브랜드가 또 꼽혔는지 적혀요. ${source}`;
   }
-  return `${day} 에디션이 올라오면 첫 화면 맨 위에 이 질문이 바뀌었는지 적혀요. ${source}`;
+  return `${day} 에디션이 올라오면 첫 화면 성분표 아래에 이 질문이 바뀌었는지 적혀요. ${source}`;
 }
 
 /** Escapes a TEXT value (RFC 5545 section 3.3.11). */

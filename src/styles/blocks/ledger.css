@@ -1,0 +1,239 @@
+/* ---- ledger tables ---- */
+
+.ledger__hed {
+  padding-bottom: var(--spacing-2);
+  font-size: var(--table);
+  font-weight: 700;
+  line-height: 1.44;
+  text-wrap: balance;
+}
+
+.small {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: var(--rule);
+  color: var(--ink-meta);
+  font-size: var(--table);
+  line-height: 1.44;
+}
+
+.small th,
+.small td {
+  padding: var(--spacing-2) var(--spacing0) var(--spacing-2) 0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.small thead th {
+  padding: var(--spacing-1) var(--spacing0) var(--spacing-2) 0;
+  color: var(--ink-body);
+  font-weight: 700;
+  vertical-align: bottom;
+}
+
+.small tbody th {
+  font-weight: 400;
+}
+
+.small tbody tr:nth-child(odd) {
+  background: var(--fold);
+}
+
+.small th:last-child,
+.small td:last-child {
+  padding-right: 0;
+}
+
+.small .r {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.small a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.small a:hover {
+  text-decoration: underline;
+}
+
+.small tbody th a {
+  display: block;
+}
+
+/* The ledger bar: the meta grey with a 1px edge in the same colour, so 0% still shows a hairline. One
+   scale on the whole site, a 250px track at 2.5px per percentage point, so bars in two tables can
+   be compared by eye. `--v` is the share as a fraction of 1. */
+.track {
+  --track: 250px;
+  display: inline-block;
+  width: min(var(--track), 100%);
+  vertical-align: -0.12em;
+}
+
+.bar {
+  display: block;
+  width: calc(var(--v) * 100%);
+  height: 0.8333rem;
+  border-left: 1px solid var(--ink-meta);
+  background: var(--ink-meta);
+}
+
+.barcell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The value follows the end of the bar, so it is read with the bar. */
+.barcell .track {
+  width: auto;
+}
+
+.barcell .bar {
+  display: inline-block;
+  width: calc(var(--v) * var(--track));
+  vertical-align: -0.12em;
+}
+
+.barcell__v {
+  margin-left: var(--spacing-1);
+}
+
+.frame {
+  width: 100%;
+  border: var(--rule);
+  background: var(--paper);
+  border-collapse: collapse;
+  color: var(--ink-meta);
+  font-size: var(--table);
+  line-height: 1.44;
+  table-layout: fixed;
+}
+
+.frame th,
+.frame td {
+  padding: var(--spacing-1);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.frame thead th {
+  color: var(--ink-body);
+  font-weight: 700;
+  vertical-align: bottom;
+}
+
+.frame tbody th {
+  font-weight: 400;
+}
+
+.frame tbody tr:nth-child(odd) {
+  background: var(--fold);
+}
+
+.frame .r {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.frame a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.frame a:hover {
+  text-decoration: underline;
+}
+
+.purchase thead th,
+.purchase thead th.r {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.purchase th:nth-child(1) {
+  width: 30%;
+}
+
+.purchase th:nth-child(2) {
+  width: 15%;
+  min-width: 6ch;
+}
+
+.purchase th:nth-child(3) {
+  width: 15%;
+}
+
+/* Below 80em the bar cell is narrower than track plus value; the value keeps the cell to itself. */
+@media (width < 80em) {
+  .purchase .track {
+    display: none;
+  }
+
+  /* The bar cell holds only its value here, so the count columns take the room the track gave up. */
+  .purchase th:nth-child(1) {
+    width: 34%;
+  }
+
+  .purchase th:nth-child(2),
+  .purchase th:nth-child(3) {
+    width: 22%;
+  }
+
+  .purchase .barcell__v {
+    margin-left: 0;
+  }
+}
+
+.frame tr.total th,
+.frame tr.total td {
+  border-top: 1px solid var(--hair);
+  color: var(--ink-body);
+  font-weight: 600;
+}
+
+/* Category names such as "학습지 및 스마트 학습" keep one line where the column is narrowest. */
+@media (60em <= width < 78em) {
+  .purchase th:nth-child(1) {
+    width: 40%;
+  }
+
+  .purchase th:nth-child(2),
+  .purchase th:nth-child(3) {
+    width: 20%;
+  }
+}
+
+@media (width < 30em) {
+  .purchase th:nth-child(1) {
+    width: 38%;
+  }
+
+  .purchase th:nth-child(2) {
+    width: 22%;
+  }
+
+  .purchase th:nth-child(3) {
+    width: 21%;
+  }
+
+  .barcell__v {
+    margin-left: 0;
+  }
+}
+
+.small tr.total th,
+.small tr.total td {
+  border-top: 1px solid var(--hair);
+  color: var(--ink-body);
+  font-weight: 600;
+}
+
+.zero {
+  color: var(--ink-meta);
+}

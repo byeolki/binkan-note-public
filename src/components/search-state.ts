@@ -29,6 +29,25 @@ export function visibleBlock(phase: SearchPhase, query: string, hits: number): S
   }
 }
 
+/**
+ * The status announcement for a state block: the block's visible sentence, next step included, so
+ * a screen reader that stays in the search field hears what to do after a slow, empty or failed
+ * search. The empty state's sentence leaves out the typed word, so the status text stays the same
+ * while the reader keeps typing and is spoken once.
+ */
+export function searchStateSaid(block: Exclude<SearchBlock, 'results' | 'none'>): string {
+  switch (block) {
+    case 'loading':
+      return '질문 목록을 불러오고 있어요.';
+    case 'slow':
+      return '오래 걸리고 있어요. 아래 질문 목록에서 바로 고를 수 있어요.';
+    case 'empty':
+      return '낱말이 들어간 질문은 이번 에디션에 없어요. 낱말을 줄여 보거나 아래 질문 목록에서 골라 주세요.';
+    case 'failed':
+      return '질문 목록을 불러오지 못했어요. 아래 질문 목록은 그대로 쓸 수 있어요.';
+  }
+}
+
 export class IndexRequestError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);

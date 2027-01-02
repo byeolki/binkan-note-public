@@ -176,10 +176,16 @@ function mountBlock(panel: HTMLElement): FindBlock | null {
   };
 
   const showState = (name: PanelState | null): void => {
+    const hadFocus = panel.contains(document.activeElement);
     panel.hidden = name === null;
     open.hidden = name !== null;
     for (const node of states) node.hidden = node.dataset['findState'] !== name;
-    if (name === null) return;
+    if (name === null) {
+      // A trip link tapped in the panel hides with it; the button in its place keeps the keyboard
+      // and a screen reader where they were instead of dropping them to the page start.
+      if (hadFocus) open.focus();
+      return;
+    }
     const heading = stateOf(name)?.querySelector<HTMLElement>('[data-find-focus]');
     // Focus carries the new state to a screen reader once, and keeps the keyboard in the panel.
     heading?.focus();

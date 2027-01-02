@@ -1,0 +1,316 @@
+/* ---- the action bar: the one action where the thumb rests ----
+   On phones the bar is sticky at the bottom edge of its own block (the landing result, or the
+   question page's top). It stays pinned while its own slot in that block, right under the sheet,
+   is below the screen, and settles into the slot once the slot scrolls in, with no script. A 1px
+   ink rule separates it from the page, never a shadow. Its first line says why to come back; it
+   grows upwards from the buttons, so a longer confirmation after a press never moves them under
+   the thumb. When the visitor comes back from a page, the returned panel takes the bar's place
+   and the bar drops back into the flow, so the panel reads in full where the button was. */
+
+/* Only the overlaid bar line below needs room over the bar's slot. */
+.bar-lift {
+  display: none;
+}
+
+@media (width < 60em) {
+  /* A focused link must never sit wholly under the pinned bar (WCAG 2.4.11). The bar is about
+     113px with its two reserved lines, and a line lengthened by a watch press rises about 10 to
+     30px over it, so the padding clears the tallest form, not just the buttons. */
+  html {
+    scroll-padding-bottom: 10rem;
+  }
+
+  .action-bar {
+    position: sticky;
+    bottom: clamp(-100000px, min(100dvh - 30rem, 100vw - 20rem) * 100000, 0px);
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--space-2);
+    margin-inline: calc(-1 * var(--edge-start)) calc(-1 * var(--edge-end));
+    padding: var(--space-2) var(--edge-end) max(var(--space-2), env(safe-area-inset-bottom))
+      var(--edge-start);
+    border-top: var(--rule-ink);
+    background: var(--paper);
+  }
+
+  .action-bar:has(> .find:not([hidden])) {
+    position: static;
+    margin-inline: 0;
+    padding-inline: 0;
+    border-top: 0;
+  }
+
+  .action-bar > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* One line wherever it fits; with large text a label such as "결제 전에 할 일 5가지" is wider
+       than the phone (about 360px of a 310px row at a 32px root), so it wraps inside the button. */
+    max-width: 100%;
+    min-height: var(--bar-target);
+    padding: 0 var(--space-3);
+    font-size: var(--step-control);
+    text-align: center;
+    white-space: normal;
+  }
+
+  /* The primary action takes what the row leaves; the watch button and the to-do link keep the
+     width of their words. */
+  .action-bar > .btn--primary {
+    flex: 1 1 auto;
+  }
+
+  .action-bar > [data-watch-button],
+  .action-bar > [data-other-question],
+  .action-bar > .find__todo {
+    flex: none;
+  }
+
+  /* The reason to come back takes the whole row over the buttons and wraps, never cut: the line is
+     a promise, so every word of it has to be readable. No hue; meta ink holds 6.48:1 on paper.
+     It keeps room for two lines with the text set on the lower one, so the bar has one height
+     whatever the edition, the width or the line's length, and its top edge does not move between
+     the watch line and the final one; short screens drop the reserve (below). */
+  .action-bar > .action-bar__line {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    justify-content: flex-end;
+    order: -1;
+    min-height: calc(2 * 1.4em);
+    color: var(--ink-meta);
+    font-size: var(--step-meta);
+    line-height: 1.4;
+  }
+
+  .action-bar__text {
+    text-wrap: pretty;
+    /* Brand names in the pressed line can be one long word wider than the column. */
+    overflow-wrap: anywhere;
+  }
+
+  /* The question page prints the line to look for over its buttons, one line, cut at the edge. */
+  .action-bar > .find__target {
+    flex: 1 1 100%;
+    order: -1;
+    overflow: hidden;
+    color: var(--ink-body);
+    font-size: var(--step-meta);
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .action-bar > .find__off {
+    flex: 1 1 100%;
+    font-size: var(--step-meta);
+  }
+
+  /* A short confirmation shows on a strip over the bar, so the buttons never move under the thumb. */
+  .action-bar > .actions__said {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    padding: var(--space-2) var(--gutter);
+    border-top: var(--rule-ink);
+    background: var(--paper);
+    color: var(--ink-body);
+    font-size: var(--step-meta);
+    line-height: 1.4;
+  }
+
+  .action-bar:has(> .find:not([hidden])) > .actions__said {
+    position: static;
+    flex: 1 1 100%;
+    padding: 0;
+    border-top: 0;
+  }
+}
+
+/* On a short phone screen the reserved second line costs more of the first screen than a top edge
+   that moves by one line between the watch and the final edition. */
+@media (width < 60em) and (height < 45em) {
+  .action-bar > .action-bar__line {
+    min-height: 0;
+  }
+}
+
+/* The pinned bar's containing block, the result, can start barely above the bar's top edge, so a
+   bar that grows by a line is held at the result's top and its buttons slip down past the screen
+   edge. On phones tall enough to keep the two-line reserve, the bar box therefore keeps one height
+   and the line sits over the bar's top padding, set on the bottom: a longer line, as after a watch
+   press, rises over the bar's top edge on the paper ground and under its own rule, so the buttons
+   never move. The line's own top space is part of its minimum height rather than padding, so a
+   third line rises by less than a line. While the find panel is open the bar is in the flow and
+   the line goes back into it. */
+@media (width < 60em) and (height >= 45em) {
+  .action-bar:has(> .action-bar__line):not(:has(> .find:not([hidden]))) {
+    --bar-line-room: calc(var(--space-2) + 2 * 1.4 * var(--step-meta));
+
+    padding-top: calc(var(--bar-line-room) + var(--space-2));
+  }
+
+  .action-bar:not(:has(> .find:not([hidden]))) > .action-bar__line {
+    position: absolute;
+    inset-inline: 0;
+    bottom: calc(100% - var(--bar-line-room));
+    box-sizing: content-box;
+    min-height: var(--bar-line-room);
+    padding-inline: var(--edge-start) var(--edge-end);
+    border-top: var(--rule-ink);
+    background: var(--paper);
+  }
+
+  /* An unseen copy of the line's longest form (LandingResult.astro), as wide and set as the line,
+     pulled up by the room the line has without rising and by the result's row gap less 4px. Its
+     overflow clips it to the part that would rise past that, which is zero while the line fits, so
+     the bar's slot moves down only where the risen line would otherwise come within 4px of the
+     block over it. The 4px keep the 44px tap area of the sheet's source link clear: at 320 it can
+     reach about 2px under the sheet. */
+  .bar-lift {
+    display: block;
+    overflow: hidden;
+    margin-top: calc(-1 * var(--space-4));
+    visibility: hidden;
+    font-size: var(--step-meta);
+    line-height: 1.4;
+  }
+
+  .bar-lift__line {
+    display: block;
+    margin-top: calc(-1 * (var(--space-2) + 2 * 1.4em + var(--space-4) - var(--space-1)));
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  .result:has(> .action-bar > .find:not([hidden])) > .bar-lift {
+    display: none;
+  }
+}
+
+/* narrow: two buttons share one row down to 320px with tighter padding (the control step itself
+   drops in tokens.css). */
+@media (width < 22.5em) {
+  .action-bar > .btn {
+    padding: 0 var(--space-2);
+  }
+}
+
+/* desk: the bar is the plain action row under the result's lead. */
+@media (width >= 60em) {
+  .action-bar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .action-bar > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--target);
+    font-size: var(--step-control);
+  }
+
+  .action-bar__text {
+    overflow-wrap: anywhere;
+  }
+
+  .action-bar > .find__target,
+  .action-bar > .find__off,
+  .action-bar > .action-bar__line,
+  .action-bar > .actions__said {
+    flex: 1 1 100%;
+    color: var(--ink-body);
+    font-size: var(--step-meta);
+    line-height: 1.4;
+  }
+}
+
+.action-bar > .actions__said:empty {
+  display: none;
+}
+
+/* The page keeps 10rem clear above the bottom edge so a focused link never sits under the pinned
+   bar, but the bar's own controls are pinned inside that band. Their scroll area is lifted by the
+   same 10rem, so focusing or pressing one counts as in view where it is and never scrolls the page;
+   once the bar sits in its slot, the lifted area still brings the control fully on screen. */
+@media (width < 60em) {
+  .action-bar :is(a, button) {
+    scroll-margin-block: 10rem -10rem;
+  }
+}
+
+/* The pinned bar cannot rise above the top of its own block, the result, so where the result starts
+   less than a bar's height above the bottom edge, the pinned bar hangs off the screen with its
+   buttons cut. There it sits in its slot under the sheet, like the find-panel state, and the scroll
+   offsets kept for a pinned bar are dropped with it. At a 16px root that covers screens under 43em
+   (688px) tall, such as 360x640, 375x667 and 390x664, and at 320px wide, where the plate and the
+   chips run longer, screens under 48em (768px), such as 320x700; 390x844, 360x780 and 320x800 keep
+   the pinned bar.
+   The same heights read in em answer large text: a 200% text size on a 390x844 phone is 26.4em
+   tall, so the bar is in the flow there too. A screen narrower than 20em is in the flow whatever its
+   height: there the buttons take two rows and the bar grows to about 10.8rem (390x1000 at a 32px
+   root is 12.2em wide and 31.25em tall). The narrowest phone at a 16px root is exactly 20em
+   (320px), so that clause alone never unpins it.
+   A media query reads em from the browser's text size, not from a page or user style that enlarges
+   the root, so this query does not fire for such a style. The pinned bar's bottom offset (top of
+   this file) states limits in rem for that case: under 30rem of height or 20rem of width it turns
+   hugely negative, so the bar never reaches a pinned place and stays in its slot; at or above
+   both, it is 0. */
+@media (width < 20em), (width < 60em) and (height < 43em), (width < 22.5em) and (height < 48em) {
+  html {
+    scroll-padding-bottom: 0;
+  }
+
+  .action-bar {
+    position: static;
+    margin-inline: 0;
+    padding-inline: 0;
+    border-top: 0;
+  }
+
+  .action-bar > .actions__said {
+    position: static;
+    flex: 1 1 100%;
+    padding: 0;
+    border-top: 0;
+  }
+
+  /* Where this range meets the tall-phone overlay above, the line goes back into the flow with the
+     reserve and spacing it has there, or it would be placed against the nearest contained ancestor
+     instead of the bar. The selectors repeat the overlay's so they outrank it. */
+  @media (height >= 45em) {
+    .action-bar:has(> .action-bar__line):not(:has(> .find:not([hidden]))) {
+      padding-top: var(--space-2);
+    }
+
+    .action-bar:not(:has(> .find:not([hidden]))) > .action-bar__line {
+      position: static;
+      box-sizing: border-box;
+      min-height: calc(2 * 1.4em);
+      padding-inline: 0;
+      border-top: 0;
+    }
+
+    .bar-lift {
+      display: none;
+    }
+  }
+
+  .action-bar :is(a, button) {
+    scroll-margin-block: 0;
+  }
+}
+
+/* Once the returned panel unpins the bar, a word-wide to-do link reads as a group of its own under
+   the panel; spanning the row like the other full-width actions keeps it with them. */
+@media (width < 60em) {
+  .action-bar:has(> .find:not([hidden])) > .find__todo {
+    flex: 1 1 100%;
+  }
+}

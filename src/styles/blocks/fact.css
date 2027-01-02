@@ -1,0 +1,89 @@
+/* ---- the edition-wide fact ---- */
+
+.fact {
+  padding: var(--spacing0);
+  border: var(--rule);
+  background: var(--paper);
+}
+
+.fact__line {
+  margin-top: var(--spacing-2);
+  color: var(--ink);
+  font-size: var(--scale0);
+  font-weight: 500;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.fact__spread {
+  margin-top: var(--spacing-1);
+  color: var(--ink-body);
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* The category link sits inside the sentence, so it takes a.n's underline rather than colour alone. */
+.fact__spread > a:not(.n, .gr) {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-meta);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.fact__spread .gr {
+  margin: 0 0.2em;
+}
+
+.fact__links {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--ink-meta);
+  font-size: var(--small);
+}
+
+.fact__link + .fact__link {
+  margin-left: 0.4em;
+}
+
+/* On phones each category and its deep link get a 44px row of their own, so two links never share
+   a line or reach into each other's tap area. */
+@media (width < 60em) {
+  .fact__links {
+    margin-top: var(--spacing-1);
+  }
+
+  .fact__link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .fact__link + .fact__link {
+    margin-left: 0;
+  }
+}
+
+.fact__next {
+  margin-top: var(--spacing-1);
+  padding-top: var(--spacing-1);
+  border-top: var(--rule);
+  color: var(--ink-body);
+  font-size: var(--text);
+}
+
+.fact__next b {
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* A figure that opens how it was counted: ink with a thin grey underline. */
+a.n {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-meta);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}

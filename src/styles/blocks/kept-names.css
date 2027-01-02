@@ -1,0 +1,18 @@
+/* ---- last edition's names found again, and the watched brands ---- */
+
+/* The promise and the no-script date each take their own line. */
+.actions__why > span {
+  display: block;
+}
+
+.actions__why a {
+  color: var(--ink);
+}
+
+.watch__src {
+  padding: var(--spacing-2) 0;
+  border-top: var(--rule);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}

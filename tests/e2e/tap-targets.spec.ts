@@ -22,7 +22,8 @@ const DIST = 'dist';
 const MIN_TARGET = 44;
 // Hit testing runs in quarter pixels; a box edge on a fractional pixel may lose up to half a pixel.
 const ROUNDING = 0.5;
-const WIDTHS = [320, 390];
+// 360 is the commonest Android width; a 44px row on a fractional pixel there reads 43.5px.
+const WIDTHS = [320, 360, 390];
 const SWEEP_TIMEOUT_MS = 300_000;
 
 function questionPages(): { route: string; html: string }[] {
@@ -359,8 +360,7 @@ test.describe('long brand names and page titles on phones', () => {
         problems.push(...(await sweepOpen(page, `${String(width)} question`)));
         if (variant.isOnLanding) {
           await page.goto('http://long-text.test/');
-          // The brands sit in the result's closed disclosure until a press opens it.
-          await page.locator('[data-result]:visible [data-block="more"] summary').click();
+          // The brands sit right under the action bar, outside the result's disclosure.
           await expect(page.locator('[data-lead-brands]:visible')).toContainText(
             LONG_NAMES[0] ?? '',
           );
@@ -437,7 +437,6 @@ test.describe('lead brands with a note on phones', () => {
       const context = await browser.newContext({ viewport: { width, height: 800 } });
       const page = await context.newPage();
       await page.goto('/');
-      await page.locator('[data-result]:visible [data-block="more"] summary').click();
       const hasBrand = await page.evaluate(addNoteUnderLongName, [
         LONG_NAMES[0] ?? '',
         NOTE_PARTS,
@@ -453,5 +452,25 @@ test.describe('lead brands with a note on phones', () => {
       await context.close();
     }
     expect(problems).toEqual([]);
+  });
+});
+
+/*
+ * The action bar's second slot holds the watch button before the final edition and the link to the
+ * question search on it; either is a full button row at the narrowest phone width.
+ */
+test.describe('the action bar second slot at 320', () => {
+  test('is at least 44px tall in either mode', async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const page = await context.newPage();
+    await page.goto('/');
+    const second = page.locator(
+      '[data-result]:visible [data-block="actions"] > :is([data-watch-button], [data-other-question])',
+    );
+    await expect(second).toHaveCount(1);
+    const box = await second.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET - ROUNDING);
+    await context.close();
   });
 });

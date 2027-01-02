@@ -1,0 +1,113 @@
+/* ---- header ---- */
+
+.site-header {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* The wordmark and the links are one row at every width at a 16px root. With large text that row
+   alone is wider than a phone (about 600px at 390 with a 32px root), so it wraps rather than
+   pushing the page sideways; the height is a minimum for the same reason. */
+.site-header__in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing0);
+  min-height: 3.25rem;
+}
+
+.wordmark {
+  font-family: var(--font-hed);
+  font-weight: 900;
+  font-size: var(--step-wordmark);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (width >= 60em) {
+  .site-header__in {
+    min-height: 3.5rem;
+  }
+}
+
+.subnav {
+  padding: var(--spacing-2) 0;
+  background: var(--ink);
+  color: var(--hair);
+}
+
+.subnav__in {
+  display: flex;
+  align-items: center;
+  min-height: 2.0736rem;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.crumbs li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.crumbs li:last-child {
+  white-space: normal;
+}
+
+/* Only the current page's name may wrap; earlier crumbs keep their width so the chevrons keep their gap. */
+.crumbs li:not(:last-child) {
+  flex: none;
+}
+
+/* A brand name can be one long word that keep-all will not break; as a flex item the link would
+   keep its full width and push the page sideways. */
+.crumbs li:last-child a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* On phones a long question as the last crumb would shrink to one or two words a line beside the
+   others; letting the list wrap gives it a line of its own. */
+@media (width < 30em) {
+  .crumbs {
+    flex-wrap: wrap;
+    row-gap: var(--spacing-2);
+  }
+}
+
+.crumbs a {
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  text-decoration: underline;
+}
+
+.crumbs li + li::before {
+  content: '';
+  flex: none;
+  width: 0.42em;
+  height: 0.42em;
+  margin: 0 calc(6px + 0.25em) 0 calc(6px + 0.1em);
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.crumbs__home {
+  font-weight: 700;
+  font-size: var(--scale0);
+  letter-spacing: -0.02em;
+  color: var(--paper);
+}

@@ -1,0 +1,210 @@
+/* ---- method pages: about and status ---- */
+
+.doc-grid {
+  margin-top: var(--spacing2);
+}
+
+.toc {
+  align-self: start;
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.toc-title {
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 500;
+}
+
+.toc ol {
+  margin-top: var(--spacing-1);
+}
+
+.toc li + li {
+  margin-top: var(--spacing-2);
+}
+
+.toc a {
+  color: var(--ink-body);
+  text-decoration: none;
+}
+
+.toc a:hover {
+  text-decoration: underline;
+}
+
+/* A checked question's link often fills its list line on a phone and leaves the page count for the
+   next one, so it stands alone there and gets a 44px row of its own. */
+@media (width < 60em) {
+  .zero-checks a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (width >= 60em) {
+  .toc {
+    position: sticky;
+    top: var(--spacing0);
+  }
+}
+
+.prose {
+  color: var(--ink-body);
+  font-size: var(--text);
+  line-height: 1.6;
+}
+
+.prose > section {
+  padding: var(--spacing2) 0;
+  border-top: var(--rule);
+  scroll-margin-top: var(--spacing0);
+}
+
+.prose > section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.prose h2 {
+  font-size: var(--scale1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.prose h3 {
+  margin-top: var(--spacing0);
+  font-size: var(--text);
+  font-weight: 700;
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose dl,
+.prose .table-scroll {
+  max-width: 39em;
+  margin-top: var(--spacing-1);
+}
+
+.prose ul {
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
+.prose ol {
+  padding-left: 1.3em;
+  list-style: decimal;
+}
+
+.prose li + li {
+  margin-top: var(--spacing-2);
+}
+
+.prose li::marker {
+  color: var(--ink-meta);
+}
+
+/* Same underline as a link inside a sentence elsewhere (shared-parts.css): black on #222 alone
+   does not mark a link. */
+.prose a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-meta);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* GenRank.com deep links keep their own look inside prose too: the arrow marks them, an underline
+   shows only on hover, as everywhere else (deep-links.css). */
+.prose .gr {
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .prose .gr:hover {
+    text-decoration: underline;
+  }
+}
+
+.prose code {
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+.prose dt {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.prose dd {
+  margin-top: var(--spacing-2);
+  color: var(--ink-meta);
+}
+
+.prose dl > div + div {
+  margin-top: var(--spacing-1);
+}
+
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.about-table {
+  width: 100%;
+  border: var(--rule);
+  border-collapse: collapse;
+  background: var(--paper);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.about-table caption {
+  padding-bottom: var(--spacing-2);
+  color: var(--ink-body);
+  font-weight: 700;
+  text-align: left;
+}
+
+.about-table th,
+.about-table td {
+  padding: var(--spacing-1);
+  text-align: left;
+  vertical-align: top;
+}
+
+.about-table thead th {
+  color: var(--ink-body);
+  font-weight: 700;
+  vertical-align: bottom;
+}
+
+.about-table tbody th {
+  color: var(--ink-body);
+  font-weight: 500;
+}
+
+.about-table tbody tr:nth-child(odd) {
+  background: var(--fold);
+}
+
+.about-table q {
+  quotes: '“' '”';
+}
+
+.block-foot {
+  margin-top: var(--spacing-1);
+}

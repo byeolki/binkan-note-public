@@ -1,0 +1,113 @@
+/* ---- large text: what is held to one line wraps inside the phone ---- */
+
+/*
+ * A run kept on one line (`nowrap`, a button label, a one-line ellipsis) is as wide as its text, so
+ * at twice the text size it runs past a 390px phone. Under 20rem of page width these runs wrap.
+ *
+ * One rule covers both ways text gets large. Query units of a container query follow the root's
+ * computed size, unlike the em of a media query, which reads the browser's default size:
+ * - A page or user style that enlarges the root (html at 200%): 20rem is 640px, so a 390px page is
+ *   under it. A media query would still read 20em as 320px here and miss it.
+ * - A larger browser text size: the root has no font-size of its own, so it takes that size and
+ *   20rem equals the 20em the action bar's width query reads (390px at 32px is 12.2em).
+ * - Page zoom shrinks the page's width in CSS px instead, which the same query sees.
+ * At a 16px root 20rem is 320px, and the narrowest supported phone is 320px wide, which is not
+ * under it; so nothing here applies to a phone at normal text size, portrait or landscape.
+ *
+ * The container is named so that the nearer unnamed containers (the label, the agreement figure,
+ * the question table) do not answer these queries with their own, narrower widths. `main` spans
+ * the viewport with no margin, padding or background. The containment it adds moves nothing: the
+ * absolutely placed boxes inside it are visually hidden ones left at their static place, and the
+ * site has no fixed box.
+ */
+main {
+  container: page / inline-size;
+}
+
+@container page (width < 20rem) {
+  /* Held-together runs, buttons and link buttons. A label that wraps stays centred in its control. */
+  .nowrap,
+  .btn,
+  .chip,
+  .picker__find,
+  .q-links__gr,
+  .q-links__re a,
+  .reask a,
+  .toolbar__jump a,
+  .switch .toggle {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .btn,
+  .chip,
+  .picker__find,
+  .q-links__re a,
+  .reask a,
+  .switch .toggle {
+    text-align: center;
+  }
+
+  /* Quoted lines and addresses can be one long word; `anywhere` lets them break inside and lowers
+     their min-content width, so the flex or grid item holding them can shrink to the column. */
+  q,
+  .find__target,
+  .result__quote,
+  .sheet__sub,
+  [class*='__quote'] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :has(> q, > .find__target, > .result__quote, > .sheet__sub, > [class*='__quote']) {
+    min-width: 0;
+  }
+
+  /* A /one-list/ row's host or service part is a flex item of a flex row, so it is at least as wide
+     as its longest word; at large text a long host name runs past the phone. */
+  .cp__meta--one-list .cp__part {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .cp__meta--one-list .cp__part > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* One-line ellipsis lines: the cut keeps a 16px phone tidy, but at large text it hides most of
+     the line. The agreement figure's rows keep theirs: its tick drawing maps each row to one fixed
+     1.375rem band, and the cut cell adds no width to the page. */
+  .sheet__sub,
+  .result__brand-name,
+  .result__brand-note,
+  .agree-list__title,
+  .toolbar__status,
+  .clean tr.source td.host,
+  .action-bar > .find__target {
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Source-line items held on one line sit in boxes that clip them (the hanging dots need the
+     clip), so a run wider than the column loses its end, and the edition label is one of them; the
+     agreement figure's source parts are held the same way. `:nth-child(n)` matches the specificity
+     of the one-line rule it overrides. */
+  .src__in > span:nth-child(n),
+  .srow__meta .src__in > span,
+  .acc__meta > span,
+  .agree__part {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  /* The phone's two-line clamp on the sheet's question hides most of it at large text. */
+  .sheet__name .result__q-text {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+  }
+}

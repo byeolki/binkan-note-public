@@ -1,0 +1,144 @@
+/* ---- answers: text, marks and strikes ---- */
+
+.doc {
+  margin: 0;
+}
+
+.doc p {
+  margin: 0;
+}
+
+.doc p + p {
+  margin-top: var(--spacing-1);
+}
+
+.doc .doc__h {
+  margin-top: var(--spacing0);
+  font-weight: 700;
+}
+
+.doc .doc__h:first-child {
+  margin-top: 0;
+}
+
+/* The strikes of "협찬 빼고 보기": a sentence paired with a disclosed page, or every sentence of an
+   answer whose cited pages all carry a disclosure. A line-through crosses every line of the text. */
+.s[data-strike],
+[data-answer-strike] .s {
+  text-decoration-line: none;
+  text-decoration-color: var(--ink-body);
+  text-decoration-thickness: 1px;
+  transition: color 0.2s linear;
+}
+
+[data-filter='on'] .s[data-strike],
+[data-filter='on'] [data-answer-strike] .s {
+  text-decoration-line: line-through;
+  color: var(--ink-meta);
+}
+
+[data-filter='on'] .s[data-strike] .pm,
+[data-filter='on'] [data-answer-strike] .pm {
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s[data-strike],
+  [data-answer-strike] .s {
+    transition: none;
+  }
+}
+
+.strike-reason {
+  display: block;
+  margin-top: var(--spacing-2);
+  margin-bottom: var(--spacing-2);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 500;
+}
+
+.strike-reason--answer {
+  display: block;
+  margin-top: var(--spacing-1);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.answer__blank {
+  margin-top: var(--spacing-1);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.answer__blank strong {
+  display: block;
+  margin-bottom: var(--spacing-2);
+  color: var(--ink-body);
+  font-size: var(--scale1);
+  line-height: 1.2;
+}
+
+.answer__of {
+  margin-top: var(--spacing-1);
+}
+
+.ledger__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing0);
+  font-size: var(--small);
+}
+
+.genrank-out,
+.genrank-name {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.genrank-out:hover,
+.genrank-name:hover {
+  text-decoration: underline;
+}
+
+.out-mark {
+  margin-left: 0.15em;
+  font-size: 0.85em;
+}
+
+.source-line .genrank-name {
+  color: inherit;
+  font-weight: inherit;
+}
+
+.sources__folded {
+  padding-bottom: var(--spacing-2);
+  color: var(--ink-body);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.srow__title--plain {
+  color: var(--ink-body);
+}
+
+.srow__find--muted {
+  color: var(--ink-meta);
+}
+
+.srow__find .bin {
+  margin-right: 0.35em;
+}
+
+.filter-none {
+  max-width: 39em;
+  margin-top: var(--spacing0);
+  padding: var(--spacing-1) 0;
+  border-top: var(--rule);
+  border-bottom: var(--rule);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}

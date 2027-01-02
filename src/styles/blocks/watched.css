@@ -1,0 +1,53 @@
+/* ---- watched questions (only when this device stored any) ---- */
+
+/* Rules above and below, no box: the strip is a line of the page, not a card over it. */
+.watch {
+  border-top: var(--rule);
+  border-bottom: var(--rule);
+}
+
+/* The page's inline script shows the strip before the first paint when this device holds a
+   record; until the rows arrive it keeps one row's height (its padding, meta line, 44px link and
+   the two 1px rules), so the rows fill space that is already there. */
+.watch[data-watch-reserved] {
+  min-height: calc(var(--spacing-2) + 1.44 * var(--small) + var(--target) + 2px);
+}
+
+.watch__row {
+  padding: var(--spacing-2) 0 0;
+}
+
+.watch__row + .watch__row {
+  border-top: var(--rule);
+}
+
+.watch__k {
+  display: block;
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1.44;
+}
+
+.watch__k--new {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.watch__row a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.watch__more {
+  padding: var(--spacing-2) 0;
+  border-top: var(--rule);
+  color: var(--ink-meta);
+  font-size: var(--small);
+}

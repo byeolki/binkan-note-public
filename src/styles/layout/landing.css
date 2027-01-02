@@ -1,0 +1,174 @@
+/* ---- landing: the phone layout first ----
+   One column, read in DOM order, at 320 to 959px:
+
+     header band            wordmark, 질문 찾기
+     h1 and who/when        two lines and two lines at 390
+     lead pair plate        the first chip's near-same pair, its source line, the link to all pairs
+                            (blocks/lead-pair.css)
+     picker                 "무엇을 결제하려고 하나요?" with the search link, then five chips
+     label sheet            title band, question, rows with shares, source (blocks/sheet.css)
+     strip                  return visits only: 이 기기에 남긴 질문, rows from storage
+                            (blocks/watched.css)
+     action bar             why to come back, over 표시 직접 찾아보기 and 지켜보기 (다른 질문 찾기 on the
+                            final edition), pinned at the bottom (blocks/action-bar.css)
+     remaining pages        남는 인용 페이지 of the two brands, with the caution under them
+     disclosure             할 일 n가지 더 보기, closed
+     edition-wide count     표시가 있는 페이지를 인용한 AI 답변 N개 중 최소 M개, with its source line
+     check, agreement, comparison, copied-pairs link, search, full label, finding, edition fact
+
+   desk (960px and up) keeps the two columns: the result down the left, the full label heading the
+   right. Values are the phone values from tokens.css; only the desk block changes them. */
+
+.first {
+  padding: var(--space-4) 0 var(--space-7);
+}
+
+.first__grid {
+  row-gap: var(--space-5);
+}
+
+.first__left,
+.first__right,
+.first__lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.first .hero__hed {
+  color: var(--ink);
+  font-size: var(--step-h1);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.first .hero__sub {
+  margin-top: var(--space-2);
+  color: var(--ink-body);
+  font-family: var(--font-sans);
+  font-size: var(--step-control);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+.picker__head {
+  min-height: var(--target);
+}
+
+.first .picker__q {
+  color: var(--ink);
+  font-size: var(--step-control);
+  font-weight: 600;
+}
+
+.first .picker__find {
+  font-size: var(--step-meta);
+}
+
+.first .chip {
+  border: var(--edge-control);
+  font-size: var(--step-control);
+}
+
+.first .chip:not([aria-current='true']) {
+  color: var(--ink);
+}
+
+/* The sheet's frame is the result's edge, so the result needs no rule of its own above it. */
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* The edition-wide count sits below the fold under its own rule, with its own source line, since it
+   speaks of every question rather than the chip's. */
+.result__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: var(--rule-ink);
+}
+
+.result__fact .small-label,
+.result__fact .source-line {
+  margin-top: 0;
+  font-size: var(--step-meta);
+  line-height: 1.4;
+}
+
+.result__fact-line {
+  color: var(--ink-body);
+  font-size: var(--step-control);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.result__fact-line b,
+.result__fact-line a {
+  color: var(--ink);
+}
+
+/* desk: the result flows down columns 1 to 10 and the label heads 10 to 15, each column on its
+   own, so a tall label never pushes the result down. */
+@media (width >= 60em) {
+  .first {
+    padding: var(--space-6) 0 var(--space-7);
+  }
+
+  .first__left {
+    grid-column: 1 / 10;
+  }
+
+  /* The label is capped at its form width (blocks/label.css), so the column takes that width at
+     its end edge, as the question page's label does: both then end on the header's right edge. */
+  .first__right {
+    grid-column: 10 / 15;
+    justify-self: end;
+    width: min(100%, 25.75rem);
+  }
+
+  .first .hero__sub {
+    font-size: var(--step-lede);
+    font-weight: 500;
+  }
+
+  .first .chip {
+    font-size: var(--step-body);
+  }
+
+  .result {
+    gap: var(--space-3);
+  }
+
+  /* The same reading width as the lead pair plate: the column is about 856px at 1440, which would
+     run this line to nearly 60 syllables. */
+  .result__fact-line {
+    max-width: 40rem;
+    font-size: var(--step-body);
+  }
+}
+
+/* desk below wide (960 to 1279px): five columns are under 400px there, so the label takes seven. */
+@media (60em <= width < 80em) {
+  .first__left {
+    grid-column: 1 / 8;
+  }
+
+  .first__right {
+    grid-column: 8 / 15;
+  }
+}
+
+/* Under 330px "결제하기 전에" kept whole no longer fits beside the rest of the h1, which then takes
+   three lines and leaves "글," alone at a line start; there the phrases may break again. */
+@media (width < 20.625em) {
+  .nowrap--phrase {
+    white-space: normal;
+  }
+}

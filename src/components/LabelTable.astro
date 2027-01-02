@@ -1,10 +1,11 @@
 ---
 /*
  * The ingredient label, drawn on the proportions of the Korean 영양정보 form: black band with the
- * title and totals, a two-line column head, one row per page class (first match wins) with its
- * count and share of the pages cited, the stale and pairs lines, and a two-line footnote; what the
- * short row names leave out goes in the caption under the frame. A real table so
- * the counts read as rows; the share column alone uses tabular figures.
+ * title and totals, the product name when a page sets one under it, a two-line column head, one
+ * row per page class (first match wins) with its count and share of the pages cited, the stale and
+ * pairs lines, and a two-line footnote; what the short row names leave out goes in the caption
+ * under the frame. A real table so the counts read as rows; the share column alone uses tabular
+ * figures.
  */
 import type { AuditSource, LabelRow, WeekStart } from '@contracts/types.ts';
 import AuditSourceLine from './AuditSourceLine.astro';
@@ -43,18 +44,19 @@ const lines = factsLines({ week, pagesCited, rows, copiedPairs, stalePages, sour
 
 <figure class="facts-wrap" data-label aria-labelledby={`${id}-title`}>
   <div class="facts">
-    <table class="facts__table">
-      <caption>
-        <span class="facts__band">
-          <span class="facts__title" id={`${id}-title`}>
-            {SITE_NAME}
-          </span>
-          <span class="facts__total">
-            <small>{totalNote}</small>
-            <strong>인용 페이지 {pagesCited}곳</strong>
-          </span>
-        </span>
-      </caption>
+    {/* The band sits outside the table so a page can set its own name under it, where the form
+        prints the product name; the table takes its name from the band's title. */}
+    <p class="facts__band">
+      <span class="facts__title" id={`${id}-title`}>
+        {SITE_NAME}
+      </span>
+      <span class="facts__total">
+        <small>{totalNote}</small>
+        <strong>인용 페이지 {pagesCited}곳</strong>
+      </span>
+    </p>
+    <slot name="name" />
+    <table class="facts__table" aria-labelledby={`${id}-title`}>
       <thead>
         <tr class="facts__head">
           <th scope="colgroup" colspan="2">

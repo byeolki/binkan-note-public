@@ -1,0 +1,119 @@
+/* ---- shared text roles ---- */
+
+.source-line {
+  margin-top: var(--spacing-1);
+  overflow: hidden;
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+/* Hanging separators: every item carries its dot in a 1em lead that sits outside the clipped box when
+   the item starts a line, so a wrapped source line never begins or ends on a dot. */
+.src__in {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -1em;
+}
+
+.src__in > span::before {
+  content: '·';
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+}
+
+.src__in > span:nth-child(-n + 2) {
+  white-space: nowrap;
+}
+
+.small-label {
+  display: block;
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.2;
+}
+
+/* Section heads in the sans at 700. The serif is kept for the wordmark and the label title only. */
+.h2 {
+  font-size: var(--scale3);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink-body);
+  text-wrap: balance;
+}
+
+.h2--landing {
+  font-size: var(--scale1);
+}
+
+/* The blank mark: a small grey box (radius 1px) left empty but for 빈, so a page we could not read
+   reads as an empty cell, not as a clean page. */
+.bin {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-right: 0.4em;
+  padding: 0 0.2em;
+  border: 1px solid var(--hair);
+  border-radius: 1px;
+  background: var(--paper);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  vertical-align: 0.05em;
+}
+
+.intro {
+  max-width: 39em;
+  margin-top: var(--spacing-1);
+  font-size: var(--text);
+  text-wrap: pretty;
+}
+
+.btn {
+  display: inline-block;
+  padding: var(--spacing-1) var(--spacing0);
+  border: var(--edge-control);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* A press shows on the ground, the same on touch and with a pointer; no fade, so nothing lags the
+   finger. */
+.btn:active {
+  background: var(--fold);
+}
+
+.btn--primary:active {
+  background: var(--ink-body);
+}
+
+@media (hover: hover) {
+  .btn:not([aria-pressed='true'], [data-watching='true'], .btn--primary):hover {
+    background: var(--fold);
+  }
+}
+
+.btn:focus-visible,
+.toggle:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.btn--primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}

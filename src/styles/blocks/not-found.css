@@ -1,0 +1,35 @@
+/* ---- not found ---- */
+
+.not-found {
+  padding-bottom: var(--spacing3);
+}
+
+.not-found__links a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.not-found__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing0);
+  margin-top: var(--spacing1);
+}
+
+.audit-missing {
+  max-width: 39em;
+  margin-top: var(--spacing1);
+  padding: var(--spacing0);
+  border: var(--rule);
+  background: var(--paper);
+}
+
+.audit-missing h2 {
+  font-size: var(--scale1);
+  font-weight: 700;
+}
+
+.audit-missing p {
+  margin-top: var(--spacing-1);
+}

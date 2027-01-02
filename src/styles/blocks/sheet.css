@@ -1,0 +1,227 @@
+/* ---- the label sheet: the landing result drawn as one 성분표 ----
+   The phone's first screen is the label itself, set like the 영양정보 box: a black title band, the
+   question where the form prints the product name, a heavy rule, one row per page class with its
+   share at the right edge, then the source line as the footnote, all inside one square 3px frame. The lead row's share is inverted, like the form's
+   bold first line, so the disclosure count is the one figure that reads first. From the desk width
+   the full label heads the right column, so the sheet drops its frame and rows there. */
+
+.sheet {
+  --sheet-pad: var(--space-3);
+  --sheet-row-pad: var(--space-3);
+  border: var(--sheet-frame);
+  border-radius: var(--radius-label);
+  background: var(--paper);
+  color: var(--ink);
+  container: sheet / inline-size;
+}
+
+/* Title and count share one line at a 16px root; with large text the title alone fills the band,
+   so the count wraps under it and the title breaks at its space instead of crossing the frame. */
+.sheet__band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: var(--space-2) var(--sheet-pad);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.sheet__title {
+  font-family: var(--font-hed);
+  font-size: var(--step-label-title);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.sheet__total {
+  font-size: var(--step-meta);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The product name: the question, one tap from its own page. */
+.sheet__name {
+  padding: var(--space-3) var(--sheet-pad);
+  border-bottom: var(--sheet-rule-heavy);
+  color: var(--ink);
+  font-size: var(--step-lede);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.sheet__name > a:first-child {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .sheet__name > a:first-child:hover {
+    text-decoration: underline;
+  }
+}
+
+.sheet__name .gr {
+  margin-left: var(--space-2);
+  vertical-align: 0.1em;
+}
+
+/* On phones the question holds two lines whatever the data, so the rows keep their place on the
+   first screen; the full text is one tap away, on the question page. */
+@media (width < 60em) {
+  .sheet__name .result__q-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
+.sheet__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--sheet-row-pad) var(--sheet-pad);
+  border-top: var(--rule-ink);
+  font-size: var(--step-row);
+  line-height: 1.25;
+}
+
+.sheet__name + .sheet__row {
+  border-top: 0;
+}
+
+.sheet__term {
+  min-width: 0;
+  color: var(--ink-body);
+  overflow-wrap: anywhere;
+}
+
+.sheet__term b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.sheet__pct {
+  flex: none;
+  min-width: 4ch;
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sheet__pct small {
+  font-size: 1em;
+  font-weight: 400;
+}
+
+.sheet__row--lead .sheet__pct {
+  padding: var(--space-1) var(--space-2);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--step-pct);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sheet__row--zero .sheet__term,
+.sheet__row--zero .sheet__term b,
+.sheet__row--zero .sheet__pct {
+  color: var(--ink-meta);
+}
+
+/* The line to look for belongs to the lead row, set in under it as 당류 sits under 탄수화물. The row
+   gives up most of its bottom padding, so the line sits closer to its row than to the next rule. */
+.sheet__row:has(+ .sheet__sub) {
+  padding-bottom: var(--space-1);
+}
+
+.sheet__sub {
+  overflow: hidden;
+  padding: 0 var(--sheet-pad) var(--sheet-row-pad) calc(var(--sheet-pad) + var(--space-4));
+  color: var(--ink-meta);
+  font-size: var(--step-meta);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet__sub q {
+  color: var(--ink-body);
+  quotes: '“' '”';
+}
+
+/* With large text the one-line ellipsis would leave the quote's box past the frame, so the line
+   wraps and long words or addresses break anywhere. A phone at a 16px root gives the sheet at least
+   288px (18rem); under 15rem the root or the browser text is at least about 1.2 times larger. Query
+   units follow the root size, so this catches a larger browser text size and a larger root alike. */
+@container sheet (width < 15rem) {
+  .sheet__sub {
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.sheet__foot {
+  padding: var(--space-2) var(--sheet-pad) var(--sheet-row-pad);
+  border-top: var(--rule-ink);
+}
+
+.sheet__foot .source-line {
+  margin-top: 0;
+  font-size: var(--step-meta);
+  line-height: 1.4;
+}
+
+/* narrow: below 360px the rows take the control size and tighter padding, so a row's term and share
+   keep one line in the 288px column. It comes after the base rules so the row size wins. */
+@media (width < 22.5em) {
+  .sheet {
+    --sheet-pad: var(--space-2);
+    --sheet-row-pad: var(--space-2);
+  }
+
+  .sheet__row {
+    font-size: var(--step-control);
+  }
+}
+
+/* desk: the full label heads the right column, so the sheet keeps only the question and the source
+   line, unframed, as the left column's lead. */
+@media (width >= 60em) {
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    border: 0;
+    background: none;
+  }
+
+  .sheet__band,
+  .sheet__row,
+  .sheet__sub {
+    display: none;
+  }
+
+  .sheet__name {
+    padding: 0;
+    border-bottom: 0;
+    font-size: var(--step-h1);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .sheet__foot {
+    padding: 0;
+    border-top: 0;
+  }
+}

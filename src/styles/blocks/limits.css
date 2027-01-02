@@ -1,0 +1,95 @@
+/* ---- bottom matter on every page ---- */
+
+.limits {
+  margin-top: var(--spacing3);
+  padding-top: var(--spacing1);
+  border-top: 1px solid var(--hair);
+}
+
+.limits__hed {
+  color: var(--ink-body);
+  font-size: var(--table);
+  font-weight: 700;
+}
+
+.limits__list {
+  margin-top: var(--spacing-1);
+  padding-left: 1.1em;
+  list-style: disc;
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+@media (width >= 60em) {
+  .limits__list {
+    columns: 2;
+    column-gap: var(--spacing1);
+  }
+}
+
+.limits__list li {
+  break-inside: avoid;
+  padding-bottom: var(--spacing-2);
+}
+
+.limits__list li::marker {
+  color: var(--ink-meta);
+}
+
+.site-footer__end p {
+  max-width: 36em;
+}
+
+.site-footer__source {
+  margin-top: var(--spacing-1);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.site-footer__run {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1) var(--spacing1);
+  margin-top: var(--spacing0);
+  font-size: 13.33px;
+}
+
+.site-footer__run dt {
+  /* 12px labels need 4.5:1 on the footer ground; the link grey reaches 5.9:1. */
+  color: var(--hair);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.site-footer__run dd {
+  overflow-wrap: anywhere;
+}
+
+.site-footer__routes {
+  margin-top: var(--spacing0);
+  font-size: 13.33px;
+}
+
+.site-footer__routes summary {
+  cursor: pointer;
+}
+
+.site-footer__routes li {
+  font-size: 13.33px;
+  overflow-wrap: anywhere;
+}
+
+.site-footer__routes code {
+  color: var(--hair);
+}
+
+@media print {
+  .site-header,
+  .subnav,
+  .toolbar,
+  .site-footer,
+  .skip-link {
+    display: none;
+  }
+}

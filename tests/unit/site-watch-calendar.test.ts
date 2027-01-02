@@ -45,8 +45,8 @@ describe('the watch calendar file', () => {
         'URL:https://example.org/q/queen-mattress/',
         'DESCRIPTION:퀸 매트리스 추천\\nhttps://example.org/q/queen-mattress/',
         ' \\n지켜보는 브랜드: 씰리\\, 시몬스\\n12월 27일 에디션이 올',
-        ' 라오면 첫 화면 맨 위에 두 브랜드가 또 꼽혔는지 적혀',
-        ' 요. 출처: GenRank.com 데이터.',
+        ' 라오면 첫 화면 성분표 아래에 두 브랜드가 또 꼽혔는지',
+        '  적혀요. 출처: GenRank.com 데이터.',
         'TRANSP:TRANSPARENT',
         'END:VEVENT',
         'END:VCALENDAR',
@@ -76,15 +76,15 @@ describe('the watch calendar file', () => {
 
   it('names the brands and says what the edition will tell in the three brand forms', () => {
     expect(description(watchCalendarFile(FIXTURE))).toContain(
-      '지켜보는 브랜드: 씰리\\, 시몬스\\n12월 27일 에디션이 올라오면 첫 화면 맨 위에 두 브랜드가 또 꼽혔는지 적혀요. 출처: GenRank.com 데이터.',
+      '지켜보는 브랜드: 씰리\\, 시몬스\\n12월 27일 에디션이 올라오면 첫 화면 성분표 아래에 두 브랜드가 또 꼽혔는지 적혀요. 출처: GenRank.com 데이터.',
     );
     expect(description(watchCalendarFile({ ...FIXTURE, brands: ['씰리'] }))).toContain(
-      '지켜보는 브랜드: 씰리\\n12월 27일 에디션이 올라오면 첫 화면 맨 위에 이 브랜드가 또 꼽혔는지 적혀요. 출처: GenRank.com 데이터.',
+      '지켜보는 브랜드: 씰리\\n12월 27일 에디션이 올라오면 첫 화면 성분표 아래에 이 브랜드가 또 꼽혔는지 적혀요. 출처: GenRank.com 데이터.',
     );
     const none = description(watchCalendarFile({ ...FIXTURE, brands: [] }));
     expect(none).not.toContain('지켜보는 브랜드');
     expect(none).toBe(
-      'DESCRIPTION:퀸 매트리스 추천\\nhttps://example.org/q/queen-mattress/\\n12월 27일 에디션이 올라오면 첫 화면 맨 위에 이 질문이 바뀌었는지 적혀요. 출처: GenRank.com 데이터.',
+      'DESCRIPTION:퀸 매트리스 추천\\nhttps://example.org/q/queen-mattress/\\n12월 27일 에디션이 올라오면 첫 화면 성분표 아래에 이 질문이 바뀌었는지 적혀요. 출처: GenRank.com 데이터.',
     );
   });
 

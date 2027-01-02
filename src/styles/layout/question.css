@@ -1,0 +1,124 @@
+/* ---- question page: the phone layout first ----
+   One column, read in DOM order, at 320 to 959px:
+
+     header band and crumbs
+     label                  title band, then the question where the form prints the product name
+                            (h1, category and edition, source), a heavy rule, the rows and the
+                            footnote (blocks/label.css)
+     action bar             the line to look for over 표시 직접 찾아보기 and 할 일 n가지, pinned at the
+                            bottom while the label and the steps are on screen (blocks/action-bar.css)
+     tools                  이 질문 지켜보기, 링크 복사, 라벨 이미지 저장
+     change                 one closed line, 더 보기
+     결제 전에 할 일, then agreement, answers, pairs and sources as before
+
+   The top is a block, not a grid, on phones: the sticky bar can only travel inside its parent, and
+   a grid row would hold it to its own height. desk (960px and up) puts the label in the right
+   column beside the bar, the tools, the change line and the steps. */
+
+.q-page .q-top {
+  display: block;
+}
+
+/* The label starts one step under the crumbs band, as the landing's h1 does under the header, so
+   more of its rows clear the pinned bar on the first screen. */
+@media (width < 60em) {
+  .page.q-page {
+    padding-top: var(--space-4);
+  }
+}
+
+.q-page .q-top > * + * {
+  margin-top: var(--space-4);
+}
+
+.q-page .q-top > .action-bar {
+  margin-top: var(--space-3);
+}
+
+/* The question set where the form prints the product name, between the band and the rows. */
+.facts .q-head {
+  padding: var(--space-3) var(--pad) var(--space-3);
+  border-bottom: var(--rule-heavy) solid var(--ink);
+}
+
+.facts .q-head .masthead__hed {
+  color: var(--ink);
+  font-size: var(--step-h1-question);
+  font-weight: 700;
+  line-height: 1.33;
+  overflow-wrap: anywhere;
+}
+
+.facts .q-head .masthead__sub {
+  margin-top: var(--space-1);
+  color: var(--ink-body);
+  font-size: var(--step-control);
+}
+
+.facts .q-head .meta {
+  margin-top: var(--space-2);
+  color: var(--ink-meta);
+  font-size: var(--step-meta);
+  line-height: 1.4;
+}
+
+.q-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Link buttons centre their words like the buttons beside them. */
+.q-tools .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  font-size: var(--step-control);
+}
+
+.q-actions__said {
+  flex-basis: 100%;
+  color: var(--ink-body);
+  font-size: var(--step-meta);
+  line-height: 1.4;
+}
+
+.q-actions__said:empty {
+  display: none;
+}
+
+/* narrow: the tools take tighter padding below 360px, so two share a row. */
+@media (width < 22.5em) {
+  .q-tools .btn {
+    padding: 0 var(--space-2);
+  }
+}
+
+/* desk: the label stays beside the list it explains while the left column scrolls, on question and
+   category pages alike. */
+@media (width >= 60em) {
+  .q-label {
+    position: sticky;
+    top: var(--space-5);
+    align-self: start;
+  }
+
+  /* The question page's label comes first in the markup and spans the rows of the left column;
+     dense placement lets that column start in the first row beside it. */
+  .q-page .q-top {
+    display: grid;
+    grid-auto-flow: row dense;
+    grid-template-rows: auto auto auto 1fr;
+  }
+
+  .q-page .q-top > * + *,
+  .q-page .q-top > .action-bar {
+    margin-top: 0;
+  }
+
+  .q-page .q-label {
+    grid-row: 1 / span 4;
+  }
+}

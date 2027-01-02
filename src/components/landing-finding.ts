@@ -11,9 +11,11 @@ import { silentAfterLine } from './answer-words.ts';
 import { floorCount } from './label-copy.ts';
 import { disclosedSentenceCount } from './landing-result.ts';
 
-/** The first screen's main act, the landing h1: find the line yourself, and the site times it. */
-export const LANDING_HED =
-  'AI가 추천 근거로 든 글에서 협찬·제휴 표시를 직접 찾아보세요. 몇 초 걸리는지 재 드려요';
+/**
+ * The landing h1: what to check in the posts an AI cites, before paying. It promises no timing; the
+ * time a trip took is said only after the visitor comes back from the page.
+ */
+export const LANDING_HED = 'AI가 추천 근거로 든 글, 결제하기 전에 협찬·제휴 표시부터 보세요';
 
 /** The key term of the h1 and the finding, which must not break at its middle dot. */
 export const LANDING_HED_TERM = '협찬·제휴';

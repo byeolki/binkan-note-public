@@ -1,0 +1,73 @@
+/* ---- question page: change from the previous edition ---- */
+
+.q-change {
+  max-width: 44em;
+  margin-top: var(--spacing-1);
+  color: var(--ink-body);
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.q-change--none {
+  color: var(--ink-meta);
+  font-size: var(--small);
+}
+
+/* One line on phones: both edition labels and the disclosed pages; the rest opens under it. */
+.q-change__sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--spacing-1);
+  min-height: 44px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.q-change__sum::-webkit-details-marker {
+  display: none;
+}
+
+.q-change__more {
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.q-change[open] .q-change__more {
+  display: none;
+}
+
+.q-change__list li {
+  padding: var(--spacing-2) 0 var(--spacing-2) 0.9em;
+  text-indent: -0.9em;
+}
+
+.q-change__list li::before {
+  content: '·';
+  display: inline-block;
+  width: 0.9em;
+  text-indent: 0;
+  color: var(--ink-meta);
+}
+
+.q-change__name {
+  color: var(--ink-meta);
+}
+
+.q-change__arrow {
+  margin: 0 0.25em;
+  color: var(--ink-meta);
+}
+
+.q-change__new,
+.q-change__unread {
+  color: var(--ink-meta);
+}
+
+.q-change__next {
+  margin-top: var(--spacing-2);
+  color: var(--ink-meta);
+  font-size: var(--small);
+}

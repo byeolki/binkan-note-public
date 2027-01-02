@@ -11,8 +11,8 @@ import {
 import {
   SLOW_AFTER_MS,
   fetchIndexJson,
+  searchStateSaid,
   visibleBlock,
-  type SearchBlock,
   type SearchPhase,
 } from './search-state.ts';
 
@@ -84,13 +84,6 @@ function renderHits(
   return { rows: rows.length, questions: found.questions.length };
 }
 
-const SAID: Readonly<Record<Exclude<SearchBlock, 'results' | 'none'>, string>> = {
-  loading: '질문 목록을 불러오고 있어요.',
-  slow: '오래 걸리고 있어요. 아래 질문 목록에서 고를 수 있어요.',
-  empty: '낱말이 들어간 질문이 없어요.',
-  failed: '질문 목록을 불러오지 못했어요.',
-};
-
 export function mountQuestionSearch(root: HTMLElement): void {
   const input = root.querySelector<HTMLInputElement>('[data-search-input]');
   const form = root.querySelector<HTMLFormElement>('[data-search-form]');
@@ -120,7 +113,7 @@ export function mountQuestionSearch(root: HTMLElement): void {
         ? ''
         : shown === 'results'
           ? `질문 ${String(hits.questions)}개`
-          : SAID[shown];
+          : searchStateSaid(shown);
     if (said !== null && said.textContent !== status) said.textContent = status;
   };
 

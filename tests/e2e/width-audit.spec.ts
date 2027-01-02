@@ -4,7 +4,8 @@ import { expect, test, type Browser } from '@playwright/test';
 
 /*
  * Per-width measurement of the built site: horizontal overflow, standalone tap targets under 44 px
- * and text under 4.5:1 contrast, at six widths on five page kinds. It reads routes from dist/, so
+ * and text under 4.5:1 contrast, at seven widths on the landing, the list pages, a question page,
+ * a category page and the 404 page. It reads routes from dist/, so
  * it runs on the fixture build in CI and on a real-data build before the README table is updated.
  * Targets are counted exactly as tests/e2e/tap-targets.spec.ts asserts them on phones, so the table
  * and that test cannot disagree; at phone widths it asserts none is under 44 px, and overflow is
@@ -12,7 +13,7 @@ import { expect, test, type Browser } from '@playwright/test';
  * and Markdown) to that path.
  */
 
-const WIDTHS = [320, 360, 390, 768, 1024, 1440] as const;
+const WIDTHS = [320, 360, 390, 768, 1024, 1440, 1920] as const;
 const HEIGHT = 900;
 const MIN_TARGET_PX = 44;
 const WCAG_MIN_TARGET_PX = 24;
@@ -65,13 +66,14 @@ function firstRoute(root: string, preferred?: string): string | null {
 }
 
 function auditedRoutes(): string[] {
-  const fixed = ['/', '/changes/', '/copied/', '/about/'].filter((route) =>
+  const fixed = ['/', '/changes/', '/copied/', '/about/', '/one-list/'].filter((route) =>
     existsSync(join(DIST, route, 'index.html')),
   );
+  const notFound = existsSync(join(DIST, '404.html')) ? ['/404.html'] : [];
   const dynamic = [firstRoute('q', PREFERRED_QUESTION), firstRoute('c')].filter(
     (route): route is string => route !== null,
   );
-  return [...fixed, ...dynamic];
+  return [...fixed, ...dynamic, ...notFound];
 }
 
 /**

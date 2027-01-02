@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { AuditSource, QuestionLabel, SiteAudit } from '../../src/contracts/types.ts';
@@ -36,6 +37,7 @@ import {
 import {
   IndexRequestError,
   fetchIndexJson,
+  searchStateSaid,
   visibleBlock,
 } from '../../src/components/search-state.ts';
 import {
@@ -164,6 +166,19 @@ describe('search states', () => {
     expect(visibleBlock('failed', '토퍼', 0)).toBe('failed');
     expect(visibleBlock('ready', '토퍼', 2)).toBe('results');
     expect(visibleBlock('ready', '노트북', 0)).toBe('empty');
+  });
+
+  it('announces the same sentence each state block shows, next step included', () => {
+    const shown = readFileSync('src/components/QuestionSearch.astro', 'utf8')
+      .replace(/<[^>]+>/gu, '')
+      .replace(/\s+/gu, ' ');
+    for (const block of ['loading', 'slow', 'failed'] as const) {
+      expect(shown).toContain(searchStateSaid(block));
+    }
+    expect(shown).toContain(searchStateSaid('empty'));
+    expect(searchStateSaid('empty')).toBe(
+      '낱말이 들어간 질문은 이번 에디션에 없어요. 낱말을 줄여 보거나 아래 질문 목록에서 골라 주세요.',
+    );
   });
 
   it('returns the parsed body of a good response', async () => {
@@ -717,24 +732,20 @@ describe('landing result', () => {
 describe('watchReason', () => {
   it('says what watching does before a press and confirms in the same place after it', () => {
     expect(watchReason('2026-12-27', false)).toBe(
-      '지켜보면 12월 27일 에디션에서 바뀔 때 첫 화면에 알려 줘요',
+      '지켜보면 12월 27일 에디션에서 바뀔 때 첫 화면에 보여 줘요',
     );
     expect(watchReason('2026-12-27', true)).toBe(
-      '지켜보는 중 · 12월 27일 에디션에서 바뀌면 첫 화면 맨 위에 알려 줘요 · 이 기기에만 저장',
+      '지켜보는 중이에요. 12월 27일 에디션에서 바뀌면 성분표 아래에 보여 줘요. 이 기기에만 저장돼요.',
     );
   });
 });
 
 describe('moreSummary', () => {
-  it('names the brands and the to-do steps it holds', () => {
-    expect(moreSummary(2, 4, true)).toBe('두 브랜드와 할 일 4가지 더 보기');
-    expect(moreSummary(1, 4, true)).toBe('이 브랜드와 할 일 4가지 더 보기');
-    expect(moreSummary(0, 3, true)).toBe('할 일 3가지 더 보기');
+  it('names the to-do steps it holds, never the brands that sit under the action bar', () => {
+    expect(moreSummary(3, true)).toBe('할 일 3가지 더 보기');
   });
 
   it('leaves the to-do steps out when they stay outside as the primary button', () => {
-    expect(moreSummary(2, 4, false)).toBe('두 브랜드 자세히 보기');
-    expect(moreSummary(1, 4, false)).toBe('이 브랜드 자세히 보기');
-    expect(moreSummary(0, 4, false)).toBe('자세히 보기');
+    expect(moreSummary(4, false)).toBe('자세히 보기');
   });
 });

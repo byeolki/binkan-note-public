@@ -1,0 +1,27 @@
+/* ---- clean pages table ---- */
+
+/* Hosts and page titles come from third-party pages: a punycode host or a long title with no
+   spaces would set the table wider than a phone under keep-all, so narrow cells may break
+   anywhere and only wide screens keep a host on one line. */
+.clean th,
+.clean td {
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 60em) {
+  .clean .host {
+    white-space: nowrap;
+  }
+}
+
+@media (width < 30em) {
+  .narrow-hide {
+    display: none;
+  }
+}
+
+@media (width < 60em) {
+  .clean .wide-only {
+    display: none;
+  }
+}

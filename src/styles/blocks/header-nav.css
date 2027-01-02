@@ -1,0 +1,50 @@
+/* ---- header nav ---- */
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-right: calc(-1 * var(--spacing-1));
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--spacing-1);
+  color: var(--hair);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current] {
+  color: var(--paper);
+}
+
+/* Under 360px the wordmark and three links do not fit one line; the method link stays in the footer. */
+@media (width < 22.5em) {
+  .site-nav .site-nav__wide {
+    display: none;
+  }
+}
+
+/* From 360px to 400px the three links fit only with tighter padding: at the default padding the
+   row needs about 330px, which Linux text rendering overshoots at 360px and fills exactly at 390px.
+   The links stay 44px tall. */
+@media (width < 25em) {
+  .site-header__in {
+    gap: var(--spacing-1);
+  }
+
+  .site-nav {
+    margin-right: calc(-1 * var(--spacing-2));
+  }
+
+  .site-nav a {
+    padding: 0 var(--spacing-2);
+  }
+}

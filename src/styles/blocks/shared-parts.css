@@ -1,0 +1,214 @@
+/* ---- shared parts ---- */
+
+/* The hidden attribute wins over the display of the classes it sits on (toolbar, folded rows). */
+[hidden] {
+  display: none !important;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--spacing0);
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--spacing-1) var(--spacing0);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: var(--spacing-1);
+}
+
+.banner {
+  margin: 0;
+  padding: var(--spacing-1) 0;
+  border-bottom: 1px solid var(--hair);
+  background: var(--paper);
+  color: var(--ink-body);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.banner .container {
+  display: block;
+}
+
+.banner a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.site-header a {
+  text-decoration: none;
+}
+
+.crumbs a[aria-current='page'] {
+  color: var(--paper);
+}
+
+/* Links in running text: ink with an underline; table and action links stay blue. */
+.hero__sub a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hero__sub a:hover,
+.hero__sub a:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: var(--ink-meta);
+}
+
+/* Black on the #222 body text is 1.32:1, too close to mark a link, so a link inside a sentence
+   keeps a thin grey underline at rest and the underline turns black on hover. */
+.byline a,
+.intro a,
+.lede a,
+.summary a,
+.pairs-total__lead a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-meta);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.byline a:hover,
+.intro a:hover,
+.lede a:hover,
+.summary a:hover,
+.pairs-total__lead a:hover {
+  text-decoration-color: var(--ink);
+}
+
+.period__name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.period__name a:hover {
+  text-decoration: underline;
+}
+
+.acc__link {
+  padding: var(--spacing-1) 0;
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.acc__link a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.acc__link a:hover {
+  text-decoration: underline;
+}
+
+.qindex__who {
+  display: block;
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 400;
+}
+
+.page .lede,
+.q-head--wide .lede {
+  margin-top: var(--spacing0);
+}
+
+.q-head--wide {
+  max-width: 48rem;
+}
+
+/* Phones put the edition on its own line and drop the separator, so no line ends on a dot. */
+@media (width < 30em) {
+  .masthead__sep {
+    display: none;
+  }
+
+  .masthead__date {
+    display: block;
+  }
+}
+
+/* The per-question finding in the lede role (19.2/27.65 at 500), its count in bold. */
+.summary__lead {
+  max-width: 36rem;
+  margin-top: var(--spacing-1);
+  color: var(--ink);
+  font-size: var(--scale1);
+  font-weight: 500;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.summary__lead b {
+  font-weight: 700;
+}
+
+.summary__more {
+  max-width: 39em;
+  margin-top: var(--spacing-1);
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.summary__list {
+  margin-top: var(--spacing-1);
+}
+
+.summary__sub {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+@media (width < 60em) {
+  .summary__link {
+    display: inline-block;
+    padding-block: 12px;
+  }
+}
+
+.summary__prev-wrap {
+  max-width: 30rem;
+  margin-top: var(--spacing0);
+}
+
+.summary__prev-wrap summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.summary__prev {
+  margin-top: var(--spacing-1);
+  background: var(--paper);
+}
+
+.summary__prev caption {
+  padding-bottom: var(--spacing-2);
+  color: var(--ink-body);
+  font-weight: 700;
+  text-align: left;
+}
+
+.summary__images {
+  margin-top: var(--spacing-1);
+  color: var(--ink-meta);
+  font-size: var(--small);
+}

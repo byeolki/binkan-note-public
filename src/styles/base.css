@@ -1,0 +1,196 @@
+/*
+ * Local faces standing in for Pretendard while its subsets load (font-display: swap), shaped to
+ * Pretendard's vertical metrics so the swap moves less. Apple SD Gothic Neo's Hangul advance
+ * (0.865em) already matches Pretendard's (0.864em), so its size stays at 100%.
+ */
+@font-face {
+  font-family: 'Pretendard Fallback Apple';
+  src: local('Apple SD Gothic Neo'), local('AppleSDGothicNeo-Regular');
+  size-adjust: 100%;
+  ascent-override: 95.21%;
+  descent-override: 24.12%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Pretendard Fallback Malgun';
+  src: local('Malgun Gothic'), local('MalgunGothic');
+  ascent-override: 95.21%;
+  descent-override: 24.12%;
+  line-gap-override: 0%;
+}
+
+/*
+ * Android and Linux have neither face above, so Hangul fell back to a full-width CJK face (Noto Sans
+ * CJK, Source Han Sans, WenQuanYi Zen Hei: 1em per syllable) while Pretendard's syllable is 0.864em
+ * (1770 of 2048 units). Every Korean line came out 16% wider, wrapped more, and the whole first
+ * screen jumped when Pretendard swapped in (measured CLS 0.30 at 390px). Scaling those faces to
+ * 86.43% gives each syllable Pretendard's advance, so lines break in the same places before and
+ * after the swap. The overrides are Pretendard's ascent and descent divided by that scale. Only the
+ * Hangul blocks use this face; Latin text goes to the next one.
+ */
+@font-face {
+  font-family: 'Pretendard Fallback CJK';
+  src:
+    local('Noto Sans CJK KR'), local('NotoSansCJKkr-Regular'), local('Source Han Sans K'),
+    local('SourceHanSansK-Regular'), local('Source Han Sans KR'), local('SourceHanSansKR-Regular'),
+    local('Noto Sans CJK JP'), local('NotoSansCJKjp-Regular'), local('WenQuanYi Zen Hei'),
+    local('WenQuanYiZenHei'), local('Droid Sans Fallback'), local('DroidSansFallback');
+  size-adjust: 86.43%;
+  ascent-override: 110.16%;
+  descent-override: 27.91%;
+  line-gap-override: 0%;
+  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7A3, U+D7B0-D7FF;
+}
+
+/*
+ * Latin text in that case: Pretendard's Latin set is 0.8% wider than Arial's on English letter
+ * frequencies (measured from the shipped subset 91 and Arial), and Liberation Sans shares Arial's
+ * widths.
+ */
+@font-face {
+  font-family: 'Pretendard Fallback Arial';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  size-adjust: 100.79%;
+  ascent-override: 94.46%;
+  descent-override: 23.93%;
+  line-gap-override: 0%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink-body);
+  font-family: var(--font-sans);
+  font-size: var(--table);
+  line-height: 1.44;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ol,
+ul,
+dl,
+dd,
+figure,
+blockquote,
+table {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-position: from-font;
+}
+
+/* The ring takes the link's own colour, so it shows on paper and on the black bands alike. */
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.container {
+  margin-inline: var(--edge-start) var(--edge-end);
+}
+
+@media (width >= 88em) {
+  .container {
+    width: 84.2rem;
+    margin-inline: auto;
+  }
+}
+
+/* One 14-column grid for every page, so the margin labels, the tables and the label share edges. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing0);
+}
+
+@media (width >= 60em) {
+  .grid {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    column-gap: var(--spacing1);
+  }
+
+  .col-margin {
+    grid-column: 1 / 3;
+  }
+
+  .col-main {
+    grid-column: 3 / 11;
+  }
+
+  .col-wide {
+    grid-column: 3 / 15;
+  }
+
+  /* Lines 1 to 10: the label is 412px and sits flush right in lines 10 to 15. */
+  .col-lead9 {
+    grid-column: 1 / 10;
+  }
+
+  /* The label takes five columns (about 463px at 1440) so its rows keep one line, as on the form. */
+  .col-label {
+    grid-column: 10 / 15;
+  }
+
+  .col-side {
+    grid-column: 11 / 15;
+  }
+}
+
+/* Between 60em and 80em five columns are under 400px; the label takes seven so rows stay on one line. */
+@media (60em <= width < 80em) {
+  .col-lead9 {
+    grid-column: 1 / 8;
+  }
+
+  .col-label {
+    grid-column: 8 / 15;
+  }
+}

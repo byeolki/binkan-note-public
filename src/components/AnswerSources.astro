@@ -32,7 +32,7 @@ import {
   listNotesLine,
   sourceRecord,
 } from './cited-weeks-view.ts';
-import { isWebUrl, readableUrl } from './copy.ts';
+import { isWebUrl, readableUrl, withSubject } from './copy.ts';
 import { bannerLinkText, disclosureView } from './disclosure-view.ts';
 import {
   CITED_WEEKS_SOURCE_NOTE,
@@ -79,7 +79,7 @@ const tagsOf = (url: string, source: AuditSource | undefined): string[] =>
 ---
 
 {rows.length > 0 && (
-  <section class="col-side sources" aria-label={`${surfaceName}가 인용한 페이지`}>
+  <section class="col-side sources" aria-label={`${withSubject(surfaceName)} 인용한 페이지`}>
     <details
       class="sources__fold"
       data-sources-fold
@@ -230,7 +230,11 @@ const tagsOf = (url: string, source: AuditSource | undefined): string[] =>
       )}
       {panelNotes !== null && (
         <p class="cw__note" data-cited-weeks-panel>
-          {panelNotes} <a href={CITED_WEEKS_PATH}>{CITED_WEEKS_LINK}</a>
+          {/* A no-break space and an unbroken link keep the link on the note's last line, so it never stands alone as a short tap target. */}
+          {`${panelNotes}\u00a0`}
+          <a class="nowrap" href={CITED_WEEKS_PATH}>
+            {CITED_WEEKS_LINK}
+          </a>
         </p>
       )}
     </details>

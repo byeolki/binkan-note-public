@@ -29,7 +29,8 @@ import {
 
 export type CardShape = 'wide' | 'square';
 
-// The site's tokens (src/styles/global.css).
+// Colours of the share card, kept from the palette that shipped before the phone redesign; the site's
+// own tokens are in src/styles/tokens.css.
 const PAGE = '#f9fafa';
 const INK = '#1b1b1b';
 const BODY = '#303030';

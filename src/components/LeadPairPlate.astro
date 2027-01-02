@@ -1,0 +1,88 @@
+---
+/*
+ * The landing's first plate, above the chips: a pair of the first chip's question (lead-pair-view.ts).
+ * It names the edition's question count, the AI service and, when the sheet below is on another
+ * question, that question; quotes the answer sentence once (both sentences, with the words the
+ * other one lacks greyed, when the page sentence adds words of its own); says the cited page
+ * carries it and a disclosure; and ends on its own source line and the link to every such pair.
+ * It is drawn with the label's rules, not as a box, so it never reads as a card above the label
+ * sheet.
+ */
+import AuditSourceLine from './AuditSourceLine.astro';
+import { COPIED_PATH } from './copied-view.ts';
+import { plateLabelFor, plateMetaLead, type LeadPairPlate } from './lead-pair-view.ts';
+import { diffParts } from './pair-diff.ts';
+import type { WeekStart } from '@contracts/types.ts';
+
+interface Props {
+  plate: LeadPairPlate;
+  week: WeekStart;
+  /** Questions in the edition, so the plate says it is one answer out of all of them. */
+  questionTotal: number;
+}
+
+const { plate, week, questionTotal } = Astro.props;
+const answerParts = diffParts(plate.answerSentence, plate.pageSentence);
+const pageParts = diffParts(plate.pageSentence, plate.answerSentence);
+---
+
+<section
+  class="lead-pair"
+  aria-label={plateLabelFor(plate.isSame)}
+  data-block="lead-pair"
+  data-lead-pair
+  data-lead-pair-same={plate.isSame ? '' : undefined}
+>
+  <p class="lead-pair__meta">
+    <span class="nowrap" data-lead-pair-lead>
+      {plateMetaLead(questionTotal)}
+    </span>
+    {' · '}
+    <span class="nowrap">{plate.surfaceName}</span>
+    {plate.linksQuestion && (
+      <>
+        {' · '}
+        <a href={plate.questionPath} data-lead-pair-question>
+          {plate.questionText}
+        </a>
+      </>
+    )}
+  </p>
+  {!plate.showsPageSentence ? (
+    <p class="lead-pair__s" data-lead-pair-answer>
+      <q>{plate.answerSentence}</q>
+    </p>
+  ) : (
+    <>
+      <p class="lead-pair__s" data-lead-pair-answer>
+        <q>
+          {answerParts.map((part) =>
+            part.isShared ? part.text : <span class="diff">{part.text}</span>,
+          )}
+        </q>
+      </p>
+      <p class="lead-pair__who">{plate.domain} 글의 문장</p>
+      <p class="lead-pair__s lead-pair__s--page" data-lead-pair-page>
+        <q>
+          {pageParts.map((part) =>
+            part.isShared ? part.text : <span class="diff">{part.text}</span>,
+          )}
+        </q>
+      </p>
+    </>
+  )}
+  <p class="lead-pair__line" data-lead-pair-line>
+    {plate.pageLine}
+  </p>
+  <div class="lead-pair__foot">
+    <AuditSourceLine
+      week={week}
+      href={plate.genrankUrl}
+      label="이 질문 페이지"
+      note={plate.similarityNote}
+    />
+    <a class="lead-pair__all" href={COPIED_PATH} data-lead-pair-all>
+      {plate.allPairsLink}
+    </a>
+  </div>
+</section>

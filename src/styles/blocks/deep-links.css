@@ -1,0 +1,148 @@
+/* ---- compact GenRank.com deep links ('원 질문', '원 카테고리', '원 브랜드') ---- */
+
+.gr {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.gr:hover {
+  text-decoration: underline;
+}
+
+.out-arrow {
+  flex: none;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.15em;
+  vertical-align: 0.05em;
+}
+
+/* On phones a standalone deep link gets a row of its own height, never a padded box that overlaps
+   its neighbours. The row is 48px, not 44px: a 44px row that starts on a fractional pixel was
+   hit-tested at 43.5px (the '원 카테고리' link at 390px), so the extra 4px keeps every start
+   position above the 44px minimum. */
+@media (width < 60em) {
+  .fact__link .gr,
+  .meta__gr .gr,
+  .q-change__next .gr,
+  .period__label .gr,
+  .qindex__g .gr,
+  .hits__meta .gr {
+    min-height: var(--space-7);
+  }
+
+  .q-change__next .gr {
+    display: flex;
+    width: fit-content;
+    margin-left: 0;
+  }
+
+  /* On phones the source line over the action row opens the same GenRank question page, so the
+     first screen does not spend a row of its own on it; wide screens keep it beside the question. */
+  .result__q .gr {
+    display: none;
+  }
+
+  /* The question page's deep link starts the last line of the source line, so its 44px row does
+     not stretch a row of plain text. */
+  .meta__gr {
+    flex-basis: 100%;
+  }
+}
+
+.qindex .c-g {
+  width: 10%;
+}
+
+.qindex .qindex__g {
+  position: relative;
+  z-index: 1;
+  padding-right: 0;
+  text-align: right;
+}
+
+@media (width < 60em) {
+  .qindex tr {
+    grid-template-columns: 4.5rem 6.5rem minmax(0, 1fr) auto;
+  }
+
+  .qindex thead .qindex__gh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* A container query, unlike a media query, reads em from the table's own text size, so it also
+     follows a page or user style that enlarges the root. */
+  .qindex {
+    container-type: inline-size;
+  }
+
+  /* The two count columns are 11rem together: at a 32px root on a 390px phone that is wider than
+     the whole table (310px), so the share and its head ran past the screen edge. Under 17em, which
+     no phone reaches at a 16px root (288px is 21.6em of the table's 13.33px), the counts share the
+     row by halves and the share and its head take full rows of their own. */
+  @container (width < 17em) {
+    .qindex tr {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .qindex .qindex__bh,
+    .qindex .qindex__bar {
+      grid-column: 1 / -1;
+    }
+
+    .qindex thead th {
+      white-space: normal;
+    }
+  }
+}
+
+.stale .container {
+  display: block;
+}
+
+.stale {
+  padding: var(--spacing-1) 0;
+  border-bottom: 1px solid var(--hair);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 500;
+  line-height: 1.44;
+}
+
+.device__do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1) var(--spacing0);
+  margin-top: var(--spacing-1);
+}
+
+.device__said {
+  color: var(--ink-meta);
+  font-size: var(--small);
+}
+
+/* The arrow's 1.4 stroke is in its 10-unit box, drawn at 0.62em, so it painted about 1.2px: lighter
+   than any label it follows. A fixed stroke tracks the text instead: 1.5px beside regular text and
+   2px inside a button's 600-weight label. */
+.out-arrow path {
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.btn .out-arrow path {
+  stroke-width: 2px;
+}

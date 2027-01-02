@@ -1,0 +1,17 @@
+/* ---- pairs ---- */
+
+.pairs {
+  background: var(--paper);
+}
+
+.pair__text {
+  quotes: none;
+}
+
+.pairs .from {
+  display: block;
+}
+
+.pairs--one .n {
+  display: none;
+}

@@ -34,6 +34,11 @@ const CONTINUITY_TABLE: readonly ContinuityRow[] = [
   // questions, adds a monthly question review, and keeps panel, weights and scoring; the site
   // reads every question's answers, so nothing it shows changes.
   { era: '7.3', matches: (version) => version === '7.3', noteAtStart: null },
+  // 7.4 (from 2027-01-03) adds 35 categories outside the curated set, which the site does not
+  // read, and 277 Korean questions to existing categories, 75 of them measured as additional
+  // questions. Like 7.2 it only adds questions: a new one in a curated category shows as
+  // `new_question`, and the questions already measured keep their comparison.
+  { era: '7.4', matches: (version) => version === '7.4', noteAtStart: null },
 ];
 
 /** Position of a version in the continuity table. @throws UnknownMethodologyError */

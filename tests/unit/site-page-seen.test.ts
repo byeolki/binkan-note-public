@@ -14,6 +14,7 @@ import {
   readSeen,
   remainingAfterCheck,
   seenKey,
+  seenSlugs,
   storeSeen,
   tallySeen,
   toggleSeen,
@@ -205,12 +206,12 @@ describe('내 확인 기록', () => {
   it("the list line is the invitation at zero and says the numbers are the visitor's own", () => {
     expect(questionSeenLine([A, B], new Map(), true)).toBe(SEEN_INVITATION);
     expect(SEEN_INVITATION).toBe(
-      seenLine('내 확인 기록 · 아직 누른 곳이 없어요 · 이 기기에만 저장'),
+      seenLine('내 확인 기록 · 아직 누른 곳이 없어요 · 이 기기에만 저장돼요'),
     );
     expect(questionSeenLine([A], marks({ [B]: 'saw' }), true)).toBe(SEEN_INVITATION);
     expect(questionSeenLine([A, B, C], marks({ [A]: 'saw', [B]: 'none' }), true)).toBe(
       seenLine(
-        '내 확인 기록 · 이 질문에서 열어 본 페이지 2곳 · 표시 본 곳 1곳 · 못 본 곳 1곳 · 내가 누른 것만 센 수 · 이 기기에만 저장',
+        '내 확인 기록 · 이 질문에서 열어 본 페이지 2곳 · 표시 본 곳 1곳 · 못 본 곳 1곳 · 내가 누른 것만 센 수 · 이 기기에만 저장돼요',
       ),
     );
   });
@@ -218,7 +219,7 @@ describe('내 확인 기록', () => {
   it('the list line says the record is lost on close when storage refused', () => {
     expect(questionSeenLine([A], new Map(), false)).toBe(SEEN_INVITATION_UNSAVED);
     expect(SEEN_INVITATION_UNSAVED).toBe(
-      `${seenLine('내 확인 기록 · 아직 누른 곳이 없어요')} · 이 브라우저는 저장이 막혀 있어 화면을 닫으면 사라져요`,
+      `${seenLine('내 확인 기록 · 아직 누른 곳이 없어요')}. 이 브라우저는 저장이 막혀 있어 화면을 닫으면 사라져요`,
     );
     expect(questionSeenLine([A], marks({ [A]: 'saw' }), false)).toBe(
       `${seenLine('내 확인 기록 · 이 질문에서 열어 본 페이지 1곳 · 표시 본 곳 1곳 · 못 본 곳 0곳 · 내가 누른 것만 센 수')} · 이 브라우저는 저장이 막혀 있어 화면을 닫으면 사라져요`,
@@ -321,7 +322,7 @@ describe('checkOutcomeLine and checkStatusLine', () => {
     expect(checkOutcomeLine([sealy, yeobaek], one)).toBe(recounted);
     expect(checkStatusLine([A, B], one, true)).toEqual({
       text: seenLine(
-        '내 확인 · 먼저 볼 2곳 중 1곳 확인 · 표시 본 곳 1곳 · 못 본 곳 0곳 · 이 기기에만 저장',
+        '내 확인 · 먼저 볼 2곳 중 1곳 확인 · 표시 본 곳 1곳 · 못 본 곳 0곳 · 이 기기에만 저장돼요',
       ),
       isDone: false,
     });
@@ -330,7 +331,7 @@ describe('checkOutcomeLine and checkStatusLine', () => {
     expect(checkOutcomeLine([sealy, yeobaek], both)).toBe(recounted);
     expect(checkStatusLine([A, B], both, true)).toEqual({
       text: seenLine(
-        '내 확인 · 먼저 볼 2곳 확인 끝 · 표시 본 곳 1곳 · 못 본 곳 1곳 · 이 기기에만 저장',
+        '내 확인 · 먼저 볼 2곳 확인 끝 · 표시 본 곳 1곳 · 못 본 곳 1곳 · 이 기기에만 저장돼요',
       ),
       isDone: true,
     });
@@ -351,7 +352,7 @@ describe('checkOutcomeLine and checkStatusLine', () => {
 
   it('starts at zero and says so when storage refuses', () => {
     expect(checkStatusLine([A, B], new Map(), true).text).toBe(
-      seenLine('내 확인 · 먼저 볼 2곳 중 0곳 확인 · 이 기기에만 저장'),
+      seenLine('내 확인 · 먼저 볼 2곳 중 0곳 확인 · 이 기기에만 저장돼요'),
     );
     expect(checkStatusLine([A], marks({ [A]: 'saw' }), false).text).toBe(
       `${seenLine('내 확인 · 먼저 볼 1곳 확인 끝 · 표시 본 곳 1곳 · 못 본 곳 0곳')} · 이 브라우저는 저장이 막혀 있어 화면을 닫으면 사라져요`,
@@ -421,5 +422,23 @@ describe('checkOutcomeLine and checkStatusLine', () => {
         `마이리얼트립 ${nb('3곳 → 2곳')}`,
       ),
     );
+  });
+});
+
+describe('seenSlugs', () => {
+  it('lists the questions with a stored mark and ignores keys it did not write', () => {
+    const storage = memoryStorage({
+      [seenKey('marked')]: JSON.stringify({ [A]: 'saw', [B]: 'none' }),
+      [seenKey('not-ours')]: JSON.stringify({ [A]: 'maybe' }),
+      [seenKey('empty')]: '{}',
+      'hyeopchan:found:other': JSON.stringify({ [A]: { w: '2026-12-27', f: true, s: null } }),
+      'other-site:seen:x': JSON.stringify({ [A]: 'saw' }),
+    });
+    expect(seenSlugs(storage)).toEqual(['marked']);
+  });
+
+  it('returns none on blocked or throwing storage', () => {
+    expect(seenSlugs(null)).toEqual([]);
+    expect(seenSlugs(throwingStorage())).toEqual([]);
   });
 });

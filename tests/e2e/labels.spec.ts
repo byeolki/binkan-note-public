@@ -267,23 +267,17 @@ test.describe('first phone screen', () => {
       }
       return present;
     };
+    // The edition-wide count sits under the disclosure, after the action bar.
     const present = await presentOf([
       'result',
       'count',
       'quote',
-      'fact',
       'source',
       'actions',
+      'fact',
       'check',
       'agree-line',
     ]);
-    const tops = [
-      ...(await blockTops(page, ['h1', 'sub', 'chips'])),
-      ...(await blockTops(page, present, shown)),
-      ...(await blockTops(page, ['finding'])),
-    ];
-    expect(tops.every(Number.isFinite)).toBe(true);
-    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
     const actions = await page
       .locator('[data-result]:visible [data-block="actions"]')
       .boundingBox();
@@ -292,17 +286,28 @@ test.describe('first phone screen', () => {
     const banner = await page.getByTestId('sample-banner').boundingBox();
     const top = (actions?.y ?? Number.POSITIVE_INFINITY) - (banner?.height ?? 0);
     expect(top + 44).toBeLessThan(PHONE.height);
+    // At scroll 0 the bar is pinned over the sheet; in reading order it sits in its own slot
+    // under the sheet, so the order is read with the bar released into that slot.
+    await page.addStyleTag({ content: '[data-block="actions"] { position: static !important; }' });
+    const tops = [
+      ...(await blockTops(page, ['h1', 'sub', 'chips'])),
+      ...(await blockTops(page, present, shown)),
+      ...(await blockTops(page, ['finding'])),
+    ];
+    expect(tops.every(Number.isFinite)).toBe(true);
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
     await close();
   });
 
-  test('a question page reads the question, its label, then the answers', async ({
+  test('a question page reads its label, with the question as the label name, then the answers', async ({
     browser,
   }, testInfo) => {
     test.skip(testInfo.project.name !== MATRIX_PROJECT, 'sets its own viewport');
     test.skip(effectQuestion === undefined, 'no question with a toggle effect');
     const { page, close } = await openPage(browser, { viewport: PHONE });
     await page.goto(`/q/${effectQuestion?.questionSlug ?? ''}/`);
-    const tops = await blockTops(page, ['question', 'label', 'answers']);
+    // The question is the label's name, printed inside the label under its band.
+    const tops = await blockTops(page, ['label', 'question', 'answers']);
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
     expect(tops[1]).toBeLessThan(PHONE.height);
     await close();

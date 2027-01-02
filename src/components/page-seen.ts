@@ -163,17 +163,16 @@ export function brandSeenLine(pages: BrandSeenPages, marks: SeenMarks): BrandSee
   return { text: joinSeenParts(parts), isDone };
 }
 
+/** Worded as the find record's note, so both tallies end the same way. */
+const SAVED_PART = '이 기기에만 저장돼요';
+
 /** A sentence longer than a phone line, so it keeps its plain spaces and wraps between words. */
 const UNSAVED_NOTE = '이 브라우저는 저장이 막혀 있어 화면을 닫으면 사라져요';
 
-export const SEEN_INVITATION = joinSeenParts([
-  '내 확인 기록',
-  '아직 누른 곳이 없어요',
-  '이 기기에만 저장',
-]);
+export const SEEN_INVITATION = joinSeenParts(['내 확인 기록', '아직 누른 곳이 없어요', SAVED_PART]);
 
 /** The zero-mark line where storage refuses, so it does not promise a save. */
-export const SEEN_INVITATION_UNSAVED = `${joinSeenParts(['내 확인 기록', '아직 누른 곳이 없어요'])} · ${UNSAVED_NOTE}`;
+export const SEEN_INVITATION_UNSAVED = `${joinSeenParts(['내 확인 기록', '아직 누른 곳이 없어요'])}. ${UNSAVED_NOTE}`;
 
 /** The question's line under "이 질문의 결과로 만든 목록이에요", over every listed page. */
 export function questionSeenLine(
@@ -190,7 +189,7 @@ export function questionSeenLine(
     `못 본 곳 ${places(tally.none)}`,
     '내가 누른 것만 센 수',
   ]);
-  return `${counted} · ${isSaved ? joinSeenParts(['이 기기에만 저장']) : UNSAVED_NOTE}`;
+  return `${counted} · ${isSaved ? joinSeenParts([SAVED_PART]) : UNSAVED_NOTE}`;
 }
 
 function seenKeys(storage: StorageLike): string[] {
@@ -231,7 +230,7 @@ export function checkStatusLine(
 ): BrandSeenLine {
   const { text, isDone } = brandSeenLine({ open: urls, folded: [] }, marks);
   return {
-    text: `${text} · ${isSaved ? joinSeenParts(['이 기기에만 저장']) : UNSAVED_NOTE}`,
+    text: `${text} · ${isSaved ? joinSeenParts([SAVED_PART]) : UNSAVED_NOTE}`,
     isDone,
   };
 }
@@ -315,3 +314,18 @@ export const CheckBrandsSchema = z.array(
     note: z.string().nullable(),
   }),
 );
+
+/**
+ * The slugs of the questions with at least one stored check mark, in storage order; none when
+ * storage refuses. A key under the prefix whose value is not a record this site wrote is left out.
+ */
+export function seenSlugs(storage: StorageLike | null): string[] {
+  if (storage === null) return [];
+  try {
+    return seenKeys(storage)
+      .map((key) => key.slice(SEEN_PREFIX.length))
+      .filter((slug) => readSeen(storage, slug).size > 0);
+  } catch {
+    return [];
+  }
+}

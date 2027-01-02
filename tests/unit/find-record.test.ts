@@ -12,6 +12,7 @@ import {
   countFindQuestions,
   findDescription,
   findKey,
+  findSlugs,
   foundSentence,
   nextLabel,
   notFoundNote,
@@ -228,5 +229,31 @@ describe('the shared text', () => {
     expect(
       sharedText({ question: '질문', seconds: null, editionLabel: '2026년 12월 27일 에디션' }),
     ).toContain('협찬·제휴 표시를 찾았어요. 출처: GenRank.com');
+  });
+});
+
+describe('findSlugs', () => {
+  const entry = (week: string, found: boolean): string =>
+    JSON.stringify({ [URL_A]: { w: week, f: found, s: null } });
+
+  it('keeps only the questions with an entry of the given edition', () => {
+    const storage = memoryStorage({
+      [findKey('this-week')]: entry(WEEK, true),
+      [findKey('older')]: entry('2026-12-20', false),
+      [findKey('broken')]: '{not json',
+      'hyeopchan:seen:other': JSON.stringify({ [URL_A]: 'saw' }),
+      unrelated: entry(WEEK, true),
+    });
+    expect(findSlugs(storage, WEEK)).toEqual(['this-week']);
+  });
+
+  it('returns none on blocked or throwing storage', () => {
+    const fail = (): never => {
+      throw new Error('blocked');
+    };
+    expect(findSlugs(null, WEEK)).toEqual([]);
+    expect(
+      findSlugs({ length: 1, key: fail, getItem: fail, setItem: fail, removeItem: fail }, WEEK),
+    ).toEqual([]);
   });
 });

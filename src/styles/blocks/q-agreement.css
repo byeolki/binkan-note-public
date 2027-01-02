@@ -1,0 +1,76 @@
+/* ---- the question page's agreement block: the figure, then one fold per AI service ---- */
+
+/* Capped so the ticks stay beside the brand they count instead of across an empty column. */
+.agree-block .agree {
+  max-width: 34rem;
+  margin-top: var(--spacing0);
+}
+
+.agree-lists {
+  margin-top: var(--spacing1);
+  border-top: var(--rule);
+}
+
+.agree-list {
+  border-bottom: var(--rule);
+}
+
+.agree-list summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Brand names come from third-party data, so a long one wraps instead of widening the page. */
+.agree-list__first {
+  color: var(--ink-meta);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* Each page is one standalone link, so its row is a 44px target. */
+.agree-list__pages a,
+.agree-list__plain {
+  display: grid;
+  min-height: 44px;
+  padding: var(--spacing-2) 0;
+  color: var(--ink-body);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-decoration: none;
+}
+
+.agree-list__pages a:hover .agree-list__title,
+.agree-list__pages a:focus-visible .agree-list__title {
+  text-decoration: underline;
+}
+
+.agree-list__title {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agree-list__plain .agree-list__title {
+  color: var(--ink-body);
+}
+
+.agree-list__meta {
+  overflow-wrap: anywhere;
+  color: var(--ink-meta);
+}
+
+.agree-list__meta[data-on] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.agree-list__pages {
+  padding-bottom: var(--spacing-1);
+}

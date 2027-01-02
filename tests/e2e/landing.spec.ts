@@ -6,7 +6,12 @@ import { SITE_AUDIT_FIXTURE } from '../../src/contracts/fixtures/audit.ts';
 import type { DerivedSite, SiteAudit } from '../../src/contracts/types.ts';
 import { LEAD_BRANDS_CAUTION, leadBrands } from '../../src/components/landing-brands.ts';
 import { editionLabelFor } from '../../src/components/copy.ts';
-import { watchOnLine, watchPromise } from '../../src/components/kept-names-view.ts';
+import { watchOnLine } from '../../src/components/kept-names-view.ts';
+import {
+  RETURN_FINAL_ACTION,
+  recordRowText,
+  returnLine,
+} from '../../src/components/return-view.ts';
 import { shortDate } from '../../src/components/label-copy.ts';
 import { genrankCategoryUrl, surfaceLabel } from '../../src/components/audit-data.ts';
 import { landingCheck } from '../../src/components/landing-check.ts';
@@ -77,7 +82,7 @@ function stateBlock(page: Page, name: string) {
   return page.locator(`[data-search-state="${name}"]`).first();
 }
 
-/** The shown result's one disclosure, which holds the brands, the to-do link and the scene link. */
+/** The shown result's one disclosure, which holds the to-do link, the change and the scene link. */
 function shownMore(page: Page) {
   return page.locator('[data-result]:visible [data-block="more"]');
 }
@@ -329,7 +334,7 @@ test.describe('first-screen result', () => {
     await context.close();
   });
 
-  test('the watch promise names the brands under the watch button, the count of last edition names sits in the disclosure, and the next date shows without scripts', async ({
+  test('the bar line over the buttons says what watching shows and names the stored brands after a press, the count of last edition names sits in the disclosure, and the next date shows without scripts', async ({
     browser,
     page,
   }) => {
@@ -337,17 +342,32 @@ test.describe('first-screen result', () => {
     await page.goto('/');
     // The label panel carries data-result too, so the result is the article.
     const result = page.locator('article[data-result]:visible');
-    const why = result.locator('[data-watch-why]');
-    const promise = why.locator('[data-watch-promise]');
+    const line = result.locator(
+      '[data-block="actions"] > [data-bar-line="watch"] > [data-watch-why]',
+    );
+    await expect(line).toHaveAttribute('aria-live', 'polite');
+    const button = result.locator('[data-watch-button]');
+    await expect(button).toHaveAttribute('aria-describedby', (await line.getAttribute('id')) ?? '');
+    const before = returnLine({
+      week: audit.week,
+      nextEdition: audit.headline.nextEditionDate,
+      finalWeek: FINAL_EDITION_WEEK,
+      isStorageOpen: true,
+    });
+    await expect(line.locator('[data-watch-promise]')).toHaveText(before.text);
+    // The short line names the edition only; the brands come with the confirmation after a press.
     const names = (
-      JSON.parse(
-        (await result.locator('[data-watch-button]').getAttribute('data-watch-brands')) ?? '[]',
-      ) as [string, string][]
+      JSON.parse((await button.getAttribute('data-watch-brands')) ?? '[]') as [string, string][]
     ).map(([, name]) => name);
-    await expect(promise).toHaveText(watchPromise(names, audit.headline.nextEditionDate));
-    for (const name of names) await expect(promise).toContainText(name);
-    // Only the promise and the no-script date are under the button; the count moved.
-    await expect(why.locator('[data-kept-row]')).toHaveCount(0);
+    await button.click();
+    await expect(line).toContainText(watchOnLine(names, audit.headline.nextEditionDate));
+    for (const name of names) await expect(line).toContainText(name);
+    // The confirmation is read out from the polite line; focus stays on the pressed button.
+    await expect(button).toBeFocused();
+    await button.click();
+    await expect(line.locator('[data-watch-promise]')).toHaveText(before.text);
+    // Only the bar line is under the button's description; the count sits in the disclosure.
+    await expect(line.locator('[data-kept-row]')).toHaveCount(0);
     const kept = shownMore(page).locator('[data-kept-row]');
     await expect(kept).toBeHidden();
     await openMore(page);
@@ -355,31 +375,16 @@ test.describe('first-screen result', () => {
       /^\d{1,2}월 \d{1,2}일에 꼽힌 이름 \d+개 중 \d+개가 이번엔 없어요$/,
     );
     await expect(kept.locator('a[data-derived-note]')).toHaveAttribute('href', '/about/#kept');
-    expect(
-      await result.evaluate((node) => {
-        const first = node.querySelector('[data-watch-promise]');
-        const row = node.querySelector('[data-kept-row]');
-        return (
-          first !== null &&
-          row !== null &&
-          (first.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
-        );
-      }),
-      'the promise comes before the count of names',
-    ).toBe(true);
     // The measurement notes stay on /about/#kept, which the count's derived link opens.
     await expect(result.locator('[data-kept-notes]')).toHaveCount(0);
     const off = await newPage(browser, { javaScriptEnabled: false });
     await off.page.goto('/');
-    const offResult = off.page.locator('article[data-result]:visible');
-    const offWhy = offResult.locator('[data-watch-why]');
-    await expect(offWhy.locator('[data-watch-promise]')).toBeHidden();
-    expect(await offWhy.locator('[data-noscript-only]').innerText()).toMatch(
-      /^다음 에디션 \d{1,2}월 \d{1,2}일$/,
-    );
+    const offLine = off.page.locator('article[data-result]:visible [data-bar-line]');
+    await expect(offLine.locator('[data-watch-promise]')).toBeHidden();
+    expect(await offLine.locator('[data-noscript-only]').innerText()).toBe(before.noscriptText);
     // The disclosure is a plain details element, so it opens without scripts.
-    await offResult.locator('[data-block="more"] summary').click();
-    await expect(offResult.locator('[data-kept-line]')).toBeVisible();
+    await off.page.locator('article[data-result]:visible [data-block="more"] summary').click();
+    await expect(off.page.locator('article[data-result]:visible [data-kept-line]')).toBeVisible();
     await off.close();
   });
 
@@ -387,8 +392,9 @@ test.describe('first-screen result', () => {
     await page.goto('/');
     const links = page.locator('[data-result]:visible [data-lead-brand]');
     test.skip((await links.count()) === 0, 'the first question names no brand');
-    await expect(links.first()).toBeHidden();
-    await openMore(page);
+    // The remaining pages sit right under the action bar, out of the closed disclosure.
+    await expect(links.first()).toBeVisible();
+    await expect(shownMore(page)).not.toHaveAttribute('open', '');
     const href = (await links.first().getAttribute('href')) ?? '';
     expect(href).toMatch(/^\/q\/[^/]+\/#b=[^,]+(,[^,]+)?$/);
     for (const item of await page.locator('[data-result]:visible [data-lead-brand-item]').all()) {
@@ -409,12 +415,14 @@ test.describe('first-screen result', () => {
 
 /*
  * The first screen holds, without scrolling, for every chip at 390, 360 and 320 (844px high) and at
- * 1440x900: the header, the h1, the who/when line, the chips, the result question, the count line
- * with its disclosure quote on phones (the label beside the result replaces both on wide screens),
- * the edition-wide fact, the source line and the primary action (the find button alone on its row,
- * or the to-do link when the result has no line to find); from 360px also the watch button, which
- * takes its own row under the primary on phones, and at 390 the watch promise under it and the top
- * of the disclosure's summary. The rest of what watching tells is measured but not gated. The
+ * 1440x900: the header, the h1, the who/when line, the chips, and the label sheet with the result
+ * question, the count line with its disclosure quote on phones (the label beside the result
+ * replaces both on wide screens), the edition-wide fact and the source line, then the action bar
+ * with its line saying why to come back over the primary action (the find button, or the to-do link
+ * when the result has no line to find) and, from 360px, the watch button beside it (the link to the
+ * question search on the final edition). On phones the bar is pinned to the bottom edge while the
+ * result is on screen, so the remaining pages and the disclosure's summary follow below the fold;
+ * they are measured but not gated. The
  * brands, the to-do link beside a find button, the count of last edition's names, the comparison
  * and the scene link sit in the closed disclosure; the agreement sentence and its figure sit under
  * the check and are not measured. A late edition
@@ -441,13 +449,21 @@ function firstScreenBlocks(isWatchOffered: boolean): {
   sourceText: string;
   h1Lines: number;
   blocks: ScreenBlock[];
-  /** The find button's width over the result's, or null without a find button. */
+  /** The width the find and watch buttons span together over the result's, or null without a find button. */
   findWidthShare: number | null;
-  /** The space between the fact's bottom and the source line's top, or null without a fact. */
+  /** The space between the fact line's bottom and its own source line's top, or null without a fact. */
   factToSource: number | null;
   factLines: number;
-  promiseLines: number;
-  /** Shown `.btn` controls and summaries of the action row whose top is inside the window. */
+  /** Lines of the bar's reason to come back. */
+  barLines: number;
+  /** Whether the bar line ends above the buttons, inside the action bar. */
+  barLineOverButtons: boolean;
+  /**
+   * Block tops with the action bar released into its slot under the sheet: the reading order. At
+   * scroll 0 a phone draws the bar pinned over the sheet, so `blocks` reads it there.
+   */
+  flowTops: Record<string, number | null>;
+  /** Shown `.btn` controls and summaries of the action bar whose top is inside the window. */
   buttonsAbove: string[];
   summariesAbove: number;
   /** Shown `.btn` controls of the check block whose top is inside the window. */
@@ -474,35 +490,41 @@ function firstScreenBlocks(isWatchOffered: boolean): {
           el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight),
         )
       : 0;
+  const plate = document.querySelector('[data-lead-pair]');
+  // The plate's source line is the first on the page; without a plate the label's own one is.
+  const firstSource = plate?.querySelector('[data-source-line]') ?? inResult('[data-first-source]');
   const parts: [string, Element | null, boolean, boolean][] = [
     ['header', document.querySelector('.site-header'), true, true],
     ['h1', document.querySelector('[data-block="h1"] h1'), true, true],
     ['who/when', document.querySelector('[data-block="sub"]'), true, true],
+    ['lead pair', plate, plate !== null, true],
     ['chips', document.querySelector('[data-block="chips"]'), true, true],
     ['result question', inResult('.result__q'), true, true],
     ['count line', inResult('[data-block="count"]'), isPhone, true],
     ['disclosure quote', inResult('[data-lead-quote]'), false, true],
-    ['fact', inResult('[data-block="fact"]'), inResult('[data-block="fact"]') !== null, true],
-    ['source line', inResult('[data-first-source]'), true, true],
+    // The label's source line may sit under the pinned bar on a phone; the plate's is the gate then.
+    ['source line', inResult('[data-first-source]'), true, plate === null],
     ['find button', find, false, true],
     ['to-do button', inResult('[data-block="actions"] > [data-todo-link]'), find === null, true],
     ['watch button', inResult('[data-watch-button]'), isWatchOffered, window.innerWidth >= 360],
     [
-      'watch promise',
-      inResult('[data-watch-promise]'),
-      isWatchOffered,
-      isPhone && window.innerWidth >= 390,
+      'remaining pages',
+      inResult('[data-lead-brands]'),
+      inResult('[data-lead-brands]') !== null,
+      false,
     ],
-    ['watch reason', inResult('[data-watch-why]'), isWatchOffered, false],
+    // Pinned with the buttons on a phone, so it ends inside the first screen there.
+    ['bar line', inResult('[data-bar-line]'), true, isPhone],
     [
       'more summary',
       inResult('[data-block="more"] > summary'),
       inResult('[data-block="more"]') !== null,
       false,
     ],
+    ['fact', inResult('[data-block="fact"]'), inResult('[data-block="fact"]') !== null, false],
   ];
-  const factBlock = inResult('[data-block="fact"]');
-  const sourceBlock = inResult('[data-first-source]');
+  const factLine = inResult('[data-fact-line]');
+  const factSource = inResult('[data-block="fact"] [data-source-line]');
   const height = window.innerHeight;
   const actions = inResult('[data-block="actions"]');
   // Only the action row: the check block below has buttons of its own, measured apart.
@@ -512,7 +534,17 @@ function firstScreenBlocks(isWatchOffered: boolean): {
     );
   const check = inResult('[data-block="check"]');
   const h1 = document.querySelector('[data-block="h1"] h1');
-  const source = inResult('[data-first-source]');
+  const source = firstSource;
+  const topOf = (el: Element | null): number | null =>
+    isShown(el) ? Math.round((el.getBoundingClientRect().top - offset) * 10) / 10 : null;
+  const flowTops = ((): Record<string, number | null> => {
+    if (!(actions instanceof HTMLElement)) return {};
+    const position = actions.style.position;
+    actions.style.position = 'static';
+    const tops = Object.fromEntries(parts.map(([name, el]) => [name, topOf(el)]));
+    actions.style.position = position;
+    return tops;
+  })();
   return {
     sourceAboveActions:
       isShown(source) &&
@@ -529,21 +561,38 @@ function firstScreenBlocks(isWatchOffered: boolean): {
       name,
       isRequired,
       isGated,
-      top: isShown(el) ? Math.round((el.getBoundingClientRect().top - offset) * 10) / 10 : null,
+      top: topOf(el),
       bottom: isShown(el)
         ? Math.round((el.getBoundingClientRect().bottom - offset) * 10) / 10
         : null,
     })),
+    flowTops,
     findWidthShare:
       isShown(find) && result !== null
-        ? find.getBoundingClientRect().width / result.getBoundingClientRect().width
+        ? (() => {
+            const second = inResult('[data-watch-button]') ?? inResult('[data-other-question]');
+            const boxes = [find, ...(isShown(second) ? [second] : [])].map((el) =>
+              el.getBoundingClientRect(),
+            );
+            const span =
+              Math.max(...boxes.map((box) => box.right)) -
+              Math.min(...boxes.map((box) => box.left));
+            return span / result.getBoundingClientRect().width;
+          })()
         : null,
     factToSource:
-      isShown(factBlock) && isShown(sourceBlock)
-        ? sourceBlock.getBoundingClientRect().top - factBlock.getBoundingClientRect().bottom
+      isShown(factLine) && isShown(factSource)
+        ? factSource.getBoundingClientRect().top - factLine.getBoundingClientRect().bottom
         : null,
     factLines: lines(inResult('[data-fact-line]')),
-    promiseLines: lines(inResult('[data-watch-promise]')),
+    barLines: lines(inResult('[data-bar-line] > .action-bar__text')),
+    barLineOverButtons: (() => {
+      const line = inResult('[data-bar-line] > .action-bar__text');
+      const buttons = [...(actions?.querySelectorAll(':scope > .btn') ?? [])].filter(isShown);
+      if (!isShown(line) || buttons.length === 0 || !isPhone) return true;
+      const top = Math.min(...buttons.map((el) => el.getBoundingClientRect().top));
+      return line.getBoundingClientRect().bottom <= top + 0.5;
+    })(),
     buttonsAbove: controlsAbove('.btn').map((el) =>
       el.matches('[data-find-open]')
         ? 'find'
@@ -551,7 +600,9 @@ function firstScreenBlocks(isWatchOffered: boolean): {
           ? 'watch'
           : el.matches('[data-todo-link]')
             ? 'to-do'
-            : (el.textContent ?? '').trim(),
+            : el.matches('[data-other-question]')
+              ? 'other-question'
+              : (el.textContent ?? '').trim(),
     ),
     summariesAbove: controlsAbove('summary').length,
     checkButtonsAbove: [...(check?.querySelectorAll('.btn') ?? [])].filter(
@@ -560,12 +611,9 @@ function firstScreenBlocks(isWatchOffered: boolean): {
     shownBeforeOpen:
       inResult('[data-block="more"]')?.hasAttribute('open') === true
         ? []
-        : [
-            '[data-block="more"] [data-todo-link]',
-            '[data-lead-brands]',
-            '[data-kept-row]',
-            '[data-copy-link]',
-          ].filter((selector) => isShown(inResult(selector))),
+        : ['[data-block="more"] [data-todo-link]', '[data-kept-row]', '[data-copy-link]'].filter(
+            (selector) => isShown(inResult(selector)),
+          ),
   };
 }
 
@@ -763,13 +811,6 @@ function expectWithinBudget(screens: readonly ChipScreen[]): void {
         expect(block.bottom, name).toBeLessThanOrEqual(screen.height);
       }
     }
-    // The disclosure's summary is a cue that more follows, so at 390 its top is on the screen.
-    if (screen.width === PHONE.width) {
-      const summary = screen.blocks.find((block) => block.name === 'more summary');
-      expect(summary?.top ?? Number.POSITIVE_INFINITY, `${where} more summary top`).toBeLessThan(
-        screen.height,
-      );
-    }
   }
 }
 
@@ -904,7 +945,7 @@ test.describe('자기 사이트를 인용한 답변 on the first screen', () => 
     test.skip(testInfo.project.name !== PROJECT, 'phone only');
   });
 
-  test('sits under the caution, inside the brands block in the disclosure, with its source and edition', async ({
+  test('sits under the caution, inside the brands block under the action bar, with its source and edition', async ({
     page,
   }) => {
     expect(lines[0], 'the fixture first chip has an own-site line').not.toBeNull();
@@ -927,7 +968,8 @@ test.describe('자기 사이트를 인용한 답변 on the first screen', () => 
         inBrands: element.parentElement?.matches('[data-block="brands"]') ?? false,
       }));
       expect(place).toEqual({ afterCaution: true, inBrands: true });
-      await expect(result.locator('[data-block="more"] [data-own-cited]')).toHaveCount(1);
+      await expect(result.locator('[data-block="more"] [data-own-cited]')).toHaveCount(0);
+      await expect(result.locator('[data-block="actions"] + [data-block="brands"]')).toHaveCount(1);
       const source = squash(await result.locator('[data-first-source]').textContent());
       expect(source).toContain('출처: GenRank.com');
       expect(source).toContain(editionLabelFor(audit.week));
@@ -981,27 +1023,31 @@ test.describe('calm first screen', () => {
     test.skip(testInfo.project.name !== PROJECT, 'phone only');
   });
 
-  const FIND_TOP_MAX_390 = 600;
-  const FIND_BOTTOM_MAX_390 = 660;
-  const FIND_BOTTOM_MAX_NARROW = 720;
+  // The bar is pinned to the bottom edge of the 844px window: its 52px buttons start no higher than
+  // the sheet's end and end above the edge with the bar's own padding.
+  const FIND_TOP_MAX_390 = 792;
+  const FIND_BOTTOM_MAX_390 = 844;
+  const FIND_BOTTOM_MAX_NARROW = 844;
   const FIND_MIN_WIDTH_SHARE = 0.9;
   const FACT_TO_SOURCE_MAX = 16;
+  // The label's source line is left out: depending on the question's length it ends above the
+  // pinned bar or under it, while the plate's source line holds the first screen's 출처.
   const PHONE_ORDER = [
     'h1',
     'who/when',
+    'lead pair',
     'chips',
     'result question',
     'count line',
     'disclosure quote',
-    'fact',
-    'source line',
     'find button',
     'watch button',
-    'watch promise',
+    'remaining pages',
     'more summary',
+    'fact',
   ] as const;
 
-  test('the fact carries the audit count, its scope and a link to the word list, in the first HTML', async ({
+  test('the fact carries the audit count, its scope, a link to the word list and its own source line, in the first HTML', async ({
     browser,
   }) => {
     test.skip(fact === null, 'the edition has no silent answer to state');
@@ -1014,17 +1060,14 @@ test.describe('calm first screen', () => {
       await expect(block.locator('.small-label')).toHaveText(fact.scope);
       expect(squash(await block.locator('[data-fact-line]').textContent())).toBe(fact.sentence);
       await expect(block.locator('b')).toHaveText(fact.count);
-      await expect(block.locator('a')).toHaveAttribute('href', ANSWER_WORDS_PATH);
-      await expect(block.locator('a')).toHaveText(fact.link);
+      await expect(block.locator('[data-fact-words]')).toHaveAttribute('href', ANSWER_WORDS_PATH);
+      await expect(block.locator('[data-fact-words]')).toHaveText(fact.link);
       // The term sits in one unbreakable span, so its middle dots never end a line.
       await expect(block.locator('.nowrap')).toHaveText(fact.term);
-      const source = await block.evaluate((node) => {
-        const next = node.nextElementSibling;
-        return next?.matches('[data-first-source]') === true
-          ? (next.textContent ?? '').replace(/\s+/gu, ' ')
-          : null;
-      });
-      expect(source, 'the source line follows the fact').not.toBeNull();
+      // The count covers every question, so it ends on a source line of its own.
+      const source = squash(
+        await block.locator('[data-fact-line] ~ [data-source-line]').textContent(),
+      );
       expect(source).toContain('출처: GenRank.com');
       expect(source).toContain(editionLabelFor(audit.week));
       expect(source).toContain('자체 계산');
@@ -1048,10 +1091,10 @@ test.describe('calm first screen', () => {
       const hasFind = screen.blocks.find((block) => block.name === 'find button')?.top != null;
       expect(screen.buttonsAbove, where).toEqual([
         hasFind ? 'find' : 'to-do',
-        ...(isWatchOffered ? ['watch'] : []),
+        isWatchOffered ? 'watch' : 'other-question',
       ]);
-      const hasMore = screen.blocks.find((block) => block.name === 'more summary')?.isRequired;
-      expect(screen.summariesAbove, where).toBe(hasMore === true ? 1 : 0);
+      // The disclosure sits under the action bar, outside it, so the bar holds no summary.
+      expect(screen.summariesAbove, where).toBe(0);
       // Without the watch row the check block rises by about its height, so the rule only holds
       // while watching is offered; the final edition logs the value for the run output.
       if (isWatchOffered) {
@@ -1063,7 +1106,7 @@ test.describe('calm first screen', () => {
     }
   });
 
-  test('the find button leads high and full width, and the parts keep their order on every chip', async ({
+  test('the action bar holds the find button at the bottom edge across the row, and the parts keep their order on every chip', async ({
     browser,
   }) => {
     const screens = await measureEveryScreen(browser, '/');
@@ -1094,19 +1137,32 @@ test.describe('calm first screen', () => {
             screen.height,
           );
         }
-        const tops = PHONE_ORDER.map((name) => [name, block(name)?.top ?? null] as const).filter(
+        // Reading order: the bar in its own slot, not where it is pinned over the sheet.
+        const tops = PHONE_ORDER.map(
+          (name) => [name, screen.flowTops[name] ?? null] as const,
+        ).filter(
           (entry): entry is readonly [(typeof PHONE_ORDER)[number], number] => entry[1] !== null,
         );
         for (const [index, [name, top]] of tops.entries()) {
           const previous = tops[index - 1];
           if (previous === undefined) continue;
+          // The watch button shares the action bar's row with the find button.
+          if (name === 'watch button' && previous[0] === 'find button') {
+            expect(Math.abs(top - previous[1]), `${where} find and watch row`).toBeLessThanOrEqual(
+              1,
+            );
+            continue;
+          }
           expect(top, `${where} ${name} after ${previous[0]}`).toBeGreaterThan(previous[1]);
         }
       }
       const maxFactLines = screen.width === PHONE.width ? 2 : 3;
       expect(screen.factLines, `${where} fact lines`).toBeLessThanOrEqual(maxFactLines);
-      if (screen.width === PHONE.width) {
-        expect(screen.promiseLines, `${where} promise lines`).toBeLessThanOrEqual(3);
+      if (screen.width < 960) {
+        // The bar line reads over the buttons and wraps to two lines at most before a press.
+        expect(screen.barLines, `${where} bar lines`).toBeGreaterThanOrEqual(1);
+        expect(screen.barLines, `${where} bar lines`).toBeLessThanOrEqual(2);
+        expect(screen.barLineOverButtons, `${where} bar line over the buttons`).toBe(true);
       }
       if (screen.width >= 960) {
         expect(block('fact')?.bottom ?? null, `${where} fact shown`).not.toBeNull();
@@ -1133,23 +1189,16 @@ test.describe('calm first screen', () => {
       const more = shownMore(page);
       const label = landingChips(audit)[0]?.question;
       const hasFind = (await result.locator('[data-find-open]').count()) > 0;
-      const brandCount = await more.locator('[data-lead-brand-item]').count();
-      const hasBrands = brandCount > 0;
+      const hasBrands = (await result.locator('[data-lead-brand-item]').count()) > 0;
       const steps = label === undefined ? 0 : toDoSteps(label);
-      const brandsPart = brandCount >= 2 ? '두 브랜드' : hasBrands ? '이 브랜드' : null;
-      const toDoPart = `할 일 ${String(steps)}가지`;
-      const summary = hasFind
-        ? brandsPart === null
-          ? `${toDoPart} 더 보기`
-          : `${brandsPart}와 ${toDoPart} 더 보기`
-        : brandsPart === null
-          ? '자세히 보기'
-          : `${brandsPart} 자세히 보기`;
+      // The brands sit under the action bar, so the summary names only the to-do link.
+      const summary = hasFind ? `할 일 ${String(steps)}가지 더 보기` : '자세히 보기';
       await expect(more.locator('summary')).toHaveText(summary);
+      await expect(more.locator('[data-lead-brands]')).toHaveCount(0);
+      if (hasBrands) await expect(result.locator('[data-lead-brands]')).toBeVisible();
       expectTapHeight(await pageBox(more.locator('summary')), PHONE.width);
       await more.locator('summary').click();
       await expect(more).toHaveAttribute('open', '');
-      if (hasBrands) await expect(more.locator('[data-lead-brands]')).toBeVisible();
       if (hasFind) {
         const todo = more.locator('[data-todo-link]');
         await expect(todo).toBeVisible();
@@ -1173,15 +1222,9 @@ test.describe('calm first screen', () => {
       const copy = more.locator('[data-copy-link]');
       if (javaScriptEnabled) await expect(copy).toBeVisible();
       else await expect(copy).toBeHidden();
-      // The parts come in the proposal's order: brands, to-do, kept names, comparison, copy.
+      // The parts come in the proposal's order: to-do, kept names, comparison, copy.
       const order = await more.evaluate((node) =>
-        [
-          '[data-lead-brands]',
-          '[data-todo-link]',
-          '[data-kept-row]',
-          '[data-change]',
-          '[data-copy-link]',
-        ]
+        ['[data-todo-link]', '[data-kept-row]', '[data-change]', '[data-copy-link]']
           .map((selector) => node.querySelector(selector))
           .filter((el): el is Element => el !== null)
           .every(
@@ -1211,7 +1254,58 @@ test.describe('calm first screen', () => {
     await close();
   });
 
-  test('a watch press appends the calendar link to the promise line without moving the button', async ({
+  /*
+   * The pinned bar keeps its own slot in the flow right under the sheet. A full-page capture draws
+   * the bar at the 844px edge and leaves that slot empty, which reads as a blank band; on a phone
+   * the slot is only ever on screen with the bar in it. This pins both halves: pinned at scroll 0,
+   * and once scrolled to its slot, the sheet, the bar and the remaining pages follow each other with
+   * the result's row gap and nothing else between them.
+   */
+  test('the bar is pinned at scroll 0 and sits in its slot between the sheet and the remaining pages with no extra space', async ({
+    page,
+  }) => {
+    const ROW_GAP = 16;
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const result = page.locator('article[data-result]:visible');
+    const read = () =>
+      result.evaluate((node) => {
+        const box = (selector: string) => node.querySelector(selector)?.getBoundingClientRect();
+        const sheet = box('[data-block="result"]');
+        const bar = box('[data-block="actions"]');
+        const brands = box('[data-block="actions"] + *');
+        return {
+          sheetBottom: sheet?.bottom ?? 0,
+          barTop: bar?.top ?? 0,
+          barBottom: bar?.bottom ?? 0,
+          nextTop: brands?.top ?? 0,
+          height: window.innerHeight,
+        };
+      });
+    const pinned = await read();
+    // Pinned when its slot lies under the edge, drawn over the sheet's end; a short first screen
+    // leaves it in its slot.
+    expect(pinned.barBottom, 'bar inside the first screen').toBeLessThanOrEqual(pinned.height + 1);
+    if (pinned.barTop < pinned.sheetBottom) {
+      expect(pinned.height - pinned.barBottom, 'bar on the bottom edge').toBeLessThanOrEqual(1);
+    }
+    await page.evaluate(() => {
+      const sheet = document.querySelector(
+        'article[data-result]:not([hidden]) [data-block="result"]',
+      );
+      sheet?.scrollIntoView({ block: 'start' });
+    });
+    const slotted = await read();
+    expect(slotted.barTop, 'the bar in its slot under the sheet').toBeGreaterThanOrEqual(
+      slotted.sheetBottom,
+    );
+    expect(slotted.barTop - slotted.sheetBottom, 'sheet to bar').toBeLessThanOrEqual(ROW_GAP + 1);
+    expect(slotted.nextTop - slotted.barBottom, 'bar to the next block').toBeLessThanOrEqual(
+      ROW_GAP + 1,
+    );
+  });
+
+  test('a watch press appends the calendar link to the bar line without moving the button', async ({
     page,
   }) => {
     test.skip(!isWatchOffered, FINAL_SKIP);
@@ -1349,7 +1443,7 @@ test.describe('first screen measurement @data-smoke', () => {
           findTop: find?.top ?? null,
           findBottom: find?.bottom ?? null,
           factLines: screen.factLines,
-          promiseLines: screen.promiseLines,
+          barLines: screen.barLines,
         };
       });
     const brandRows = await measureBrandRows(browser, '/');
@@ -1370,7 +1464,12 @@ test.describe('first screen measurement @data-smoke', () => {
 test.describe('the final edition @data-smoke', () => {
   const FINAL_ROW_STATUSES = /^(brands|changed|same)$/u;
 
-  async function expectNoLaterEdition(page: Page, where: string): Promise<void> {
+  async function expectNoLaterEdition(
+    page: Page,
+    where: string,
+    week: string,
+    hasScripts: boolean,
+  ): Promise<void> {
     for (const selector of [
       '[data-watch-button]',
       '[data-watch-why]',
@@ -1382,11 +1481,34 @@ test.describe('the final edition @data-smoke', () => {
     }
     // The site's own copy only: chip results and quoted page sentences may hold any word.
     const ownCopy = await copyText(page, [...SITE_COPY_BLOCKS, '[data-watch-strip]']);
-    for (const phrase of ['다음 에디션', '에디션에도', '알려 줘요']) {
+    for (const phrase of ['다음 에디션', '에디션에도', '알려 줘요', '보여 줘요']) {
       expect(ownCopy, `${where} ${phrase}`).not.toContain(phrase);
     }
+    // The bar line names the final edition and nothing later, and states the record that stays.
+    const line = page.locator('[data-result]:visible [data-bar-line]');
+    await expect(line, where).toHaveAttribute('data-bar-line', 'final');
+    const expected = returnLine({
+      week,
+      nextEdition: audit.headline.nextEditionDate,
+      finalWeek: week,
+      isStorageOpen: true,
+    });
+    const lineText = (await line.innerText()).trim();
+    expect(lineText, where).toBe(hasScripts ? expected.text : expected.noscriptText);
+    expect(lineText, `${where} bar line`).not.toContain('지켜');
+    expect(lineText.match(/\d{1,2}월 \d{1,2}일/gu), `${where} bar dates`).toEqual([
+      shortDate(week),
+    ]);
+    const other = page.locator(
+      '[data-result]:visible [data-block="actions"] > [data-other-question]',
+    );
+    await expect(other, where).toHaveText(RETURN_FINAL_ACTION);
+    await expect(other, where).toHaveAttribute('href', '#landing-search');
     const screen = await page.evaluate(firstScreenBlocks, false);
-    expect(screen.buttonsAbove, `${where} the primary stands alone`).toHaveLength(1);
+    expect(screen.buttonsAbove, `${where} the primary and the search link`).toEqual([
+      expect.stringMatching(/^(find|to-do)$/u),
+      'other-question',
+    ]);
   }
 
   async function storeWatch(page: Page, key: string): Promise<void> {
@@ -1416,7 +1538,7 @@ test.describe('the final edition @data-smoke', () => {
         return;
       }
       if (!javaScriptEnabled) {
-        await expectNoLaterEdition(page, 'without scripts');
+        await expectNoLaterEdition(page, 'without scripts', week, false);
         await expect(page.locator('[data-watch-strip]'), 'without scripts').toBeHidden();
         await close();
         continue;
@@ -1428,18 +1550,242 @@ test.describe('the final edition @data-smoke', () => {
       await expect(rows, where).toHaveCount(1);
       await expect(rows, where).toHaveAttribute('data-watch-status', FINAL_ROW_STATUSES);
       await expect(page.locator('[data-watch-strip]'), where).toBeVisible();
-      await expectNoLaterEdition(page, where);
+      await expectNoLaterEdition(page, where, week, true);
       await storeWatch(page, `hyeopchan:watch:${slug}@${week}`);
       await expect(rows, 'with a watch of the final edition').toHaveCount(0);
       await expect(
         page.locator('[data-watch-strip]'),
         'with a watch of the final edition',
       ).toBeHidden();
-      await expectNoLaterEdition(page, 'with a watch of the final edition');
+      await expectNoLaterEdition(page, 'with a watch of the final edition', week, true);
+      // The search link moves focus into the question search, as the chip row's link does.
+      await page
+        .locator('[data-result]:visible [data-block="actions"] > [data-other-question]')
+        .click();
+      await expect(page.locator('input#landing-search')).toBeFocused();
       await close();
     }
   });
 });
+
+test.describe('the final edition where storage refuses @data-smoke', () => {
+  test('the bar line promises no record', async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+    test.skip(FINAL_EDITION_WEEK === null, 'collection goes on');
+    const { page, close } = await newPage(browser);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('blocked', 'SecurityError');
+        },
+      });
+    });
+    await page.goto('/');
+    const week = await page
+      .locator('article[data-result]:visible [data-first-source] [data-source-line]')
+      .getAttribute('data-week');
+    if (week === null || !isFinalEdition(week, FINAL_EDITION_WEEK)) {
+      await close();
+      test.skip(true, 'the build shows an edition before the final one');
+      return;
+    }
+    // Rendered text: the line also holds the no-script form, hidden while scripts run.
+    await expect(page.locator('[data-result]:visible [data-bar-line]')).toHaveText(
+      returnLine({
+        week,
+        nextEdition: audit.headline.nextEditionDate,
+        finalWeek: week,
+        isStorageOpen: false,
+      }).text,
+      { useInnerText: true },
+    );
+    await expect(page.locator('[data-watch-strip]')).toBeHidden();
+    await close();
+  });
+});
+
+/*
+ * A question this device holds a find record of the edition on screen, or a check mark for, comes
+ * back in the strip under the label sheet on the next visit, in both modes: the final edition's bar
+ * line promises exactly this. Read from the page's own edition, so it also runs on the deployed
+ * data.
+ */
+test.describe('records on this device in the strip @data-smoke', () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== PROJECT, 'phone only');
+  });
+
+  const URL_A = 'https://record-a.example/post';
+  const URL_B = 'https://record-b.example/post';
+
+  async function pageWeek(page: Page): Promise<string> {
+    const week = await page
+      .locator('article[data-result]:visible [data-first-source] [data-source-line]')
+      .getAttribute('data-week');
+    if (week === null) throw new Error('the first source line carries its week');
+    return week;
+  }
+
+  test('a find record of this edition and a check mark each list their question after a reload, and an older record does not', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const week = await pageWeek(page);
+    // The page's own question list, so the test reads the edition it is served.
+    const [first, second, third] = await page.evaluate(() =>
+      Object.keys(
+        (
+          JSON.parse(document.getElementById('watch-data')?.textContent ?? '{}') as {
+            questions?: Record<string, unknown>;
+          }
+        ).questions ?? {},
+      ).map((questionSlug) => ({ questionSlug })),
+    );
+    if (first === undefined || second === undefined || third === undefined) return;
+    await page.evaluate(
+      ({ week: current, a, b, slugs }) => {
+        window.localStorage.clear();
+        window.localStorage.setItem(
+          `hyeopchan:found:${slugs[0]}`,
+          JSON.stringify({
+            [a]: { w: current, f: true, s: 12 },
+            [b]: { w: current, f: false, s: null },
+          }),
+        );
+        window.localStorage.setItem(`hyeopchan:seen:${slugs[1]}`, JSON.stringify({ [a]: 'saw' }));
+        // A record of an earlier edition only is about a line that may read differently now.
+        window.localStorage.setItem(
+          `hyeopchan:found:${slugs[2]}`,
+          JSON.stringify({ [a]: { w: '2026-11-29', f: true, s: null } }),
+        );
+      },
+      {
+        week,
+        a: URL_A,
+        b: URL_B,
+        slugs: [first.questionSlug, second.questionSlug, third.questionSlug],
+      },
+    );
+    await page.reload();
+    const strip = page.locator('[data-watch-strip]');
+    await expect(strip).toBeVisible();
+    await expect(strip).toHaveAttribute('aria-label', '이 기기에 남긴 질문');
+    const rows = strip.locator('.watch__row[data-watch-status="record"]');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).locator('.watch__k')).toHaveText(
+      recordRowText({ found: 1, notFound: 1, seenSaw: 0, seenNone: 0 }),
+    );
+    await expect(rows.nth(0).locator('a')).toHaveAttribute('href', `/q/${first.questionSlug}/`);
+    await expect(rows.nth(1).locator('.watch__k')).toHaveText(
+      recordRowText({ found: 0, notFound: 0, seenSaw: 1, seenNone: 0 }),
+    );
+    await expect(rows.nth(1).locator('a')).toHaveAttribute('href', `/q/${second.questionSlug}/`);
+    await expect(strip.locator(`a[href="/q/${third.questionSlug}/"]`)).toHaveCount(0);
+    // A row of the visitor's own presses reads no GenRank data, so it needs no source line.
+    await expect(page.locator('[data-watch-source]')).toBeHidden();
+    for (const row of await rows.all()) {
+      const box = await row.locator('a').boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+    }
+  });
+
+  test('a question with both a watch and a record shows one row: the watch, or the record on the final edition', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const week = await pageWeek(page);
+    // The final edition offers no watching, so a watch stored in it waits for an edition that never
+    // comes; its row would promise that, and the record row stands for the question instead.
+    const expected = isFinalEdition(week, FINAL_EDITION_WEEK) ? 'record' : 'watching';
+    const slug =
+      (await page.locator('article[data-result]:visible').getAttribute('data-question')) ?? '';
+    await page.evaluate(
+      ({ week: current, a, slug: question }) => {
+        window.localStorage.clear();
+        window.localStorage.setItem(`hyeopchan:watch:${question}@${current}`, '1');
+        window.localStorage.setItem(
+          `hyeopchan:found:${question}`,
+          JSON.stringify({ [a]: { w: current, f: true, s: null } }),
+        );
+      },
+      { week, a: URL_A, slug },
+    );
+    await page.reload();
+    const rows = page.locator('[data-watch-strip] .watch__row');
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toHaveAttribute('data-watch-status', expected);
+  });
+
+  for (const isFinalBuild of [false, true]) {
+    test(`with one stored find record shown under the label sheet the primary action still ends within 844px at 390 on ${isFinalBuild ? 'the final edition' : 'an edition before the final one'}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(PHONE);
+      await page.goto('/');
+      const week = await pageWeek(page);
+      const isFinal = isFinalEdition(week, FINAL_EDITION_WEEK);
+      test.skip(
+        isFinal !== isFinalBuild,
+        isFinal
+          ? 'the build shows the final edition'
+          : 'the build shows an edition before the final one',
+      );
+      const slug =
+        (await page.locator('article[data-result]:visible').getAttribute('data-question')) ?? '';
+      await page.evaluate(
+        ({ week: current, a, slug: question }) => {
+          window.localStorage.clear();
+          window.localStorage.setItem(
+            `hyeopchan:found:${question}`,
+            JSON.stringify({ [a]: { w: current, f: true, s: 12 } }),
+          );
+        },
+        { week, a: URL_A, slug },
+      );
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator('[data-watch-strip] .watch__row')).toHaveCount(1);
+      await expect(page.locator('[data-watch-strip] .watch__row')).toHaveAttribute(
+        'data-watch-status',
+        'record',
+      );
+      expect(await stripUnderSheet(page), 'strip under the sheet').toBe(true);
+      const { blocks } = await page.evaluate(firstScreenBlocks, !isFinal);
+      const primary = blocks.find(
+        (block) =>
+          (block.name === 'find button' || block.name === 'to-do button') && block.bottom !== null,
+      );
+      expect(primary?.bottom ?? null, 'primary action is shown').not.toBeNull();
+      expect(primary?.bottom ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(PHONE.height);
+    });
+  }
+
+  test('blocked storage shows no row', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('blocked', 'SecurityError');
+        },
+      });
+    });
+    await page.goto('/');
+    await expect(page.locator('[data-watch-strip]')).toBeHidden();
+    await expect(page.locator('[data-watch-strip] .watch__row')).toHaveCount(0);
+  });
+});
+
+/** Whether the shown result's strip sits right under its label sheet, inside the result. */
+function stripUnderSheet(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const strip = document.querySelector('[data-watch-strip]');
+    return (
+      strip !== null &&
+      strip.closest('article[data-result]:not([hidden])') !== null &&
+      strip.previousElementSibling?.matches('[data-block="result"]') === true
+    );
+  });
+}
 
 test.describe('watching a question', () => {
   // eslint-disable-next-line no-empty-pattern -- Playwright reads fixtures from a destructured first argument; this hook needs none
@@ -1490,9 +1836,9 @@ test.describe('watching a question', () => {
     const row = page.locator('[data-watch-strip] .watch__row');
     await expect(row).toHaveCount(1);
     await expect(row.locator('.watch__k')).toHaveText(
-      `지켜보는 질문 · ${names.map(([, name]) => name).join(', ')} · 다음 에디션에 다시 알려 줘요`,
+      `지켜보는 질문 · ${names.map(([, name]) => name).join(', ')} · 다음 에디션에 다시 보여 줘요`,
     );
-    await expect(why).toHaveText(/^지켜보는 중 · /);
+    await expect(why).toHaveText(/^지켜보는 중이에요\. /);
     // The calendar link follows a press only, so a watch read back on return shows none.
     await expect(why.locator('[data-watch-calendar]')).toHaveCount(0);
     await expect(page.locator('[data-watch-strip] a')).toHaveAttribute('href', `/q/${slug}/`);
@@ -1535,6 +1881,87 @@ test.describe('watching a question', () => {
     expect(await pageBox(button)).toEqual(reloadedBox);
   });
 
+  /*
+   * On phones the bar box keeps its two-line height and a longer line rises over the bar's top
+   * edge. Once the bar sits in its slot under the sheet, the risen line must leave the sheet's
+   * source line and every tap area outside the bar uncovered. The large-text case sets html to
+   * 200%, which scales every rem-sized part but leaves the viewport media queries as they are, so
+   * the overlay stays on there and has to hold too.
+   */
+  for (const { width, isLargeText } of [
+    { width: 320, isLargeText: false },
+    { width: 360, isLargeText: false },
+    { width: 390, isLargeText: false },
+    { width: 390, isLargeText: true },
+  ]) {
+    test(`after a watch press the risen bar line covers neither the sheet's source line nor a tap area once the bar is in its slot at ${String(width)}${isLargeText ? ' with 200% text' : ''}`, async ({
+      browser,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== PROJECT, 'phone only');
+      const { page, close } = await newPage(browser, {
+        viewport: { width, height: PHONE.height },
+      });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      if (isLargeText) await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      await page.evaluate(() => document.fonts.ready);
+      const button = page.locator('article[data-result]:visible [data-watch-button]');
+      await button.click();
+      await expectWatchLabel(button, true);
+      await expect(
+        page.locator('article[data-result]:visible [data-watch-why] [data-watch-calendar]'),
+      ).toBeVisible();
+      const read = await page.locator('article[data-result]:visible').evaluate((article, tap) => {
+        const sheet = article.querySelector(':scope > [data-block="result"]');
+        const bar = article.querySelector(':scope > [data-block="actions"]');
+        const line = bar?.querySelector(':scope > [data-bar-line]');
+        const source = sheet?.querySelector('[data-first-source] [data-source-line]');
+        if (sheet == null || bar == null || line == null || source == null) return null;
+        // Scroll the sheet's end near the top, so the bar's slot is on screen and the bar in it.
+        window.scrollTo(0, sheet.getBoundingClientRect().bottom + window.scrollY - 120);
+        const box = (el: Element): { top: number; bottom: number; left: number; right: number } => {
+          const rect = el.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
+        };
+        const lineBox = box(line);
+        const overlaps = (other: { top: number; bottom: number; left: number; right: number }) =>
+          Math.min(lineBox.bottom, other.bottom) - Math.max(lineBox.top, other.top) > 0.5 &&
+          Math.min(lineBox.right, other.right) - Math.max(lineBox.left, other.left) > 0.5;
+        const isShown = (el: Element): boolean => {
+          const rect = el.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+        };
+        const covered = [...document.querySelectorAll('main a, main button, main summary')]
+          .filter((el) => !bar.contains(el) && isShown(el))
+          .map((el) => {
+            const own = box(el);
+            const middle = (own.top + own.bottom) / 2;
+            const half = Math.max(tap / 2, (own.bottom - own.top) / 2);
+            return { el, area: { ...own, top: middle - half, bottom: middle + half } };
+          })
+          .filter(({ area }) => overlaps(area))
+          .map(({ el }) => (el.textContent ?? '').trim().slice(0, 40));
+        return {
+          // Pinned, the bar would end on the screen's bottom edge.
+          isInSlot:
+            box(bar).top >= box(sheet).bottom - 0.5 && box(bar).bottom < window.innerHeight - 1,
+          barTop: box(bar).top,
+          lineTop: lineBox.top,
+          sheetBottom: box(sheet).bottom,
+          coversSource: overlaps(box(source)),
+          covered,
+        };
+      }, MIN_TARGET_PX);
+      console.log(
+        `risen bar line at ${String(width)}${isLargeText ? ' 200%' : ''} ${JSON.stringify(read)}`,
+      );
+      expect(read, 'sheet, bar, line and source line are shown').not.toBeNull();
+      expect(read?.isInSlot, 'the bar sits in its slot').toBe(true);
+      expect(read?.coversSource, "the sheet's source line").toBe(false);
+      expect(read?.covered, 'tap areas under the risen line').toEqual([]);
+      await close();
+    });
+  }
+
   test('a watch from an earlier edition says per brand whether it is named again', async ({
     page,
   }, testInfo) => {
@@ -1576,7 +2003,7 @@ test.describe('watching a question', () => {
     );
   });
 
-  test('with one stored watch shown above the chips the primary action still ends within 844px at 390', async ({
+  test('with one stored watch shown under the label sheet the primary action still ends within 844px at 390', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== PROJECT, 'phone only');
@@ -1597,6 +2024,7 @@ test.describe('watching a question', () => {
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('[data-watch-strip] .watch__row')).toHaveCount(1);
+    expect(await stripUnderSheet(page), 'strip under the sheet').toBe(true);
     const { blocks } = await page.evaluate(firstScreenBlocks, isWatchOffered);
     const primary = blocks.find(
       (block) =>
@@ -1907,12 +2335,12 @@ test.describe('첫 화면에서 바로 확인', () => {
     );
   }
 
-  test('sits right under the action row with its rows, zero-state lines and source', async ({
+  test('follows the action row and the blocks under it, with its rows, zero-state lines and source', async ({
     page,
   }) => {
     await page.goto('/');
     const section = block(page);
-    await expect(section.locator('h3')).toHaveText('남는 인용 페이지, 여기서 바로 확인');
+    await expect(section.locator('h3')).toHaveText('남는 인용 페이지 확인');
     // Rendered text: the lead also holds the no-script ending, hidden while scripts run.
     await expect(section.locator('.result__check-lead')).toHaveText(
       `아래 ${String(urls.length)}곳을 열어 이미지로 된 협찬·제휴 표시가 있는지 보고, 돌아와서 눌러 두세요.`,
@@ -1925,9 +2353,19 @@ test.describe('첫 화면에서 바로 확인', () => {
     await expect(section.locator('[data-source-line] [data-edition]')).toHaveText(/에디션/u);
     await expect(section.locator('[data-source-line]')).toContainText(/자체\s계산/u);
     await expect(section.locator('[data-check-more]')).toHaveAttribute('href', `/q/${slug}/#todo`);
+    // The check follows the action bar and the three blocks under it: the remaining pages, the
+    // disclosure and the edition-wide count.
     const follows = await page
       .locator('[data-result]:visible [data-block="actions"]')
-      .evaluate((actions) => actions.nextElementSibling?.matches('[data-landing-check]') ?? false);
+      .evaluate((actions) => {
+        let next = actions.nextElementSibling;
+        while (
+          next?.matches('[data-block="brands"], [data-block="more"], [data-block="fact"]') === true
+        ) {
+          next = next.nextElementSibling;
+        }
+        return next?.matches('[data-landing-check]') ?? false;
+      });
     expect(follows).toBe(true);
   });
 

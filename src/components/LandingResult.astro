@@ -1,22 +1,26 @@
 ---
 /*
- * One finished result for a chip's question on the landing. The first screen holds the question,
- * the one-line label count ("인용 페이지 N곳 중 최소 M곳에 표시") with one disclosure found on a
- * cited page, one edition-wide fact on the answers citing such pages, the source and edition line
- * for both numbers, the find button alone on its row, the watch button with what watching tells
- * (left out on the final edition, since watching promises a later one), and one closed disclosure.
- * The disclosure holds the two default brands with their pages that carry no text label, the
- * caution under them, the own-site line when the chip has one and each brand's GenRank.com page,
- * the to-do link (outside it as the primary button when there is no line to find), the count of
- * last edition's names, the change from the previous edition and the scene link. Below the result
- * sit the lead brands' remaining pages to check in place, one sentence on which brand the AI
- * services named and how many cited pages they shared (or, when the category has a hand-checked
- * one-list case, that an answer's whole brand list appears on one page it cites), the full
- * comparison: the paired sentence inside its answer beside the page's sentence, with the switch
- * that strikes it in place, and the category's own count when the landing finding names this chip's
- * category (without a pair on a disclosed page, the pages the result stands on), then the agreement
- * figure, folded. The full label is rendered as its own part, so on wide screens it heads the right
- * column while the result flows down the left one.
+ * One finished result for a chip's question on the landing. The first screen holds the label
+ * sheet: the title band, the question as the product name, the count row ("인용 페이지 N곳 중 최소
+ * M곳에 표시") with its share and one disclosure found on a cited page under it, the brand-side and
+ * link-only rows, and the source and edition line for all of them. Under the sheet sits, on a
+ * return visit, the strip of questions this device kept, then the action bar, which a phone pins
+ * to the bottom edge while the result is on screen: the line saying why to come back
+ * (return-view.ts) over the find button and, before the final edition, the watch button, or on the
+ * final edition the link to the question search. Then come the two default brands with
+ * their pages that carry no text label, the caution under them, the own-site line when the chip has
+ * one and each brand's GenRank.com page, and one closed disclosure. The disclosure holds the
+ * to-do link (outside it as the primary button when there is no line to find), the count of last
+ * edition's names, the change from the previous edition and the scene link. Under it sits the
+ * edition-wide fact on the answers citing disclosed pages, with its own source line. Below the
+ * result sit the lead brands' remaining pages to check
+ * in place, one sentence on which brand the AI services named and how many cited pages they shared
+ * (or, when the category has a hand-checked one-list case, that an answer's whole brand list
+ * appears on one page it cites), the full comparison: the paired sentence inside its answer beside
+ * the page's sentence, with the switch that strikes it in place, and the category's own count when
+ * the landing finding names this chip's category (without a pair on a disclosed page, the pages the
+ * result stands on), then the agreement figure, folded. The full label is rendered as its own part,
+ * so on wide screens it heads the right column while the result flows down the left one.
  */
 import type { QuestionLabel, Surface } from '@contracts/types.ts';
 import AgreeFigure from './AgreeFigure.astro';
@@ -47,7 +51,14 @@ import {
   type ChipAgreement,
   type LandingChip,
 } from './landing-result.ts';
-import { PAIR_SOURCE_NOTE, floorCount, noDisclosedPageLine, shortDate } from './label-copy.ts';
+import {
+  PAIR_SOURCE_NOTE,
+  SITE_NAME,
+  floorCount,
+  noDisclosedPageLine,
+  shortDate,
+} from './label-copy.ts';
+import { factsLines, percentOf } from './label-view.ts';
 import { agreementShortLine, sharedState } from './agreement-view.ts';
 import {
   LANDING_ONE_LIST_LINK_TEXT,
@@ -63,8 +74,12 @@ import {
   offersWatch,
   watchBrandsAttr,
   watchOnLine,
-  watchPromise,
 } from './kept-names-view.ts';
+import { RETURN_FINAL_ACTION, returnLine } from './return-view.ts';
+import { WATCH_CALENDAR_GAP, watchCalendarLinkText } from './watch-calendar.ts';
+import { WATCH_PREFIX } from './watch.ts';
+import { FIND_PREFIX } from './find-record.ts';
+import { SEEN_PREFIX } from './page-seen.ts';
 import { FINAL_EDITION_WEEK } from '../config/collection.ts';
 import { diffParts } from './pair-diff.ts';
 import { leadBrands } from './landing-brands.ts';
@@ -128,6 +143,15 @@ const steps = toDoSteps(label);
 const change = changeLine(label, nextEdition);
 const fallback = fallbackPages(label);
 const disclosed = label.counts.disclosedPages;
+// The sheet carries the two page classes a buyer weighs next to the disclosure count, with the same
+// names, counts and shares as the full label.
+const SHEET_ROW_KEYS: ReadonlySet<string> = new Set(['brand_side', 'affiliate_link_only']);
+const sheetRows = factsLines({
+  week: label.week,
+  pagesCited: label.pagesCited,
+  rows: label.rows,
+  copiedPairs: label.copiedPairs,
+}).filter((line) => SHEET_ROW_KEYS.has(line.key));
 const labelId = `label-${label.questionSlug}`;
 const effect = label.toggleEffect;
 const effectNote = questionPageEffectNote(effect);
@@ -140,6 +164,24 @@ const watchedBrands = (brands?.brands ?? []).map((brand) => ({
 }));
 const kept = keptLine(label.keptNames);
 const isWatchOffered = offersWatch(label.week, FINAL_EDITION_WEEK);
+// The static page assumes storage works; the client swaps in the unsaved form where it refuses.
+const barLine = returnLine({
+  week: label.week,
+  nextEdition,
+  finalWeek: FINAL_EDITION_WEEK,
+  isStorageOpen: true,
+});
+const whyId = `why-${label.questionSlug}`;
+const pressedLine = watchOnLine(
+  watchedBrands.map((brand) => brand.name),
+  change.nextEdition,
+);
+// The longest text the bar line takes: after a watch press the confirmation with its calendar
+// link, whose spaces never break, as the link's no-wrap class keeps them; on the final edition the
+// line as built. One string, so no markup whitespace slips in.
+const longestBarLine = isWatchOffered
+  ? `${pressedLine}${WATCH_CALENDAR_GAP}${watchCalendarLinkText(nextEdition).replaceAll(' ', '\u00a0')}`
+  : barLine.text;
 const check = landingCheck(label, (id) => surfaceLabel(surfaces, id));
 const sceneQuote = leadQuote(label, quotedScene(excerpt));
 const targets = findTargets(label, sceneQuote?.url ?? null, surfaces, storedWeeks);
@@ -160,9 +202,9 @@ const copyPath = landingScenePath(chip.categoryKey, isFirst);
 // With a line to find, the find button is the primary action and the to-do link moves into the
 // disclosure; without one, the to-do link stays outside as the primary button.
 const toDoInMore = firstTarget !== undefined;
-const summary = moreSummary(brands?.brands.length ?? 0, steps, toDoInMore);
+const summary = moreSummary(steps, toDoInMore);
 // The copy button is script-only, so without any other part the disclosure would open to nothing.
-const holdsMore = brands !== null || toDoInMore || kept !== null || change.previous !== null;
+const holdsMore = toDoInMore || kept !== null || change.previous !== null;
 const quoteOf = (line: DisclosureLine | undefined): string | undefined =>
   line === undefined ? undefined : disclosureText(line);
 const firstQuote = (url: string): string | undefined => {
@@ -181,54 +223,121 @@ const firstQuote = (url: string): string | undefined => {
     aria-label={`${chip.nameKo} 질문의 결과`}
     hidden={!isActive}
   >
-    <div class="result__head" data-block="result">
-      <h2 class="result__q">
+    {/* The label sheet: the first screen's evidence drawn as the label itself, title band, the
+        question as the product name, a heavy rule, then one row per page class with its share. */}
+    <div class="result__head sheet" data-block="result">
+      <p class="sheet__band">
+        <span class="sheet__title">{SITE_NAME}</span>
+        <span class="sheet__total">AI 답변 {label.answers.length}개</span>
+      </p>
+      <h2 class="result__q sheet__name">
         <a href={path}>
           <span class="result__q-text">{label.questionText}</span>
         </a>
         <GenrankDeepLink href={label.genrankUrl} kind="question" />
       </h2>
-      <p class="result__sum" data-block="count">
-        <span>
+      <p class="result__sum sheet__row sheet__row--lead" data-block="count">
+        <span class="sheet__term">
           인용 페이지 {disclosed.n}곳 중{' '}
           <span class="nowrap">
             <b>{floorCount(disclosed.k, '곳')}</b>에 표시
           </span>
         </span>
+        <span class="sheet__pct">
+          {percentOf(disclosed.k, disclosed.n)}
+          <small>%</small>
+        </span>
       </p>
       {quote !== undefined && (
-        <p class="result__quote" data-block="quote" data-lead-quote>
+        <p class="result__quote sheet__sub" data-block="quote" data-lead-quote>
           <span class="result__quote-from" data-find-line-from>
             {quote.domain}
           </span>{' '}
           <q data-find-line-text>{compactQuote(quote.text)}</q>
         </p>
       )}
+      {sheetRows.map((line) => (
+        <p
+          class:list={['sheet__row', { 'sheet__row--zero': line.isZero }]}
+          data-sheet-row={line.key}
+        >
+          <span class="sheet__term">
+            <b>{line.name}</b> <span class="nowrap">{line.count}</span>
+          </span>
+          <span class="sheet__pct">
+            {line.percent}
+            <small>%</small>
+          </span>
+        </p>
+      ))}
+      <div class="result__src sheet__foot" data-block="source" data-first-source>
+        <AuditSourceLine week={label.week} href={label.genrankUrl} />
+      </div>
     </div>
 
-    {fact !== null && (
-      <div class="result__fact" data-block="fact">
-        <p class="small-label">{fact.scope}</p>
-        <p class="result__fact-line" data-fact-line>
-          {fact.lead}
-          <b>{fact.count}</b>
-          {fact.middle}
-          <span class="nowrap">{fact.term}</span>{' '}
-          <a href={ANSWER_WORDS_PATH} data-fact-words>
-            {fact.link}
-          </a>
-          {fact.end}
-        </p>
-      </div>
+    {/* A returning visitor's strip of the questions this device kept sits under the first
+        result's sheet, inside the result, so it never pushes the result's top, and with it the
+        pinned bar's range, down the first screen. One strip serves every chip: a chip switch moves
+        it under the shown sheet (landing-client.ts). */}
+    {isFirst && (
+      <>
+        <aside class="watch" aria-label="이 기기에 남긴 질문" data-watch-strip hidden>
+          <ul data-watch-rows />
+          <p class="watch__src" data-watch-source hidden></p>
+        </aside>
+        <script is:inline define:vars={{ stripPrefixes: [FIND_PREFIX, SEEN_PREFIX, WATCH_PREFIX] }}>
+          // Decided before the first paint, so a returning visitor's strip does not push the bar's
+          // slot and the blocks under it down once landing-client.ts fills it. Only key names are
+          // read.
+          const strip = document.querySelector('[data-watch-strip]');
+          let isKept = false;
+          try {
+            const store = window.localStorage;
+            for (let index = 0; index < store.length && !isKept; index += 1) {
+              const key = store.key(index) ?? '';
+              isKept = stripPrefixes.some((prefix) => key.startsWith(prefix));
+            }
+          } catch {
+            // A browser that refuses storage keeps no record, so the strip stays hidden.
+            isKept = false;
+          }
+          if (isKept && strip !== null) {
+            strip.hidden = false;
+            strip.setAttribute('data-watch-reserved', '');
+          }
+        </script>
+      </>
     )}
 
-    <div class="result__src" data-block="source" data-first-source>
-      {/* The line also closes the edition-wide fact, which has no GenRank page of its own, so the
-          label names the question page the link opens. */}
-      <AuditSourceLine week={label.week} href={label.genrankUrl} label="이 질문 페이지" />
+    {/* Room over the bar's slot for the bar line's longest form: on phones the line rises over the
+        bar's top edge instead of growing the pinned bar, and this keeps that risen part off the
+        sheet and the strip once the bar sits in its slot (blocks/action-bar.css). */}
+    <div class="bar-lift" aria-hidden="true" data-script-only>
+      <span class="bar-lift__line">{longestBarLine}</span>
     </div>
 
-    <div class="actions" data-block="actions">
+    {/* The action bar rides at the bottom edge on phones while this result is on screen. Its
+        first line says why the page is worth opening again, over the buttons it belongs to. */}
+    <div class="actions action-bar" data-block="actions">
+      {barLine.mode === 'watch' ? (
+        <div class="action-bar__line" data-bar-line="watch">
+          <p class="action-bar__text" id={whyId} aria-live="polite" data-watch-why>
+            <span data-script-only data-watch-promise>
+              {barLine.text}
+            </span>
+            <span data-noscript-only>{barLine.noscriptText}</span>
+          </p>
+        </div>
+      ) : (
+        <div class="action-bar__line" data-bar-line="final">
+          <p class="action-bar__text">
+            <span data-script-only data-return-text>
+              {barLine.text}
+            </span>
+            <span data-noscript-only>{barLine.noscriptText}</span>
+          </p>
+        </div>
+      )}
       <FindAction
         slug={label.questionSlug}
         week={label.week}
@@ -249,174 +358,173 @@ const firstQuote = (url: string): string | undefined => {
         )}
       </FindAction>
       {isWatchOffered && (
-        <>
-          <button
-            class="btn"
-            type="button"
-            aria-describedby={`why-${label.questionSlug}`}
-            data-block="watch"
-            data-watch-button
-            data-slug={label.questionSlug}
-            data-watch-brands={watchBrandsAttr(watchedBrands)}
-            data-watch-on={watchOnLine(
-              watchedBrands.map((brand) => brand.name),
-              change.nextEdition,
-            )}
-            data-script-only
-          >
-            <span class="watch-label">
-              <span data-watch-label="off">이 질문 지켜보기</span>
-              <span data-watch-label="on">지켜보는 중</span>
-            </span>
-          </button>
-          <p
-            class="actions__why"
-            id={`why-${label.questionSlug}`}
-            aria-live="polite"
-            data-watch-why
-          >
-            <span class="actions__promise" data-script-only data-watch-promise>
-              {watchPromise(
-                watchedBrands.map((brand) => brand.name),
-                change.nextEdition,
-              )}
-            </span>
-            <span data-noscript-only>다음 에디션 {shortDate(change.nextEdition)}</span>
-          </p>
-        </>
+        <button
+          class="btn"
+          type="button"
+          aria-describedby={whyId}
+          data-block="watch"
+          data-watch-button
+          data-slug={label.questionSlug}
+          data-watch-brands={watchBrandsAttr(watchedBrands)}
+          data-watch-on={pressedLine}
+          data-script-only
+        >
+          <span class="watch-label">
+            <span data-watch-label="off">이 질문 지켜보기</span>
+            <span data-watch-label="on">지켜보는 중</span>
+          </span>
+        </button>
+      )}
+      {!isWatchOffered && (
+        <a class="btn" href="#landing-search" data-find-link data-other-question>
+          {RETURN_FINAL_ACTION}
+        </a>
       )}
       <p class="actions__said" aria-live="polite" data-action-said></p>
-      {holdsMore && (
-        <details class="more" data-block="more">
-          <summary>{summary}</summary>
-          <div class="more__body">
-            {brands !== null && (
-              <div class="result__brands" data-block="brands" data-lead-brands>
-                <p class="result__brands-row">
-                  <span class="result__brands-k" title={brands.which}>
-                    {brands.label}
+    </div>
+    {brands !== null && (
+      <div class="result__brands" data-block="brands" data-lead-brands>
+        <p class="result__brands-row">
+          <span class="result__brands-k" title={brands.which}>
+            {brands.label}
+          </span>
+          <span class="result__brand-pair">
+            {brands.brands.map((brand) => (
+              <span class="result__brand" data-lead-brand-item>
+                <a
+                  href={brand.href}
+                  aria-label={brand.count === null ? brand.name : `${brand.name} ${brand.count}`}
+                  data-lead-brand
+                  data-no-label={brand.noTextLabel}
+                >
+                  <span class="result__brand-text">
+                    <span class="result__brand-name">{brand.name}</span>
+                    {brand.count !== null && <span class="result__brand-n">{brand.count}</span>}
                   </span>
-                  <span class="result__brand-pair">
-                    {brands.brands.map((brand) => (
-                      <span class="result__brand" data-lead-brand-item>
-                        <a
-                          href={brand.href}
-                          aria-label={
-                            brand.count === null ? brand.name : `${brand.name} ${brand.count}`
-                          }
-                          data-lead-brand
-                          data-no-label={brand.noTextLabel}
-                        >
-                          <span class="result__brand-text">
-                            <span class="result__brand-name">{brand.name}</span>
-                            {brand.count !== null && (
-                              <span class="result__brand-n">{brand.count}</span>
-                            )}
-                          </span>
-                        </a>
-                        {brand.note !== null && (
-                          <span class="result__brand-note" title={brand.note}>
-                            {brand.note.split(' · ').map((part, index) => (
-                              <>
-                                {index > 0 && ' · '}
-                                <span class="nowrap">{part}</span>
-                              </>
-                            ))}
-                          </span>
-                        )}
-                      </span>
+                </a>
+                {brand.note !== null && (
+                  <span class="result__brand-note" title={brand.note}>
+                    {brand.note.split(' · ').map((part, index) => (
+                      <>
+                        {index > 0 && ' · '}
+                        <span class="nowrap">{part}</span>
+                      </>
                     ))}
                   </span>
-                </p>
-                <p class="result__brands-note result__caution" data-lead-caution>
-                  {brands.caution}
-                  {/* The no-break space keeps the separator at the end of its line. */}
-                  {'\u00a0· '}
-                  <span class="nowrap" data-derived-note>
-                    수는 자체 계산
-                  </span>
-                </p>
-                {ownCited !== null && (
-                  <p
-                    class="result__own"
-                    data-block="own-cited"
-                    data-own-cited={ownCited.pick.question.questionSlug}
-                    data-own-cited-entity={ownCited.pick.row.entityId}
-                  >
-                    {`${ownCited.lead} (`}
-                    <a href={ownCited.href} data-own-cited-link>
-                      {LANDING_ONE_LIST_LINK_TEXT}
-                    </a>
-                    {') '}
-                    <span class="nowrap" data-derived-note>
-                      자체 계산
-                    </span>
-                  </p>
                 )}
-                <p class="fact__links" data-lead-brand-links>
-                  {brands.brands.map((brand) => (
-                    <span class="fact__link">
-                      {brand.name}
-                      <GenrankDeepLink href={brand.genrankUrl} kind="brand" />
-                    </span>
-                  ))}
-                </p>
-              </div>
-            )}
-            {toDoInMore && (
-              <p class="more__todo">
-                <a href={`${path}#todo`} data-todo-link>
-                  결제 전에 할 일 {steps}가지
-                </a>
-              </p>
-            )}
-            {kept !== null && (
-              <p class="more__line" data-kept-row>
-                {/* No-break spaces and an unbroken link keep 자체 계산 on the count's last line, so it never stands alone as a short tap target. */}
-                <span data-kept-line>{kept}</span>
-                {'\u00a0·\u00a0'}
-                <a class="nowrap" href={KEPT_HREF} data-derived-note>
-                  {DERIVED_NOTE}
-                </a>
-              </p>
-            )}
-            {change.previous !== null && (
-              <p class="more__line change" data-change>
-                표시가 있는 인용 페이지{' '}
-                <span class="nowrap">
-                  {shortDate(change.previous.week)}{' '}
-                  {floorCount(change.previous.disclosedPages, '곳')}
-                </span>
-                <span class="change__arrow" aria-hidden="true">
-                  →
-                </span>
-                <span class="sr">에서</span>{' '}
-                <span class="nowrap">
-                  {shortDate(change.current.week)}{' '}
-                  <b>{floorCount(change.current.disclosedPages, '곳')}</b>
-                </span>
-                {'\u00a0· '}
-                <span class="nowrap" data-derived-note>
-                  자체 계산
-                </span>
-              </p>
-            )}
-            <div class="more__copy">
-              <button
-                class="btn"
-                type="button"
-                aria-label="이 장면 링크 복사: 첫 화면 주소"
-                data-copy-link={copyPath}
-                data-script-only
-              >
-                이 장면 링크 복사
-              </button>
-              <p class="actions__said" aria-live="polite" data-action-said></p>
-            </div>
+              </span>
+            ))}
+          </span>
+        </p>
+        <p class="result__brands-note result__caution" data-lead-caution>
+          {brands.caution}
+          {/* The no-break space keeps the separator at the end of its line. */}
+          {'\u00a0· '}
+          <span class="nowrap" data-derived-note>
+            수는 자체 계산
+          </span>
+        </p>
+        {ownCited !== null && (
+          <p
+            class="result__own"
+            data-block="own-cited"
+            data-own-cited={ownCited.pick.question.questionSlug}
+            data-own-cited-entity={ownCited.pick.row.entityId}
+          >
+            {`${ownCited.lead} (`}
+            <a href={ownCited.href} data-own-cited-link>
+              {LANDING_ONE_LIST_LINK_TEXT}
+            </a>
+            {') '}
+            <span class="nowrap" data-derived-note>
+              자체 계산
+            </span>
+          </p>
+        )}
+        <p class="fact__links" data-lead-brand-links>
+          {brands.brands.map((brand) => (
+            <span class="fact__link">
+              {brand.name} <GenrankDeepLink href={brand.genrankUrl} kind="brand" />
+            </span>
+          ))}
+        </p>
+      </div>
+    )}
+    {holdsMore && (
+      <details class="more" data-block="more">
+        <summary>{summary}</summary>
+        <div class="more__body">
+          {toDoInMore && (
+            <p class="more__todo">
+              <a href={`${path}#todo`} data-todo-link>
+                결제 전에 할 일 {steps}가지
+              </a>
+            </p>
+          )}
+          {kept !== null && (
+            <p class="more__line" data-kept-row>
+              {/* No-break spaces and an unbroken link keep 자체 계산 on the count's last line, so it never stands alone as a short tap target. */}
+              <span data-kept-line>{kept}</span>
+              {'\u00a0·\u00a0'}
+              <a class="nowrap" href={KEPT_HREF} data-derived-note>
+                {DERIVED_NOTE}
+              </a>
+            </p>
+          )}
+          {change.previous !== null && (
+            <p class="more__line change" data-change>
+              표시가 있는 인용 페이지{' '}
+              <span class="nowrap">
+                {shortDate(change.previous.week)} {floorCount(change.previous.disclosedPages, '곳')}
+              </span>
+              <span class="change__arrow" aria-hidden="true">
+                →
+              </span>
+              <span class="sr">에서</span>{' '}
+              <span class="nowrap">
+                {shortDate(change.current.week)}{' '}
+                <b>{floorCount(change.current.disclosedPages, '곳')}</b>
+              </span>
+              {'\u00a0· '}
+              <span class="nowrap" data-derived-note>
+                자체 계산
+              </span>
+            </p>
+          )}
+          <div class="more__copy">
+            <button
+              class="btn"
+              type="button"
+              aria-label="이 장면 링크 복사: 첫 화면 주소"
+              data-copy-link={copyPath}
+              data-script-only
+            >
+              이 장면 링크 복사
+            </button>
+            <p class="actions__said" aria-live="polite" data-action-said></p>
           </div>
-        </details>
-      )}
-    </div>
+        </div>
+      </details>
+    )}
+
+    {fact !== null && (
+      <div class="result__fact" data-block="fact">
+        <p class="small-label">{fact.scope}</p>
+        <p class="result__fact-line" data-fact-line>
+          {fact.lead}
+          <b>{fact.count}</b>
+          {fact.middle}
+          <span class="nowrap">{fact.term}</span>{' '}
+          <a href={ANSWER_WORDS_PATH} data-fact-words>
+            {fact.link}
+          </a>
+          {fact.end}
+        </p>
+        {/* The count covers every question, which GenRank.com has no single page for, so the link
+            opens this question's page and its label says so. */}
+        <AuditSourceLine week={label.week} href={label.genrankUrl} label="이 질문 페이지" />
+      </div>
+    )}
 
     {check !== null && (
       <LandingCheck
@@ -602,9 +710,7 @@ const firstQuote = (url: string): string | undefined => {
     data-block="label"
     hidden={!isActive}
   >
-    <p class="small-label result__label-cap">
-      이 질문의 성분표 · 인용 페이지 {label.pagesCited}곳이 무엇으로 이루어졌는지
-    </p>
+    <p class="small-label result__label-cap">이 질문의 전체 성분표</p>
     <LabelTable
       id={`facts-${label.questionSlug}`}
       week={label.week}

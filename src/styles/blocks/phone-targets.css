@@ -1,0 +1,176 @@
+/* ---- phone type and targets ----
+   Terms are not smaller than their definitions and prose is 16px. Small links get a hit area at
+   least 44px high from a pseudo element centred on the link, so the line and its neighbours do not
+   move; a link taller than that keeps its own height. */
+@media (width < 60em) {
+  .method dt,
+  .limits__list li {
+    font-size: var(--text);
+  }
+
+  .crumbs a,
+  .pm__ref,
+  .period__name a,
+  .brand__name > a,
+  .result__q > a:first-child,
+  .site-footer__routes summary {
+    position: relative;
+  }
+
+  .crumbs a::after,
+  .pm__ref::after,
+  .period__name a::after,
+  .brand__name > a::after,
+  .site-footer__routes summary::after {
+    position: absolute;
+    top: 50%;
+    right: -6px;
+    left: -6px;
+    height: max(100%, 44px);
+    translate: 0 -50%;
+    content: '';
+  }
+
+  /* The deep link sits in the count line on phones, so the question link can be a block: a
+     wrapped question is then one target as wide as the row. */
+  .result__q > a:first-child {
+    display: block;
+  }
+
+  /* A heading link with a link on the row below grows its hit area upwards only, so the two
+     areas do not overlap. */
+  .result__q > a:first-child::after,
+  .period__name a::after {
+    position: absolute;
+    right: -6px;
+    bottom: 0;
+    left: -6px;
+    height: max(100%, 44px);
+    content: '';
+  }
+
+  .period__name a::after {
+    top: auto;
+    translate: none;
+  }
+
+  /* A brand row's links grow downwards, over the row's own text, so a fold's toggle right above
+     the row keeps its full height. */
+  .brand__name > a::after {
+    top: 0;
+    translate: none;
+  }
+
+  /* Wrapped crumbs sit on 44px rows, so the hit areas of two rows never overlap. */
+  .crumbs {
+    row-gap: 0;
+  }
+
+  .crumbs li {
+    min-height: 44px;
+  }
+
+  .toc a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 12px;
+  }
+
+  .toc li + li {
+    margin-top: 0;
+  }
+}
+
+/* The pages without a text label fold on phones, as each answer's source list does; wide screens
+   open the fold by script. */
+.clean__sum {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--spacing-1);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clean__fold[open] .clean__closed,
+.clean__fold:not([open]) .clean__open {
+  display: none;
+}
+
+/* A question's h1 names the page, so on phones the crumb list drops the current page when a middle
+   crumb exists and stays one row; a page with a single crumb keeps it. */
+@media (width < 30em) {
+  .crumbs li:nth-child(n + 3):last-child {
+    display: none;
+  }
+}
+
+/* The buttons of each row share the row, so their right edges line up with the action bar's. */
+@media (width < 60em) {
+  .q-tools .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .step__do .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .step__brand-filter {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+.step__brand p,
+.pick__legend small {
+  text-wrap: pretty;
+}
+
+/* The label takes its own line, so the four re-ask links share the next one instead of leaving the
+   last link alone on a second row. */
+@media (width < 60em) {
+  .reask {
+    column-gap: var(--spacing-1);
+  }
+
+  .reask__lead {
+    flex-basis: 100%;
+  }
+}
+
+/* Both status lines share one grid cell; the shown line is centred in it, so it sits level with
+   the switch beside it rather than at the top of the taller hidden line's box. */
+.switch__status > span {
+  align-self: center;
+}
+
+/* A zero-height item that fills its own line keeps the page title on the first line and the host,
+   service and links on the second in every /one-list/ row, whatever the title's length. */
+.cp__meta--one-list::after {
+  content: '';
+  flex-basis: 100%;
+  order: 1;
+}
+
+.cp__meta--one-list .cp__part {
+  order: 2;
+}
+
+/* Wide screens set the landing's line under the h1 in the sans, as phones do, and the chips at
+   reading size, so the controls do not read as fine print beside the label. */
+@media (width >= 60em) {
+  .first .hero__sub {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .first .chip {
+    font-size: var(--text);
+  }
+}

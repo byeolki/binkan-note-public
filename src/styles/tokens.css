@@ -1,0 +1,161 @@
+/*
+ * Design tokens. The site is printed like the 영양정보 box on a food wrapper: black ink on white
+ * paper, two greys, no hue at all, so no colour can be read as a verdict and emphasis comes only
+ * from weight and rule thickness. The serif (Noto Serif KR 900) is the form's heavy title face and
+ * appears on the wordmark and the label title only; everything else is Pretendard.
+ *
+ * Why these values:
+ * - Colour. Ink #000 and paper #fff are the form's own two colours (21:1). Body text is #222 so long
+ *   reading is a step softer than the rules (15.91:1). The text grey #5e5e5e holds 6.48:1 on paper
+ *   and 5.79:1 on the fold ground. The rule grey #d4d4d4 draws dividers on paper and is the text
+ *   colour on the black header and footer only (14.17:1 on ink).
+ * - Type. Phone sizes are set first in px-equal rem (the root stays at 16px at every width), so a
+ *   pixel in a 390px capture is the pixel written here. Steps grow by about 1.2, with one jump from
+ *   the 17px lede to the 28px label title so the label wins the screen. Desk sizes are a second
+ *   block, not a root zoom.
+ * - Space. One scale of 4, 8, 12, 16, 24, 32 and 48px. Page edges are 16px at 320 and 20px from
+ *   360, which leaves the label 288 to 350px wide, about a printed label's column.
+ * - Radius. Controls (buttons, chips, inputs) get 6px so they read as things to press; the label and
+ *   every rule stay square, as printed. Nothing else is rounded.
+ *
+ * Breakpoints, the only widths the new layout files use (CSS has no named media queries without a
+ * build step, so each query carries its name in a comment):
+ *
+ *   name      query                 covers
+ *   narrow    (width < 22.5em)      320 to 359px: tighter edges and chip padding
+ *   (phone)   none                  360 to 959px: the phone layout is the base
+ *   desk      (width >= 60em)       960px and up: the label column beside the reading column
+ *   wide      (width >= 80em)       1280px and up: the content cap
+ *
+ * The block files under blocks/ came over from the earlier single style sheet and still carry some
+ * older thresholds of their own (23.5em, 30em, 37.5em, 48em, 68em, 78em, 88em); they are listed here
+ * so a reader knows they are inherited, not part of this scale.
+ */
+:root {
+  --paper: #ffffff;
+  --fold: #f2f2f2;
+  --ink: #000000;
+  --ink-body: #222222;
+  --ink-meta: #5e5e5e;
+  --hair: #d4d4d4;
+  --on-ink: #ffffff;
+
+  --font-sans:
+    'Pretendard Variable', 'Pretendard Fallback Apple', 'Pretendard Fallback Malgun',
+    'Pretendard Fallback CJK', 'Pretendard Fallback Arial', -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  --font-hed: 'Noto Serif KR', 'Apple SD Gothic Neo', 'Malgun Gothic', serif;
+
+  /* Steps of the redrawn landing and question page (phone values). */
+  --step-meta: 0.8125rem;
+  --step-control: 0.9375rem;
+  --step-body: 1rem;
+  --step-row: 1rem;
+  --step-lede: 1.0625rem;
+  --step-h1: 1.25rem;
+  --step-pct: 1.25rem;
+  --step-h1-question: 1.5rem;
+  --step-label-title: 1.75rem;
+  --step-wordmark: 1.25rem;
+
+  /* The older 1.2 scale and its three text roles, still read by the inherited block files. */
+  --scale-2: 0.6944rem;
+  --scale-1: 0.8333rem;
+  --scale0: 1rem;
+  --scale1: 1.2rem;
+  --scale2: 1.44rem;
+  --scale3: 1.728rem;
+  --scale4: 2.0736rem;
+  --scale5: 2.4883rem;
+  --small: var(--scale-1);
+  --table: var(--scale-1);
+  --text: var(--scale0);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --gutter: var(--space-4);
+  /* The page edge clears a notch or rounded corner in landscape (viewport-fit=cover). */
+  --edge-start: max(var(--gutter), env(safe-area-inset-left));
+  --edge-end: max(var(--gutter), env(safe-area-inset-right));
+
+  /* The older 1.44 spacing steps, still read by the inherited block files. */
+  --spacing-2: 0.2894rem;
+  --spacing-1: 0.5787rem;
+  --spacing0: 1rem;
+  --spacing1: 1.44rem;
+  --spacing2: 2.0736rem;
+  --spacing3: 2.986rem;
+
+  --target: 2.75rem;
+  --bar-target: 3.25rem;
+  --radius-control: 6px;
+  --radius-label: 0;
+
+  --rule: 1px solid var(--hair);
+  --rule-ink: 1px solid var(--ink);
+  --edge-control: 1.5px solid var(--ink);
+  --sheet-frame: 3px solid var(--ink);
+  --sheet-rule-heavy: 6px solid var(--ink);
+  --sheet-rule-group: 3px solid var(--ink);
+}
+
+/* narrow: below 360px controls and the lines set at control size take one step less, so two
+   buttons share the action bar's row and five chips share one row at 320px. */
+@media (width < 22.5em) {
+  :root {
+    --step-control: 0.875rem;
+  }
+}
+
+/* phone: from 360px the page edge widens to 20px. */
+@media (width >= 22.5em) {
+  :root {
+    --gutter: 1.25rem;
+  }
+}
+
+/* inherited 48em: the page edge widens to 48px, as it did before the redesign. */
+@media (width >= 48em) {
+  :root {
+    --gutter: 3rem;
+  }
+}
+
+/* desk: larger steps for reading at arm's length, written out instead of zooming the root. */
+@media (width >= 60em) {
+  :root {
+    --step-meta: 0.875rem;
+    --step-control: 1rem;
+    --step-body: 1.0625rem;
+    --step-row: 1.125rem;
+    --step-lede: 1.25rem;
+    --step-h1: 1.75rem;
+    --step-pct: 1.5rem;
+    --step-h1-question: 2.125rem;
+    --step-label-title: 2.5rem;
+    --step-wordmark: 1.375rem;
+    /* The older scale and spacing steps keep the sizes they had under the 120% root, so the
+       inherited blocks hold their desk proportions. */
+    --scale-2: 0.8333rem;
+    --scale-1: 1rem;
+    --scale0: 1.2rem;
+    --scale1: 1.44rem;
+    --scale2: 1.728rem;
+    --scale3: 2.0736rem;
+    --scale4: 2.4883rem;
+    --scale5: 2.986rem;
+    --spacing-2: 0.3473rem;
+    --spacing-1: 0.6944rem;
+    --spacing0: 1.2rem;
+    --spacing1: 1.728rem;
+    --spacing2: 2.4883rem;
+    --spacing3: 3.5832rem;
+    --table: var(--scale0);
+    --text: var(--step-body);
+  }
+}

@@ -106,6 +106,14 @@ const FEED = 'rss.xml';
 const SWEEP_TIMEOUT_MS = 600_000;
 const PHONE_WIDTHS = [320, 360, 390] as const;
 const SWEEP_PROJECT = 'desktop-1280';
+// A 200% text size on a 16px default, as large text on a phone sets it.
+const LARGE_TEXT_ROOT = '200%';
+const LARGE_TEXT_DEFAULT_PX = 32;
+const PINNED_PROBE_SCROLL_PX = 300;
+// Enough to name every box that sticks out on one page, not only the first few.
+const OVERFLOW_CULPRITS_LISTED = 20;
+// Tall enough in em to keep a pinned bar, but narrow enough in em that its buttons take two rows.
+const LARGE_TEXT_TALL_PHONE = { width: 390, height: 1000 };
 const ANSWER_WORDS_SAMPLE = 6;
 const CITED_WEEKS_SAMPLE = 8;
 const AGREEMENT_BASE_TIMEOUT_MS = 30_000;
@@ -132,6 +140,7 @@ async function openEveryFold(page: Page): Promise<void> {
 }
 
 const NETWORK_ERROR = /net::ERR_/u;
+const RENDERER_CRASHED = /Page crashed|Target crashed/u;
 
 /**
  * Opens a route in a long sweep, trying once more when the navigation itself fails at the
@@ -173,16 +182,25 @@ function trackForeignRequests(page: Page, baseURL: string | undefined): string[]
 
 /**
  * How far the page scrolls sideways and, when it does, the innermost elements that stick out
- * past the viewport, so a failure on a runner with other font metrics names its cause in the log.
+ * past the viewport and are not clipped inside it, so a failure on a runner with other font
+ * metrics names its cause in the log.
  */
 async function sidewaysOverflow(page: Page): Promise<string | undefined> {
-  return page.evaluate(() => {
+  return page.evaluate((limit) => {
     const root = document.documentElement;
     const overflow = root.scrollWidth - root.clientWidth;
     if (overflow <= 0) return undefined;
     const viewport = root.clientWidth;
-    const sticksOut = (element: Element): boolean =>
+    const pastEdge = (element: Element): boolean =>
       element.getBoundingClientRect().right > viewport + 0.5;
+    // A box cut by an ancestor that clips inside the page adds no width, though its rect runs on.
+    const clipped = (element: Element): boolean => {
+      for (let node = element.parentElement; node && node !== root; node = node.parentElement) {
+        if (getComputedStyle(node).overflowX !== 'visible' && !pastEdge(node)) return true;
+      }
+      return false;
+    };
+    const sticksOut = (element: Element): boolean => pastEdge(element) && !clipped(element);
     const describe = (element: Element): string => {
       const path: string[] = [];
       for (let node: Element | null = element; node && node !== root; node = node.parentElement) {
@@ -197,10 +215,161 @@ async function sidewaysOverflow(page: Page): Promise<string | undefined> {
     };
     const culprits = [...document.body.querySelectorAll('*')]
       .filter((element) => sticksOut(element) && ![...element.children].some(sticksOut))
-      .slice(0, 3)
+      .slice(0, limit)
       .map(describe);
     return `+${String(overflow)}px at viewport ${String(viewport)}px: ${culprits.join('; ')}`;
+  }, OVERFLOW_CULPRITS_LISTED);
+}
+
+interface ActionBarRead {
+  position: string;
+  bottom: string;
+  /** The bar's top in page coordinates at scroll 0 and after scrolling down. */
+  topAtStart: number;
+  topScrolled: number;
+  scrolled: number;
+}
+
+/**
+ * The shown action bar's computed position and offset, and its place in the page before and after
+ * a scroll. A pinned bar moves with the screen, so its page top changes by the scroll; a bar in
+ * its slot keeps it.
+ */
+async function readActionBar(page: Page): Promise<ActionBarRead | null> {
+  return page.evaluate((probe) => {
+    const bar = [...document.querySelectorAll('[data-block="actions"]')].find(
+      (element) => element.getClientRects().length > 0,
+    );
+    if (bar === undefined) return null;
+    const pageTop = (): number => bar.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const topAtStart = pageTop();
+    window.scrollTo({ top: probe, behavior: 'instant' });
+    const topScrolled = pageTop();
+    const scrolled = window.scrollY;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const style = getComputedStyle(bar);
+    return { position: style.position, bottom: style.bottom, topAtStart, topScrolled, scrolled };
+  }, PINNED_PROBE_SCROLL_PX);
+}
+
+// The page types besides the landing, the question and the category page that every build has.
+const LARGE_TEXT_FIXED_ROUTES = [
+  '/about/',
+  '/one-list/',
+  '/copied/',
+  '/genrank-cited/',
+  '/status/',
+];
+
+/**
+ * One page of every type: the landing, the first chip's question page, the first category page
+ * and the fixed pages. A fixed page the build does not hold is left out and logged.
+ */
+async function largeTextRoutes(page: Page): Promise<string[]> {
+  await page.goto('/');
+  const question = await page
+    .locator('[data-result]:visible .result__q a')
+    .first()
+    .getAttribute('href');
+  const category = await page.locator('[data-category] h3 a').first().getAttribute('href');
+  expect(question).toMatch(/^\/q\//);
+  expect(category).toMatch(/^\/c\//);
+  const fixed = LARGE_TEXT_FIXED_ROUTES.filter((route) => {
+    const built = existsSync(join(DIST, route, 'index.html'));
+    if (!built) console.log(`large-text skip ${route}: not in this build`);
+    return built;
   });
+  return ['/', question ?? '/', category ?? '/', ...fixed];
+}
+
+interface ClippedTextRead {
+  /** How many shown edition labels and sheet questions were measured. */
+  editions: number;
+  sheetQuestions: number;
+  /** Each measured box that is cut: wider or taller than its box, or past a clipping ancestor. */
+  clipped: string[];
+}
+
+/**
+ * Whether every shown edition label and the sheet's question can be read whole. A box clipped
+ * inside an `overflow: hidden` ancestor adds no page width, so the sideways check cannot see it;
+ * this compares the box with its own scroll size and its right edge with the nearest clipping
+ * ancestor's inner edge. The left edge is not read: source lines hang their first dot outside
+ * their clip on purpose.
+ */
+async function readClippedText(page: Page): Promise<ClippedTextRead> {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const isShown = (element: Element): boolean =>
+      element.getClientRects().length > 0 && element.checkVisibility();
+    const clipRight = (element: Element): number => {
+      for (let node = element.parentElement; node && node !== root; node = node.parentElement) {
+        if (getComputedStyle(node).overflowX !== 'visible') {
+          return node.getBoundingClientRect().left + node.clientLeft + node.clientWidth;
+        }
+      }
+      return root.clientWidth;
+    };
+    const describe = (element: Element, problem: string): string => {
+      const text = (element.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
+      return `${element.tagName.toLowerCase()}.${[...element.classList].join('.')} "${text}" ${problem}`;
+    };
+    const problemsOf = (element: Element): string[] => {
+      const problems: string[] = [];
+      if (element.scrollWidth > element.clientWidth + 1) {
+        problems.push(
+          `scrollWidth ${String(element.scrollWidth)} > ${String(element.clientWidth)}`,
+        );
+      }
+      if (element.scrollHeight > element.clientHeight + 1) {
+        problems.push(
+          `scrollHeight ${String(element.scrollHeight)} > ${String(element.clientHeight)}`,
+        );
+      }
+      const right = element.getBoundingClientRect().right;
+      const limit = clipRight(element);
+      if (right > limit + 0.5) problems.push(`right ${right.toFixed(1)} > ${limit.toFixed(1)}`);
+      return problems.map((problem) => describe(element, problem));
+    };
+    const editions = [...document.querySelectorAll('[data-edition]')].filter(isShown);
+    const questions = [...document.querySelectorAll('.sheet__name .result__q-text')].filter(
+      isShown,
+    );
+    return {
+      editions: editions.length,
+      sheetQuestions: questions.length,
+      clipped: [...editions, ...questions].flatMap(problemsOf),
+    };
+  });
+}
+
+interface LargeTextRead {
+  rootSize: string;
+  scrollWidth: number;
+  overflow: string | undefined;
+  bar: ActionBarRead | null;
+  text: ClippedTextRead;
+}
+
+/** Opens a route and reads what the large-text tests check on it. */
+async function readLargeText(page: Page, route: string): Promise<LargeTextRead> {
+  await page.goto(route, { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready);
+  const rootSize = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+  const overflow = await sidewaysOverflow(page);
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  const bar = await readActionBar(page);
+  const text = await readClippedText(page);
+  return { rootSize, scrollWidth, overflow, bar, text };
+}
+
+/** Soft checks that nothing measured is cut, and that the landing gave something to measure. */
+function expectWholeText(route: string, text: ClippedTextRead): void {
+  expect.soft(text.clipped, `${route} cut edition labels or sheet question`).toEqual([]);
+  if (route !== '/') return;
+  expect.soft(text.editions, `${route} edition labels measured`).toBeGreaterThan(0);
+  expect.soft(text.sheetQuestions, `${route} sheet questions measured`).toBeGreaterThan(0);
 }
 
 async function expectSourcedPage(page: Page, path: string): Promise<void> {
@@ -378,7 +547,7 @@ test.describe('real-data smoke', () => {
     await expect(result.locator('[data-todo-link]')).toHaveAttribute('href', /^\/q\/.+#todo$/u);
   });
 
-  test('every chip result states the edition-wide fact from the audit over its source line @data-smoke', async ({
+  test('every chip result states the edition-wide fact from the audit over its own source line @data-smoke', async ({
     page,
   }) => {
     const audit = resolveAudit(loadSite(process.env), process.env);
@@ -402,13 +571,11 @@ test.describe('real-data smoke', () => {
         .trim();
       expect(text, chip.categoryKey).toBe(fact.sentence);
       expect(text, chip.categoryKey).toMatch(/\d+개 중 최소 \d+개/u);
-      await expect(block.locator('a'), chip.categoryKey).toHaveAttribute(
+      await expect(block.locator('[data-fact-words]'), chip.categoryKey).toHaveAttribute(
         'href',
         '/about/#answer-words',
       );
-      const source = page.locator(
-        `[data-result="${chip.categoryKey}"] [data-block="fact"] + [data-first-source]`,
-      );
+      const source = block.locator('[data-fact-line] ~ [data-source-line]');
       await expect(source, chip.categoryKey).toContainText(ATTRIBUTION);
       await expect(source, chip.categoryKey).toContainText(EDITION_PATTERN);
       await expect(source, chip.categoryKey).toContainText(/자체\s계산/u);
@@ -556,11 +723,25 @@ test.describe('real-data smoke', () => {
     const routes = [...builtRoutes('q', 1), ...builtRoutes('b', 2)];
     expect(routes.length).toBeGreaterThan(0);
     const context = await browser.newContext({ viewport: NARROW });
-    const page = await context.newPage();
+    let page = await context.newPage();
     const overflowing: string[] = [];
-    for (const route of routes) {
+    const loadAndMeasure = async (route: string): Promise<string | undefined> => {
       await gotoInSweep(page, route);
-      const overflow = await sidewaysOverflow(page);
+      return sidewaysOverflow(page);
+    };
+    for (const route of routes) {
+      let overflow: string | undefined;
+      try {
+        overflow = await loadAndMeasure(route);
+      } catch (error) {
+        // One renderer reused for hundreds of pages can crash under the job's memory limit, during
+        // the navigation or the measurement, which says nothing about the page; a fresh page loads
+        // it once more, and a second crash fails.
+        if (!(error instanceof Error) || !RENDERER_CRASHED.test(error.message)) throw error;
+        await page.close();
+        page = await context.newPage();
+        overflow = await loadAndMeasure(route);
+      }
       if (overflow !== undefined) overflowing.push(`${route} ${overflow}`);
     }
     await context.close();
@@ -590,6 +771,97 @@ test.describe('real-data smoke', () => {
     }
     expect(overflowing).toEqual([]);
   });
+
+  // A page or user style that enlarges the root scales every rem size but not the em of a media
+  // query, so the bar's rem-based offset has to keep it in its slot there; the pages must reflow.
+  test('at 390x844 with a 200% root set before load no page scrolls sideways and the action bar is not pinned @data-smoke', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== SWEEP_PROJECT, 'sets its own viewport');
+    const context = await browser.newContext({ viewport: PHONE });
+    await context.addInitScript((size) => {
+      const enlarge = (): void => {
+        document.documentElement.style.setProperty('font-size', size, 'important');
+      };
+      if (document.documentElement !== null) {
+        enlarge();
+        return;
+      }
+      new MutationObserver((_, observer) => {
+        if (document.documentElement === null) return;
+        enlarge();
+        observer.disconnect();
+      }).observe(document, { childList: true });
+    }, LARGE_TEXT_ROOT);
+    const page = await context.newPage();
+    // Soft checks, so one run lists every route that scrolls sideways and what sticks out on it.
+    const routes = await largeTextRoutes(page);
+    const barRoutes: string[] = [];
+    for (const route of routes) {
+      const { rootSize, scrollWidth, overflow, bar, text } = await readLargeText(page, route);
+      console.log(
+        `large-text root ${route} ${JSON.stringify({ scrollWidth, overflow, bar, text })}`,
+      );
+      expect.soft(rootSize, route).toBe(`${String(LARGE_TEXT_DEFAULT_PX)}px`);
+      expect.soft(scrollWidth, `${route} ${overflow ?? ''}`).toBeLessThanOrEqual(PHONE.width);
+      expect.soft(overflow, route).toBeUndefined();
+      expectWholeText(route, text);
+      if (bar === null) continue;
+      barRoutes.push(route);
+      expect.soft(bar.position, `${route} bar position`).not.toBe('fixed');
+      if (bar.position === 'sticky') {
+        expect.soft(Number.parseFloat(bar.bottom), `${route} pinned bar offset`).toBeLessThan(0);
+      }
+      expect.soft(bar.scrolled, `${route} scrolls down`).toBeGreaterThan(0);
+      expect
+        .soft(Math.abs(bar.topScrolled - bar.topAtStart), `${route} bar moves with the screen`)
+        .toBeLessThanOrEqual(1);
+    }
+    // The landing and the question page carry the action bar.
+    expect(barRoutes, 'pages with an action bar').toEqual(
+      expect.arrayContaining(routes.slice(0, 2)),
+    );
+    await context.close();
+  });
+
+  // A larger browser text size is what a media query reads, so there the height query itself
+  // takes the bar out of its pinned place, and on a tall phone the width query does: 390x1000 at
+  // 32px is 31.25em tall but only 12.2em wide.
+  for (const viewport of [PHONE, LARGE_TEXT_TALL_PHONE]) {
+    const size = `${String(viewport.width)}x${String(viewport.height)}`;
+    test(`at ${size} with a 32px browser text size the action bar is static and no page scrolls sideways @data-smoke`, async ({
+      browser,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== SWEEP_PROJECT, 'sets its own viewport');
+      const context = await browser.newContext({ viewport });
+      const page = await context.newPage();
+      const session = await context.newCDPSession(page);
+      await session.send('Page.enable');
+      await session.send('Page.setFontSizes', {
+        fontSizes: { standard: LARGE_TEXT_DEFAULT_PX },
+      });
+      // Soft checks, so one run lists every route that scrolls sideways and what sticks out on it.
+      const routes = await largeTextRoutes(page);
+      const barRoutes: string[] = [];
+      for (const route of routes) {
+        const { rootSize, scrollWidth, overflow, bar, text } = await readLargeText(page, route);
+        console.log(
+          `large browser text ${size} ${route} ${JSON.stringify({ scrollWidth, overflow, bar, text })}`,
+        );
+        expect.soft(rootSize, route).toBe(`${String(LARGE_TEXT_DEFAULT_PX)}px`);
+        expect.soft(scrollWidth, `${route} ${overflow ?? ''}`).toBeLessThanOrEqual(viewport.width);
+        expect.soft(overflow, route).toBeUndefined();
+        expectWholeText(route, text);
+        if (bar === null) continue;
+        barRoutes.push(route);
+        expect.soft(bar.position, `${route} bar position`).toBe('static');
+      }
+      expect(barRoutes, 'pages with an action bar').toEqual(
+        expect.arrayContaining(routes.slice(0, 2)),
+      );
+      await context.close();
+    });
+  }
 
   test('the landing with the finding and the two-brand line open holds at 320, 360 and 390 @data-smoke', async ({
     browser,
@@ -1118,8 +1390,8 @@ test.describe('real-data smoke', () => {
         const shown = result.locator('[data-one-list]');
         await expect(shown, where).toContainText(landingOneListSentence(line));
         await expect(shown, where).toContainText(DERIVED_SOURCE);
-        // Body text colour (--gray-80), not the grey of the agreement note it replaces.
-        await expect(shown, where).toHaveCSS('color', 'rgb(48, 48, 48)');
+        // Body text colour (--ink-body), not the grey of the agreement note it replaces.
+        await expect(shown, where).toHaveCSS('color', 'rgb(34, 34, 34)');
         await expect(shown.locator('[data-one-list-link]'), where).toHaveAttribute(
           'href',
           line.href,

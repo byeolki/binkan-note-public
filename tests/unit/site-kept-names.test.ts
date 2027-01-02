@@ -13,7 +13,6 @@ import {
   watchBrandsAttr,
   watchNames,
   watchOnLine,
-  watchPromise,
   watchSourceLine,
 } from '../../src/components/kept-names-view.ts';
 import { ABOUT_PATH } from '../../src/components/site-data.ts';
@@ -55,45 +54,44 @@ describe('the count line under the landing buttons', () => {
 });
 
 describe('what watching promises and confirms', () => {
-  it('names the brands it will check, with the particle of the last one', () => {
-    expect(
-      watchPromise(['지누스 그린티 하이브리드 매트리스', '웰퍼니쳐 (가구 브랜드)'], '2027-01-03'),
-    ).toBe(
-      '지켜보면 1월 3일 에디션에도 지누스 그린티 하이브리드 매트리스, 웰퍼니쳐 (가구 브랜드)가 꼽히는지 첫 화면 맨 위에 알려 줘요',
+  it('names the brands it stored after a press, with the particle of the last one', () => {
+    const on = (names: string[]): string => watchOnLine(names, '2027-01-03');
+    expect(on(['지누스 그린티 하이브리드 매트리스', '웰퍼니쳐 (가구 브랜드)'])).toBe(
+      '지켜보는 중이에요. 지누스 그린티 하이브리드 매트리스, 웰퍼니쳐 (가구 브랜드)가 다음 에디션에도 꼽히는지 성분표 아래에 보여 줘요. 이 기기에만 저장돼요.',
     );
-    expect(watchPromise(['씰리 (Sealy)'], '2026-12-27')).toBe(
-      '지켜보면 12월 27일 에디션에도 씰리 (Sealy)가 꼽히는지 첫 화면 맨 위에 알려 줘요',
-    );
-    expect(watchPromise(['시몬스'], '2026-12-27')).toBe(
-      '지켜보면 12월 27일 에디션에도 시몬스가 꼽히는지 첫 화면 맨 위에 알려 줘요',
-    );
-    expect(watchPromise(['하나투어', '노랑풍선'], '2027-01-03')).toBe(
-      '지켜보면 1월 3일 에디션에도 하나투어, 노랑풍선이 꼽히는지 첫 화면 맨 위에 알려 줘요',
-    );
+    expect(on(['시몬스'])).toContain('시몬스가 다음 에디션에도');
+    expect(on(['하나투어', '노랑풍선'])).toContain('하나투어, 노랑풍선이 다음 에디션에도');
   });
 
-  it('keeps the edition promise when the result has no brand', () => {
-    expect(watchPromise([], '2026-12-27')).toBe(
-      '지켜보면 12월 27일 에디션에서 바뀔 때 첫 화면에 알려 줘요',
-    );
+  it('says the page shows the news and sends no notice', () => {
+    for (const line of [
+      watchOnLine(['씰리 (Sealy)'], '2027-01-03'),
+      watchOnLine([], '2027-01-03'),
+      questionWatchOnLine(['씰리 (Sealy)'], '2027-01-03'),
+      questionWatchOnLine([], '2027-01-03'),
+      waitingBrandsRowText(['씰리 (Sealy)']),
+    ]) {
+      expect(line).toContain('보여 줘요');
+      expect(line).not.toContain('알려');
+    }
   });
 
   it('names both brands with the particle of the last one', () => {
     expect(watchOnLine(['씰리 (Sealy)', '여백 에센셜 매트리스'], '2026-12-27')).toBe(
-      '지켜보는 중 · 씰리 (Sealy), 여백 에센셜 매트리스가 다음 에디션에도 꼽히는지 첫 화면 맨 위에 알려 줘요 · 이 기기에만 저장',
+      '지켜보는 중이에요. 씰리 (Sealy), 여백 에센셜 매트리스가 다음 에디션에도 꼽히는지 성분표 아래에 보여 줘요. 이 기기에만 저장돼요.',
     );
     expect(watchOnLine(['여백 에센셜 매트리스', '시몬스 침대'], '2026-12-27')).toContain(
       '시몬스 침대가 다음',
     );
-    expect(watchOnLine(['슬립랩'], '2026-12-27')).toContain('· 슬립랩이 다음 에디션에도');
+    expect(watchOnLine(['슬립랩'], '2026-12-27')).toContain('중이에요. 슬립랩이 다음 에디션에도');
     expect(watchOnLine([], '2026-12-27')).toBe(
-      '지켜보는 중 · 12월 27일 에디션에서 바뀌면 첫 화면 맨 위에 알려 줘요 · 이 기기에만 저장',
+      '지켜보는 중이에요. 12월 27일 에디션에서 바뀌면 성분표 아래에 보여 줘요. 이 기기에만 저장돼요.',
     );
   });
 
   it('puts the same names into the question page sentence', () => {
     expect(questionWatchOnLine(['씰리 (Sealy)', '포근침대'], '2026-12-27')).toBe(
-      '지켜보는 중이에요. 씰리 (Sealy), 포근침대가 다음 에디션에도 꼽히는지 첫 화면 맨 위에 알려 줘요. 이 기기에만 저장돼요.',
+      '지켜보는 중이에요. 씰리 (Sealy), 포근침대가 다음 에디션에도 꼽히는지 첫 화면 성분표 아래에 보여 줘요. 이 기기에만 저장돼요.',
     );
     expect(questionWatchOnLine(['꿀잠매트'], '2026-12-27')).toContain('꿀잠매트가 다음');
     expect(questionWatchOnLine(['슬립랩'], '2026-12-27')).toContain('슬립랩이 다음');
@@ -141,7 +139,7 @@ describe('the watch strip after a new edition', () => {
 
   it('names the brands while waiting and closes with the source line', () => {
     expect(waitingBrandsRowText(['씰리 (Sealy)', '여백 에센셜 매트리스'])).toBe(
-      '지켜보는 질문 · 씰리 (Sealy), 여백 에센셜 매트리스 · 다음 에디션에 다시 알려 줘요',
+      '지켜보는 질문 · 씰리 (Sealy), 여백 에센셜 매트리스 · 다음 에디션에 다시 보여 줘요',
     );
     expect(watchSourceLine('2026-12-27')).toBe('출처: GenRank.com · 2026년 12월 27일 에디션');
   });

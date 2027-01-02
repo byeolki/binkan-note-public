@@ -112,32 +112,117 @@ const crumbs = [
 ---
 
 <Base title={label.questionText} meta={questionLabelMeta(label, category)} crumbs={crumbs}>
-  <div class="page" data-filter-root>
+  <div class="page q-page" data-filter-root>
     <div class="container">
       <div class="grid q-top">
-        <div class="col-lead9 q-head" data-block="question">
-          <h1 class="masthead__hed" data-testid="question-title">
-            {label.questionText}
-          </h1>
-          <p class="masthead__sub">
-            {category !== undefined && (
-              <span class="masthead__cat">
-                {category.nameKo} 질문<span class="masthead__sep"> · </span>
-              </span>
-            )}
-            <span class="nowrap masthead__date">{editionLabelFor(label.week)}</span>
-          </p>
-          <p class="meta">
-            <span class="src__in">
-              <span>출처: GenRank.com</span>
-              <span>AI 답변 {label.answers.length}개</span>
-              <span>{`인용 ${String(citations)}번, 페이지 ${String(label.pagesCited)}곳`}</span>
-              <span class="meta__gr">
-                <GenrankDeepLink href={label.genrankUrl} kind="question" />
-              </span>
-            </span>
-          </p>
+        <div class="col-label q-label" data-block="label">
+          <LabelTable
+            id="q-label"
+            week={label.week}
+            pagesCited={label.pagesCited}
+            rows={label.rows}
+            stalePages={label.stalePages}
+            copiedPairs={label.copiedPairs}
+            sources={label.sources}
+            totalNote={`AI 답변 ${String(label.answers.length)}개`}
+            unitHead="질문 하나당"
+            genrankUrl={label.genrankUrl}
+          >
+            <div slot="name" class="q-head" data-block="question">
+              <h1 class="masthead__hed" data-testid="question-title">
+                {label.questionText}
+              </h1>
+              <p class="masthead__sub">
+                {category !== undefined && (
+                  <span class="masthead__cat">
+                    {category.nameKo} 질문<span class="masthead__sep"> · </span>
+                  </span>
+                )}
+                <span class="nowrap masthead__date">{editionLabelFor(label.week)}</span>
+              </p>
+              <p class="meta">
+                <span class="src__in">
+                  <span>출처: GenRank.com</span>
+                  <span>AI 답변 {label.answers.length}개</span>
+                  <span>{`인용 ${String(citations)}번, 페이지 ${String(label.pagesCited)}곳`}</span>
+                  <span class="meta__gr">
+                    <GenrankDeepLink href={label.genrankUrl} kind="question" />
+                  </span>
+                </span>
+              </p>
+            </div>
+          </LabelTable>
+        </div>
 
+        {/* The action bar rides at the bottom edge on phones while the label and the steps are on
+            screen. */}
+        <div
+          class:list={['col-lead9 q-actions action-bar', { 'q-actions--find': hasFind }]}
+          id={hasFind ? FIND_ANCHOR : undefined}
+          data-block="actions"
+          data-find-root
+        >
+          <FindAction
+            slug={label.questionSlug}
+            week={label.week}
+            questionText={label.questionText}
+            genrankUrl={label.genrankUrl}
+            targets={findList}
+            total={findList.length}
+            moreHref={null}
+            scenePath={route}
+            onwardHref={null}
+            headingLevel={2}
+            showsLine={true}
+          >
+            {hasFind ? (
+              <a class="btn find__todo" href="#todo" data-todo-link>
+                <span class="find__todo-lead">결제 전에 </span>할 일 {steps}가지
+              </a>
+            ) : (
+              <a class="btn btn--primary q-actions__todo" href="#todo" data-todo-link>
+                결제 전에 할 일 {steps}가지
+              </a>
+            )}
+          </FindAction>
+        </div>
+
+        <div class="col-lead9 q-tools" data-block="tools">
+          {isWatchOffered && (
+            <button
+              class="btn"
+              type="button"
+              data-script-only
+              data-watch-button
+              data-slug={label.questionSlug}
+              data-week={label.week}
+              data-next={nextEdition}
+              data-watch-brands={watchDefault}
+              data-watch-choices={watchChoices}
+              data-question={label.questionText}
+            >
+              <span class="watch-label">
+                <span data-watch-label="off">이 질문 지켜보기</span>
+                <span data-watch-label="on">지켜보는 중</span>
+              </span>
+            </button>
+          )}
+          <button
+            class="btn"
+            type="button"
+            aria-label="이 질문 링크 복사"
+            data-script-only
+            data-copy-link
+          >
+            링크 복사
+          </button>
+          <a class="btn" href={ogImagePath(route)} download={`${imageName}.png`} data-save-label>
+            라벨 이미지 저장
+          </a>
+          <p class="q-actions__said" role="status" data-action-said></p>
+        </div>
+
+        <div class="col-lead9 q-change-wrap">
           {change === null ? (
             <p class="q-change q-change--none" data-block="change">
               {noChangeLine(label.week, namedNextEdition)}
@@ -186,84 +271,6 @@ const crumbs = [
               </p>
             </details>
           )}
-
-          <div
-            class:list={['q-actions', { 'q-actions--find': hasFind }]}
-            id={hasFind ? FIND_ANCHOR : undefined}
-            data-block="actions"
-            data-find-root
-          >
-            <FindAction
-              slug={label.questionSlug}
-              week={label.week}
-              questionText={label.questionText}
-              genrankUrl={label.genrankUrl}
-              targets={findList}
-              total={findList.length}
-              moreHref={null}
-              scenePath={route}
-              onwardHref={null}
-              headingLevel={2}
-              showsLine={true}
-            >
-              {hasFind ? (
-                <a class="btn find__todo" href="#todo" data-todo-link>
-                  <span class="find__todo-lead">결제 전에 </span>할 일 {steps}가지
-                </a>
-              ) : (
-                <a class="btn btn--primary q-actions__todo" href="#todo" data-todo-link>
-                  결제 전에 할 일 {steps}가지
-                </a>
-              )}
-            </FindAction>
-            {isWatchOffered && (
-              <button
-                class="btn"
-                type="button"
-                data-script-only
-                data-watch-button
-                data-slug={label.questionSlug}
-                data-week={label.week}
-                data-next={nextEdition}
-                data-watch-brands={watchDefault}
-                data-watch-choices={watchChoices}
-                data-question={label.questionText}
-              >
-                <span class="watch-label">
-                  <span data-watch-label="off">이 질문 지켜보기</span>
-                  <span data-watch-label="on">지켜보는 중</span>
-                </span>
-              </button>
-            )}
-            <button
-              class="btn"
-              type="button"
-              aria-label="이 질문 링크 복사"
-              data-script-only
-              data-copy-link
-            >
-              링크 복사
-            </button>
-            <a class="btn" href={ogImagePath(route)} download={`${imageName}.png`} data-save-label>
-              라벨 이미지 저장
-            </a>
-            <p class="q-actions__said" role="status" data-action-said></p>
-          </div>
-        </div>
-
-        <div class="col-label q-label" data-block="label">
-          <LabelTable
-            id="q-label"
-            week={label.week}
-            pagesCited={label.pagesCited}
-            rows={label.rows}
-            stalePages={label.stalePages}
-            copiedPairs={label.copiedPairs}
-            sources={label.sources}
-            totalNote={`AI 답변 ${String(label.answers.length)}개`}
-            unitHead="질문 하나당"
-            genrankUrl={label.genrankUrl}
-          />
         </div>
 
         <div class="col-lead9 q-notes">

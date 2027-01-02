@@ -1,0 +1,135 @@
+/* ---- the pages without a text label ---- */
+
+.clean {
+  margin-top: var(--spacing0);
+  background: var(--paper);
+}
+
+/* Wide screens: fixed shares give the title the room and the AI column enough for a service
+   name; names break only between words, never inside one. */
+@media (width >= 60em) {
+  .clean {
+    table-layout: fixed;
+  }
+
+  .clean thead th:nth-child(1) {
+    width: 50%;
+  }
+
+  .clean thead th:nth-child(2) {
+    width: 16%;
+  }
+
+  .clean thead th:nth-child(3) {
+    width: 18%;
+  }
+
+  .clean thead th:nth-child(4) {
+    width: 16%;
+  }
+
+  .clean td:last-child {
+    overflow-wrap: normal;
+  }
+}
+
+/* Phones: four columns would break hosts letter by letter, so each page becomes a block, the
+   title first and one meta line under it. The whole row is the link target. */
+@media (width < 60em) {
+  .clean,
+  .clean tbody {
+    display: block;
+  }
+
+  .clean thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .clean .clean__group,
+  .clean .clean__group th {
+    display: block;
+  }
+
+  .clean tr.source {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.4em;
+    min-height: 44px;
+    padding: var(--spacing-1) 0;
+    border-bottom: var(--rule);
+  }
+
+  .clean tr.source th,
+  .clean tr.source td {
+    padding: 0;
+  }
+
+  .clean tr.source th {
+    flex: 1 0 100%;
+    color: var(--ink);
+    font-size: var(--text);
+    line-height: 1.44;
+  }
+
+  .clean tr.source th a::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .clean tr.source td {
+    min-width: 0;
+    color: var(--ink-meta);
+    font-size: var(--small);
+    overflow-wrap: normal;
+  }
+
+  .clean tr.source td.host {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .clean tr.source td.wide-only {
+    display: block;
+  }
+
+  .clean tr.source td + td::before {
+    content: '· ' / '';
+  }
+}
+
+.clean .clean__group th {
+  padding-top: var(--spacing0);
+  background: var(--paper);
+  color: var(--ink-body);
+  font-weight: 700;
+}
+
+.clean tbody th a {
+  display: inline;
+}
+
+.clean__none {
+  margin-top: var(--spacing0);
+  color: var(--ink-meta);
+}
+
+.record__table {
+  margin-top: var(--spacing0);
+}
+
+/* Question titles are short; across the full width the counts would sit 500px from their rows. */
+@media (width >= 60em) {
+  .record__table .qindex {
+    max-width: 50rem;
+  }
+}

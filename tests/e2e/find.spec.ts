@@ -1,3 +1,4 @@
+import { recordRowText } from '../../src/components/return-view.ts';
 import {
   expect,
   test,
@@ -199,9 +200,20 @@ test.describe('표시 직접 찾아보기', () => {
       `새 탭에서 ${target.domain} 글이 열려요. 돌아오면 다녀오는 데 걸린 시간을 알려 드려요.`,
     );
     await expectQuoteLine(result, target);
-    // The find button fills its row; the to-do link waits behind the result's disclosure.
+    // The find button leads the action bar's row, beside the watch button when watching is
+    // offered and beside 다른 질문 찾기 on the final edition; the to-do link waits behind the
+    // result's disclosure.
+    const watch = result.locator('[data-watch-button], [data-other-question]');
     const [openBox, resultBox] = await Promise.all([open.boundingBox(), result.boundingBox()]);
-    expect(openBox?.width ?? 0, 'full row').toBeGreaterThanOrEqual(0.9 * (resultBox?.width ?? 0));
+    const watchBox = (await watch.count()) > 0 ? await watch.boundingBox() : null;
+    const rowRight = Math.max(
+      (openBox?.x ?? 0) + (openBox?.width ?? 0),
+      (watchBox?.x ?? 0) + (watchBox?.width ?? 0),
+    );
+    expect(rowRight - (openBox?.x ?? 0), 'full row').toBeGreaterThanOrEqual(
+      0.9 * (resultBox?.width ?? 0),
+    );
+    expect(openBox?.width ?? 0, 'the wider button').toBeGreaterThan(watchBox?.width ?? 0);
     const todo = result.locator('[data-todo-link]');
     await expect(todo).toBeHidden();
     await result.locator('[data-block="more"] summary').click();
@@ -285,6 +297,14 @@ test.describe('표시 직접 찾아보기', () => {
     });
 
     await page.reload();
+    // The record lists its question in the strip under the label sheet, so the next visit finds
+    // it.
+    const recordRow = page.locator('[data-watch-strip] .watch__row[data-watch-status="record"]');
+    await expect(recordRow).toHaveCount(1);
+    await expect(recordRow.locator('.watch__k')).toHaveText(
+      recordRowText({ found: 1, notFound: 0, seenSaw: 0, seenNone: 0 }),
+    );
+    await expect(recordRow.locator('a')).toHaveAttribute('href', `/q/${first.label.questionSlug}/`);
     const open = shownResult(page).getByRole('link', { name: FIND_BUTTON });
     // The button moves on to the first page without a record, and the quote line with it.
     const shown = second ?? target;

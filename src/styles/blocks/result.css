@@ -1,0 +1,244 @@
+/* ---- the chip's result ---- */
+
+/* The two default brands of the question as one labelled row in the h1's words, each link a 44px
+   target with its count, and the caution under them. From 960px the row has room for
+   both; a name or note longer than that row is cut with an ellipsis there (the full text is the
+   link's label or the note's title). */
+.result__brands {
+  color: var(--ink-body);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.result__brands-row {
+  display: flex;
+  align-items: center;
+  gap: 0 var(--spacing0);
+}
+
+.result__brands-k {
+  flex: none;
+  color: var(--ink-meta);
+}
+
+.result__brand {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0 var(--spacing-1);
+  min-width: 0;
+}
+
+.result__brands a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* From 960px the name and the count are the link's own flex items, so a long name can be cut. */
+.result__brand-text {
+  display: contents;
+}
+
+.result__brand-name,
+.result__brand-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result__brand-n {
+  flex: none;
+  white-space: nowrap;
+}
+
+.result__brand-note {
+  color: var(--ink-meta);
+}
+
+.result__brands a:hover,
+.result__brands a:focus-visible {
+  text-decoration: underline;
+}
+
+.result__brands-note {
+  color: var(--ink-meta);
+}
+
+/* The own-site line is a fact about the answers, so it reads in the body colour at the caution's
+   size; its link is a word inside the sentence, not one of the row's 44px brand links. */
+.result__own {
+  color: var(--ink-body);
+  text-wrap: pretty;
+}
+
+.result__brands .result__own a {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  text-decoration: underline;
+}
+
+/* The brands' GenRank.com links under the row keep the deep-link size, not the brand links' size,
+   and a name longer than the line wraps instead of pushing the page sideways. */
+.result__brands .gr {
+  /* The brand links' min-width: 0 would let this unbreakable link shrink below its own text beside
+     a long name in the phone flex row, so its text ran past the page edge; the name wraps instead. */
+  flex: none;
+  font-size: var(--small);
+}
+
+/* The two brands' deep links share one wrapping row when both fit, so the block under the bar
+   does not spend a 48px row on each. */
+.result__brands .fact__links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+
+.result__brands .fact__link {
+  /* Below 60em the link is a flex row, which drops the space between the name and its link. */
+  column-gap: 0.4em;
+  overflow-wrap: anywhere;
+}
+
+.result__brands .fact__link + .fact__link {
+  margin-left: 0;
+}
+
+@media (width >= 60em) {
+  .result__brands a {
+    min-height: var(--target);
+  }
+}
+
+/* On phones the label has its own line and the two brands share the row under it as two columns.
+   A brand that does not fit beside the other wraps inside its own column rather than being cut or
+   taking a second 44px row, since the names are what the h1 promises and the first screen has a
+   height budget; when both fit, each column is as wide as its brand. */
+@media (width < 60em) {
+  /* The first lines of the two brands share a baseline, also when one name takes two lines. */
+  /* The label and the pair of brands share one line when both fit, so the row is one 44px line;
+     otherwise the pair moves under the label as one piece and the names never part. */
+  .result__brands-row {
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--spacing-1);
+  }
+
+  .result__brand-pair {
+    display: grid;
+    flex: 0 1 auto;
+    grid-template-columns: repeat(2, auto);
+    align-items: first baseline;
+    justify-content: start;
+    column-gap: var(--spacing0);
+    min-width: 0;
+  }
+
+  /* A note always sits under its own brand, at every phone width and on every platform. */
+  .result__brand {
+    flex-flow: column nowrap;
+    align-items: flex-start;
+  }
+
+  /* Pulled up to its brand only within the line spacing, since a name on two lines fills the
+     link's 44px box, and set off from the caution under the row. */
+  .result__brand-note {
+    margin-top: calc(var(--spacing-2) * -1);
+    margin-bottom: var(--spacing-1);
+  }
+
+  /* The note's top still reaches into the link's box; the link stays above it, so a tap on the
+     link's lower edge opens the link. */
+  .result__brand a {
+    position: relative;
+  }
+
+  /* The name and its count flow as one text, so a wrapped name keeps its count after its last
+     word. */
+  .result__brand-text {
+    display: block;
+    min-width: 0;
+  }
+
+  .result__brand-n {
+    margin-inline-start: 0.25em;
+  }
+
+  .result__brand-name,
+  .result__brand-note {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .result__brand-name {
+    overflow-wrap: anywhere;
+  }
+
+  /* The reason fills most of the row at phone widths, so it starts at the column edge. */
+  .actions__why {
+    text-align: start;
+  }
+}
+
+/* From 960px the two brands are the row's own flex items, beside the label. */
+@media (width >= 60em) {
+  .result__brand-pair {
+    display: contents;
+  }
+}
+
+/* The agreement comes under the check as one secondary note, so the count line stays the strongest
+   line of the result; the figure with its rows sits further down, folded under the comparison. */
+.result__agree {
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+/* The one-list line is the result's only fact about the AI's own list, so it reads in the body
+   colour (12.6:1 on the page) while keeping the note's size and spacing; forced colours replace
+   both colours alike. */
+.result__agree[data-one-list] {
+  color: var(--ink-body);
+}
+
+/* The figure may be about another question of the category, so it stays folded under its own
+   summary; the rule sits over the summary. */
+.result__fig {
+  border-top: var(--rule);
+}
+
+.result__fig summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.44;
+  cursor: pointer;
+}
+
+@media (width >= 60em) {
+  .result__fig summary {
+    min-height: var(--target);
+  }
+}
+
+/* The figure keeps the result's container name, so its wide arrangement follows the column. */
+.result__agree-fig {
+  container: result / inline-size;
+  padding-top: var(--spacing-2);
+}

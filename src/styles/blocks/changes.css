@@ -1,0 +1,142 @@
+/* ---- /changes/ ---- */
+
+.page-lede {
+  max-width: 39em;
+  margin-top: var(--spacing-1);
+  color: var(--ink-body);
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.chg-all {
+  max-width: 44em;
+  margin-top: var(--spacing-1);
+  color: var(--ink-body);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.chg-all__next,
+.chg-note {
+  color: var(--ink-meta);
+}
+
+.chg-note {
+  max-width: 39em;
+  margin-top: var(--spacing-1);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.chg-list {
+  margin-top: var(--spacing1);
+}
+
+.chg__sort {
+  max-width: 39em;
+  margin-bottom: var(--spacing-1);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.chg {
+  border-top: var(--rule);
+}
+
+.chg__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--spacing0);
+  padding: var(--spacing-1) 0 var(--spacing0);
+  border-bottom: var(--rule);
+}
+
+.chg__q {
+  grid-column: 1 / -1;
+  font-size: var(--text);
+  line-height: 1.44;
+}
+
+.chg__q a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.chg__q a:hover {
+  text-decoration: underline;
+}
+
+.chg__lines {
+  color: var(--ink-body);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.chg__lines b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.chg__new,
+.chg__unread {
+  color: var(--ink-meta);
+}
+
+.chg__d {
+  grid-column: 1 / -1;
+  color: var(--ink-body);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.44;
+}
+
+.chg__meta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--spacing0);
+  margin-top: var(--spacing-2);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.chg__more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--spacing-1);
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (width < 60em) {
+  .chg__new {
+    display: block;
+  }
+
+  .chg__sort,
+  .chg-note,
+  .chg__more > summary {
+    font-size: var(--text);
+  }
+}
+
+/* Rows keep to the reading measure, so the figure sits at the end of the line it belongs to. */
+@media (width >= 60em) {
+  .chg-list {
+    max-width: calc(9 / 14 * 100%);
+  }
+}

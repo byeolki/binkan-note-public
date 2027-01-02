@@ -1,5 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { COLLECTION_LATE, STALE_AFTER_DAYS } from '../../src/components/edition-age.ts';
+import { returnLine } from '../../src/components/return-view.ts';
+import { REQUEST_TIMEOUT_MS } from '../../src/genrank/client.ts';
 
 /*
  * README code excerpts quote repository files line for line, line links named after a symbol land
@@ -169,34 +172,49 @@ const REQUIRED_EXCERPTS = [
   'src/og/page-meta.ts#L214-L220',
   'src/layouts/Base.astro#L85-L87',
   'src/og/page-meta.ts#L490-L497',
-  'src/styles/global.css#L3283-L3291',
-  'src/styles/global.css#L6742-L6745',
+  'src/styles/tokens.css#L109-L113',
+  'src/components/edition-age.ts#L64-L66',
   'src/pages/q/[slug].astro#L52-L57',
-  'src/components/search-client.ts#L131-L136',
-  'src/components/search-client.ts#L137-L144',
-  'src/components/QuestionSearch.astro#L75-L85',
   'src/components/QuestionSearch.astro#L86-L93',
-  'src/pages/q/[slug].astro#L130-L139',
+  'src/pages/q/[slug].astro#L143-L152',
   'src/components/GenrankDeepLink.astro#L14-L18',
-  'src/components/LandingResult.astro#L357-L362',
+  'src/components/LandingResult.astro#L445-L449',
+];
+
+// The design and return sections sit after the findings, so they are held to the lines, not a window.
+const LATE_EXCERPTS = [
+  'src/styles/tokens.css#L35-L41',
+  'src/styles/tokens.css#L49-L59',
+  'src/styles/tokens.css#L94-L97',
+  'src/styles/layout/landing.css#L1-L20',
+  'src/styles/blocks/action-bar.css#L23-L36',
+  'src/components/return-view.ts#L54-L69',
 ];
 
 // Readers who stop around 8,000 bytes must still meet these excerpts whole.
 const EARLY_EXCERPT_BEFORE_BYTE = 8000;
 // Next to the cron excerpt, the same window must say the schedule is gated and checks for a new edition.
 const EARLY_REFRESH_TERMS = ['REFRESH_ENABLED', '새 에디션'];
+// In the order the README places them. The full failed-search excerpt after the per-question route
+// may pass 8,000; the search states it shows are named in prose inside the window instead
+// (SEARCH_STATE_STRINGS), and the excerpt stays before the findings (REQUIRED_EXCERPTS).
 const EARLY_EXCERPTS = [
-  'src/components/LandingResult.astro#L357-L362',
-  'src/styles/global.css#L3283-L3291',
-  'src/styles/global.css#L6742-L6745',
+  'src/components/LandingResult.astro#L445-L449',
+  'src/styles/tokens.css#L109-L113',
   'src/og/page-meta.ts#L214-L220',
   'src/layouts/Base.astro#L85-L87',
   'src/pipeline/store-writer.ts#L268-L275',
   '.github/workflows/refresh.yml#L8-L11',
+  'src/components/edition-age.ts#L64-L66',
   'src/pages/q/[slug].astro#L52-L57',
-  'src/components/search-client.ts#L131-L136',
-  'src/components/search-client.ts#L137-L144',
-  'src/components/QuestionSearch.astro#L86-L93',
+];
+// The slow, empty and failed question-search states, as the screen prints them.
+const SEARCH_STATE_SOURCE = readFileSync('src/components/QuestionSearch.astro', 'utf8');
+const SEARCH_STATE_STRINGS = [
+  '오래 걸리고 있어요.',
+  '낱말이 들어간 질문은 이번 에디션에 없어요.',
+  '질문 목록을 불러오지 못했어요.',
+  '다시 시도',
 ];
 
 /** UTF-8 offset just past the closing fence of the excerpt opened at `readmeLine`. */
@@ -212,8 +230,12 @@ function excerptSource({ path, start, end }: Excerpt): string {
 describe('README code excerpts', () => {
   const excerpts = linkedExcerpts();
 
-  it('finds the responsive, meta, store, refresh, route, state and link excerpts', () => {
+  it('finds the responsive, meta, store, refresh, API failure, route, state and link excerpts', () => {
     expect(excerpts.map(excerptSource)).toEqual(expect.arrayContaining(REQUIRED_EXCERPTS));
+  });
+
+  it('finds the design and return-reason excerpts', () => {
+    expect(excerpts.map(excerptSource)).toEqual(expect.arrayContaining(LATE_EXCERPTS));
   });
 
   // A reader who stops at the findings heading must still meet every required excerpt.
@@ -244,6 +266,17 @@ describe('README code excerpts', () => {
         .subarray(0, EARLY_EXCERPT_BEFORE_BYTE)
         .toString('utf8');
       expect(early).toContain(term);
+    },
+  );
+
+  it.each(SEARCH_STATE_STRINGS.map((state) => [state]))(
+    `names the search state '%s' before byte ${String(EARLY_EXCERPT_BEFORE_BYTE)} as the screen spells it`,
+    (state) => {
+      const early = Buffer.from(README, 'utf8')
+        .subarray(0, EARLY_EXCERPT_BEFORE_BYTE)
+        .toString('utf8');
+      expect(SEARCH_STATE_SOURCE).toContain(state);
+      expect(early).toContain(`'${state}'`);
     },
   );
 
@@ -377,5 +410,118 @@ describe('README phone capture row', () => {
   it(`ends before byte ${String(PHONE_ROW_BEFORE_BYTE)}`, () => {
     expect(imageLine).toBeGreaterThanOrEqual(0);
     expect(lineEndByte(captionLine)).toBeLessThan(PHONE_ROW_BEFORE_BYTE);
+  });
+});
+
+const TOKENS_CSS = readFileSync('src/styles/tokens.css', 'utf8');
+const HEX = /#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/giu;
+
+function expandHex(hex: string): string {
+  const digits = hex.slice(1).toLowerCase();
+  return digits.length === 3
+    ? `#${[...digits].map((digit) => `${digit}${digit}`).join('')}`
+    : `#${digits}`;
+}
+
+/** The lines of the section opened by `heading`, up to the next heading of any level. */
+function sectionLines(heading: string): string[] {
+  const at = README_LINES.indexOf(heading);
+  if (at === -1) return [];
+  const next = nextHeadingIndex(at);
+  return README_LINES.slice(at + 1, next === -1 ? undefined : next);
+}
+
+describe('README phone capture captions', () => {
+  const rowHeadingLine = README_LINES.indexOf(PHONE_ROW_HEADING);
+  const section = sectionLines(PHONE_ROW_HEADING).join('\n');
+  const imageLine = README_LINES.findIndex((line) =>
+    PHONE_ROW_IMAGES.every((path) => line.includes(`](${path})`)),
+  );
+  const captionRow = README_LINES[imageLine + 2] ?? '';
+
+  it('names the token file the caption values come from', () => {
+    expect(rowHeadingLine).toBeGreaterThanOrEqual(0);
+    expect(section).toContain('src/styles/tokens.css');
+  });
+
+  // A caption colour that tokens.css does not define would describe a palette the site no longer has.
+  it('states only colours that tokens.css defines', () => {
+    const colours = captionRow.match(HEX) ?? [];
+    expect(colours.length).toBeGreaterThan(0);
+    expect(colours.filter((hex) => !TOKENS_CSS.includes(`${expandHex(hex)};`))).toEqual([]);
+  });
+});
+
+const API_FAILURE_HEADING = '### API가 느리거나 실패할 때';
+const API_FAILURE_EXCERPTS = ['src/components/edition-age.ts#L64-L66'];
+const MS_PER_SECOND = 1000;
+
+describe('README API slow and failed block', () => {
+  const at = README_LINES.indexOf(API_FAILURE_HEADING);
+  const section = sectionLines(API_FAILURE_HEADING).join('\n');
+  const excerpts = linkedExcerpts();
+
+  it(`sits before "${FINDINGS_HEADING}" and ends before byte ${String(EARLY_EXCERPT_BEFORE_BYTE)}`, () => {
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(at).toBeLessThan(README_LINES.indexOf(FINDINGS_HEADING));
+    expect(lineEndByte(at + sectionLines(API_FAILURE_HEADING).length)).toBeLessThan(
+      EARLY_EXCERPT_BEFORE_BYTE,
+    );
+  });
+
+  it.each(API_FAILURE_EXCERPTS.map((source) => [source]))(
+    'quotes %s inside the block',
+    (source) => {
+      const excerpt = excerpts.find((item) => excerptSource(item) === source);
+      expect(excerpt).toBeDefined();
+      if (excerpt === undefined) return;
+      expect(excerpt.readmeLine).toBeGreaterThan(at);
+      expect(excerpt.readmeLine).toBeLessThan(at + sectionLines(API_FAILURE_HEADING).length);
+    },
+  );
+
+  it('gives the request timeout and the stale threshold the code uses', () => {
+    expect(section).toContain(`${String(REQUEST_TIMEOUT_MS / MS_PER_SECOND)}초`);
+    expect(section).toContain(`${String(STALE_AFTER_DAYS)}일`);
+  });
+
+  it('prints the band copy as the code spells it', () => {
+    expect(section).toContain(`'${COLLECTION_LATE}'`);
+  });
+});
+
+const RETURN_HEADING = '## 다시 찾아올 이유';
+// The 01-03 edition is the last one built; the line before it names that edition as the next.
+const FINAL_WEEK = '2027-01-03';
+const WEEK_BEFORE_FINAL = '2026-12-27';
+const DAYS_INTO_JANUARY = /1월 (\d+)일/gu;
+
+describe('README return reason', () => {
+  const section = sectionLines(RETURN_HEADING).join('\n');
+  const finalLine = returnLine({
+    week: FINAL_WEEK,
+    nextEdition: FINAL_WEEK,
+    finalWeek: FINAL_WEEK,
+    isStorageOpen: true,
+  });
+  const watchLine = returnLine({
+    week: WEEK_BEFORE_FINAL,
+    nextEdition: FINAL_WEEK,
+    finalWeek: FINAL_WEEK,
+    isStorageOpen: true,
+  });
+
+  it('prints the bar line of both modes as return-view.ts makes them', () => {
+    expect(finalLine.mode).toBe('final');
+    expect(watchLine.mode).toBe('watch');
+    expect(section).toContain(`'${finalLine.text}'`);
+    expect(section).toContain(`'${watchLine.text}'`);
+  });
+
+  it('names no edition after the final one', () => {
+    const finalDay = Number(FINAL_WEEK.slice(-2));
+    const days = [...section.matchAll(DAYS_INTO_JANUARY)].map(([, day]) => Number(day));
+    expect(days.length).toBeGreaterThan(0);
+    expect(days.filter((day) => day > finalDay)).toEqual([]);
   });
 });

@@ -1,0 +1,173 @@
+/* ---- landing ---- */
+
+.hero {
+  padding: var(--spacing2) 0 var(--spacing3);
+}
+
+.hero__grid {
+  row-gap: var(--spacing1);
+}
+
+.hero__hed {
+  font-weight: 700;
+  font-size: var(--step-h1);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* The line under the landing h1. The class is used only inside `.first`, whose rules below set its
+   font family, weight and tracking for every width (the sans at 400 below 60em, at 500 from 60em),
+   so this base rule leaves them out. A use outside `.first` would take the inherited body font and
+   should set its own. */
+.hero__sub {
+  margin-top: var(--spacing-1);
+  font-size: var(--scale1);
+  line-height: 1.44;
+  color: var(--ink-body);
+  text-wrap: balance;
+}
+
+.byline {
+  max-width: 39em;
+  margin-top: var(--spacing0);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.lede {
+  max-width: 36rem;
+  margin-top: var(--spacing0);
+  font-size: var(--scale0);
+  font-weight: 500;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.hero__label-cap {
+  margin-bottom: var(--spacing-1);
+}
+
+/* The one filled button on the page: the worked label's way into its question. */
+.hero__label .more {
+  margin-top: var(--spacing0);
+}
+
+@media (width < 60em) {
+  .hero__label .more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+.hero__ledger {
+  margin-top: var(--spacing2);
+}
+
+@media (width < 60em) {
+  .hero__text {
+    display: contents;
+  }
+
+  .hero__hed-wrap {
+    order: 1;
+  }
+
+  /* Phones read the headline, the purchase table, then the worked label: the first purchase
+     category stays on the first screen. */
+  .hero__ledger {
+    order: 2;
+    margin-top: 0;
+  }
+
+  .hero__label {
+    order: 3;
+  }
+
+  .lede {
+    order: 4;
+    margin-top: 0;
+  }
+}
+
+@media (width >= 60em) {
+  .hero {
+    padding: 4.5rem 0 var(--spacing3);
+  }
+
+  .hero__hed {
+    font-size: var(--scale5);
+  }
+
+  .hero__label {
+    padding-top: 0.6rem;
+  }
+}
+
+.pairs-total {
+  padding: var(--spacing2) 0 var(--spacing3);
+  border-top: var(--rule);
+}
+
+.pairs-total__lead {
+  max-width: 39em;
+  color: var(--ink-body);
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.pairs-total__note {
+  align-self: start;
+  padding: var(--spacing-1) var(--spacing0) var(--spacing0);
+  border: var(--rule);
+  background: var(--paper);
+  color: var(--ink-meta);
+  font-size: var(--text);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.pairs-total__note a {
+  display: inline-block;
+  margin-top: var(--spacing-1);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pairs-total__note a:hover {
+  text-decoration: underline;
+}
+
+.pairs--one .from {
+  display: block;
+}
+
+@media (width < 60em) {
+  .pairs.pairs--one tr {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: var(--spacing-1);
+  }
+}
+
+.band {
+  border-top: 1px solid var(--hair);
+  background: var(--paper);
+}
+
+.section {
+  padding: var(--spacing2) 0;
+}
+
+.section__head {
+  padding-bottom: var(--spacing0);
+}
+
+.section__head .intro {
+  color: var(--ink-body);
+}

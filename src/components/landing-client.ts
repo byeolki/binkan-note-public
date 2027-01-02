@@ -4,8 +4,10 @@
  * copied scene link (`#c=<category>`) reopens its chip's result, and the check under each result
  * marks its pages in the question page's record and recounts them. A trip to a cited page to find
  * its disclosure line is timed on return (find-client.ts).
- * Watched questions and check marks live in localStorage only (watch.ts, page-seen.ts). Text is set with DOM nodes, never HTML
- * strings, since question text comes from data.
+ * Watched questions, find records and check marks live in localStorage only (watch.ts,
+ * find-record.ts, page-seen.ts); the strip under the label sheet lists the questions this device
+ * holds a watch or a record for. Text is set with DOM nodes, never HTML strings, since question
+ * text comes from data.
  */
 import {
   CheckBrandsSchema,
@@ -15,6 +17,7 @@ import {
   currentSeen,
   isSeenChange,
   readSeen,
+  seenSlugs,
   storeSeen,
   toggleSeen,
   type CheckBrand,
@@ -44,7 +47,10 @@ import {
   type WatchRow,
 } from './watch.ts';
 import { appendCalendarLink } from './watch-calendar-link.ts';
+import { WATCH_CALENDAR_GAP } from './watch-calendar.ts';
 import { mountFind } from './find-client.ts';
+import { findSlugs, readFindResults } from './find-record.ts';
+import { hasRecord, recordRowText, returnLine, type RecordCounts } from './return-view.ts';
 
 /** Rows the strip shows before folding the rest into "외 N개", so it stays short on phones. */
 const STRIP_ROWS = 2;
@@ -80,7 +86,7 @@ function readWatchNames(): WatchNames | null {
 function statusText(row: WatchRow, data: WatchData, change: string | null): string {
   if (row.status === 'changed') return `바뀌었어요 · ${change ?? ''}`;
   if (row.status === 'same') return `${shortDate(data.week)} 에디션에서 그대로예요`;
-  return `${shortDate(data.nextEdition)} 에디션에서 바뀌면 여기에 알려 줘요`;
+  return `${shortDate(data.nextEdition)} 에디션에서 바뀌면 여기에 보여 줘요`;
 }
 
 function rowText(row: WatchRow, data: WatchData): string {
@@ -93,42 +99,129 @@ function rowText(row: WatchRow, data: WatchData): string {
 
 const NEW_STATUSES: ReadonlySet<WatchRow['status']> = new Set(['brands', 'changed']);
 
+/** One strip row: a watch's state or the visitor's own record, over its question link. */
+interface StripRow {
+  slug: string;
+  text: string;
+  path: string;
+  status: WatchRow['status'] | 'record';
+  meta: string;
+  /** Whether the row reads GenRank data and so needs the strip's source line. */
+  readsData: boolean;
+}
+
+/** The visitor's presses on one question: find results of the edition on screen, every check mark. */
+function recordCounts(store: StorageLike | null, slug: string, week: string): RecordCounts {
+  const found = [...readFindResults(store, slug, week).values()];
+  const seen = [...readSeen(store, slug).values()];
+  return {
+    found: found.filter((result) => result.found).length,
+    notFound: found.filter((result) => !result.found).length,
+    seenSaw: seen.filter((mark) => mark === 'saw').length,
+    seenNone: seen.filter((mark) => mark === 'none').length,
+  };
+}
+
+/**
+ * A row per question this device holds a find record of the edition or a check mark for and no
+ * watch row already names, in the order of the edition's questions, so the rows stay put between
+ * visits.
+ */
+function recordRows(data: WatchData, watched: ReadonlySet<string>): StripRow[] {
+  const store = storage();
+  const slugs = new Set([...findSlugs(store, data.week), ...seenSlugs(store)]);
+  return Object.entries(data.questions).flatMap(([slug, question]): StripRow[] => {
+    if (!slugs.has(slug) || watched.has(slug)) return [];
+    const counts = recordCounts(store, slug, data.week);
+    if (!hasRecord(counts)) return [];
+    const meta = recordRowText(counts);
+    return [
+      { slug, text: question.text, path: question.path, status: 'record', meta, readsData: false },
+    ];
+  });
+}
+
+/** Undoes the page's pre-paint reservation when there is no data to fill the strip with. */
+function hideStrip(): void {
+  const strip = document.querySelector<HTMLElement>('[data-watch-strip]');
+  if (strip !== null) strip.hidden = true;
+}
+
 function renderStrip(data: WatchData, names: WatchNames | null): void {
   const strip = document.querySelector<HTMLElement>('[data-watch-strip]');
   const list = strip?.querySelector<HTMLElement>('[data-watch-rows]');
   if (strip == null || list == null) return;
   // A watch stored in the final edition itself waits for an edition that never comes; one stored
   // earlier still gets the row this edition answers.
-  const rows = watchRows(readWatches(storage()), data, names).filter(
-    (row) => data.isFinal !== true || row.status !== 'watching',
-  );
-  const shown = rows.slice(0, STRIP_ROWS);
+  const watches = watchRows(readWatches(storage()), data, names)
+    .filter((row) => data.isFinal !== true || row.status !== 'watching')
+    .map((row): StripRow => ({
+      slug: row.slug,
+      text: row.text,
+      path: row.path,
+      status: row.status,
+      meta: rowText(row, data),
+      readsData: row.states !== null,
+    }));
+  // Watch rows with news keep the top; the records follow, before the fold of "외 N개".
+  const rows = [...watches, ...recordRows(data, new Set(watches.map((row) => row.slug)))];
+  // The final edition's bar line sends the visitor back for their record, so every row of it shows;
+  // before that the strip stays short and the rest fold into "외 N개".
+  const shown = data.isFinal === true ? rows : rows.slice(0, STRIP_ROWS);
   const items = shown.map((row) => {
     const item = document.createElement('li');
     item.className = 'watch__row';
     item.dataset['watchStatus'] = row.status;
     const meta = document.createElement('span');
-    meta.className = NEW_STATUSES.has(row.status) ? 'watch__k watch__k--new' : 'watch__k';
-    meta.textContent = rowText(row, data);
+    meta.className =
+      row.status !== 'record' && NEW_STATUSES.has(row.status)
+        ? 'watch__k watch__k--new'
+        : 'watch__k';
+    meta.textContent = row.meta;
     const link = document.createElement('a');
     link.href = row.path;
     link.textContent = row.text;
     item.append(meta, link);
     return item;
   });
-  if (rows.length > STRIP_ROWS) {
+  if (rows.length > shown.length) {
     const more = document.createElement('li');
     more.className = 'watch__more';
-    more.textContent = `외 ${String(rows.length - STRIP_ROWS)}개`;
+    more.textContent = `외 ${String(rows.length - shown.length)}개`;
     items.push(more);
   }
   list.replaceChildren(...items);
   const source = strip.querySelector<HTMLElement>('[data-watch-source]');
   if (source !== null) {
     source.textContent = watchSourceLine(data.week);
-    source.hidden = !shown.some((row) => row.states !== null);
+    source.hidden = !shown.some((row) => row.readsData);
   }
   strip.hidden = rows.length === 0;
+}
+
+/**
+ * The final edition's bar line promises that the visitor's record stays; where storage refuses,
+ * none is kept, so the line says that instead. The static page holds the stored form, since a
+ * browser that refuses is the rare case and its line keeps the same length.
+ */
+function mountReturnLine(data: WatchData): void {
+  if (data.isFinal !== true || storage() !== null) return;
+  const { text } = returnLine({
+    week: data.week,
+    nextEdition: data.nextEdition,
+    finalWeek: data.week,
+    isStorageOpen: false,
+  });
+  for (const line of document.querySelectorAll('[data-bar-line="final"] [data-return-text]')) {
+    line.textContent = text;
+  }
+}
+
+/** The one strip follows the shown result, so it stays under the sheet on screen. */
+function moveStripUnder(result: Element): void {
+  const strip = document.querySelector('[data-watch-strip]');
+  const sheet = result.querySelector(':scope > [data-block="result"]');
+  if (strip !== null && sheet !== null && sheet.nextElementSibling !== strip) sheet.after(strip);
 }
 
 function selectChip(chip: HTMLAnchorElement, chips: readonly HTMLAnchorElement[]): void {
@@ -139,6 +232,7 @@ function selectChip(chip: HTMLAnchorElement, chips: readonly HTMLAnchorElement[]
   }
   for (const result of document.querySelectorAll<HTMLElement>('[data-result]')) {
     result.hidden = result.dataset['result'] !== key;
+    if (!result.hidden && result.matches('article')) moveStripUnder(result);
   }
   // Focus stays on the chip, so the swapped result is announced through a polite status line.
   const status = document.querySelector('[data-chip-status]');
@@ -181,8 +275,8 @@ function mountToggles(): void {
 }
 
 function said(button: HTMLElement, text: string): void {
-  // The copy button's status sits beside it inside the disclosure; the watch button's sits under
-  // its promise, which the disclosure's own line comes after.
+  // The copy button's status sits beside it inside the disclosure; the watch button's sits on the
+  // strip over the action bar.
   const scope = button.closest('[data-block="more"]') ?? button.closest('[data-block="actions"]');
   const line = scope?.querySelector('[data-action-said]');
   if (line != null) line.textContent = text;
@@ -206,7 +300,9 @@ function mountWatch(data: WatchData): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-watch-button]')) {
     const slug = button.dataset['slug'];
     if (slug === undefined) continue;
-    const why = button.closest('[data-block="actions"]')?.querySelector('[data-watch-why]');
+    // The promise is the action bar's first line; it is looked up from the whole result, so a
+    // later move of either keeps working.
+    const why = button.closest('[data-find-root]')?.querySelector('[data-watch-why]');
     // The count line and the promise come back as built when the watch is turned off.
     const offLines = why == null ? [] : [...why.childNodes].map((node) => node.cloneNode(true));
     const pressedText = button.dataset['watchOn'] ?? watchReason(data.nextEdition, true);
@@ -241,8 +337,8 @@ function mountWatch(data: WatchData): void {
       showWatchState(button, !wasOn);
       removeCalendarLink?.();
       removeCalendarLink = null;
-      // The strip waits for the next visit: drawn now above the finding, it would push the pressed
-      // button out of the screen, so the line under the button carries the confirmation.
+      // The strip waits for the next visit: drawn now over the bar's slot, it would move the bar
+      // and the blocks under it, so the line over the button carries the confirmation.
       showWatchReason(wasOn ? null : pressedText);
       if (wasOn || why == null) return;
       removeCalendarLink = appendCalendarLink(
@@ -253,7 +349,7 @@ function mountWatch(data: WatchData): void {
           brands: brands.map((brand) => brand.name),
           nextEdition: data.nextEdition,
         },
-        '\u00a0·\u00a0',
+        WATCH_CALENDAR_GAP,
       );
     });
   }
@@ -394,7 +490,11 @@ export function mountLanding(): void {
   mountCopy();
   mountChecks();
   const data = readWatchData();
-  if (data === null) return;
+  if (data === null) {
+    hideStrip();
+    return;
+  }
   renderStrip(data, readWatchNames());
+  mountReturnLine(data);
   mountWatch(data);
 }

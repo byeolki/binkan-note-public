@@ -1,0 +1,97 @@
+/* ---- the landing check: the lead brands' remaining pages, marked in place ---- */
+
+/* It continues the action row above it, so it opens with a rule rather than a heading gap. */
+.result__check {
+  padding-top: var(--spacing0);
+  border-top: var(--rule);
+}
+
+.result__check-hed {
+  color: var(--ink);
+  font-size: var(--scale0);
+  font-weight: 700;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.result__check-lead {
+  max-width: 39em;
+  margin-top: var(--spacing-2);
+  color: var(--ink-body);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.result__check-outcome {
+  color: var(--ink);
+}
+
+.result__check-more {
+  margin-top: var(--spacing-1);
+  font-size: var(--small);
+}
+
+.result__check-more a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (width < 60em) {
+  .result__check-more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .result__check-lead {
+    font-size: var(--text);
+  }
+}
+
+/* The week a brand first entered an AI service's answer: the check block's first line, the line
+   under a brand row's "말한 AI" line and the tag on a page that came in the same week. */
+.result__check-since {
+  max-width: 39em;
+  margin-top: var(--spacing-2);
+  color: var(--ink-body);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.result__check-since a {
+  color: var(--ink);
+}
+
+.brand__since {
+  margin-top: var(--spacing-2);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.brand__since a {
+  color: var(--ink);
+}
+
+/* The measurement changes behind every row's line, said once for the block. */
+.brands__since-note {
+  margin-top: var(--spacing0);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.step__arrival {
+  color: var(--ink-body);
+}
+
+@media (width < 60em) {
+  .result__check-since,
+  .brand__since {
+    font-size: var(--text);
+  }
+}

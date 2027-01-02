@@ -1,0 +1,223 @@
+/* ---- the finding: the paired sentence inside its answer, beside the page's sentence ---- */
+
+.exhibit__hed {
+  color: var(--ink);
+  font-size: var(--scale0);
+  font-weight: 700;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.exhibit__lead,
+.exhibit__note {
+  margin-top: var(--spacing-1);
+  color: var(--ink-body);
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.exhibit__note {
+  color: var(--ink-meta);
+  font-size: var(--small);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1) var(--spacing0);
+  margin-top: var(--spacing-1);
+}
+
+.switch .toggle {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Both status lines share one grid cell, so the block keeps the taller one's height and nothing
+   below moves when the switch is pressed. */
+.switch__status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  color: var(--ink-body);
+  font-size: var(--text);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.switch__status > span {
+  grid-area: 1 / 1;
+}
+
+/* An inline block moves to the next line whole, as nowrap did, and wraps inside only when it is
+   wider than the line on its own, which happens with large text. */
+.switch__status a {
+  display: inline-block;
+  max-inline-size: 100%;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+[data-exhibit]:not([data-filter='on']) [data-status='on'],
+[data-exhibit][data-filter='on'] [data-status='off'] {
+  visibility: hidden;
+}
+
+/* Without scripts the switch is absent and only the off line, which states the effect, shows. */
+[data-exhibit]:not([data-filter]) [data-status='on'] {
+  display: none;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: var(--spacing-1);
+  border: var(--rule);
+  background: var(--paper);
+}
+
+.side__col {
+  min-width: 0;
+  padding: var(--spacing-1);
+}
+
+.side__col + .side__col {
+  border-left: var(--rule);
+}
+
+.side__who {
+  margin-bottom: var(--spacing-2);
+  color: var(--ink-body);
+  font-size: var(--small);
+  font-weight: 700;
+  line-height: 1.44;
+}
+
+.side__who span {
+  display: block;
+  color: var(--ink-meta);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* The silent-words note is a caption to the speaker, so it stays on the speaker's line. */
+.side__who .side__words,
+.side__who .side__words span {
+  display: inline;
+  font-weight: 400;
+}
+
+.side__s {
+  color: var(--ink);
+  font-size: var(--text);
+  line-height: 1.6;
+}
+
+.excerpt__ctx {
+  color: var(--ink-meta);
+}
+
+.excerpt .s {
+  text-decoration: underline;
+  text-decoration-color: var(--ink-meta);
+  text-underline-offset: 0.25em;
+}
+
+[data-filter='on'] .excerpt [data-struck] {
+  color: var(--ink-meta);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: 2px;
+}
+
+/* The page's own disclosure line, quoted inside the page's column. */
+.side__label {
+  margin-top: var(--spacing-1);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.side__label q {
+  color: var(--ink-body);
+  quotes: '“' '”';
+}
+
+.side__foot {
+  grid-column: 1 / -1;
+  padding: var(--spacing-1);
+  border-top: var(--rule);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.side__foot a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.side__foot p + p {
+  margin-top: var(--spacing-2);
+  color: var(--ink-body);
+}
+
+/* At 320 two columns of about 116px hold six characters a line; the page sentence goes under the
+   answer, and the marked words keep the comparison. */
+@media (width < 21.25em) {
+  .side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side__col + .side__col {
+    border-top: var(--rule);
+    border-left: 0;
+  }
+}
+
+@media (width >= 60em) {
+  .side__col,
+  .side__foot {
+    padding: var(--spacing-1) var(--spacing0);
+  }
+}
+
+.pages {
+  margin-top: var(--spacing-1);
+  border-top: var(--rule);
+}
+
+.pages li {
+  padding: var(--spacing-1) 0;
+  border-bottom: var(--rule);
+}
+
+.pages__name {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.pages__meta {
+  display: block;
+  color: var(--ink-meta);
+  font-size: var(--small);
+  overflow-wrap: anywhere;
+}
+
+.pages__quote {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--ink-body);
+  font-size: var(--small);
+  quotes: '“' '”';
+}
+
+.result__label-cap {
+  margin-bottom: var(--spacing-1);
+}

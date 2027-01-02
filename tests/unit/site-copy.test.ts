@@ -120,6 +120,17 @@ describe('particles after a name', () => {
   });
 
   it.each([
+    ['ChatGPT', 'ChatGPT가'],
+    ['네이버 AI 브리핑', '네이버 AI 브리핑이'],
+    ['Claude', 'Claude가'],
+    ['Gemini', 'Gemini가'],
+    ['구글 AI 개요', '구글 AI 개요가'],
+    ['네이버 AI탭', '네이버 AI탭이'],
+  ])('reads every answer service name before 인용한 페이지: %s', (word, subject) => {
+    expect(withSubject(word)).toBe(subject);
+  });
+
+  it.each([
     ['HelloTalk', 'HelloTalk을(를)', 'HelloTalk은(는)', 'HelloTalk이(가)'],
     ['A/S!', 'A/S!을(를)', 'A/S!은(는)', 'A/S!이(가)'],
     ['엘라비아 C3', '엘라비아 C3을(를)', '엘라비아 C3은(는)', '엘라비아 C3이(가)'],

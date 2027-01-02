@@ -1,0 +1,48 @@
+/* ---- the finding: one sentence over the chips, with its category link, edition and our mark ---- */
+
+/* The label's own heavy rule over this edition's result. */
+.finding {
+  padding-top: var(--spacing-1);
+  border-top: 2px solid var(--ink);
+}
+
+.finding__line {
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.finding__more {
+  margin-top: var(--spacing-2);
+  color: var(--ink-body);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+/* Wide screens set the finding one step up, so it is not smaller than the chip row's heading. */
+@media (width >= 60em) {
+  .finding {
+    padding-top: var(--spacing0);
+  }
+
+  .finding__line {
+    font-size: var(--scale0);
+  }
+}
+
+/* The separator ends a part, as in every other source line of the site, so no wrapped line starts
+   with a dot. */
+.finding__src {
+  color: var(--ink-meta);
+}
+
+.finding__part {
+  white-space: nowrap;
+}
+
+.finding__part:not(:last-child)::after {
+  content: ' ·';
+}

@@ -41,7 +41,7 @@ const MATRIX_PROJECT = 'desktop-1280';
 const isWatchOffered = !isFinalEdition(audit.week, FINAL_EDITION_WEEK);
 const FINAL_SKIP = 'the final edition offers no watching';
 /** The question-page blocks whose text is the site's own copy, read by the final-edition checks. */
-const SITE_COPY_BLOCKS = ['[data-block="change"]', '.q-actions', '.meta'];
+const SITE_COPY_BLOCKS = ['[data-block="change"]', '.q-actions', '.q-tools', '.meta'];
 // A watch stored on an earlier visit, in the plain form that reads as a watch of any edition.
 const EARLIER_WEEK = '2026-11-29';
 const FLAG_PHRASE = /모두 협찬·제휴 표시가 있거나 [이그] 브랜드 쪽 페이지였어요/u;
@@ -456,6 +456,10 @@ test.describe('watch and copy', () => {
       Promise.all(neighbours.map((neighbour) => pageBox(neighbour)));
     const width = page.viewportSize()?.width ?? 0;
     await expectWatchLabel(watch, false);
+    // On a phone the tools row starts under the pinned bar, and the bar's to-do link is pinned
+    // with it: page coordinates of a pinned link change with every scroll. Bring the row into view
+    // first, as a press would, so the boxes compare the press and the reload alone.
+    await watch.scrollIntoViewIfNeeded();
     const offBox = await pageBox(watch);
     const offNeighbours = await neighbourBoxes();
     expectTapHeight(offBox, width);
@@ -467,6 +471,7 @@ test.describe('watch and copy', () => {
 
     await page.reload({ waitUntil: 'networkidle' });
     await expectWatchLabel(watch, true);
+    await watch.scrollIntoViewIfNeeded();
     expect(await pageBox(watch)).toEqual(offBox);
     expect(await neighbourBoxes()).toEqual(offNeighbours);
 
@@ -1176,17 +1181,20 @@ test.describe('narrow widths', () => {
         expect(new Set(crumbTops).size, label.questionSlug).toBe(1);
       }
 
-      const buttons = await page.locator('.q-actions > .btn:visible').evaluateAll((items) =>
-        items.map((item) => {
-          const box = item.getBoundingClientRect();
-          return {
-            top: Math.round(box.top),
-            right: box.right,
-            // The find button leads the row on a page with a line to find, else the to-do link.
-            isPrimary: item.classList.contains('btn--primary'),
-          };
-        }),
-      );
+      // The action bar and the tools row under it.
+      const buttons = await page
+        .locator('.q-actions > .btn:visible, .q-tools > .btn:visible')
+        .evaluateAll((items) =>
+          items.map((item) => {
+            const box = item.getBoundingClientRect();
+            return {
+              top: Math.round(box.top),
+              right: box.right,
+              // The find button leads the row on a page with a line to find, else the to-do link.
+              isPrimary: item.classList.contains('btn--primary'),
+            };
+          }),
+        );
       const primary = buttons.find((button) => button.isPrimary);
       expect(primary, label.questionSlug).toBeDefined();
       const rowEnds = new Map<number, number>();

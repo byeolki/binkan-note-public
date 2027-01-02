@@ -1,0 +1,10 @@
+/* ---- controls that need a script ----
+   The html element gets its `js` class before the first paint, so these take their place at once
+   and the page does not move when the script runs. */
+html:not(.js) [data-script-only] {
+  display: none !important;
+}
+
+html.js [data-noscript-only] {
+  display: none !important;
+}

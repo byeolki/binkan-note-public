@@ -1,0 +1,171 @@
+/* ---- the find action: open a cited page, look for its line, come back ---- */
+
+/* On the question page the button and the to-do link share the action bar's row. */
+.find__open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+}
+
+.find__open .out-arrow {
+  flex: none;
+}
+
+.find__todo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+/* "결제 전에 " stays in the accessible name and reads from 60em, where the row has room. */
+.find__todo-lead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (width >= 60em) {
+  /* A flex item of its own here, so "pre" keeps the space before "할 일" from collapsing. */
+  .find__todo-lead {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: pre;
+  }
+}
+
+.find__off,
+.find__target {
+  flex: 1 1 100%;
+  color: var(--ink-body);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.find__target-from {
+  color: var(--ink-meta);
+}
+
+/* The panel takes the button's place and the full width of the row. */
+.find {
+  flex: 1 1 100%;
+  padding: var(--spacing-1) 0;
+  border-top: var(--rule);
+  border-bottom: var(--rule);
+}
+
+.find__hed {
+  color: var(--ink);
+  font-size: var(--scale0);
+  font-weight: 700;
+  line-height: 1.44;
+}
+
+.find__hed:focus {
+  outline: none;
+}
+
+.find__hed:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.find__k {
+  margin-top: var(--spacing-1);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.find__quote {
+  color: var(--ink);
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+
+.find__note,
+.find__limit,
+.find__tally,
+.find__said,
+.find__done {
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.find__note {
+  margin-top: var(--spacing-2);
+}
+
+.find__line {
+  margin-top: var(--spacing-1);
+  color: var(--ink-body);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.find__limit,
+.find__tally,
+.find__onward {
+  margin-top: var(--spacing-1);
+}
+
+.find__limit a,
+.find__tally a,
+.find__line a,
+.find__onward a,
+.find__reopen {
+  color: var(--ink);
+}
+
+.find__said:empty {
+  display: none;
+}
+
+.find__do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+  margin-top: var(--spacing-1);
+}
+
+.find__do .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.find__reopen {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--small);
+}
+
+@media (width < 60em) {
+  .find__do .btn,
+  .find__reopen {
+    min-height: 44px;
+  }
+
+  .find__onward a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .find__do .btn {
+    flex: 1 1 auto;
+    padding: 0 var(--spacing-1);
+    font-size: var(--text);
+  }
+}

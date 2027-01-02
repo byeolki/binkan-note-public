@@ -1,0 +1,242 @@
+/* ---- the agreement figure: the sentence, six plain ledger rows with one tick per cited page ---- */
+
+/* Rows are not targets: the AI name is plain text and one link in the source line leads to the
+   question page's per-AI lists. The ticks are filled only, in two heights, so a disclosed page is
+   told apart by shape as well as by ink, also in forced colours. */
+/* The sentence captions the rows and the source line closes them, so both sit a half step away. */
+.agree {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+}
+
+.agree__line {
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.agree__plot {
+  --agree-ai: 7.1em;
+  --agree-brand-min: 4.9em;
+  --agree-gap: var(--spacing-1);
+  --agree-ticks: min(
+    calc(var(--m) * 0.375rem),
+    calc(100% - var(--agree-ai) - var(--agree-brand-min) - 2 * var(--agree-gap))
+  );
+
+  position: relative;
+  font-size: var(--small);
+  line-height: 1.2;
+}
+
+.agree__rows {
+  border-top: 2px solid var(--ink);
+}
+
+.agree__row {
+  display: grid;
+  grid-template-columns: var(--agree-ai) minmax(0, 1fr) var(--agree-ticks);
+  column-gap: var(--agree-gap);
+  align-items: center;
+  box-sizing: border-box;
+  height: 1.375rem;
+  border-bottom: var(--rule);
+  white-space: nowrap;
+}
+
+.agree__ai {
+  overflow: hidden;
+  color: var(--ink-body);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.agree__brand {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agree__brand b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.agree__other,
+.agree__first,
+.agree__none {
+  color: var(--ink-meta);
+}
+
+.agree__none {
+  grid-column: 3;
+}
+
+/* A row without a cited page draws no tick, so its note sizes its own last column: on a question
+   with few pages the tick column is a few pixels wide and the note ran past the row's right edge,
+   which scrolled phone pages sideways. The brand cell gives way with its ellipsis instead. */
+.agree__row:has(> .agree__none) {
+  grid-template-columns: var(--agree-ai) minmax(0, 1fr) auto;
+}
+
+/* The brand an answer named first joins its row on the question page, where the column has room. */
+.agree__first {
+  display: none;
+}
+
+@container (width >= 30rem) {
+  .agree--page .agree__first {
+    display: inline;
+    margin-inline-start: 0.5em;
+  }
+}
+
+/* One SVG over the tick column, stretched to it: row r spans y = r to r + 1 of its view box, so
+   the rows' fixed height keeps every tick on its row at any width. */
+.agree__ticks {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  width: var(--agree-ticks);
+  height: calc(100% - 2px);
+  overflow: visible;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+/* The meta grey is 6.48:1 on paper, above the 3:1 a graphic needs. */
+.agree__tick {
+  fill: var(--ink-meta);
+}
+
+.agree__tick--on {
+  fill: currentColor;
+}
+
+.agree__join {
+  stroke: currentColor;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.agree__key {
+  margin-top: var(--spacing-2);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.agree__key-part {
+  white-space: nowrap;
+}
+
+.agree__key-part:not(:last-child)::after {
+  content: ' ·';
+}
+
+/* Under 376px the tick part of the key keeps only its unit, so the short tick still has a legend
+   on one line. A key that also explains the joins would take a second line there and push the
+   action row below the 844px first screen, so in that key the tick part goes (measured 849 to
+   859px with it). */
+@media (width < 23.5em) {
+  .agree__key-lead {
+    display: none;
+  }
+
+  .agree__key:has([data-key='join']) [data-key='tick'] {
+    display: none;
+  }
+}
+
+.agree__k {
+  display: inline-block;
+  width: 0.25rem;
+  margin-inline-end: 0.35em;
+  vertical-align: -0.1em;
+}
+
+.agree__k--tick {
+  height: 0.5rem;
+  background: var(--ink-meta);
+}
+
+.agree__k--disclosed {
+  height: 0.8125rem;
+  background: var(--ink);
+}
+
+.agree__k--join {
+  width: 1px;
+  height: 0.8125rem;
+  margin-inline: 0.15em 0.45em;
+  background: var(--ink);
+}
+
+@media (forced-colors: active) {
+  .agree__ticks {
+    color: CanvasText;
+  }
+
+  .agree__tick {
+    fill: CanvasText;
+  }
+
+  .agree__k {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+.agree__src {
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.agree__part {
+  white-space: nowrap;
+}
+
+.agree__part:not(:last-child)::after {
+  content: ' ·';
+}
+
+.agree__part--note {
+  white-space: normal;
+}
+
+/* Where the result column is wide the sentence and the source sit beside the rows, like a margin
+   note, so the action row stays on a 900px-high first screen. */
+@container result (width >= 38rem) {
+  .agree {
+    display: grid;
+    grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: var(--spacing-1) var(--spacing1);
+    align-items: start;
+  }
+
+  .agree__line {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .agree__fig {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .agree__src {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+.agree__src a:not(.genrank-name) {
+  color: var(--ink);
+  font-weight: 600;
+}

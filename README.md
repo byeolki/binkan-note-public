@@ -1,21 +1,22 @@
 # 협찬 성분표
 
-AI가 추천한 브랜드로 결제하기 직전에, 그 답변이 출처로 단 글을 열어 협찬·제휴 표시 문장을 직접 찾아보고 다녀오는 데 걸린 시간을 재는 정적 사이트입니다. GenRank.com API v2로 받아 둔 질문 93개의 AI 답변과 이 사이트가 읽은 인용 페이지로 빌드하고, 화면을 열 때 GenRank API를 부르지 않습니다.
+2026년 12월 27일 에디션에서 '패키지 여행에 가장 좋은 여행사는?'에 Claude가 쓴 문장 "전국적인 네트워크와 다양한 패키지여행 상품을 보유하고 있어 선택의 폭이 넓습니다."는 답변이 인용한 goodinfo.leedolife.com 글에도 똑같이 있고, 그 글에는 "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."라는 표시가 있습니다. 이처럼 거의 같은 문장 쌍은 질문 8개에서 최소 13쌍이고 모두 Claude 답변입니다(유사도는 자체 계산, 출처: GenRank.com).
+
+협찬 성분표는 AI가 추천한 브랜드로 결제하기 직전에, 답변이 인용한 글의 협찬·제휴 표시와 이런 문장 쌍을 보여 주고 글을 열어 표시를 직접 찾게 하는 정적 사이트입니다. 첫 화면은 이런 쌍으로 시작하고, 그 아래 성분표와 '표시 직접 찾아보기'가 바로 보입니다. GenRank.com API v2로 받아 둔 질문 93개의 답변과 직접 읽은 인용 페이지로 빌드하고, 화면은 API를 부르지 않습니다.
 
 [binkan-note.pages.dev](https://binkan-note.pages.dev) · [저장소](https://github.com/byeolki/binkan-note-public)
 
 이 사이트에서만 보이는 것(2026년 12월 27일 에디션, 자체 계산, 출처: GenRank.com):
 
-1. 자기 사이트를 인용한 답변: '허리가 안 좋은 사람에게 좋은 매트리스 브랜드는?'에 8주간 삼분의일 (3boon1)이 나온 답변 19개는 모두 삼분의일 (3boon1) 사이트를 인용했고, 인용 안 한 28개엔 없었습니다(질문 화면).
-2. 추천이 시작된 주: 8주 모두 답한 AI 서비스별로 센 이름 2,716개 중 629개는 8주 안에 처음 꼽혔고, 그중 최소 201개는 이름이 나온 글도 같은 AI가 그 주에 처음 인용했습니다(`/about#since`).
-3. 한 글에 다 있는 목록: 브랜드를 4곳 이상 꼽은 답변 407개 중 최소 71개는 꼽은 이름이 인용한 글 한 편에 다 있습니다. '고등학생 인강 사이트 어디가 좋아?'에 네이버 AI탭이 꼽은 4곳은 '고등 인강 추천 & 사이트 비교 총정리! 메가스터디·대성마이맥·이투스·EBSi 선택법' 한 편에 다 나옵니다(`/one-list/`).
-4. 협찬 표시 페이지와 거의 같은 문장: '패키지 여행에 가장 좋은 여행사는?'의 Claude 답변 한 문장은 goodinfo.leedolife.com 문장과 유사도 1.00이고 그 페이지엔 쿠팡 파트너스 표시가 있습니다(이런 쌍 최소 13쌍, 질문 8개, `/copied/`).
-5. 표시 낱말 없는 답변: 표시 페이지를 인용한 답변 79개 중 최소 58개에는 협찬·광고·제휴 같은 말이 없었습니다(`/about#answer-words`).
-6. GenRank.com을 인용한 답변(`/genrank-cited/`): 출처를 단 네이버 AI 브리핑 답변 92개 중 47개가 GenRank.com 페이지를 인용했습니다(11월 8일 0개).
+1. 한 글에 다 있는 목록: 브랜드를 4곳 이상 꼽은 답변 407개 중 최소 71개는 꼽은 이름이 인용한 글 한 편에 다 있습니다. '고등학생 인강 사이트 어디가 좋아?'에 네이버 AI탭이 꼽은 4곳은 '고등 인강 추천 & 사이트 비교 총정리! 메가스터디·대성마이맥·이투스·EBSi 선택법' 한 편에 다 나옵니다(`/one-list/`).
+2. 자기 사이트 인용: '허리가 안 좋은 사람에게 좋은 매트리스 브랜드는?'에 8주간 삼분의일 (3boon1)이 나온 답변 19개는 모두 삼분의일 (3boon1) 사이트를 인용했고, 인용 안 한 28개엔 없었습니다.
+3. 추천이 시작된 주: 8주 모두 답한 AI 서비스별로 센 이름 2,716개 중 629개는 8주 안에 처음 꼽혔고, 그중 최소 201개는 이름이 나온 글도 같은 AI가 그 주에 처음 인용했습니다.
+4. GenRank.com 인용: 출처를 단 네이버 AI 브리핑 답변 92개 중 47개가 GenRank.com 페이지를 인용했습니다(11월 8일 0개).
+5. 표시 낱말 없음: 표시 페이지를 인용한 답변 79개 중 최소 58개에는 협찬·광고·제휴 같은 말이 없었습니다.
 
 ## 실행 방법
 
-Node 26(`.nvmrc`). 키 없이 저장소의 샘플 데이터로 빌드하고 검사합니다.
+Node 26(`.nvmrc`). 키 없이 샘플 데이터로 빌드하고 검사합니다.
 
 ```sh
 npm ci
@@ -41,53 +42,41 @@ npm run test:e2e  # 만든 dist/를 headless Chromium으로 검사
 /api/v2/categories/{key}/graph?domains=
 ```
 
-질문, 브랜드, 카테고리 옆에는 그 GenRank.com 페이지 링크('원 질문', '원 브랜드', '원 카테고리')가 있고 출처 줄의 GenRank.com도 그 페이지를 엽니다. 브랜드 줄([L357-L362](src/components/LandingResult.astro#L357-L362)):
+질문, 브랜드, 카테고리 옆의 '원 질문', '원 브랜드', '원 카테고리'와 출처 줄의 GenRank.com이 해당 페이지를 엽니다. 브랜드 줄([L445-L449](src/components/LandingResult.astro#L445-L449)):
 
 ```astro
-                  {brands.brands.map((brand) => (
-                    <span class="fact__link">
-                      {brand.name}
-                      <GenrankDeepLink href={brand.genrankUrl} kind="brand" />
-                    </span>
-                  ))}
+          {brands.brands.map((brand) => (
+            <span class="fact__link">
+              {brand.name} <GenrankDeepLink href={brand.genrankUrl} kind="brand" />
+            </span>
+          ))}
 ```
 
 ## 화면 근거
 
-실제 데이터(2026년 12월 27일 에디션, 출처: GenRank.com, 수는 자체 계산) 빌드, 390px.
+실제 데이터(12월 27일 에디션, 출처: GenRank.com), 390px. 값은 `src/styles/tokens.css` 토큰입니다.
 
-| ![390px 첫 화면: 매트리스 결과와 표시 직접 찾아보기](.github/readme/phone-landing.png) | ![돌아온 뒤 걸린 시간 48초와 찾던 문장](.github/readme/phone-find-returned.png) | ![밀키트 질문 화면 위쪽: 출처 줄, 원 질문](.github/readme/phone-question-top.png) |
+| ![첫 화면: 거의 같은 문장 쌍, 칩, 성분표, 표시 직접 찾아보기](.github/readme/phone-landing.png) | ![돌아온 뒤 걸린 시간 48초와 찾던 문장](.github/readme/phone-find-returned.png) | ![질문 화면의 성분표 머리와 비율 줄](.github/readme/phone-question-top.png) |
 |---|---|---|
-| 제목 Noto Serif KR 900 23.04px, 결과 질문 Pretendard 700 19.2px, 출처 줄 13.33px #5e5e5e, 버튼 #006997 | 시간 줄 Pretendard 700 16px #1b1b1b, 버튼 높이 44px, 테두리 1px #919191 | 제목 Noto Serif KR 900 33.18px #303030, 바탕 #f9fafa, 글자 1.2배씩, 간격 16px부터 1.44배씩 |
+| 제목 Pretendard 700 20px, 답변 문장 600 17px, 출처 줄 13px #5e5e5e, 아래 버튼 52px 바탕 #000 | 시간 줄 700 16px #000, 버튼 44px, 테두리 1.5px #000, 모서리 6px | 성분표 제목 Noto Serif KR 900, 질문 700 24px, 바탕 #fff |
 
 ### 반응형 서식
 
-휴대폰은 한 열(`minmax(0, 1fr)`), 960px부터는 14열을 첫 화면 결과와 성분표로 나누고 1280px 전까지는 7열씩입니다([L3283-L3291](src/styles/global.css#L3283-L3291)):
+휴대폰이 기본이고 끊는 지점은 360px(`22.5em`), 960px(`60em`), 1280px(`80em`) 셋입니다([L25-L28](src/styles/tokens.css#L25-L28)). 360px 미만은 버튼과 칩 글자를 한 단계 줄입니다([L109-L113](src/styles/tokens.css#L109-L113)):
 
 ```css
-@media (60em <= width < 80em) {
-  .first__left {
-    grid-column: 1 / 8;
-  }
-
-  .first__right {
-    grid-column: 8 / 15;
+@media (width < 22.5em) {
+  :root {
+    --step-control: 0.875rem;
   }
 }
 ```
 
-960px보다 좁으면 찾아보기와 지켜보기 버튼이 한 줄씩 채웁니다([L6742-L6745](src/styles/global.css#L6742-L6745)):
-
-```css
-  .actions .find__open {
-    flex: 1 1 100%;
-    font-size: var(--text);
-  }
-```
+12월 27일 빌드 실측: 320·360·390px 가로 스크롤 없음, 누르는 곳 44px 이상, 첫 화면 CLS 0.0002.
 
 ### 페이지마다 다른 제목과 설명
 
-화면마다 `meta()`가 묶은 설명과 주소별 공유 그림을 Base.astro에 넘깁니다([L114](src/pages/q/[slug].astro#L114), [L214-L220](src/og/page-meta.ts#L214-L220)):
+화면마다 `meta()`의 설명과 주소별 공유 그림을 Base.astro에 넘깁니다([L214-L220](src/og/page-meta.ts#L214-L220)):
 
 ```ts
   return {
@@ -107,9 +96,9 @@ Base.astro의 공유 태그([L85-L87](src/layouts/Base.astro#L85-L87)):
     <meta property="og:image" content={imageUrl} />
 ```
 
-### 응답 저장과 새 에디션 다시 읽기
+### 응답 저장과 다시 읽기
 
-수집은 응답을 `data` 브랜치의 `raw/{주}/`에 JSON으로 저장해 `bundle.json`에 적고, 실패는 기록만 남깁니다(`storeResponse`, [L268-L275](src/pipeline/store-writer.ts#L268-L275)):
+수집은 응답을 `data` 브랜치 `raw/{주}/`에 저장하고 실패는 기록만 합니다([L268-L275](src/pipeline/store-writer.ts#L268-L275)):
 
 ```ts
     if (outcome !== 'failed') this.writeEnvelope(file, key, result);
@@ -131,11 +120,23 @@ on:
   workflow_dispatch:
 ```
 
-새 에디션은 `readRuns`로 확인하고, 저장본이 바뀌면 저장본만 다시 읽어 계산하고 배포합니다.
+새 에디션은 `readRuns`로 확인하고, 예약 실행은 저장본이 바뀔 때만 배포합니다.
+
+### API가 느리거나 실패할 때
+
+화면은 API를 부르지 않습니다. 수집은 요청마다 20초 제한을 두고([L38](src/genrank/client.ts#L38)), 429와 503은 기다렸다 다시 묻고([L416-L427](src/genrank/client.ts#L416-L427)), 답 없음이나 503이 다섯 번 이어지면 멈춥니다([L310-L311](src/pipeline/prefetch.ts#L310-L311)). 그런 주는 닫지 않고 마지막으로 닫힌 에디션을 배포합니다. 에디션이 9일을 넘기면 모든 화면 위 띠가 '새 에디션 수집이 늦어지거나 실패했어요.'로 알립니다([L64-L66](src/components/edition-age.ts#L64-L66)):
+
+```ts
+  if (days === null || days <= STALE_AFTER_DAYS) return null;
+  if (isFinalEdition(week, finalWeek)) return collectionEndedLine(week);
+  return `${COLLECTION_LATE} 마지막으로 성공한 ${monthDay(week)} 에디션(${String(days)}일 전)을 보여 주고 있어요.`;
+```
+
+질문 찾기는 3초가 지나면 '오래 걸리고 있어요.', 맞는 질문이 없으면 '낱말이 들어간 질문은 이번 에디션에 없어요.', 8초 초과나 오류면 '질문 목록을 불러오지 못했어요.'와 '다시 시도' 버튼을 띄웁니다([L44-L93](src/components/QuestionSearch.astro#L44-L93)).
 
 ### 질문마다 따로 열리는 주소
 
-빌드는 질문마다 `/q/{질문}/` 화면을 만들어 질문 93개에 주소 93개가 생기고, `/c/{카테고리}/`와 `/b/{브랜드}/{카테고리}/`도 따로 열립니다([L52-L57](src/pages/q/[slug].astro#L52-L57)):
+질문 93개, 카테고리, 브랜드마다 `/q/`, `/c/`, `/b/` 주소가 따로 열립니다([L52-L57](src/pages/q/[slug].astro#L52-L57)):
 
 ```ts
 export function getStaticPaths() {
@@ -148,31 +149,7 @@ export function getStaticPaths() {
 
 ### 느림, 결과 없음, 실패
 
-목록이 3초(`SLOW_AFTER_MS`) 안에 오지 않으면 느림입니다([L131-L136](src/components/search-client.ts#L131-L136)):
-
-```ts
-    const slowTimer = setTimeout(() => {
-      if (phase === 'loading') {
-        phase = 'slow';
-        render();
-      }
-    }, SLOW_AFTER_MS);
-```
-
-8초(`INDEX_TIMEOUT_MS`) 초과, HTTP 오류, 형식 오류면 실패입니다([L137-L144](src/components/search-client.ts#L137-L144)):
-
-```ts
-    fetchIndexJson(path)
-      .then((body) => {
-        index = QuestionSearchIndexSchema.parse(body);
-        phase = 'ready';
-      })
-      .catch(() => {
-        phase = 'failed';
-      })
-```
-
-실패 블록([L86-L93](src/components/QuestionSearch.astro#L86-L93)):
+질문 찾기는 목록이 3초(`SLOW_AFTER_MS`) 안에 오지 않으면 느림, 8초(`INDEX_TIMEOUT_MS`) 초과, HTTP 오류, 형식 오류면 실패입니다([L124-L129](src/components/search-client.ts#L124-L129), [L130-L141](src/components/search-client.ts#L130-L141)). 실패 블록([L86-L93](src/components/QuestionSearch.astro#L86-L93)):
 
 ```astro
     <div data-search-state="failed" hidden>
@@ -185,23 +162,7 @@ export function getStaticPaths() {
     </div>
 ```
 
-결과 없음 블록([`QuestionSearch.astro` L75-L85](src/components/QuestionSearch.astro#L75-L85)):
-
-```astro
-    <div data-search-state="empty" hidden>
-      <p class="state">
-        ‘<b data-search-word></b>’ 낱말이 들어간 질문은 이번 에디션에 없어요. 낱말을 줄여 보거나
-        아래 질문 목록에서 골라 주세요.
-      </p>
-      <p class="state">
-        <a class="state__go" href={listHref}>
-          질문 목록으로 가기
-        </a>
-      </p>
-    </div>
-```
-
-e2e: [불러오는 중과 느림](tests/e2e/landing.spec.ts#L105-L123), [실패와 다시 시도](tests/e2e/landing.spec.ts#L125-L135), [결과 없음](tests/e2e/landing.spec.ts#L137-L144). 캡처는 [화면 상태 캡처](#화면-상태-캡처)에 있습니다.
+결과 없음 블록은 [L75-L85](src/components/QuestionSearch.astro#L75-L85)입니다. e2e: [불러오는 중과 느림](tests/e2e/landing.spec.ts#L110-L128), [실패와 다시 시도](tests/e2e/landing.spec.ts#L130-L140), [결과 없음](tests/e2e/landing.spec.ts#L142-L149). 캡처는 [화면 상태 캡처](#화면-상태-캡처)에 있습니다.
 
 ### 제목과 설명 예
 
@@ -222,19 +183,19 @@ Base.astro는 [`<title>`](src/layouts/Base.astro#L74)와 [description](src/layou
 
 ### 데이터 옆의 GenRank.com 링크
 
-질문 화면 머리의 출처 줄은 답변 수와 인용 수 뒤에 '원 질문'을 둡니다(960px보다 좁으면 출처 줄 아래 한 줄, [L5205-L5207](src/styles/global.css#L5205-L5207)). [질문 화면 L130-L139](src/pages/q/[slug].astro#L130-L139):
+질문 화면 성분표 머리의 출처 줄은 답변 수와 인용 수 뒤에 '원 질문'을 둡니다(960px보다 좁으면 출처 줄 아래 48px 한 줄, [L55-L57](src/styles/blocks/deep-links.css#L55-L57)). [질문 화면 L143-L152](src/pages/q/[slug].astro#L143-L152):
 
 ```astro
-          <p class="meta">
-            <span class="src__in">
-              <span>출처: GenRank.com</span>
-              <span>AI 답변 {label.answers.length}개</span>
-              <span>{`인용 ${String(citations)}번, 페이지 ${String(label.pagesCited)}곳`}</span>
-              <span class="meta__gr">
-                <GenrankDeepLink href={label.genrankUrl} kind="question" />
-              </span>
-            </span>
-          </p>
+              <p class="meta">
+                <span class="src__in">
+                  <span>출처: GenRank.com</span>
+                  <span>AI 답변 {label.answers.length}개</span>
+                  <span>{`인용 ${String(citations)}번, 페이지 ${String(label.pagesCited)}곳`}</span>
+                  <span class="meta__gr">
+                    <GenrankDeepLink href={label.genrankUrl} kind="question" />
+                  </span>
+                </span>
+              </p>
 ```
 
 링크 글자는 종류마다 하나입니다([`src/components/GenrankDeepLink.astro` L14-L18](src/components/GenrankDeepLink.astro#L14-L18)):
@@ -247,7 +208,7 @@ const TEXT: Readonly<Record<Props['kind'], string>> = {
 };
 ```
 
-'원 질문'은 첫 화면 결과의 질문 제목 옆([LandingResult.astro](src/components/LandingResult.astro#L189), 960px보다 좁으면 [숨기고](src/styles/global.css#L5197-L5201) 출처 줄의 GenRank.com이 같은 페이지를 엽니다), 질문 찾기 결과와 질문 목록의 줄마다, `/copied/`, `/changes/`, `/one-list/`의 항목마다 붙고, '원 브랜드'는 브랜드 이름 옆([BeforePaying.astro](src/components/BeforePaying.astro#L163))과 브랜드 화면 머리에, '원 카테고리'는 카테고리 이름 옆과 카테고리 화면 머리에 있습니다. 모두 새 탭으로 열립니다.
+'원 질문'은 첫 화면 결과의 질문 제목 옆([LandingResult.astro](src/components/LandingResult.astro#L237), 960px보다 좁으면 [숨기고](src/styles/blocks/deep-links.css#L49-L51) 출처 줄의 GenRank.com이 같은 페이지를 엽니다), 질문 찾기 결과와 질문 목록의 줄마다, `/copied/`, `/changes/`, `/one-list/`의 항목마다 붙고, '원 브랜드'는 브랜드 이름 옆([BeforePaying.astro](src/components/BeforePaying.astro#L163))과 브랜드 화면 머리에, '원 카테고리'는 카테고리 이름 옆과 카테고리 화면 머리에 있습니다. 모두 새 탭으로 열립니다.
 
 ### 새 에디션 반영
 
@@ -269,59 +230,143 @@ const TEXT: Readonly<Record<Props['kind'], string>> = {
 
 2026년 12월 27일 에디션 전체(자체 계산, 출처: GenRank.com 답변과 이 사이트가 읽은 인용 페이지). 이미지로 된 표시와 읽지 못한 페이지는 세지 않으므로 '최소'가 붙은 수는 최소값입니다.
 
+- 협찬·제휴 표시가 있는 페이지의 문장과 거의 같은 답변 문장은 최소 13쌍(질문 8개)이고 모두 Claude 답변입니다. 표시 여부와 상관없이 인용 페이지 문장과 거의 같은 쌍은 최소 131쌍이며 그중 109쌍이 Claude 답변입니다(유사도는 자체 계산).
+- 질문별 브랜드 1,575개 중 12개는 이름이 나온 읽은 인용 페이지가 모두 표시 페이지이거나 그 브랜드 쪽 페이지였습니다(읽은 페이지만 센 자체 계산). 첫 화면은 AI 서비스가 가장 많이 말한 두 브랜드마다, 이름이 나오고 글자로 된 표시를 못 찾은 읽은 인용 페이지 수를 '남는 인용 페이지'로 적습니다.
 - 인용이 있는 AI 답변 531개 중 최소 79개(14.9%)가 협찬·제휴 표시가 있는 페이지를 하나 이상 인용했습니다. 12월 20일 에디션은 488개 중 최소 85개였습니다.
 - 카테고리별로는 매트리스가 47개 중 최소 22개로 가장 높고, 외식 프랜차이즈가 61개 중 최소 2개로 가장 낮습니다.
-- 답변 문장이 인용 페이지 문장과 거의 같은 쌍은 최소 131쌍이고, 그중 최소 13쌍(질문 8개)은 표시가 있는 페이지의 문장입니다.
 - 12월 20일 에디션과 비교하면 질문 93개 중 56개에서 표시 페이지나 그 페이지를 인용한 답변이 바뀌었고, 새로 인용된 표시 페이지는 최소 65곳입니다.
 
 ## 디자인
 
-잉크 한 색, 링크와 버튼의 파랑 한 색, 회색 막대만 쓰고, 1px 가는 줄과 표, 검은 틀의 성분표로 나눕니다([설명](src/styles/global.css#L1-L8), [토큰](src/styles/global.css#L58-L71), [가는 줄](src/styles/global.css#L73-L74)). `src/`에는 `gradient`, `box-shadow`, `text-shadow`, `backdrop-filter`가 없고([검사](tests/unit/design-rules.test.ts#L44-L58), 화면 [검사](tests/e2e/design-rules.spec.ts#L1-L67)), `global.css`와 `public/` SVG에서 채널 차가 25를 넘는 색은 그 파랑 하나이고, 토큰 밖에 쓴 색은 검정, 흰색, 회색 9가지입니다([검사](tests/unit/design-rules.test.ts#L60-L236), [목록과 이유](tests/unit/design-rules.test.ts#L147-L161)). 화면에 이모지는 쓰지 않고([검사](tests/unit/design-rules.test.ts#L238-L263)), 옆줄은 1px 회색뿐입니다([검사](tests/unit/design-rules.test.ts#L265-L298)). 협찬 표시는 빨강 같은 상태 색 대신 문구 원문과 줄 긋기로 드러냅니다.
+식품 포장의 영양정보 표처럼 검정 잉크와 흰 종이에 글자 회색(#5e5e5e)과 줄 회색(#d4d4d4)을 더하고, 본문 #222와 눌린 바탕 #f2f2f2만 그 사이에 두며 색조는 쓰지 않습니다. 강조는 굵기와 줄 두께로만 해서 어떤 색도 판정처럼 읽히지 않습니다. 명조(Noto Serif KR 900)는 사이트 이름과 성분표 제목에만 쓰고 나머지는 Pretendard입니다([L1-L33](src/styles/tokens.css#L1-L33)의 머리말).
 
-- 성분표: 식품의 영양정보 표 비율(틀 2.2%, 머리띠 24%, 줄 간격 10.4%)로 그려 사는 사람이 이미 읽을 줄 아는 모양입니다([L462-L468](src/styles/global.css#L462-L468)). 비율 열은 고정폭 숫자로 오른쪽 정렬합니다([L625-L631](src/styles/global.css#L625-L631)).
+어느 파일에 무엇이 있는지:
 
-토큰 표: 390px 값(960px부터 1.2배), 대비는 바탕 #f9fafa 기준입니다.
+| 파일 | 내용 |
+|---|---|
+| `src/styles/tokens.css` | 색, 글꼴, 글자 단계, 간격, 누르는 높이, 이름 붙인 끊는 지점 |
+| `src/styles/layout/landing.css` | 첫 화면의 휴대폰 순서(머리말)와 960px부터의 두 칸 |
+| `src/styles/layout/question.css` | 질문 화면의 휴대폰 순서와 두 칸 |
+| `src/styles/blocks/action-bar.css` | 휴대폰에서 화면 아래에 붙는 버튼 줄과 그 위의 이유 줄 |
+| `src/styles/blocks/lead-pair.css` | 첫 화면의 문장 쌍 |
+| `src/styles/blocks/sheet.css`, `src/styles/blocks/label.css` | 첫 화면과 질문 화면의 성분표 |
+| `src/styles/global.css` | 위 파일들을 정한 순서로 불러오기만 함 |
 
-| 토큰 | 값 | 쓰는 곳 | 코드 |
-|---|---|---|---|
-| `--font-sans` | Pretendard Variable(대체 글꼴 Apple SD Gothic Neo, Malgun Gothic) | 본문, 성분표, 버튼 | [L10-L30](src/styles/global.css#L10-L30), [L76-L79](src/styles/global.css#L76-L79) |
-| `--font-hed` | Noto Serif KR 900 | 사이트 이름, 화면 제목, 960px부터 첫 화면이 아닌 페이지의 제목 아래 줄, 8주 내내 먼저 말한 브랜드 이름 | [L678-L686](src/styles/global.css#L678-L686) |
-| `--small`, `--table` | 13.33px, 줄 간격 1.44 | 출처 줄, 보조 버튼, 표 | [L44-L49](src/styles/global.css#L44-L49), [L103-L112](src/styles/global.css#L103-L112) |
-| `--text` | 16px, 줄 간격 1.6(긴 글), 1.44(한 줄) | 읽는 글 | [L2967-L2971](src/styles/global.css#L2967-L2971), [L3977-L3981](src/styles/global.css#L3977-L3981) |
-| h1 | 명조 23.04px(첫 화면, `--scale2`), 33.18px(다른 화면), 줄 간격 1.2(질문 화면 제목 1.1) | 첫 화면은 390px에서 세 줄 | [L3293-L3303](src/styles/global.css#L3293-L3303), [L1449-L1457](src/styles/global.css#L1449-L1457) |
-| 결과 질문 | 700, 19.2px, 줄 간격 1.2 | 첫 화면 결과 | [L3744-L3750](src/styles/global.css#L3744-L3750) |
-| `--scale-2`…`--scale5` | 1.2배: 11.11, 13.33, 16, 19.2, 23.04, 27.65, 33.18, 39.81px | 바닥글 12px, 14px와 성분표 제목, 줄 밖 모든 글자 | [L35-L42](src/styles/global.css#L35-L42) |
-| `--spacing-2`…`--spacing3` | 4.63, 9.26px, 16px부터 1.44배: 16, 23.04, 33.18, 47.78px | 블록 사이 | [L51-L56](src/styles/global.css#L51-L56) |
-| 가장자리 | 24px, 768px부터 48px(960px부터 57.6px), 1408px부터 가운데 70.16rem | | [L165-L180](src/styles/global.css#L165-L180) |
+색 토큰([L35-L41](src/styles/tokens.css#L35-L41)), 대비는 흰 바탕 기준:
 
-| 색 | 값 | 역할, 대비 |
+```css
+  --paper: #ffffff;
+  --fold: #f2f2f2;
+  --ink: #000000;
+  --ink-body: #222222;
+  --ink-meta: #5e5e5e;
+  --hair: #d4d4d4;
+  --on-ink: #ffffff;
+```
+
+| 토큰 | 값 | 쓰는 곳, 대비 |
 |---|---|---|
-| `--gray-80` | #303030 | 본문 글, 질문 화면 제목, 12.62:1 |
-| `--gray-90` | #1b1b1b | 첫 화면 제목, 결과 질문, 눌린 칩 바탕, 16.47:1 |
-| `--gray-60` | #5e5e5e | 보조 설명, 6.20:1 |
-| `--text-meta` | #707070 | 작은 보조 글, 4.74:1(줄무늬 위 4.54:1, 흰색 위 4.95:1). 처음 고른 #777777은 4.28:1 |
-| `--blue-70` | #006997 | 링크와 주 버튼, 5.79:1, 버튼 흰 글자 6.06:1 |
-| `--gray-40` | #919191 | 목록 표지, 화살표, 테두리, 꺼진 칩, 3.01:1(낱말 글자에는 안 씀) |
-| `--gray-10`, `--gray-20`, `--cool-10`, `--cool-30` | #e2e2e2, #c6c6c6, #dee3e6, #9eadb6 | 1px 줄, 막대, 머리띠 메뉴 글자(#c6c6c6, 검정 위 12.29:1) |
-| `--color-bg`, `--color-zebra` | #f9fafa, #f5f5f5 | 바탕, 표 줄무늬 |
-| 머리띠, 바닥글 | #fff/#000, #92908b/#111110 | 머리띠와 성분표 띠 21:1, 바닥글 5.92:1 |
+| `--ink` | #000000 | 제목, 성분표 틀과 띠, 주 버튼 바탕, 21:1 |
+| `--ink-body` | #222222 | 읽는 글, 15.91:1 |
+| `--ink-meta` | #5e5e5e | 출처 줄, 버튼 줄 위 이유 줄, 6.48:1(회색 바탕 위 5.79:1) |
+| `--hair` | #d4d4d4 | 흰 바탕의 1px 줄, 검정 머리띠와 바닥글의 글자(14.17:1) |
+| `--fold` | #f2f2f2 | 눌린 버튼과 회색 칸의 바탕 |
+| `--paper` | #ffffff | 바탕 |
 
-색 코드: 토큰 [L58-L71](src/styles/global.css#L58-L71), 주 버튼 [L455-L460](src/styles/global.css#L455-L460), 머리띠 [L235-L238](src/styles/global.css#L235-L238), 바닥글 [L1383-L1388](src/styles/global.css#L1383-L1388).
+글자 단계는 휴대폰 값을 먼저 쓰고 960px부터 다른 값을 따로 적습니다([L129-L161](src/styles/tokens.css#L129-L161)). 휴대폰 값([L49-L59](src/styles/tokens.css#L49-L59)):
 
-끊는 지점: 340, 360, 376, 400, 480px은 [휴대폰 화면](#휴대폰-화면)에, 768, 1408px은 가장자리 줄에 코드가 있고, 그 밖은 600([L3346](src/styles/global.css#L3346)), 960(두 칸, [L83](src/styles/global.css#L83)), 1088([L3316](src/styles/global.css#L3316)), 1248([L1746](src/styles/global.css#L1746)), 1280px([L1015](src/styles/global.css#L1015))입니다.
+```css
+  /* Steps of the redrawn landing and question page (phone values). */
+  --step-meta: 0.8125rem;
+  --step-control: 0.9375rem;
+  --step-body: 1rem;
+  --step-row: 1rem;
+  --step-lede: 1.0625rem;
+  --step-h1: 1.25rem;
+  --step-pct: 1.25rem;
+  --step-h1-question: 1.5rem;
+  --step-label-title: 1.75rem;
+  --step-wordmark: 1.25rem;
+```
+
+| 토큰 | 휴대폰 | 960px부터 | 쓰는 곳 |
+|---|---|---|---|
+| `--step-meta` | 13px | 14px | 출처 줄, 버튼 줄 위 이유 줄 |
+| `--step-control` | 15px(360px 미만 14px) | 16px | 칩, 버튼, 첫 화면 제목 아래 줄 |
+| `--step-lede` | 17px | 20px | 문장 쌍의 답변 문장(600) |
+| `--step-h1` | 20px | 28px | 첫 화면 제목(700) |
+| `--step-h1-question` | 24px | 34px | 질문 화면의 질문(700) |
+| `--step-label-title` | 28px | 40px | 성분표 제목(Noto Serif KR 900, 질문 화면은 성분표 너비의 9.6%로 28~40px) |
+
+간격은 4, 8, 12, 16, 24, 32, 48px의 일곱 단계이고([L74-L80](src/styles/tokens.css#L74-L80)), 페이지 가장자리는 320px에서 16px, 360px부터 20px입니다([L115-L120](src/styles/tokens.css#L115-L120)). 누르는 높이와 모서리([L94-L97](src/styles/tokens.css#L94-L97)):
+
+```css
+  --target: 2.75rem;
+  --bar-target: 3.25rem;
+  --radius-control: 6px;
+  --radius-label: 0;
+```
+
+버튼, 칩, 입력칸만 6px로 둥글게 해 누르는 것으로 읽히게 하고, 성분표와 줄은 인쇄물처럼 각집니다.
+
+성분표는 식품등의 표시기준의 영양정보 기본형 비율(틀 2.2%, 머리띠 24%, 제목 42.5%, 줄 간격 10.4%)을 성분표 너비에 맞춰 그리고, 비율 열만 고정폭 숫자로 맞춥니다([L1-L7](src/styles/blocks/label.css#L1-L7)).
+
+첫 화면 휴대폰 순서([L1-L20](src/styles/layout/landing.css#L1-L20)):
+
+```css
+/* ---- landing: the phone layout first ----
+   One column, read in DOM order, at 320 to 959px:
+
+     header band            wordmark, 질문 찾기
+     h1 and who/when        two lines and two lines at 390
+     lead pair plate        the first chip's near-same pair, its source line, the link to all pairs
+                            (blocks/lead-pair.css)
+     picker                 "무엇을 결제하려고 하나요?" with the search link, then five chips
+     label sheet            title band, question, rows with shares, source (blocks/sheet.css)
+     strip                  return visits only: 이 기기에 남긴 질문, rows from storage
+                            (blocks/watched.css)
+     action bar             why to come back, over 표시 직접 찾아보기 and 지켜보기 (다른 질문 찾기 on the
+                            final edition), pinned at the bottom (blocks/action-bar.css)
+     remaining pages        남는 인용 페이지 of the two brands, with the caution under them
+     disclosure             할 일 n가지 더 보기, closed
+     edition-wide count     표시가 있는 페이지를 인용한 AI 답변 N개 중 최소 M개, with its source line
+     check, agreement, comparison, copied-pairs link, search, full label, finding, edition fact
+
+   desk (960px and up) keeps the two columns: the result down the left, the full label heading the
+   right. Values are the phone values from tokens.css; only the desk block changes them. */
+```
+
+버튼 줄은 스크립트 없이 `position: sticky`로 화면 아래에 붙고, 성분표 바로 아래 자기 자리가 화면에 들어오면 그 자리에 놓입니다. 그림자 대신 1px 검정 줄로 나눕니다([L23-L36](src/styles/blocks/action-bar.css#L23-L36)):
+
+```css
+  .action-bar {
+    position: sticky;
+    bottom: clamp(-100000px, min(100dvh - 30rem, 100vw - 20rem) * 100000, 0px);
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--space-2);
+    margin-inline: calc(-1 * var(--edge-start)) calc(-1 * var(--edge-end));
+    padding: var(--space-2) var(--edge-end) max(var(--space-2), env(safe-area-inset-bottom))
+      var(--edge-start);
+    border-top: var(--rule-ink);
+    background: var(--paper);
+  }
+```
+
+`src/` 스타일에는 `gradient`, `box-shadow`, `text-shadow`, `backdrop-filter`가 없고([검사](tests/unit/design-rules.test.ts#L54-L68), 화면 [검사](tests/e2e/design-rules.spec.ts#L1-L67)), 색은 `tokens.css`에만 쓰며 토큰 값에 색조가 없습니다([검사](tests/unit/design-rules.test.ts#L153-L190)). 화면에 이모지는 쓰지 않고([검사](tests/unit/design-rules.test.ts#L232-L245)), 옆줄은 1px 이하 무채색뿐입니다([검사](tests/unit/design-rules.test.ts#L247-L282)). 협찬 표시는 빨강 같은 상태 색 대신 문구 원문과 줄 긋기로 드러냅니다.
 
 ## 휴대폰 화면
 
-첫 화면의 '표시 직접 찾아보기'는 매트리스 칩에서 pricepick.shop 글을 새 탭에 열고, 돌아오면 다녀오는 데 걸린 시간을, 찾았어요를 누르면 그 글을 단 네이버 AI 브리핑 답변에 협찬·광고·제휴 같은 말이 없었다는 것을 보여 줍니다([e2e](tests/e2e/find.spec.ts#L217-L306)).
+첫 화면은 위에서부터 제목 두 줄, 누가 언제 쓰는지 두 줄, 문장 쌍, 칩 다섯 개, 첫 칩의 성분표 순이고, '표시 직접 찾아보기'와 '이 질문 지켜보기'(마지막 에디션에서는 '다른 질문 찾기')가 화면 아래 엄지 자리에 붙습니다([index.astro](src/pages/index.astro), [LandingResult.astro](src/components/LandingResult.astro)). 성분표 아래에는 두 브랜드의 '남는 인용 페이지', 접힌 '할 일 n가지 더 보기', 에디션 전체 수가 이어집니다. 결과는 첫 HTML에 있고 칩을 누르면 같은 자리에서 바뀝니다([e2e](tests/e2e/landing.spec.ts#L208-L227)).
 
-960px보다 좁으면 한 칸이고([토큰](src/styles/global.css#L32-L81)), 첫 화면은 제목, 칩, 첫 칩의 결과, 질문 찾기, 성분표 순입니다([index.astro](src/pages/index.astro#L165-L208)). 결과는 첫 HTML에 펼쳐져 있고 칩을 누르면 같은 자리에서 바뀝니다([e2e](tests/e2e/landing.spec.ts#L203-L236)). 결과 안은 질문, 표시 수와 찾은 표시 문구 한 줄, 질문 93개 전체의 표시 낱말 줄, 출처 줄, 줄을 채운 '표시 직접 찾아보기', 지켜보기 버튼과 지켜보면 알려 줄 것, 접힌 요약 한 줄, (열어 볼 곳이 있으면) 확인 블록 순입니다([LandingResult.astro](src/components/LandingResult.astro#L184-L458)). 두 브랜드와 주의 줄(자기 사이트를 인용한 답변 줄이 있으면 그 아래), '결제 전에 할 일', 꼽힌 이름 줄, 지난 에디션과 비교한 줄, 링크 복사 버튼은 그 요약을 열어야 보입니다([L289-L418](src/components/LandingResult.astro#L289-L418)). 잰 값은 [검증](#검증) 끝의 표에 있습니다.
-
-- 모든 휴대폰 너비: 첫 화면 제목은 390px에서 세 줄, 결과 질문은 두 줄까지 보입니다([L4620-L4630](src/styles/global.css#L4620-L4630)). 검색 입력 글자는 16px라 휴대폰 브라우저가 확대하지 않습니다([L3547-L3560](src/styles/global.css#L3547-L3560)).
-- 누르는 높이 44px: 버튼([L4808-L4846](src/styles/global.css#L4808-L4846)), 칩([L3434-L3455](src/styles/global.css#L3434-L3455)), 접힌 요약과 그 안의 할 일 링크([L4694-L4704](src/styles/global.css#L4694-L4704), [L4745-L4751](src/styles/global.css#L4745-L4751)), 두 브랜드 링크([L3811-L3821](src/styles/global.css#L3811-L3821)), 접은 그림의 요약 줄([L4087-L4102](src/styles/global.css#L4087-L4102)), 검색 결과마다 두 줄([L3648-L3675](src/styles/global.css#L3648-L3675)), 질문 화면의 버튼 줄([L5425-L5437](src/styles/global.css#L5425-L5437))과 바뀐 줄 요약([L5339-L5349](src/styles/global.css#L5339-L5349)), 다시 묻기 링크([L1512-L1548](src/styles/global.css#L1512-L1548)).
-- 가로로 밀리지 않음: 본문은 낱말 단위로 줄을 바꾸고 긴 낱말, 브랜드 이름, 경로 끝의 질문은 끊고([L103-L112](src/styles/global.css#L103-L112), [L3951-L3953](src/styles/global.css#L3951-L3953), [L305-L310](src/styles/global.css#L305-L310)), 480px보다 좁으면 경로가 여러 줄로 내려갑니다([L314-L319](src/styles/global.css#L314-L319)). 옆으로 넘기는 것은 `/about`, `/status`의 넓은 표 상자뿐입니다([L3052-L3055](src/styles/global.css#L3052-L3055)). 320, 360, 390px에서 모든 화면이 접힌 내용을 펼쳐도 넘치지 않는지 [e2e](tests/e2e/question-page.spec.ts#L1131-L1157)가 검사합니다.
-- 390px: 칩 다섯 개가 한 줄입니다. 요약을 열면 '남는 인용 페이지'와 두 브랜드는 들어가면 한 줄(44px), 아니면 두 브랜드가 함께 아랫줄로 가고 설명은 각 브랜드 아래입니다([L3890-L3959](src/styles/global.css#L3890-L3959)). 답변 문장과 페이지 문장은 좌우 두 칸입니다.
-- 360px: 376px보다 좁으면 칩 사이와 안쪽 여백을 줄여 다섯 개를 한 줄에 두고([L3472-L3483](src/styles/global.css#L3472-L3483)), 누가 언제 쓰는지 줄을 13.33px로 줄이고([L3338-L3343](src/styles/global.css#L3338-L3343)), 함께 인용 그림의 눈금 설명 앞부분을 뺍니다([L4250-L4262](src/styles/global.css#L4250-L4262)). 400px까지는 메뉴 링크 여백을 줄여 세 링크를 한 줄에 44px로 둡니다([L5307-L5322](src/styles/global.css#L5307-L5322)).
-- 320px: 360px보다 좁으면 칩 간격을 더 줄이고([L3485-L3493](src/styles/global.css#L3485-L3493)), 메뉴의 '계산 방법'은 바닥글로만 두고([L5300-L5305](src/styles/global.css#L5300-L5305)), 340px보다 좁으면 두 문장 칸을 위아래로 놓습니다([L5010-L5021](src/styles/global.css#L5010-L5021)).
+- 찾아보기: 매트리스 칩에서 pricepick.shop 글을 새 탭에 열고, 돌아오면 성분표 아래에 다녀오는 데 걸린 시간과 찾던 문장을, 찾았어요를 누르면 그 글을 단 답변에 협찬·광고·제휴 같은 말이 있었는지와 다음 글을 보여 줍니다([e2e](tests/e2e/find.spec.ts#L229-L326)).
+- 버튼 줄: 390x844에서는 스크롤 0부터 화면 아래에 붙고, 스크롤해 성분표 아래 자리에 오면 그 자리에 놓입니다([e2e](tests/e2e/landing.spec.ts#L1264-L1306)). 높이 688px(43em) 미만 화면과 높이 768px 미만의 320px 화면에서는 버튼 줄을 붙이지 않고 처음부터 성분표 아래 제자리에 두므로, 390x664에서는 스크롤 0일 때 화면 밖에 있습니다([L265-L308](src/styles/blocks/action-bar.css#L265-L308), [검증](#검증)의 표). 버튼 높이는 52px(`--bar-target`)입니다. 포커스된 링크가 버튼 줄에 가리지 않도록 스크롤 여백을 둡니다([L19-L21](src/styles/blocks/action-bar.css#L19-L21)).
+- 누르는 높이: 버튼과 칩 44px(`--target`), 따로 선 GenRank.com 링크는 소수점 픽셀에서도 44px가 남도록 48px입니다([L32-L39](src/styles/blocks/deep-links.css#L32-L39)).
+- 360px 미만(narrow): 버튼과 칩 글자를 14px로 줄여 두 버튼이 한 줄, 칩 다섯 개가 한 줄에 들어갑니다([L109-L113](src/styles/tokens.css#L109-L113), [L195-L199](src/styles/blocks/action-bar.css#L195-L199)).
+- 높이 720px 미만: 이유 줄의 둘째 줄 자리를 비워 두지 않아 첫 화면에 한 줄을 더 씁니다([L134-L138](src/styles/blocks/action-bar.css#L134-L138)).
+- 가로로 밀리지 않음: 320, 360, 390px에서 모든 화면이 접힌 내용을 펼쳐도 넘치지 않는지 [e2e](tests/e2e/question-page.spec.ts#L1136-L1162)가 검사합니다.
 
 ## 경로별 함수와 화면
 
@@ -342,32 +387,55 @@ const TEXT: Readonly<Record<Props['kind'], string>> = {
 
 | 기능 | 파일과 함수 | 테스트 |
 |---|---|---|
-| 화면에서 끝내는 다음 행동 | 표시 직접 찾아보기 [FindAction.astro](src/components/FindAction.astro), [`findSources`](src/components/find-view.ts#L87-L101), [`awayClass`](src/components/find-record.ts#L199-L203), [`checkReturn`](src/components/find-client.ts#L315-L341), 확인 [`landingCheck`](src/components/landing-check.ts#L29-L95), [`remainingAfterCheck`](src/components/page-seen.ts#L261-L271), [BeforePaying.astro](src/components/BeforePaying.astro#L244-L444), [`brandStarts`](src/analysis/brand-starts.ts#L183-L209), [`landingStartSentence`](src/components/brand-since.ts#L79-L117), [`watchRows`](src/components/watch.ts#L292-L322) | [찾기](tests/e2e/find.spec.ts#L217-L306), [확인](tests/e2e/landing.spec.ts#L1934-L1973), [지켜보기](tests/e2e/landing.spec.ts#L1450-L1577) |
+| 화면에서 끝내는 다음 행동 | 표시 직접 찾아보기 [FindAction.astro](src/components/FindAction.astro), [`findSources`](src/components/find-view.ts#L87-L101), [`awayClass`](src/components/find-record.ts#L199-L203), [`checkReturn`](src/components/find-client.ts#L321-L347), 확인 [`landingCheck`](src/components/landing-check.ts#L29-L95), [`remainingAfterCheck`](src/components/page-seen.ts#L260-L270), [BeforePaying.astro](src/components/BeforePaying.astro#L244-L444), [`brandStarts`](src/analysis/brand-starts.ts#L183-L209), [`landingStartSentence`](src/components/brand-since.ts#L79-L117), [`watchRows`](src/components/watch.ts#L292-L322), 다시 찾아올 이유 [`returnLine`](src/components/return-view.ts#L47-L70), [`findSlugs`](src/components/find-record.ts#L303-L312) | [찾기](tests/e2e/find.spec.ts#L229-L326), [확인](tests/e2e/landing.spec.ts#L2308-L2585), [지켜보기](tests/e2e/landing.spec.ts#L1790-L2102), [마지막 에디션](tests/e2e/landing.spec.ts#L1464-L1569) |
 
 ## 화면 상태
 
-질문 찾기의 상태 블록은 모두 첫 HTML에 있고([QuestionSearch.astro](src/components/QuestionSearch.astro#L43-L97)), [`mountQuestionSearch`](src/components/search-client.ts#L94-L168)가 단계를 바꿉니다.
+질문 찾기의 상태 블록은 모두 첫 HTML에 있고([QuestionSearch.astro](src/components/QuestionSearch.astro#L43-L97)), [`mountQuestionSearch`](src/components/search-client.ts#L87-L161)가 단계를 바꿉니다.
 
-- 불러오는 중, 느림, 실패: 목록이 오기 전에는 막대 셋, 3초가 지나면 '오래 걸리고 있어요.'와 목록 링크, 8초가 지나거나 HTTP 오류나 형식이 다른 응답([Zod 검사](src/components/search-client.ts#L137-L141))이면 '다시 시도' 버튼을 보입니다.
-- 같은 문장 없음: 거의 같은 문장이 없는 칩은 그렇다고 쓰고, [`fallbackPages`](src/components/landing-result.ts#L423-L439)가 고른 표시 페이지(없으면 가장 많이 인용된 페이지)를 문구와 함께 놓습니다([LandingResult.astro](src/components/LandingResult.astro#L543-L580)).
+- 불러오는 중, 느림, 실패: 목록이 오기 전에는 막대 셋, 3초가 지나면 '오래 걸리고 있어요.'와 목록 링크, 8초가 지나거나 HTTP 오류나 형식이 다른 응답([Zod 검사](src/components/search-client.ts#L132))이면 '다시 시도' 버튼을 보입니다.
+- 같은 문장 없음: 거의 같은 문장이 없는 칩은 그렇다고 쓰고, [`fallbackPages`](src/components/landing-result.ts#L423-L439)가 고른 표시 페이지(없으면 가장 많이 인용된 페이지)를 문구와 함께 놓습니다([LandingResult.astro](src/components/LandingResult.astro#L651-L688)).
 - 읽지 못한 페이지: 성분표의 '열리지 않음', '확인하지 않음'과 이유별 줄은 [`factsLines`](src/components/label-view.ts#L99-L146), 그 수를 세지 않는다는 설명은 [`factsCaption`](src/components/label-view.ts#L153-L182), 브랜드 줄의 '읽지 못해 세지 못한 페이지 N곳'은 [`unreadLine`](src/components/question-top.ts#L187-L191)이 씁니다.
-- 에디션이 오래됨: 빌드 때 더 새 에디션을 보았거나 9일(`STALE_AFTER_DAYS`)이 지났으면 띠를 HTML에 넣고([Base.astro](src/layouts/Base.astro#L113-L134)), 아니면 방문자 시계로 9일이 지나면 켭니다. 보이는 에디션의 주가 [`FINAL_EDITION_WEEK`](src/config/collection.ts)와 같으면 두 띠 모두 늦어짐 대신 이 사이트의 주간 수집을 그 에디션을 끝으로 마쳤다고 적고, `/status`의 상태 줄과 공유 그림은 에디션 나이와 상관없이 수집 종료라고 적습니다.
-- 스크립트 꺼짐: `js` 클래스가 없으면 [global.css](src/styles/global.css#L5263-L5272)가 스크립트 버튼을 숨기고 검색을 못 쓴다고 적습니다. 질문 화면은 줄 긋기 없이 모든 문장을 보이고 그렇다고 적습니다([FilterToggle.astro](src/components/FilterToggle.astro#L70-L74)).
-- 내 확인 기록과 저장 막힘: 누르면 [`mountPageSeen`](src/components/question-client.ts#L378-L441)이 버튼을 눌린 모양으로 하고 다시 셉니다. 저장이 막히면 확인 기록은 화면을 닫으면 사라진다고 적고([`questionSeenLine`](src/components/page-seen.ts#L167-L194)), 지켜보기는 쓸 수 없다고 말합니다([landing-client.ts](src/components/landing-client.ts#L237-L240)).
+- 에디션이 오래됨: 빌드 때 더 새 에디션을 보았거나 9일(`STALE_AFTER_DAYS`)이 지났으면 띠를 HTML에 넣고([Base.astro](src/layouts/Base.astro#L114-L135)), 아니면 방문자 시계로 9일이 지나면 켭니다([`staleEditionLine`](src/components/edition-age.ts#L58-L67), [e2e](tests/e2e/screen-states.spec.ts#L81-L102)). 문구는 [API가 느리거나 실패할 때](#api가-느리거나-실패할-때)에 있습니다. 보이는 에디션의 주가 [`FINAL_EDITION_WEEK`](src/config/collection.ts)와 같으면 두 띠 모두 늦어짐 대신 이 사이트의 주간 수집을 그 에디션을 끝으로 마쳤다고 적고, `/status`의 상태 줄과 공유 그림은 에디션 나이와 상관없이 수집 종료라고 적습니다.
+- 스크립트 꺼짐: `js` 클래스가 없으면 [script-only.css](src/styles/blocks/script-only.css#L4-L6)가 스크립트 버튼을 숨기고 검색을 못 쓴다고 적습니다. 질문 화면은 줄 긋기 없이 모든 문장을 보이고 그렇다고 적습니다([FilterToggle.astro](src/components/FilterToggle.astro#L70-L74)).
+- 내 확인 기록과 저장 막힘: 누르면 [`mountPageSeen`](src/components/question-client.ts#L378-L441)이 버튼을 눌린 모양으로 하고 다시 셉니다. 저장이 막히면 확인 기록은 화면을 닫으면 사라진다고 적고([`questionSeenLine`](src/components/page-seen.ts#L170-L193)), 지켜보기는 쓸 수 없다고 말합니다([landing-client.ts](src/components/landing-client.ts#L333-L336)). 마지막 에디션의 버튼 줄도 기록이 남지 않는다고 적습니다.
 - 수집 중 API 오류: [`runRequest`](src/genrank/client.ts#L407-L431)는 `429`에 `Retry-After`만큼, `503`에 점점 길게 기다려 다시 묻고, [`sealIfComplete`](src/pipeline/store-writer.ts#L287-L303)는 그런 응답이 남은 주를 닫지 않아 화면은 마지막 에디션에 머뭅니다. [`prefetchExitCode`](src/pipeline/prefetch.ts#L632-L648)는 작업을 실패로 남기고, `/status`는 [`summarizeLedger`](src/components/data-status.ts#L48-L73)가 센 수를 보입니다.
 
 ## 다시 찾아올 이유
 
-- '이 질문 지켜보기'는 이 기기(localStorage)에만 저장하고 어디로도 보내지 않습니다. 다음에 첫 화면을 열면 지켜보는 질문이 위로 올라오고, 새 에디션에서 두 브랜드가 또 꼽혔는지 적고, 브랜드 없이 저장한 질문은 수가 바뀌면 '바뀌었어요'를 붙입니다. `/about#device`에서 지웁니다([e2e](tests/e2e/landing.spec.ts#L1450-L1505)).
-- `/changes/`는 표시 페이지가 늘거나 준 질문을 두 에디션의 수와 함께 나열하고, `/rss.xml`은 에디션마다, 바뀐 질문마다 한 항목을 냅니다.
+첫 화면이 다시 열 이유로 무엇을 약속하는지는 [`return-view.ts`](src/components/return-view.ts) 한 곳이 정합니다. 다음 에디션은 실제로 만들 때만 약속하고, 마지막 에디션에서는 이 브라우저에 남은 기록과 다음 결제를 이유로 둡니다([L54-L69](src/components/return-view.ts#L54-L69)):
+
+```ts
+  if (finalWeek !== null && isFinalEdition(week, finalWeek)) {
+    const last = `${monthDay(finalWeek)} 에디션이 마지막이에요`;
+    return {
+      mode: 'final',
+      text: isStorageOpen
+        ? `${last}. 찾아본 질문은 이 브라우저에 남아 다시 열면 성분표 아래에 보여요.`
+        : `${last}. 이 브라우저는 저장이 막혀 있어 기록이 남지 않아요.`,
+      noscriptText: last,
+    };
+  }
+  const next = monthDay(watchedEdition(nextEdition, finalWeek));
+  return {
+    mode: 'watch',
+    text: `지켜보면 ${next} 에디션에서 바뀌었는지 성분표 아래에 보여 줘요`,
+    noscriptText: `다음 에디션 ${next}`,
+  };
+```
+
+- 마지막 에디션 전: 버튼 줄 위 이유 줄이 '지켜보면 1월 3일 에디션에서 바뀌었는지 성분표 아래에 보여 줘요'라고 적습니다. 지켜본 질문은 다음 에디션 첫 화면 성분표 아래 줄에 두 브랜드가 또 꼽혔는지, 수가 바뀌었는지를 적습니다([`watchRows`](src/components/watch.ts#L292-L322), [e2e](tests/e2e/landing.spec.ts#L1965-L2004)).
+- 마지막 에디션(1월 3일, 그 빌드는 [`FINAL_EDITION_WEEK`](src/config/collection.ts)를 그 주로 둡니다): 이유 줄은 '1월 3일 에디션이 마지막이에요. 찾아본 질문은 이 브라우저에 남아 다시 열면 성분표 아래에 보여요.'이고, 지켜보기 버튼 자리에 '다른 질문 찾기'가 섭니다. 지켜보기, 다음 에디션 날짜, 달력 파일은 나오지 않고, 그 전에 지켜본 질문은 이 에디션에서 한 번 답을 받습니다([e2e](tests/e2e/landing.spec.ts#L1523-L1568)).
+- 내 기록: '찾았어요', '못 찾았어요', '표시 봤어요'를 누른 질문은 다시 열면 성분표 아래 줄에 '내 기록 · 찾은 표시 2곳'처럼 수와 함께 올라옵니다([`recordRowText`](src/components/return-view.ts#L88-L99), [`findSlugs`](src/components/find-record.ts#L303-L312), [e2e](tests/e2e/landing.spec.ts#L1630-L1691)). 이 기기(localStorage)에만 저장하고 어디로도 보내지 않으며, `/about#device`에서 지웁니다.
+- 다음 결제 때: 질문 93개가 질문마다 따로 열리고, 첫 화면의 질문 찾기와 '다른 질문 찾기'로 바로 갑니다. `/changes/`와 `/rss.xml`은 지금까지의 에디션 사이에서 표시 페이지가 늘거나 준 질문을 나열합니다.
 
 ## 무엇을 보여 주나
 
-화면의 숫자는 GenRank.com 답변과 인용 페이지를 바탕으로 이 사이트가 계산한 값이며 GenRank 점수가 아닙니다. 모든 숫자에는 '자체 계산'과 출처 줄이 붙고, 데이터 블록마다 원 페이지 링크('원 질문', '원 카테고리', '원 브랜드')가 있습니다. 공유 그림은 1200x630 PNG입니다(`src/pages/og/[...path].png.ts`).
+화면의 숫자는 2026년 12월 27일 에디션의 GenRank.com 답변과 인용 페이지를 바탕으로 이 사이트가 계산한 값이며 GenRank 점수가 아닙니다(자체 계산, 출처: GenRank.com). 모든 숫자에는 '자체 계산'과 출처 줄이 붙고, 데이터 블록마다 원 페이지 링크('원 질문', '원 카테고리', '원 브랜드')가 있습니다. 공유 그림은 1200x630 PNG입니다(`src/pages/og/[...path].png.ts`).
 
 1. 성분표: 질문마다 인용 페이지 하나를 맞는 첫 줄 하나에 넣습니다. 협찬·제휴 표시가 있음 / 추천된 브랜드 쪽 페이지(이름 일치) / 제휴 링크만 있음 / 글자로 된 표시를 찾지 못함 / 열리지 않음 / 확인하지 않음(이유와 함께). 오래된 글과 거의 같은 문장 쌍은 따로 셉니다(`src/analysis/label-class.ts`).
 2. 브랜드 줄: 답변에 나온 브랜드마다 그 이름이 나온 인용 페이지를 표시 있음, 이 브랜드 쪽, 다른 브랜드 쪽, 표시 못 찾음, 읽지 못함으로 셉니다. 이름이 나온 읽은 페이지가 2곳 이상이고 모두 표시가 있거나 그 브랜드 쪽(표시 1곳 이상)인 브랜드 줄은 1,575줄 중 12줄이고, 이 줄에는 표시가 그 브랜드의 협찬이라는 뜻은 아니라는 말을 붙입니다(`src/analysis/brand-support.ts`).
-3. 내 확인 기록: 위에 적은 '표시 봤어요', '표시 못 봤어요' 기록입니다. 누른 버튼을 다시 누르면 지워지고, 접힌 나머지 페이지에서 누른 것은 따로 세며, 이 기기(localStorage)에만 저장하고 어디로도 보내지 않습니다([`src/components/page-seen.ts`](src/components/page-seen.ts), [e2e](tests/e2e/question-page.spec.ts#L632-L878)).
+3. 내 확인 기록: 위에 적은 '표시 봤어요', '표시 못 봤어요' 기록입니다. 누른 버튼을 다시 누르면 지워지고, 접힌 나머지 페이지에서 누른 것은 따로 세며, 이 기기(localStorage)에만 저장하고 어디로도 보내지 않습니다([`src/components/page-seen.ts`](src/components/page-seen.ts), [e2e](tests/e2e/question-page.spec.ts#L637-L883)).
 4. 거의 같은 문장: 답변 문장이 표시가 있는 페이지의 문장과 거의 같으면 두 문장을 나란히 놓고 그 페이지의 표시 문구와 유사도를 함께 보여 줍니다. 에디션의 이런 쌍은 `/copied/` 한 화면에 유사도 순으로 모읍니다(`src/pages/copied.astro`). AI 서비스별 쌍 수는 측정한 그대로 적고 순위를 매기지 않습니다.
 5. 협찬 빼고 보기: 그런 문장과, 인용한 페이지가 모두 표시가 있는 답변에 줄을 긋고(지우지 않음), 같은 버튼이 인용 페이지 목록에서 표시 페이지를 접으며, 무엇이 가려지는지(문장, 답변, 페이지 수)를 먼저 알려 줍니다.
 6. 표시 낱말: 표시가 있는 페이지를 인용한 답변마다 답변 글에 협찬·광고·제휴 같은 말이 있는지를 질문 화면의 답변 머리에 한 줄로 적고(`src/components/AnswerBlock.astro`), 질문 화면 밖에서도 셉니다. 첫 화면에서는 거의 같은 문장 비교의 답변 이름 옆에 '협찬·광고·제휴 같은 말 없음'을 붙이고, 이번 에디션에서 찾은 것 줄에 카테고리 수(매트리스: 표시 페이지를 인용한 답변 22개 중 최소 16개)를 이어 씁니다(`src/components/landing-finding.ts`). `/about#answer-words`는 낱말 목록, 전체 수(79개 중 최소 58개)와 AI 서비스별 수(네이버 AI 브리핑 22개 중 최소 19개, Claude 18개 중 최소 11개 등)를 보여 줍니다(`src/pages/about.astro`). 낱말을 글자로 찾을 뿐이라 답변의 뜻은 판단하지 않습니다(`src/components/answer-words.ts`).
@@ -382,16 +450,16 @@ const TEXT: Readonly<Record<Props['kind'], string>> = {
 
 | 화면 | 휴대폰에서 정한 것 |
 |---|---|
-| [화면 근거](#화면-근거)의 첫 화면 | 칩마다 표시가 있는 인용 페이지가 하나 이상인 질문을 고르고, 표시 페이지와 거의 같은 답변 문장이 있는 질문을 먼저 고르며, 찾은 표시 문구 한 줄을 버튼 줄 위에 둡니다. 출처와 에디션 줄은 모든 너비에서 버튼 줄 바로 위이고, 나머지는 접힌 요약 하나에 넣습니다. 0곳은 손으로 확인한 질문에서만 0곳으로 쓰고, 그 밖에는 '찾지 못했어요'로 씁니다. |
-| <img src=".github/readme/phone-landing-check.png" alt="390px 학습지 확인 블록에서 tilnote.io의 '표시 봤어요'를 누르자 777영어학습지가 6곳에서 5곳으로 다시 세어졌습니다." width="240"> | 결과의 접힌 요약 바로 아래에서 남는 인용 페이지를 열고 누르면 그 자리에서 브랜드마다 다시 셉니다. 기록은 질문 화면과 같습니다. 페이지 목록은 흰 바탕에 1px #e2e2e2 테두리, 페이지 글은 Pretendard 16px(줄 간격 1.44)이고, 누른 '표시 봤어요'는 #1b1b1b 바탕에 흰 글자와 체크 표시로 바뀝니다. |
-| <img src=".github/readme/phone-landing-watch.png" alt="390px 첫 화면 맨 위에 지켜보는 매트리스 질문 줄이 '베스트슬립 이번에도 꼽힘 (AI 2곳) · 이케아 답변 글에만 나옴 · 자체 계산'과 질문 링크, 출처 줄로 보이고 그 아래 칩과 결과가 이어집니다." width="240"> | 12월 13일 에디션에 두 브랜드를 지켜보기로 저장해 둔 상태로 연 12월 27일 첫 화면입니다. 브랜드마다 이번에도 꼽혔는지, 답변 글에만 나오는지, 그 이름으로는 없는지를 맨 위에 적고, 저장은 이 기기에만 합니다. |
-| <img src=".github/readme/phone-find-idle.png" alt="390px 매트리스 결과로, 제목, 표시 수, pricepick.shop 문장, 질문 93개 전체의 표시 낱말 줄, 출처 줄 아래 줄을 채운 '표시 직접 찾아보기', 지켜보기 버튼, 지켜보면 알려 줄 것, 접힌 '두 브랜드와 할 일 4가지 더 보기'가 보입니다." width="240"> <img src=".github/readme/phone-find-found.png" alt="'찾았어요'를 누른 뒤로, '48초 만에 찾았어요.', 이 글을 출처로 단 네이버 AI 브리핑 답변에는 협찬·광고·제휴 같은 말이 없었다는 줄, 같은 질문의 답변이 최근 8주 중 7주 인용했다는 줄, 출처 줄, '다음 글 찾아보기 (7곳 중 2번째)'와 '기록 보내기', '내 기록 · 찾은 표시 1곳 · 가장 오래 걸린 글 48초 · 이 기기에만 저장돼요 · 지우기'가 보입니다." width="240"> | 버튼 줄의 '표시 직접 찾아보기'는 인용 페이지를 새 탭에 열고, 돌아오면 그 자리에 걸린 시간과 찾던 문장을 둡니다([화면 근거](#화면-근거)의 둘째 장). 찾았어요를 누르면 그 글을 단 답변의 낱말, 다음 글, 기록 보내기가 이어집니다. 걸린 시간은 브라우저 시계를 48초 앞당겨 찍었습니다. |
-| <img src=".github/readme/phone-landing-switch.png" alt="390px 첫 화면에서 '협찬 빼고 보기'를 켠 모습으로, 왼쪽 칸의 줄 그은 Claude 답변 문장과 오른쪽 칸의 reviewpro.co.kr 문장, 쿠팡파트너스 표시 문구, 유사도 0.89가 나란히 보입니다." width="240"> | 두 문장을 좌우로 나란히 두고 340px보다 좁을 때만 위아래로 놓습니다. 켜고 끌 때 문장 자리가 움직이지 않고, 줄 그은 문장도 읽을 수 있습니다. |
-| <img src=".github/readme/phone-brands.png" alt="390px 모션베드 질문의 브랜드 줄로, 템퍼(AI 5곳)와 일룸(AI 4곳)마다 말한 AI, 8주 동안 꼽은 AI 줄, 센 인용 페이지 수, 표시를 못 찾은 페이지 셋과 페이지마다 '표시 봤어요', '표시 못 봤어요' 버튼이 보입니다." width="240"> | 고르기 전에는 AI 서비스가 가장 많이 말한 두 브랜드가 첫 HTML에 펼쳐져 있고, 표시를 못 찾은 페이지를 제목 링크로 셋까지 펼칩니다. 어느 브랜드가 낫다는 말은 하지 않습니다. 고른 브랜드는 주소(`#b=`)에 담깁니다. |
-| <img src=".github/readme/phone-check-record.png" alt="390px 스프링 매트리스 질문의 시몬스 줄로, 첫 페이지의 '표시 봤어요'만 눌려 어둡게 칠해지고 아래 줄이 '먼저 볼 3곳 중 1곳 확인 · 표시 본 곳 1곳 · 못 본 곳 0곳'으로 바뀐 모습입니다." width="240"> | 누른 버튼은 어둡게 칠하고 체크 표시를 붙이며, 같은 브랜드 줄 끝의 '먼저 볼 N곳 중 M곳 확인'을 바로 다시 셉니다. 먼저 볼 곳을 모두 누르면 '먼저 볼 N곳 확인 끝'이 되고, 접힌 페이지에서 누른 것은 따로 셉니다. 누른 것은 이 기기에만 남습니다. |
-| [화면 근거](#화면-근거)의 질문 화면 위쪽 | 질문, 바뀐 줄, 버튼 줄을 성분표보다 위에 둡니다. 표시를 찾아볼 글이 있으면 '표시 직접 찾아보기'가 첫 줄을 채우고 옆에 '할 일 N가지'를 두며, 없으면 할 일 버튼만 화면 너비로 채웁니다. 바뀐 줄은 휴대폰에서 한 줄 요약과 '더 보기'로 접고 960px부터 펼칩니다. |
-| <img src=".github/readme/phone-question-steps.png" alt="390px 밀키트 질문의 '결제 전에 할 일' 세 단계로, 프레시지와 컬리의 남기기 버튼, 줄을 채운 '협찬 빼고 보기', 질문 복사와 모아 보기 버튼, 한 줄에 놓인 다시 묻기 링크 넷이 보입니다." width="240"> | 단계는 이 질문의 결과로 만들고, 1단계 문장과 상태 줄은 이 질문에서 실제로 바뀌는 것만 셉니다. 단계 안 버튼은 높이 44px입니다. |
-| <img src=".github/readme/phone320-landing.png" alt="320px 첫 화면으로, 메뉴 둘, 네 줄 제목, 한 줄의 칩 다섯 개, 매트리스 결과의 표시 수, pricepick.shop 문장, 질문 93개 전체의 표시 낱말 줄, 출처 줄, 줄을 채운 '표시 직접 찾아보기', 지켜보기 버튼과 지켜보면 알려 줄 것의 네 줄 중 세 줄이 보입니다." width="240"> | 칩 다섯 개는 320px까지 한 줄이고, 메뉴의 '계산 방법'은 바닥글로 옮깁니다. 가로 스크롤은 없습니다. |
+| [화면 근거](#화면-근거)의 첫 화면 | 칩 위에 첫 칩 질문의 문장 쌍을 두고, 칩마다 표시가 있는 인용 페이지가 하나 이상인 질문을 고릅니다. 문장 쌍과 성분표는 각자 출처: GenRank.com과 에디션을 적고, '표시 직접 찾아보기'가 있는 버튼 줄은 390x844에서 화면 아래에 붙고, 스크롤하면 성분표 아래 제자리에 놓입니다. |
+| <img src=".github/readme/phone-landing-check.png" alt="390px 학습지 결과의 '남는 인용 페이지 확인' 여섯 곳 가운데 tilnote.io의 '표시 봤어요'만 눌려 검게 칠해지고, 아래 줄이 '먼저 볼 6곳 중 1곳 확인'과 '777영어학습지 6곳 → 5곳 (아직 안 누른 곳 5곳)'으로 바뀐 모습입니다." width="240"> | 첫 화면 결과 안에서 남는 인용 페이지를 열어 보고 누르면 그 자리에서 브랜드마다 남은 수를 다시 셉니다. 페이지 목록은 1px #d4d4d4 테두리이고, 누른 '표시 봤어요'는 #000 바탕에 흰 글자와 체크 표시로 바뀝니다. 누른 것은 이 기기에만 저장합니다. |
+| <img src=".github/readme/return-strip-390.png" alt="390px 매트리스 결과의 협찬 성분표 아래에 '지켜보는 질문 · 12월 27일 에디션 · 지누스 그린티 하이브리드 매트리스 이번에도 꼽힘 (AI 2곳) · 자체 계산' 줄, 질문 '50만원 이하 퀸사이즈 매트리스 추천해 줘', '출처: GenRank.com · 2026년 12월 27일 에디션'이 보입니다." width="240"> | 12월 13일 에디션에 지누스 그린티 하이브리드 매트리스를 지켜보기로 저장해 둔 상태로 연 12월 27일 첫 화면을 조금 내린 모습입니다. 지켜본 브랜드가 이번에도 꼽혔는지를 성분표 바로 아래 한 줄에 적고, 질문 이름과 출처 줄을 붙입니다. |
+| <img src=".github/readme/phone-find-idle.png" alt="390px 매트리스 결과의 협찬 성분표(인용 페이지 36곳 중 최소 7곳에 표시, 19%)와 출처 줄 아래, 성분표 밑 제자리에 놓인 '표시 직접 찾아보기'와 '이 질문 지켜보기' 버튼 줄이 보입니다." width="240"> <img src=".github/readme/phone-find-found.png" alt="'찾았어요'를 누른 뒤로, '48초 만에 찾았어요.', 이 글을 출처로 단 네이버 AI 브리핑 답변에는 협찬·광고·제휴 같은 말이 없었다는 줄, 같은 질문의 답변이 이 글을 최근 8주 중 7주 인용했다는 줄, 출처 줄, '다음 글 찾아보기 (7곳 중 2번째)'와 '기록 보내기', '내 기록 · 찾은 표시 1곳 · 가장 오래 걸린 글 48초 · 이 기기에만 저장돼요 · 지우기'가 보입니다." width="240"> | 버튼 줄의 '표시 직접 찾아보기'는 인용 페이지를 새 탭에 열고, 돌아오면 그 자리에 걸린 시간과 찾던 문장을 둡니다([화면 근거](#화면-근거)의 둘째 장). 찾았어요를 누르면 그 글을 단 답변에 협찬·광고·제휴 같은 말이 있었는지, 다음 글, 기록 보내기가 이어집니다. 걸린 시간은 브라우저 시계를 48초 빨리 감아 찍었습니다. |
+| <img src=".github/readme/phone-landing-switch.png" alt="390px 매트리스 결과에서 '협찬 빼고 보기'를 켠 모습으로, 왼쪽 칸의 줄 그은 Claude 답변 문장과 오른쪽 칸의 reviewpro.co.kr 문장, 쿠팡파트너스 표시 문구, 유사도 0.89가 나란히 보입니다." width="240"> | 켜면 '켰어요. 이 문장에 줄을 그었어요.'라고 적고, 줄을 그은 문장도 글자는 읽히게 둡니다. 칸 아래에는 표시가 이 페이지의 것이고 문장에 나온 브랜드의 협찬이라는 뜻은 아니라고 적습니다. |
+| <img src=".github/readme/phone-brands.png" alt="390px 모션베드 질문의 브랜드 줄로, 템퍼(AI 5곳)와 일룸(AI 4곳)마다 말한 AI, 8주 동안 꼽은 AI 줄, 센 인용 페이지 수, 표시를 못 찾은 페이지 셋과 페이지마다 '표시 봤어요', '표시 못 봤어요' 버튼이 보입니다." width="240"> | 고르기 전에는 AI 서비스가 가장 많이 말한 두 브랜드를 펼쳐 두고, 브랜드마다 표시를 못 찾은 페이지를 셋까지 보인 뒤 나머지는 '나머지 N곳 펼치기'로 접습니다. 어느 브랜드가 낫다는 말은 하지 않고, 고른 브랜드는 링크에 담긴다고 고르는 줄에 적습니다. |
+| <img src=".github/readme/phone-check-record.png" alt="390px 매트리스 질문의 시몬스 줄로, 첫 페이지의 '표시 봤어요'만 눌려 검게 칠해지고 아래 줄이 '내 확인 · 먼저 볼 3곳 중 1곳 확인 · 표시 본 곳 1곳 · 못 본 곳 0곳'으로 바뀐 모습입니다." width="240"> | 누른 '표시 봤어요'는 #000 바탕에 흰 글자와 체크 표시로 바뀌고, 브랜드 줄 끝의 '내 확인' 줄을 바로 다시 셉니다. 먼저 볼 세 곳 밖의 여섯 곳은 '나머지 6곳 펼치기'로 접혀 있습니다. |
+| [화면 근거](#화면-근거)의 질문 화면 | 성분표가 맨 위이고 그 머리에 질문, 에디션, 출처 줄, '원 질문'을 둡니다. 찾을 문장 한 줄과 '표시 직접 찾아보기', '할 일 N가지'가 화면 아래에 붙고, 바뀐 줄은 휴대폰에서 한 줄 요약과 '더 보기'로 접습니다([question.css](src/styles/layout/question.css#L1-L16)). |
+| <img src=".github/readme/phone-question-steps.png" alt="390px 밀키트 질문의 '결제 전에 할 일' 세 단계로, 프레시지와 컬리의 '이 브랜드의 못 찾은 곳만 출처 목록에 남기기' 버튼, 줄을 채운 '협찬 빼고 보기', '질문 글자 복사'와 '표시를 찾지 못한 출처만 모아 보기' 버튼, 한 줄에 놓인 다시 묻기 링크 넷이 보입니다." width="240"> | 1단계는 브랜드마다 글자로 된 표시를 못 찾은 곳 수(프레시지 8, 컬리 2), 2단계는 표시를 찾은 3곳을 접는 '협찬 빼고 보기', 3단계는 질문 글자 복사, 표시를 못 찾은 출처만 모아 보기, 같은 질문을 다시 묻는 링크 넷입니다. 단계 안 버튼은 높이 44px(`--target`)입니다. |
+| <img src=".github/readme/phone320-landing.png" alt="320px 첫 화면으로, 메뉴 둘(질문 찾기, 바뀐 질문), 두 줄 제목, 문장 쌍과 출처 줄, 한 줄의 칩 다섯 개, 협찬 성분표 머리와 매트리스 질문, 화면 아래 '지켜보면 1월 3일 에디션에서 바뀌었는지 성분표 아래에 보여 줘요' 줄과 버튼 줄이 보입니다." width="240"> | 320px에서도 칩 다섯 개가 한 줄이고, 머리띠 메뉴는 '질문 찾기'와 '바뀐 질문' 둘입니다(390px은 '계산 방법'까지 셋). |
 
 ### 화면 상태 캡처
 
@@ -404,14 +472,14 @@ const TEXT: Readonly<Record<Props['kind'], string>> = {
 | 불러오지 못함 | `tests/e2e/landing.spec.ts` "failed with a retry that recovers" | <img src=".github/readme/state-failed.png" alt="'질문 목록을 불러오지 못했어요. 아래 질문 목록은 그대로 쓸 수 있어요.'와 '다시 시도' 버튼이 보이는 실패 상태입니다." width="160"> |
 | 스크립트 꺼짐 | `tests/e2e/landing.spec.ts` "with scripts off every state stays hidden and the no-script line shows" | <img src=".github/readme/state-noscript.png" alt="스크립트를 끈 첫 화면에서 검색칸 아래 '스크립트가 꺼져 있어 검색을 쓸 수 없어요. 아래 질문 목록에서 골라 주세요.'가 보입니다." width="160"> |
 | 에디션이 오래됨 | `tests/e2e/screen-states.spec.ts` "an edition past the stale threshold shows the band with the last good edition" | <img src=".github/readme/state-stale.png" alt="브라우저 시계를 2027년 1월 9일로 맞춘 첫 화면으로, 머리띠 아래 '새 에디션 수집이 늦어지거나 실패했어요. 마지막으로 성공한 12월 27일 에디션(13일 전)을 보여 주고 있어요.' 띠가 보입니다." width="160"> |
-| 같은 문장 없음 | `tests/e2e/screen-states.spec.ts` "a landing result without a pair on a disclosed page says so and lists its pages" | <img src=".github/readme/state-nopair.png" alt="390px 학습지 칩의 결과로, 버튼 줄 아래 지켜보면 알려 줄 것, 접힌 '두 브랜드와 할 일 3가지 더 보기', 확인 블록 6곳, '이 질문의 답변에는 협찬·제휴 표시가 있는 페이지와 거의 같은 문장이 없어요' 아래 쿠팡파트너스 표시가 있는 youtube.com 두 곳과 접은 'AI 서비스별 인용 페이지 그림'이 보입니다." width="160"> |
+| 같은 문장 없음 | `tests/e2e/screen-states.spec.ts` "a landing result without a pair on a disclosed page says so and lists its pages" | <img src=".github/readme/state-nopair.png" alt="390px 학습지 칩의 결과로, 협찬 성분표(인용 페이지 35곳 중 최소 4곳에 표시, 11%)와 버튼 줄 아래 남는 인용 페이지(777영어학습지 6곳, 캐츠잉글리시 6곳), 접힌 '할 일 3가지 더 보기', 확인 블록 6곳, '이 질문의 답변에는 협찬·제휴 표시가 있는 페이지와 거의 같은 문장이 없어요' 아래 쿠팡파트너스 표시가 있는 youtube.com 두 곳과 접은 'AI 서비스별 인용 페이지 그림'이 보입니다." width="160"> |
 | 읽지 못한 페이지 | `tests/e2e/screen-states.spec.ts` "a question label counts the pages it could not read on their own rows" | <img src=".github/readme/state-notread.png" alt="밀키트 질문의 협찬 성분표로, 인용 페이지 29곳 가운데 '열리지 않음 4곳'과 '확인하지 않음 5곳(사이트가 수집을 막음 3곳, 수집하지 않는 사이트 1곳, 웹 문서가 아님 1곳)'이 따로 줄에 있고 읽지 못한 페이지는 세지 않는다는 설명이 보입니다." width="160"> |
 
-넓은 화면(1440px, GenRank.com 인용 화면만 1280px, 배율 1). 960px부터 기준 글자를 120%로 올려 표 글자가 16px이 되고([L83-L89](src/styles/global.css#L83-L89)), 결과는 왼쪽, 성분표는 오른쪽 칸입니다([L3269-L3291](src/styles/global.css#L3269-L3291)). 질문 화면의 성분표는 스크롤해도 옆에 남고([L5439-L5446](src/styles/global.css#L5439-L5446)), 휴대폰에서 접은 바뀐 줄과 출처 목록은 펼쳐 둡니다([question-client.ts](src/components/question-client.ts#L443-L449)).
+넓은 화면(첫 화면과 질문 화면 1440px, 나머지 둘 1280px, 배율 1). 960px부터 기준 글자를 키우지 않고 desk 값을 따로 적으며([L129-L161](src/styles/tokens.css#L129-L161)), 결과는 왼쪽, 성분표는 오른쪽 칸입니다([L117-L166](src/styles/layout/landing.css#L117-L166)). 질문 화면의 성분표는 스크롤해도 옆에 남고([L102-L106](src/styles/layout/question.css#L102-L106)), 휴대폰에서 접은 바뀐 줄과 출처 목록은 펼쳐 둡니다([question-client.ts](src/components/question-client.ts#L443-L449)).
 
-<img src=".github/readme/desktop-landing.png" alt="1440px 첫 화면으로, 왼쪽에 제목, 칩 다섯 개, 매트리스 질문과 '원 질문' 링크, 질문 93개 전체의 표시 낱말 줄, 출처 줄, '표시 직접 찾아보기'와 '이 질문 지켜보기' 버튼 줄과 그 아래 지켜보면 알려 줄 것, 접힌 '두 브랜드와 할 일 4가지 더 보기', 거의 같은 문장 비교의 시작, 오른쪽에 같은 질문의 협찬 성분표(인용 페이지 36곳)가 보입니다." width="720">
+<img src=".github/readme/desktop-landing.png" alt="1440px 첫 화면으로, 왼쪽에 제목, 문장 쌍, 칩 다섯 개, 매트리스 질문과 '원 질문' 링크, 출처 줄, '표시 직접 찾아보기'와 '이 질문 지켜보기' 버튼 줄, 남는 인용 페이지(지누스 그린티 하이브리드 매트리스는 읽은 곳엔 이름 없음, 웰퍼니쳐 (가구 브랜드)는 0곳), 접힌 '할 일 4가지 더 보기', 오른쪽에 '이 질문의 전체 성분표'(인용 페이지 36곳, 최소 7곳에 표시 19%)가 보입니다." width="720">
 
-<img src=".github/readme/desktop-question.png" alt="1440px 밀키트 질문 화면으로, 왼쪽에 제목, 펼친 바뀐 줄 넷, '표시 직접 찾아보기'와 '결제 전에 할 일 3가지', youtube.com 문장, 버튼 셋, '결제 전에 할 일'의 시작, 오른쪽에 고정된 협찬 성분표(인용 페이지 29곳)가 보입니다." width="720">
+<img src=".github/readme/desktop-question.png" alt="1440px 밀키트 질문 화면으로, 왼쪽에 '표시 직접 찾아보기'와 '결제 전에 할 일 3가지', youtube.com 문장, 버튼 셋(이 질문 지켜보기, 링크 복사, 라벨 이미지 저장), 12월 20일에서 12월 27일로 바뀐 줄 넷, '결제 전에 할 일'과 브랜드 고르기(프레시지, 컬리), 오른쪽에 협찬 성분표(인용 페이지 29곳)가 보입니다." width="720">
 
 <img src=".github/readme/desktop-genrank-cited.png" alt="1280px /genrank-cited/ 위쪽으로, 12월 27일 에디션에서 네이버 AI 브리핑의 출처를 단 답변 92개 가운데 47개가 GenRank.com 페이지를 인용했다는 첫 문장 아래 에디션별 수와 답변 문장 4개가 보입니다." width="640">
 
@@ -419,7 +487,7 @@ const TEXT: Readonly<Record<Props['kind'], string>> = {
 
 | 화면 | 경로 | 파일 | 내용 |
 |---|---|---|---|
-| 첫 화면 | `/` | `src/pages/index.astro` | 결제할 것 칩 다섯 개와 칩마다의 결과, 같은 문장 모아 보기 링크, 질문 찾기, 성분표, 이번 에디션에서 찾은 것, 에디션 전체 수, 지켜보는 질문, 질문 목록 |
+| 첫 화면 | `/` | `src/pages/index.astro` | 첫 칩 질문의 거의 같은 문장 쌍과 모아 보기 링크, 결제할 것 칩 다섯 개와 칩마다의 성분표, 화면 아래에 붙는 버튼 줄, 두 브랜드의 남는 인용 페이지, 질문 찾기, 이번 에디션에서 찾은 것, 에디션 전체 수, 이 기기에 남긴 질문, 질문 목록 |
 | 질문 | `/q/{질문}/` | `src/pages/q/[slug].astro` | 바뀐 줄, 성분표, 결제 전에 할 일, 브랜드 줄, 함께 인용, 8주 내내 먼저 말한 AI, 답변 문장과 표시 낱말 줄, 거의 같은 문장 쌍, 인용 페이지와 8주 기록, 지켜보기, 링크 복사, 라벨 이미지 저장 |
 | 카테고리 | `/c/{카테고리}/` | `src/pages/c/[categoryKey].astro` | 블로그·커뮤니티 인용 페이지 중 표시가 있는 비율, 가장 많은 주에 인용된 표시 페이지, GenRank.com 인용 한 줄, 질문 목록 |
 | 브랜드 | `/b/{브랜드}/{카테고리}/` | `src/pages/b/[entityId]/[categoryKey]/index.astro` | 그 브랜드가 답변에 나온 질문들과 각 질문의 성분표 수 |
@@ -428,7 +496,7 @@ const TEXT: Readonly<Record<Props['kind'], string>> = {
 | 한 글에 다 있는 목록 | `/one-list/` | `src/pages/one-list.astro` | 브랜드를 4곳 이상 꼽은 답변 가운데 꼽은 이름이 인용한 글 한 편에 모두 나오는 답변, 분야별 |
 | 바뀐 질문 | `/changes/` | `src/pages/changes/index.astro` | 지난 에디션과 수가 달라진 질문, 바뀐 폭이 큰 순서 |
 | 피드 | `/rss.xml` | `src/pages/rss.xml.ts` | 에디션과 바뀐 질문 |
-| 사이트맵 | `/sitemap.xml`, `/sitemap-index.xml` | [`sitemap`](src/sitemap/sitemap.ts#L83-L107), [robots.txt](public/robots.txt) | 빌드한 화면 주소([단위](tests/unit/sitemap.test.ts), [e2e](tests/e2e/data-smoke.spec.ts#L1421-L1456)) |
+| 사이트맵 | `/sitemap.xml`, `/sitemap-index.xml` | [`sitemap`](src/sitemap/sitemap.ts#L83-L107), [robots.txt](public/robots.txt) | 빌드한 화면 주소([단위](tests/unit/sitemap.test.ts), [e2e](tests/e2e/data-smoke.spec.ts#L1693-L1728)) |
 | 계산 방법 | `/about` | `src/pages/about.astro` | 성분표의 줄, 표시 규칙과 예시, 거의 같은 문장 찾기, 표시 낱말 목록, 8주 기록 읽는 법, 손으로 확인한 결과, 이 기기에 남기는 것, 고칠 곳 알려 주기 |
 | 데이터 상태 | `/status` | `src/pages/status.astro` | 에디션 상태, 요청 기록(429, 503, 오래된 응답 수), 읽지 못한 페이지 수와 이유 |
 
@@ -481,13 +549,16 @@ DATA_DIR=./data npm run build
 - e2e(`tests/e2e`, headless Chromium): 모든 경로의 출처 표시와 에디션 날짜, 위 화면 상태, 320·360·390px 가로 넘침, 따로 선 버튼과 링크의 44px(`tests/e2e/tap-targets.spec.ts`), 화면을 열 때 밖으로 나가는 요청이 없는지.
 - 화면 코드가 API 클라이언트(`src/genrank`)를 불러오면 린트가 실패합니다(`eslint.config.js`). CI(`.github/workflows/ci.yml`)는 키 없이 샘플 데이터로 검사합니다. 샘플 데이터 빌드는 화면에 '샘플 데이터 (실제 최신 데이터 아님)' 띠를 답니다.
 
-아래 표는 12월 27일 에디션 빌드를 headless Chromium, 높이 844px로 잰 값입니다(첫 화면은 칩 다섯 개를 하나씩, 질문 화면은 밀키트, 누르는 곳은 문장 밖의 링크와 버튼). 0.25px 단위라 소수점 픽셀에 걸린 44px 상자는 43.5px나 43.75px로 나오고, [e2e](tests/e2e/tap-targets.spec.ts#L243-L261)는 320, 390px에서 0.5px까지 허용합니다. 첫 화면의 버튼 첫 줄은 줄을 채운 찾아보기 버튼 하나이고 지켜보기 버튼은 그 아랫줄이며, 표의 첫 화면 값은 칩 다섯 개 중 가장 아래 값입니다. 1440px(높이 900px)에서는 두 버튼이 한 줄이고 그 줄은 603px에서 끝납니다. [e2e](tests/e2e/landing.spec.ts#L1237-L1241)가 844px 안을, [e2e](tests/e2e/data-smoke.spec.ts#L1084-L1142)가 한 글 목록 문장의 줄 수를 검사합니다.
+아래 값은 12월 27일 에디션 빌드를 headless Chromium으로 잰 것입니다. 가로 넘침은 320, 360, 390, 430, 1440px에서 첫 화면, 질문 화면(`/q/affordable-mattresses-ko/`), 카테고리 화면, `/about/` 모두 없었습니다(문서 너비 = 화면 너비). 390x844에서 가장 작은 누르는 곳은 첫 화면 44.75px('본문으로 건너뛰기'), 질문 화면 44px이고, 첫 화면 CLS는 0.0002입니다. 빌드마다 [e2e](tests/e2e/tap-targets.spec.ts#L245-L261)가 320, 360, 390px에서 따로 선 버튼과 링크가 44px 이상인지(소수점 픽셀 반올림으로 0.5px까지 허용), [e2e](tests/e2e/landing.spec.ts#L1331-L1335)가 칩마다 버튼 줄이 844px 안에서 끝나는지 검사합니다.
 
-| 너비 | 가로 넘침(문서/화면) | 가장 작은 누르는 곳의 높이(첫 화면) | 버튼 첫 줄 아래 끝, 844px 안(첫 화면, 질문) | 한 글 목록 문장(여행, 인강) |
-|---|---|---|---|---|
-| 320px | 없음(320/320) | 43.5px | 674px, 492px | 네 줄씩 |
-| 360px | 없음(360/360) | 43.5px | 674px, 492px | 세 줄씩 |
-| 390px | 없음(390/390) | 43.5px | 608px, 492px | 세 줄씩 |
+| 화면 | 문서 너비 | 첫 화면 버튼 줄(스크롤 0) |
+|---|---|---|
+| 320x568 | 320px | 902.1px부터, 화면 밖 성분표 아래 자리 |
+| 360x640 | 360px | 901.9px부터, 화면 밖 성분표 아래 자리 |
+| 375x667 | 375px | 889.9px부터, 화면 밖 성분표 아래 자리 |
+| 390x664 | 390px | 889.9px부터, 화면 밖 성분표 아래 자리 |
+| 360x800(지켜보기를 누른 뒤) | 360px | 686.6~800px, 화면 아래에 붙음 |
+| 390x844 | 390px | 730.6~844px, 화면 아래에 붙음 |
 
 ## 저장소 구성
 

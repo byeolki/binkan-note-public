@@ -41,6 +41,7 @@ const VERSIONS: Record<string, string> = {
   '2026-12-13': '7.1',
   '2026-12-20': '7.2',
   '2026-12-27': '7.3',
+  '2027-01-03': '7.4',
 };
 
 describe('surface-alias map', () => {
@@ -124,7 +125,7 @@ describe('continuity table', () => {
   const surfaces = buildSurfaceAliasMap(CURRENT, seen());
 
   it('accepts every kept version', () => {
-    expect(['4.0', '4.2', '4.3', '7.0', '7.1', '7.2', '7.3'].map(methodologyEra)).toEqual([
+    expect(['4.0', '4.2', '4.3', '7.0', '7.1', '7.2', '7.3', '7.4'].map(methodologyEra)).toEqual([
       '4.x',
       '4.x',
       '4.x',
@@ -132,6 +133,7 @@ describe('continuity table', () => {
       '7.1',
       '7.2',
       '7.3',
+      '7.4',
     ]);
   });
 
@@ -156,6 +158,25 @@ describe('continuity table', () => {
   it('adds no note for the 7.2 and 7.3 weeks', () => {
     const window = ['2026-12-13', '2026-12-20', '2026-12-27'];
     expect(continuityNotes(window, VERSIONS, surfaces)).toEqual([]);
+  });
+
+  it('adds no note for a window across the 7.4 start on 2027-01-03', () => {
+    const window = ['2026-12-20', '2026-12-27', '2027-01-03'];
+    expect(continuityNotes(window, VERSIONS, surfaces)).toEqual([]);
+  });
+
+  it('keeps the panel change and the entity merge for the eight weeks ending 2027-01-03', () => {
+    const window = [
+      '2026-11-15',
+      '2026-11-22',
+      '2026-11-29',
+      '2026-12-06',
+      '2026-12-13',
+      '2026-12-20',
+      '2026-12-27',
+      '2027-01-03',
+    ];
+    expect(continuityNotes(window, VERSIONS, surfaces)).toEqual(['panel_change', 'entity_merge']);
   });
 
   it('notes the Gemini model change for a window across 11-15', () => {

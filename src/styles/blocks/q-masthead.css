@@ -1,0 +1,206 @@
+/* ---- question page: masthead ---- */
+
+.page {
+  padding-top: var(--spacing2);
+}
+
+.masthead__hed {
+  font-weight: 700;
+  font-size: var(--step-h1-question);
+  line-height: 1.33;
+  letter-spacing: -0.01em;
+  color: var(--ink-body);
+  text-wrap: balance;
+}
+
+.masthead__sub {
+  margin-top: var(--spacing-2);
+  font-weight: 500;
+  font-size: var(--step-body);
+  line-height: 1.5;
+  color: var(--ink-meta);
+}
+
+/* Clipped sideways only, to hide the separator a wrapped line starts with. */
+.meta {
+  margin-top: var(--spacing-1);
+  overflow-x: clip;
+  font-weight: 500;
+}
+
+.meta .src__in > span::before {
+  width: 1.6em;
+  color: var(--ink-meta);
+}
+
+.meta .src__in {
+  margin-left: -1.6em;
+}
+
+.meta .src__in > span {
+  white-space: nowrap;
+}
+
+/* Under the masthead: the GenRank question page first, then the services to ask again. */
+.q-links {
+  margin-top: var(--spacing-1);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.728;
+}
+
+.q-links__gr {
+  margin-right: var(--spacing0);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.q-links__gr:hover {
+  text-decoration: underline;
+}
+
+.q-links__re a {
+  white-space: nowrap;
+}
+
+/* A thumb needs a 44px target; on phones each service is an outline button on its own line of
+   buttons, and the comma list gives way to the boxes. */
+@media (width < 60em) {
+  .q-links__lead {
+    display: block;
+  }
+
+  /* Alone on its line under a category or brand title, the deep link gets the line's 44px. */
+  .q-links__gr {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .q-links__re {
+    margin-top: var(--spacing-2);
+  }
+
+  .q-links__re a,
+  .q-links__re .q-links__copy {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: var(--spacing-2) var(--spacing-2) 0 0;
+    padding: 0 var(--spacing-1);
+    border: 1px solid var(--ink-meta);
+    border-radius: var(--radius-control);
+    background: var(--paper);
+    color: var(--ink-body);
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .q-links__sep {
+    display: none;
+  }
+}
+
+.summary {
+  padding-top: var(--spacing0);
+  border-top: 1px solid var(--hair);
+}
+
+.summary__hed {
+  font-size: var(--table);
+  font-weight: 700;
+  line-height: 1.44;
+}
+
+.summary__list {
+  margin-top: var(--spacing-2);
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
+.summary__list li {
+  max-width: 39em;
+  padding: var(--spacing-2) 0;
+  font-size: var(--text);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.summary__list li::marker {
+  color: var(--ink-meta);
+}
+
+.q-top {
+  row-gap: var(--spacing1);
+}
+
+.howto__list {
+  margin-top: var(--spacing-1);
+}
+
+.howto__list > div {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  column-gap: var(--spacing0);
+  padding: var(--spacing-2) 0;
+  font-size: var(--small);
+  line-height: 1.44;
+}
+
+.howto__list dt {
+  color: var(--ink-body);
+  font-weight: 700;
+}
+
+.howto__list dt .bin {
+  margin-right: 0;
+}
+
+.howto__list dt .pm__ref {
+  font-size: 1em;
+}
+
+.howto__list dd {
+  max-width: 36em;
+  color: var(--ink-meta);
+  text-wrap: pretty;
+}
+
+/* A 100px term column leaves a phone definition six lines of a few words each. */
+@media (width < 30em) {
+  .howto__list > div {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--spacing-2);
+  }
+
+  .howto__list dd {
+    font-size: var(--text);
+  }
+}
+
+@media (width >= 60em) {
+  .page {
+    padding-top: 3rem;
+  }
+
+  .q-top {
+    grid-template-rows: auto 1fr;
+    row-gap: var(--spacing0);
+  }
+
+  .q-label {
+    grid-row: 1 / span 2;
+  }
+
+  .q-notes {
+    align-self: start;
+    margin-top: var(--spacing0);
+  }
+
+  .col-label {
+    justify-self: end;
+    width: min(100%, 25.75rem);
+  }
+}

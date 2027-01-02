@@ -1,0 +1,204 @@
+/* ---- the label (협찬 성분표) ----
+   Proportions from the official 영양정보 form (식품등의 표시기준 [도 3], 기본형), measured as shares of
+   the label width: frame 2.2%, band 24% including the frame, title 42.5%, two-line column head 16%,
+   row pitch 10.4%, closing bar 1.76%, inner inset 2.6%. Two rule weights: dark group rules frame to
+   frame, and a 1px light rule from the inset for a sub-row. Rule widths and the title follow the label
+   width (cqi); row type follows the site scale. Figures are proportional in names and counts, as the
+   form sets them; only the percentage column is tabular, so the shares line up for comparison. */
+.facts-wrap {
+  container-type: inline-size;
+}
+
+@media (width >= 60em) {
+  /* 412px at 1440, so the label keeps the form's portrait shape (0.69) at its own row pitch. */
+  .facts-wrap {
+    max-width: 25.75rem;
+  }
+}
+
+.facts {
+  --frame: 2.2cqi;
+  --rule-heavy: 1.76cqi;
+  --rule-group: max(0.5cqi, 2px);
+  --rule-sub-inset: 5cqi;
+  --pad: 2.6cqi;
+  border: var(--frame) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.facts__band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2) var(--spacing-1);
+  min-height: 21.8cqi;
+  padding: 2.4cqi var(--pad);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.facts__band > * {
+  display: block;
+  min-width: 0;
+}
+
+/* 9.6cqi makes "협찬 성분표" 42.5% of the label width, the form's title share; the clamp keeps it
+   between the phone and desk title steps. The serif is the form's heavy title face. With large
+   text the clamp's floor can make the title wider than the band, so it may break at its space
+   rather than cross the frame. */
+.facts__title {
+  font-family: var(--font-hed);
+  font-size: clamp(var(--step-label-title), 9.6cqi, 2.5rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.facts__total {
+  margin-left: auto;
+  text-align: right;
+  line-height: 1.2;
+}
+
+.facts__total small {
+  display: block;
+  font-size: var(--small);
+  font-weight: 400;
+}
+
+.facts__total strong {
+  display: block;
+  font-size: var(--scale0);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* The label is a real table so its counts read as rows; it takes its name from the band's title. */
+.facts__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.facts__head th {
+  padding: var(--spacing-1) var(--pad);
+  font-size: var(--scale-1);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* One head cell across both columns, so its two set lines never widen the percentage column. */
+.facts__head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-1);
+}
+
+.facts__head-share {
+  text-align: right;
+}
+
+.facts__row th,
+.facts__row td {
+  padding: 1.9cqi var(--pad);
+  border-top: var(--rule-group) solid var(--ink);
+  font-size: max(16px, 5.6cqi);
+  line-height: 1.2;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.facts__row td {
+  padding-left: 0;
+}
+
+/* A part of the row above (as 당류 under 탄수화물 on the form): a 1px light rule that starts at the inset. */
+.facts__row--sub th,
+.facts__row--sub td {
+  position: relative;
+  border-top: 0;
+}
+
+.facts__row--sub th::before,
+.facts__row--sub td::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background-color: var(--hair);
+}
+
+.facts__row--sub th {
+  padding-left: var(--rule-sub-inset);
+  font-weight: 500;
+}
+
+.facts__row--sub th::before {
+  left: var(--rule-sub-inset);
+}
+
+.facts__name {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.facts__count {
+  font-weight: 400;
+  color: var(--ink-body);
+  white-space: nowrap;
+}
+
+.facts__row--zero .facts__count,
+.facts__row--zero .facts__pct {
+  color: var(--ink-meta);
+}
+
+.facts__pct {
+  width: 1%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.facts__pct small {
+  font-size: 1em;
+  font-weight: 400;
+}
+
+.facts__note {
+  padding: var(--spacing-1) var(--pad);
+  border-top: var(--rule-heavy) solid var(--ink);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+.facts__note b {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The row definitions sit under the frame, so the frame holds only the form's two footnote lines. */
+.facts__caption {
+  margin-top: var(--spacing-1);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+
+@media (width >= 60em) {
+  .facts__total strong {
+    font-size: var(--scale1);
+  }
+}

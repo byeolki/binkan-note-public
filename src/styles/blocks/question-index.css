@@ -1,0 +1,257 @@
+/* ---- index (one period per category) ---- */
+
+.period {
+  padding: var(--spacing2) 0;
+  border-top: var(--rule);
+}
+
+.period:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.period__name {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--ink-body);
+  font-size: var(--scale1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.period__label p {
+  margin-top: var(--spacing-1);
+  color: var(--ink-meta);
+  font-size: var(--small);
+}
+
+/* Across grid lines 3 to 15 the question takes 40%, wide enough for most questions on one line, and
+   the counts sit close to it so a row reads left to right without a long jump. */
+.qindex {
+  table-layout: fixed;
+}
+
+.qindex .c-q {
+  width: 40%;
+}
+
+.qindex .c-n,
+.qindex .c-p {
+  width: 15%;
+}
+
+/* A question with a label page takes the blue table-link style; one that only leaves the site takes
+   the running-text style, ink with an underline, so the two kinds of link never look alike. */
+.qindex tbody th a {
+  display: inline;
+}
+
+.qindex tbody th a.qindex__out {
+  color: var(--ink-body);
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+.qindex thead th,
+.qindex thead th.r {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.qindex .qindex__bh {
+  padding-left: var(--spacing0);
+}
+
+.small .qindex__bar {
+  padding-right: 0;
+  padding-left: var(--spacing0);
+}
+
+.qindex__bar .track {
+  display: block;
+}
+
+/* Wide screens: 13.33/19.2 with 30px rows, so all of an edition's questions scan as one list. */
+@media (width >= 60em) {
+  .qindex {
+    font-size: var(--small);
+  }
+
+  .qindex .qindex__short {
+    display: none;
+  }
+}
+
+/* Phones: the question takes its own full line at 16px; the counts and the bar share a second line
+   under one head row. The question head is evident from the rows, so it is kept for screen readers
+   only, and the long share head gives way to "비율" the same way. */
+@media (width < 60em) {
+  .qindex,
+  .qindex tbody,
+  .qindex thead {
+    display: block;
+  }
+
+  .qindex tr {
+    display: grid;
+    grid-template-columns: 4.5rem 6.5rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .qindex colgroup {
+    display: none;
+  }
+
+  .qindex tbody th {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+    color: var(--ink-body);
+    font-size: var(--scale0);
+    line-height: 1.44;
+  }
+
+  .qindex tbody td {
+    padding-top: 0;
+  }
+
+  .qindex thead th {
+    white-space: nowrap;
+  }
+
+  /* The answers column is 4.5rem wide, so its "(최소)" takes a second line instead of widening it. */
+  .qindex .qindex__floor {
+    display: block;
+  }
+
+  .qindex thead th:first-child,
+  .qindex .qindex__long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .small .qindex__bar,
+  .qindex .qindex__bh {
+    padding-left: 0;
+  }
+
+  .qindex__bar .track {
+    --track: 150px;
+  }
+
+  /* The whole row is the link's target, so a thumb need not find the question's one line. */
+  .qindex tbody tr {
+    position: relative;
+  }
+
+  .qindex tbody th a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/* Categories outside the purchase group: an accordion, one row per category, so the purchase
+   categories a buyer came for stay at the top. */
+.acc {
+  border: 1px solid var(--hair);
+  background: var(--paper);
+}
+
+.acc + .acc {
+  border-top: 0;
+}
+
+.acc summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-2) var(--spacing0);
+  padding: var(--spacing0) 2.6em var(--spacing0) var(--spacing0);
+  position: relative;
+  list-style: none;
+  cursor: pointer;
+}
+
+.acc summary::-webkit-details-marker {
+  display: none;
+}
+
+.acc summary::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: var(--spacing0);
+  width: 0.5em;
+  height: 0.5em;
+  margin-top: -0.35em;
+  border-right: 1.5px solid var(--ink-meta);
+  border-bottom: 1.5px solid var(--ink-meta);
+  transform: rotate(45deg);
+}
+
+.acc[open] summary::after {
+  margin-top: -0.1em;
+  transform: rotate(-135deg);
+}
+
+/* A disclosure stays on the page after the tap, where a latched hover would leave the row grey. */
+@media (hover: hover) {
+  .acc summary:hover {
+    background: var(--fold);
+  }
+}
+
+.acc summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.acc__name {
+  color: var(--ink-body);
+  font-size: var(--table);
+  font-weight: 700;
+}
+
+.acc__meta {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  color: var(--ink-meta);
+  font-size: var(--small);
+}
+
+.acc__meta > span {
+  white-space: nowrap;
+}
+
+.acc__meta > span + span::before {
+  content: '·';
+  display: inline-block;
+  width: 1.2em;
+  text-align: center;
+}
+
+.acc__body {
+  padding: 0 var(--spacing0) var(--spacing0);
+}
+
+/* On narrow phones the meta takes its own line in every row, so all rows share one height. */
+@media (width < 30em) {
+  .acc summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.acc + .source-line {
+  margin-top: var(--spacing-1);
+}
+
+.others {
+  padding: var(--spacing2) 0 0;
+  border-top: var(--rule);
+}

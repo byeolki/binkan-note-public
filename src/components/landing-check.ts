@@ -1,5 +1,5 @@
 /*
- * "남는 인용 페이지, 여기서 바로 확인" under a landing result: the open pages behind the two lead
+ * "남는 인용 페이지 확인" under a landing result: the open pages behind the two lead
  * brands' counts, each page once with every lead brand it names, and per brand what the outcome
  * line recounts. Built from the same lines and the same order as the first-screen row, so the
  * block and the row never disagree on a brand or its M.

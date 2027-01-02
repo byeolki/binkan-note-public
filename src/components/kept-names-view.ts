@@ -48,15 +48,6 @@ export function offersWatch(week: string, finalWeek: string | null): boolean {
   return !isFinalEdition(week, finalWeek);
 }
 
-/**
- * What a press will tell and on which edition, naming the result's brands, since the brand block
- * sits behind a disclosure and "두 브랜드" alone would have no referent on the screen.
- */
-export function watchPromise(names: readonly string[], nextEdition: string): string {
-  if (names.length === 0) return watchReason(nextEdition, false);
-  return `지켜보면 ${shortDate(nextEdition)} 에디션에도 ${namesSubject(names)} 꼽히는지 첫 화면 맨 위에 알려 줘요`;
-}
-
 /** "씰리 (Sealy), 여백 에센셜 매트리스가": the names in stored order, the particle after the last. */
 function namesSubject(names: readonly string[]): string {
   return withSubject(names.join(', '));
@@ -65,15 +56,15 @@ function namesSubject(names: readonly string[]): string {
 /** The landing line after a press; without brands, the confirmation from before brands. */
 export function watchOnLine(names: readonly string[], nextEdition: string): string {
   if (names.length === 0) return watchReason(nextEdition, true);
-  return `지켜보는 중 · ${namesSubject(names)} 다음 에디션에도 꼽히는지 첫 화면 맨 위에 알려 줘요 · 이 기기에만 저장`;
+  return `지켜보는 중이에요. ${namesSubject(names)} 다음 에디션에도 꼽히는지 성분표 아래에 보여 줘요. 이 기기에만 저장돼요.`;
 }
 
 /** The question page's sentence after a press, with the same names. */
 export function questionWatchOnLine(names: readonly string[], nextEdition: string): string {
   if (names.length === 0) {
-    return `지켜보는 중이에요. ${shortDate(nextEdition)} 새 에디션에서 바뀌면 첫 화면에 알려 줘요. 이 기기에만 저장돼요.`;
+    return `지켜보는 중이에요. ${shortDate(nextEdition)} 새 에디션에서 바뀌면 첫 화면에 보여 줘요. 이 기기에만 저장돼요.`;
   }
-  return `지켜보는 중이에요. ${namesSubject(names)} 다음 에디션에도 꼽히는지 첫 화면 맨 위에 알려 줘요. 이 기기에만 저장돼요.`;
+  return `지켜보는 중이에요. ${namesSubject(names)} 다음 에디션에도 꼽히는지 첫 화면 성분표 아래에 보여 줘요. 이 기기에만 저장돼요.`;
 }
 
 /**
@@ -134,7 +125,7 @@ export function brandsRowText(week: string, states: readonly BrandState[]): stri
 
 /** The strip row's text in the edition the brands were watched in. */
 export function waitingBrandsRowText(names: readonly string[]): string {
-  return `지켜보는 질문 · ${names.join(', ')} · 다음 에디션에 다시 알려 줘요`;
+  return `지켜보는 질문 · ${names.join(', ')} · 다음 에디션에 다시 보여 줘요`;
 }
 
 /** The strip's closing line once a row shows brand states: the states read GenRank data. */

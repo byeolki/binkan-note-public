@@ -1,0 +1,436 @@
+/* ---- question page: answers ---- */
+
+.record {
+  margin-top: var(--spacing3);
+  padding-top: var(--spacing0);
+  border-top: 1px solid var(--hair);
+  scroll-margin-top: 4rem;
+}
+
+/* Only the control and a one-line status stick; the explanation above scrolls away. */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1) var(--spacing0);
+  margin-top: var(--spacing0);
+  padding: var(--spacing-2) 0;
+  border-bottom: var(--rule);
+  background: var(--paper);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 1px solid var(--ink-meta);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* No transition, as on .btn: the press ground, the pressed fill and the focus ring are feedback on
+   a press, so they show at once; the struck sentences fade instead (answer-marks.css). */
+.toggle:not([aria-pressed='true']):active {
+  background: var(--fold);
+}
+
+.toggle[aria-pressed='true']:active {
+  background: var(--ink-body);
+}
+
+@media (hover: hover) {
+  .toggle:not([aria-pressed='true']):hover {
+    background: var(--fold);
+  }
+}
+
+.toggle[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.toolbar__status {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.filter-lead {
+  max-width: 39em;
+  margin-top: var(--spacing0);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+/* Up to 78em the effect text and the jump links do not fit beside the button in one row, and
+   a two-row pinned bar costs every screen of the answers; the effect text is above the bar. */
+@media (60em <= width < 78em) {
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .toolbar__effect {
+    display: none;
+  }
+
+  .toolbar__jump {
+    flex: none;
+  }
+}
+
+/* A pinned bar taller than one button row costs every screen of a long answer list on a phone. */
+@media (width < 60em) {
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .toolbar__effect {
+    display: none;
+  }
+}
+
+@media (width >= 78em) {
+  .filter-lead {
+    display: none;
+  }
+}
+
+@media (width >= 60em) {
+  /* Wide screens can be touch screens too, so the button keeps its 44px height with less padding. */
+  .toggle {
+    padding: var(--spacing-1) var(--spacing0);
+  }
+}
+
+.toolbar__jump {
+  display: none;
+  color: var(--ink-meta);
+  font-size: var(--small);
+}
+
+.toolbar__jump a {
+  display: inline-block;
+  margin-left: var(--spacing-2);
+  padding: 4px 6px;
+  color: var(--ink-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.toolbar__jump .toolbar__pairs {
+  margin-left: var(--spacing0);
+}
+
+@media (width >= 60em) {
+  .toolbar__jump {
+    display: block;
+  }
+}
+
+.answer {
+  padding: var(--spacing2) 0;
+  border-bottom: var(--rule);
+  scroll-margin-top: 3.5rem;
+}
+
+/* Shift+Tab scrolls a control in at the top edge, where the sticky toolbar would cover it (WCAG
+   2.4.11); the margin clears the toolbar as the anchors' 4rem does. */
+.answer :is(a, button, summary) {
+  scroll-margin-top: 4rem;
+}
+
+.answer:last-child {
+  border-bottom: 0;
+}
+
+@media (width >= 60em) {
+  .answer {
+    padding: var(--spacing3) 0;
+  }
+}
+
+/* Between 60em and 78em two of fourteen columns are about 100px, too narrow for the figure and
+   its label; the margin block sits above the record as one line, as it does on phones. */
+@media (60em <= width < 78em) {
+  .answer .answer__label {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: baseline;
+    column-gap: var(--spacing-1);
+  }
+
+  .answer .answer__label .answer__count,
+  .answer .answer__label .answer__who {
+    margin-top: 0;
+  }
+
+  .answer .col-main {
+    grid-column: 1 / 10;
+  }
+
+  .answer .col-side {
+    grid-column: 10 / 15;
+  }
+}
+
+.answer__count {
+  display: block;
+  margin-top: var(--spacing-2);
+  color: var(--ink-body);
+  font-size: var(--scale3);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.answer__count small {
+  margin-right: 0.15em;
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.answer__count.zero {
+  color: var(--ink-meta);
+}
+
+.answer__of {
+  color: var(--ink-meta);
+  font-size: var(--small);
+}
+
+.answer__who {
+  margin-top: var(--spacing-1);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1.44;
+}
+
+.answer__who b {
+  color: var(--ink-body);
+  font-weight: 600;
+}
+
+.ledger {
+  padding: var(--spacing0);
+  border: var(--rule);
+  background: var(--paper);
+}
+
+.ledger__line {
+  padding-bottom: var(--spacing-1);
+  overflow: hidden;
+  border-bottom: var(--rule);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1.44;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Same hanging separator as the source line: the dot of an item that starts a line is clipped. */
+.ledger__line ul {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -1.6em;
+}
+
+/* Each item keeps to one line while it fits; an evidence line longer than a phone column wraps
+   inside its item, aligned after the dot, instead of being cut off by the clipping above. */
+.ledger__line li {
+  display: flex;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ledger__line li::before {
+  content: '·';
+  flex: none;
+  width: 1.6em;
+  color: var(--ink-meta);
+  text-align: center;
+}
+
+/* Whether the answer's own text holds a listed disclosure word. The quote is the answer's own
+   sentence, so it is marked where the word stands and never struck like a paired sentence. */
+.answer__words {
+  padding: var(--spacing-1) 0;
+  border-bottom: var(--rule);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+}
+
+.answer__words q {
+  color: var(--ink-body);
+  quotes: '“' '”';
+}
+
+.answer__words mark {
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The one-list line under an answer: the count, the page, then what the count does not mean. */
+.answer__one-list p + p {
+  margin-top: var(--spacing-2);
+}
+
+/* After a long line the disclosure-word note link and the GenRank-cited and one-list links under
+   an answer or a category summary wrap onto a line of their own, where their tap area would be one
+   text line. On phones they get a 44px row of their own, like the site's other standalone deep
+   links; the ones in the /about prose stay inline. */
+@media (width < 60em) {
+  [data-answer-words-note],
+  [data-answer-genrank] [data-genrank-cited-link],
+  [data-category-genrank-cited] [data-genrank-cited-link],
+  [data-answer-one-list] [data-one-list-link],
+  [data-category-one-list] [data-one-list-link] {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+  }
+}
+
+.doc {
+  padding-top: var(--spacing0);
+  color: var(--ink-body);
+  font-size: var(--text);
+  line-height: 1.6;
+}
+
+@media (width >= 60em) {
+  .doc {
+    line-height: 1.728;
+  }
+}
+
+.doc > * + * {
+  margin-top: var(--spacing-1);
+}
+
+.doc h3,
+.doc h4 {
+  margin-top: var(--spacing0);
+  font-size: var(--text);
+  font-weight: 700;
+}
+
+.doc ul,
+.doc ol {
+  padding-left: 1.2em;
+}
+
+.doc ul {
+  list-style: disc;
+}
+
+.doc ol {
+  list-style: decimal;
+}
+
+.doc li::marker {
+  color: var(--ink-meta);
+}
+
+.doc li + li {
+  margin-top: var(--spacing-2);
+}
+
+.doc li > ul {
+  margin-top: var(--spacing-2);
+}
+
+.doc hr {
+  height: 0;
+  margin: var(--spacing0) 0;
+  border: 0;
+  border-top: var(--rule);
+}
+
+.doc b {
+  font-weight: 700;
+}
+
+.doc a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+}
+
+.doc table {
+  border-collapse: collapse;
+  font-size: var(--small);
+}
+
+.doc th,
+.doc td {
+  padding: var(--spacing-2) var(--spacing0) var(--spacing-2) 0;
+  border-top: var(--rule);
+  text-align: left;
+}
+
+.doc .cite {
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+}
+
+.pm {
+  text-decoration: underline dotted var(--ink-meta);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.pm__ref {
+  margin-left: 0.15em;
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ledger__foot {
+  margin-top: var(--spacing0);
+  padding-top: var(--spacing-1);
+  border-top: var(--rule);
+}
+
+.reask-link {
+  color: var(--ink);
+  font-size: var(--small);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.reask-link:hover {
+  text-decoration: underline;
+}
+
+.ledger__foot .source-line {
+  margin-top: var(--spacing-2);
+}

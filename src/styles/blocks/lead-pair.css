@@ -1,0 +1,83 @@
+/* ---- the lead pair: the landing's first plate, above the chips ----
+   Drawn with the label's own rules and no box: the 3px group rule opens it, a 1px ink rule sets off
+   the foot row (source line and the link to every pair) and closes it, so it reads as a small plate
+   printed above the label sheet, not as a card above a card. The quoted sentence is the one large
+   line; the rest stays at the meta and control steps. */
+
+.lead-pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: var(--sheet-rule-group);
+  border-bottom: var(--rule-ink);
+  color: var(--ink-body);
+}
+
+.lead-pair__meta,
+.lead-pair__who {
+  color: var(--ink-meta);
+  font-size: var(--step-meta);
+  line-height: 1.45;
+}
+
+.lead-pair__meta a {
+  color: var(--ink);
+}
+
+.lead-pair__s {
+  color: var(--ink);
+  font-size: var(--step-lede);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.lead-pair__s q {
+  quotes: '“' '”';
+}
+
+.lead-pair__s--page {
+  font-weight: 500;
+}
+
+.lead-pair__line {
+  margin-top: var(--space-1);
+  font-size: var(--step-control);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.lead-pair__foot {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--rule-ink);
+}
+
+.lead-pair__foot .source-line {
+  margin-top: 0;
+  font-size: var(--step-meta);
+  line-height: 1.4;
+}
+
+/* The link is the plate's last row, a full 44px target as wide as the plate. */
+.lead-pair__all {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--ink);
+  font-size: var(--step-control);
+  font-weight: 600;
+}
+
+/* desk: the same plate at a reading width, so the sentence never runs the whole column. */
+@media (width >= 60em) {
+  .lead-pair {
+    max-width: 40rem;
+  }
+
+  .lead-pair__all {
+    width: fit-content;
+  }
+}

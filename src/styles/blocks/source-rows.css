@@ -1,0 +1,107 @@
+/* ---- source rows: one box per answer ---- */
+
+.sources {
+  align-self: start;
+}
+
+.sources__cap {
+  padding-bottom: var(--spacing-2);
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 500;
+  line-height: 1.44;
+}
+
+.sources__list {
+  padding: 0 var(--spacing-1);
+  border: var(--rule);
+  background: var(--paper);
+}
+
+.srow {
+  padding: var(--spacing-1) 0;
+  font-size: var(--small);
+  line-height: 1.44;
+  scroll-margin-top: 4rem;
+}
+
+.srow + .srow {
+  border-top: var(--rule);
+}
+
+/* Titles are the evidence: shown in full, never cut with an ellipsis. */
+.srow__title {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: var(--table);
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+a.srow__title:hover {
+  text-decoration: underline;
+}
+
+.srow__n {
+  margin-right: 0.45em;
+  color: var(--ink-meta);
+  font-size: var(--small);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.srow__meta {
+  margin-top: 0.15rem;
+  overflow: hidden;
+  color: var(--ink-meta);
+}
+
+.srow__meta .src__in > span {
+  white-space: nowrap;
+}
+
+/* The host can be one long punycode word; it may break anywhere rather than be cut. */
+.srow__meta .src__in > span:first-child {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (width < 60em) {
+  .srow__title {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 6px;
+    font-size: var(--text);
+    line-height: 1.44;
+  }
+
+  .srow__find {
+    color: var(--ink-body);
+    font-size: var(--text);
+  }
+
+  .ledger__links a {
+    display: inline-block;
+    padding-block: 12px;
+  }
+}
+
+.srow__find {
+  margin-top: var(--spacing-2);
+  color: var(--ink-body);
+  text-wrap: pretty;
+}
+
+.srow__find b {
+  margin-right: 0.35em;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.srow__find q {
+  quotes: '“' '”';
+}

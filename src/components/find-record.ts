@@ -295,3 +295,18 @@ export function sharedText(input: {
       : `협찬·제휴 표시를 찾는 데 ${timeText(input.seconds)} 걸렸어요.`;
   return `「${input.question}」에 AI 답변이 출처로 단 글에서 ${act} 출처: GenRank.com, ${input.editionLabel}`;
 }
+
+/**
+ * The slugs of the questions whose record holds an entry of `week`, in storage order; none when
+ * storage refuses. A record of an earlier edition only is left out, as `readFindResults` leaves it.
+ */
+export function findSlugs(storage: StorageLike | null, week: string): string[] {
+  if (storage === null) return [];
+  try {
+    return findKeys(storage)
+      .filter((key) => parseFindResults(readJson(storage, key, MAX_STORED_LENGTH), week).size > 0)
+      .map((key) => key.slice(FIND_PREFIX.length));
+  } catch {
+    return [];
+  }
+}
